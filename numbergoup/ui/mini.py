@@ -180,15 +180,15 @@ class MiniWindow(tk.Toplevel):
         """Redraw from the current data."""
         theme = self._theme
         palette, fonts, px = theme.palette, theme.fonts, theme.px
-        character = self._book.character()
-        streak = self._book.records().current_streak
+        character = self._book.progress.character()
+        streak = self._book.progress.records().current_streak
         self._level_label.configure(
             text=f"Level {character.level} {character_title(character.level)}"
             + (f"  ·  ▲ {streak}-day streak" if streak else "")
         )
         self._bar.set(character.fraction)
         self.listing.clear()
-        journal = self._book.journal_state()
+        journal = self._book.journal.state()
         line = (
             f"Journal: {journal.bullets} bullets · {journal.tier.label}"
             if journal.tier else "Journal: nothing written yet today"
@@ -199,9 +199,11 @@ class MiniWindow(tk.Toplevel):
         ).pack(fill="x", padx=px(6), pady=(px(6), px(4)))  # fmt: skip
         today = self._book.today()
         duties = [
-            duty.state for duty in self._book.weekly_duties() if duty.day == today and not duty.done
+            duty.state
+            for duty in self._book.tasks.weekly_duties()
+            if duty.day == today and not duty.done
         ]
-        daily = [state for state in self._book.daily_tasks() if not state.done_today]
+        daily = [state for state in self._book.tasks.daily() if not state.done_today]
         for heading, states in (("DUTIES TODAY", duties), ("DAILY", daily)):
             if not states:
                 continue
@@ -228,7 +230,7 @@ class MiniWindow(tk.Toplevel):
     def _add(self) -> None:
         text = self._quick_add.value()
         skills = suggest_skills(text) or (Skill.WISDOM,)
-        if self.app.call(self._book.add_task, text, Rarity.COMMON, skills) is not None:
+        if self.app.call(self._book.tasks.add, text, Rarity.COMMON, skills) is not None:
             self._quick_add.entry.delete(0, "end")
 
     def _paint_controls(self) -> None:

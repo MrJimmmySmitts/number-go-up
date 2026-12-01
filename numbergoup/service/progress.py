@@ -1,0 +1,134 @@
+"""Progress: skill levels, the character level, records, and what a change earned."""
+
+from __future__ import annotations
+
+from datetime import date
+
+from numbergoup.domain import (
+    CHARACTER_XP_SCALE,
+    Category,
+    Outcome,
+    Progress,
+    Rarity,
+    Records,
+    Skill,
+    Task,
+    TaskKind,
+    current_streak,
+    longest_streak,
+    progress_for,
+)
+from numbergoup.service.hub import Hub
+from numbergoup.storage.journal import JournalStore
+from numbergoup.storage.logs import LogStore
+from numbergoup.storage.tasks import TaskStore
+
+Snapshot = tuple[dict[Skill, Progress], Progress, Records]
+"""Skill progress, character progress and records at one moment, to compare against later."""
+
+
+class ProgressService:
+    """Works out levels and records from the XP and logs earned so far."""
+
+    def __init__(self, hub: Hub) -> None:
+        """Work with ``hub``'s database."""
+        self._hub = hub
+        self._journal_store = JournalStore(hub.database)
+        self._task_store = TaskStore(hub.database)
+        self._log_store = LogStore(hub.database)
+
+    def skills(self) -> dict[Skill, Progress]:
+        """Return each skill's level and progress."""
+        return {skill: progress_for(xp) for skill, xp in self._log_store.skill_xp().items()}
+
+    def character(self) -> Progress:
+        """Return the overall character level, from all XP earned."""
+        return progress_for(sum(self._log_store.skill_xp().values()), CHARACTER_XP_SCALE)
+
+    def records(self) -> Records:
+        """Work out streaks, personal bests and totals."""
+        today = self._hub.today()
+        days = self._log_store.log_days()
+        tasks = self._task_store.all_tasks()
+        journal_id = next(
+            (task_id for task_id, task in tasks.items() if task.kind is TaskKind.JOURNAL), None
+        )
+        active_days = set().union(*days.values()) if days else set()
+        longest, longest_end = longest_streak(active_days)
+
+        per_day: dict[date, int] = {}
+        by_rarity = dict.fromkeys(Rarity, 0)
+        by_category: dict[Category, int] = {}
+        for task_id, logged in days.items():
+            if task_id == journal_id or task_id not in tasks:
+                continue
+            by_rarity[tasks[task_id].rarity] += len(logged)
+            category = tasks[task_id].category
+            by_category[category] = by_category.get(category, 0) + len(logged)
+            for day in logged:
+                per_day[day] = per_day.get(day, 0) + 1
+        xp_days = self._log_store.xp_by_day()
+        best_xp_day = max(xp_days, key=lambda day: (xp_days[day], day), default=None)
+        best_task_day = max(per_day, key=lambda day: (per_day[day], day), default=None)
+        counts = self._journal_store.journal_counts()
+        best_journal_day = max(counts, key=lambda day: (counts[day], day), default=None)
+
+        live = {task.id for task in self._task_store.tasks()}
+        top = sorted(
+            (
+                (tasks[task_id], longest_streak(logged)[0], current_streak(logged, today))
+                for task_id, logged in days.items()
+                if task_id in live
+            ),
+            key=lambda item: (-item[1], -item[2], item[0].title),
+        )[:6]
+        return Records(
+            current_streak=current_streak(active_days, today),
+            longest_streak=longest,
+            longest_streak_end=longest_end,
+            best_day_xp=xp_days.get(best_xp_day, 0) if best_xp_day else 0,
+            best_day_xp_date=best_xp_day,
+            best_day_tasks=per_day.get(best_task_day, 0) if best_task_day else 0,
+            best_day_tasks_date=best_task_day,
+            best_journal=counts.get(best_journal_day, 0) if best_journal_day else 0,
+            best_journal_date=best_journal_day,
+            total_logged=sum(by_rarity.values()),
+            by_rarity=by_rarity,
+            top_streaks=[item for item in top if item[1] >= 1],
+            by_category=by_category,
+            today_xp=xp_days.get(today, 0),
+            today_tasks=per_day.get(today, 0),
+            prior_best_xp=max((xp for day, xp in xp_days.items() if day < today), default=0),
+            prior_best_tasks=max((n for day, n in per_day.items() if day < today), default=0),
+        )
+
+    def snapshot(self) -> Snapshot:
+        """Return progress and records now, to pass to :meth:`outcome` after a change."""
+        return self.skills(), self.character(), self.records()
+
+    def outcome(
+        self,
+        before: Snapshot,
+        awards: dict[Skill, int],
+        bonus: int,
+        rarity: Rarity | None,
+        task: Task,
+    ) -> Outcome:
+        """Describe what a change earned, compared with ``before``."""
+        skills_before, character_before, records_before = before
+        skills_after, character_after, records_after = self.snapshot()
+        return Outcome(
+            awards=awards,
+            bonus_percent=bonus,
+            skill_level_ups=[
+                (skill, skills_after[skill].level)
+                for skill in Skill
+                if skills_after[skill].level > skills_before[skill].level
+            ],
+            character_level_up=(
+                character_after.level if character_after.level > character_before.level else None
+            ),
+            new_records=records_before.beaten_by(records_after),
+            rarity=rarity,
+            task=task,
+        )

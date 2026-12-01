@@ -209,7 +209,7 @@ class NewTaskDialog(tk.Toplevel):
 
     def _add(self) -> None:
         task = self._app.call(
-            self._app.book.add_task,
+            self._app.book.tasks.add,
             self._input.value(),
             self._rarity,
             self._skills,

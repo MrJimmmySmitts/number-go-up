@@ -126,7 +126,7 @@ class CharacterStrip:
 
     def update(self, *, animate: bool = True) -> None:
         """Show the latest levels and streak, gliding the bars if ``animate``."""
-        progress = self._book.skill_progress()
+        progress = self._book.progress.skills()
         for skill, (label, bar) in self._skills.items():
             current = progress[skill]
             label.configure(text=f"Lv {current.level}")
@@ -137,8 +137,8 @@ class CharacterStrip:
                 bar.set(current.fraction)
             self._levels[skill] = current.level
 
-        character = self._book.character()
-        streak = self._book.records().current_streak
+        character = self._book.progress.character()
+        streak = self._book.progress.records().current_streak
         self._badge.set(character.level)
         self._name.configure(text=self._book.setting("character.name", "Adventurer"))
         self._streak.update_style(
@@ -160,7 +160,7 @@ class CharacterStrip:
         self._character_level = character.level
 
     def _explain(self, skill: Skill) -> None:
-        current = self._book.skill_progress()[skill]
+        current = self._book.progress.skills()[skill]
         self._app.say(
             f"{skill.label} grows from {skill.blurb}.  "
             f"{current.needed - current.into} XP to level {current.level + 1}."

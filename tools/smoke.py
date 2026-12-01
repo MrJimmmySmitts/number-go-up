@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(app_path).resolve().parent))
 from types import SimpleNamespace
 
 from numbergoup.domain import DATABASE_NAME, NoteColour, Rarity, weekday_bit
-from numbergoup.service import Book
+from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.ui.app import App
 from numbergoup.ui.widgets.date_picker import DatePicker
@@ -57,7 +57,7 @@ book.set_setting("mini.corner", "free")
 book.set_setting("character.name", "Allo")
 book.set_setting("window", "1440x900")
 today = clock.day
-find = lambda title: book.find_tasks(title)[0].task
+find = lambda title: book.tasks.find(title)[0].task
 for back in range(8, 0, -1):
     clock.day = today - timedelta(days=back)
     for title in [
@@ -67,31 +67,33 @@ for back in range(8, 0, -1):
         "30 minutes of coding practice",
         "Go birding with the camera",
     ][: 2 + back % 4]:
-        book.log_task(find(title).id)
+        book.tasks.log(find(title).id)
     for n in range(back % 6 + 1):
-        book.add_journal_entry(clock.day, f"note {n}")
+        book.journal.add(clock.day, f"note {n}")
 clock.day = today
-book.log_task(find("Drink two litres of water").id)
-book.set_task_schedule(find("Sweep the floor").id, ngu.weekday_bit(today + timedelta(days=2)))
-book.set_task_schedule(
+book.tasks.log(find("Drink two litres of water").id)
+book.tasks.set_schedule(find("Sweep the floor").id, ngu.weekday_bit(today + timedelta(days=2)))
+book.tasks.set_schedule(
     find("Take out the bins").id,
     ngu.weekday_bit(today) | ngu.weekday_bit(today - timedelta(days=1)),
 )
-book.set_task_schedule(
+book.tasks.set_schedule(
     find("Water the garden").id,
     ngu.weekday_bit(today - timedelta(days=2))
     if today.weekday() >= 2
     else ngu.weekday_bit(today + timedelta(days=3)),
 )
-book.add_journal_entry(today, "Morning walk along the foreshore")
-book.add_journal_entry(today, "Spotted a pair of pied oystercatchers", book.journal_on(today)[0].id)
-book.save_note(
+book.journal.add(today, "Morning walk along the foreshore")
+book.journal.add(
+    today, "Spotted a pair of pied oystercatchers", book.journal.entries_on(today)[0].id
+)
+book.notes.save(
     None,
     "Coffee cart ideas",
     ["Dog treats at the counter", "Loyalty card for regulars"],
     ngu.NoteColour.BLUE,
 )
-book.save_note(None, "Shopping", ["Oat milk", "Birdseed", "AA batteries"], ngu.NoteColour.PINK)
+book.notes.save(None, "Shopping", ["Oat milk", "Birdseed", "AA batteries"], ngu.NoteColour.PINK)
 
 root = tk.Tk()
 app = ngu.App(root, book)
@@ -163,7 +165,7 @@ def step1b(label):
 
 
 def step2():
-    if book.find_tasks("Take the dogs to the park")[0].done_today:
+    if book.tasks.find("Take the dogs to the park")[0].done_today:
         problems.append("cancelled hold still completed")
     label = label_for(daily.gallery.inner, "Take the dogs to the park")
     press(label)
@@ -171,7 +173,7 @@ def step2():
 
 
 def step2b(label):
-    if not book.find_tasks("Take the dogs to the park")[0].done_today:
+    if not book.tasks.find("Take the dogs to the park")[0].done_today:
         problems.append("held task not completed")
     try:
         release(label)
@@ -188,12 +190,12 @@ def step2b(label):
 
 def step2c(label, before):
     release(label, -200)
-    if book.find_tasks("Do the dishes")[0].done_today:
+    if book.tasks.find("Do the dishes")[0].done_today:
         problems.append("drag completed the task")
     if daily.gallery.left <= before:
         problems.append(f"drag did not scroll {before} -> {daily.gallery.left}")
     # locked future duty
-    future = [d for d in book.weekly_duties() if d.day > clock.day]
+    future = [d for d in book.tasks.weekly_duties() if d.day > clock.day]
     if future:
         lab = label_for(duties.gallery.inner, future[0].task.title)
         press(lab)
@@ -204,7 +206,7 @@ def step2c(label, before):
 
 def step2d(lab, duty):
     release(lab)
-    if book.find_tasks(duty.task.title)[0].done_today:
+    if book.tasks.find(duty.task.title)[0].done_today:
         problems.append("locked duty completed")
     root.after(100, step3)
 
@@ -248,7 +250,7 @@ def step6():
         notes._on_return(row)
     notes._cycle_colour()
     notes.save()
-    saved = [n.heading for n in book.notes()]
+    saved = [n.heading for n in book.notes.all()]
     if "Bomballo release checklist" not in saved:
         problems.append(f"note not saved {saved}")
     root.after(400, step7)

@@ -24,7 +24,7 @@ from numbergoup.profiles import (
     ProfileLock,
     ProfileStore,
 )
-from numbergoup.service import Book
+from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.vault import (
     DecryptionError,
@@ -128,7 +128,7 @@ class EncryptedDatabaseTests(TempFolder):
 
     def test_changes_are_saved_encrypted_and_reopen(self) -> None:
         book = Book(self.open(), clock=lambda: TODAY)
-        book.add_journal_entry(TODAY, "a private thought")
+        book.journal.add(TODAY, "a private thought")
         book.set_setting("character.name", "Allo")
         book.close()
         blob = (self.folder / "data.ngu").read_bytes()
@@ -136,7 +136,7 @@ class EncryptedDatabaseTests(TempFolder):
         self.assertNotIn(b"SQLite format 3", blob)
         self.assertNotIn(b"Allo", blob)
         book = Book(self.open(), clock=lambda: TODAY)
-        self.assertEqual([e.text for e in book.journal_on(TODAY)], ["a private thought"])
+        self.assertEqual([e.text for e in book.journal.entries_on(TODAY)], ["a private thought"])
         self.assertEqual(book.setting("character.name", None), "Allo")
         book.close()
 
@@ -206,10 +206,10 @@ class ProfileTests(TempFolder):
         jim, _ = self.create("Jim")
         sam, _ = self.create("Sam")
         book = Book(self.store.unlock(jim, "correct horse"), clock=lambda: TODAY)
-        book.add_journal_entry(TODAY, "Jim's entry")
+        book.journal.add(TODAY, "Jim's entry")
         book.close()
         book = Book(self.store.unlock(sam, "correct horse"), clock=lambda: TODAY)
-        self.assertEqual(book.journal_on(TODAY), [])
+        self.assertEqual(book.journal.entries_on(TODAY), [])
         book.close()
 
     def test_a_profile_opens_only_once_at_a_time(self) -> None:
@@ -279,7 +279,7 @@ class ProfileTests(TempFolder):
     def test_import_encrypts_existing_data_and_removes_plain_copies(self) -> None:
         source = self.folder / DATABASE_NAME
         old = Book(Database(source), clock=lambda: TODAY)
-        old.add_journal_entry(TODAY, "from before")
+        old.journal.add(TODAY, "from before")
         old.back_up()
         old.close()
         backups = self.folder / "backups"
@@ -289,7 +289,7 @@ class ProfileTests(TempFolder):
         database, _ = self.store.create("Jim", "correct horse", import_from=source)
         self.assertEqual(database.notice, IMPORTED_NOTICE)
         book = Book(database, clock=lambda: TODAY)
-        self.assertEqual([e.text for e in book.journal_on(TODAY)], ["from before"])
+        self.assertEqual([e.text for e in book.journal.entries_on(TODAY)], ["from before"])
         book.close()
         self.assertFalse(source.exists())
         self.assertEqual(list(backups.glob("*.db")), [])

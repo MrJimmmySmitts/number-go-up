@@ -54,7 +54,7 @@ class RecordsWindow(tk.Toplevel):
         surface = palette.surface
         listing = self._list
         listing.clear()
-        records = self._app.book.records()
+        records = self._app.book.progress.records()
         today = self._app.book.today()
 
         def when(day: date | None) -> str:

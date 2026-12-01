@@ -75,7 +75,7 @@ class GalleryBoard:
         filters = tk.Frame(card, bg=surface)
         filters.pack(fill="x", pady=(px(8), 0))
         search = Field(
-            filters, theme, f"Search {self.book.catalogue_size()} tasks…", bg=surface, width=1
+            filters, theme, f"Search {self.book.tasks.catalogue_size()} tasks…", bg=surface, width=1
         )
         search.pack(side="left", fill="x", expand=True)
         search.entry.bind("<KeyRelease>", lambda _event: self._search_soon(), add="+")
@@ -113,7 +113,7 @@ class GalleryBoard:
 
     def _fill_daily(self) -> None:
         query = self._search.value().strip() if self._search is not None else ""
-        states = self.book.daily_tasks(query, self._category, self._rarity)
+        states = self.book.tasks.daily(query, self._category, self._rarity)
         done = sum(1 for state in states if state.done_today)
         if query:
             self._subtitle.configure(text=f"{len(states)} found")
@@ -134,7 +134,7 @@ class GalleryBoard:
     def _fill_duties(self) -> None:
         palette = self.app.palette
         today = self.book.today()
-        duties = self.book.weekly_duties()
+        duties = self.book.tasks.weekly_duties()
         due_today = [duty for duty in duties if duty.day == today]
         done_today = sum(1 for duty in due_today if duty.done)
         weekday = f"{today:%A}"

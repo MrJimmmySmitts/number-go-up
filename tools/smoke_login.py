@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from numbergoup import main as start_up
 from numbergoup.domain import DATABASE_NAME
 from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore
-from numbergoup.service import Book
+from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.ui.app import App
 from numbergoup.ui.login import LoginScreen
@@ -30,7 +30,7 @@ out_dir.mkdir(parents=True, exist_ok=True)
 
 folder = Path(tempfile.mkdtemp())
 old = Book(Database(folder / DATABASE_NAME))
-old.add_journal_entry(old.today(), "Written before profiles existed")
+old.journal.add(old.today(), "Written before profiles existed")
 old.close()
 
 store = ProfileStore(folder, cost=ScryptCost(n=2**10))
@@ -148,7 +148,7 @@ def step4():
     book = opened[-1]
     if book.notice != IMPORTED_NOTICE:
         problems.append(f"import notice missing: {book.notice!r}")
-    texts = [e.text for e in book.journal_on(book.today())]
+    texts = [e.text for e in book.journal.entries_on(book.today())]
     if "Written before profiles existed" not in texts:
         problems.append(f"imported journal missing: {texts}")
     if (folder / DATABASE_NAME).exists():

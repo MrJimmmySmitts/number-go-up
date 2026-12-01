@@ -350,7 +350,7 @@ class JournalPanel(BulletEditor):
 
     def render(self) -> None:
         """Show the current day's bullets."""
-        entries = self.book.journal_on(self.day)
+        entries = self.book.journal.entries_on(self.day)
         self.fill(
             ((entry.id, entry.text) for entry in entries),
             "Add a bullet…" if entries else "Start writing…",
@@ -370,7 +370,7 @@ class JournalPanel(BulletEditor):
         saved = sum(1 for row in self.rows if row.entry_id is not None)
         self._count.configure(text=f"{saved} bullet{'' if saved == 1 else 's'}")
         palette = self.theme.palette
-        state = self.book.journal_state(self.day)
+        state = self.book.journal.state(self.day)
         if state.tier is None:
             self.tier_chip.update_style(
                 text="Write to log the journal", fill=palette.track, fg=palette.faint
@@ -410,7 +410,7 @@ class JournalPanel(BulletEditor):
     def _highlights(self) -> dict[date, str]:
         palette = self.theme.palette
         return {
-            day: rarity_colour(tier, palette) for day, tier in self.book.journal_tiers().items()
+            day: rarity_colour(tier, palette) for day, tier in self.book.journal.tiers().items()
         }
 
     def _pick_day(self) -> None:
@@ -454,20 +454,20 @@ class JournalPanel(BulletEditor):
             return
         if row.entry_id is None:
             entry = self.app.call(
-                self.book.add_journal_entry, self.day, text, self._previous_saved_id(row)
+                self.book.journal.add, self.day, text, self._previous_saved_id(row)
             )
             if entry is not None:
                 row.entry_id = entry.id
                 row.saved_text = text
                 self.update_count()
         elif text != row.saved_text:
-            if self.app.call(self.book.update_journal_entry, row.entry_id, text) is not None:
+            if self.app.call(self.book.journal.update, row.entry_id, text) is not None:
                 row.saved_text = text
 
     def discard(self, row: BulletRow) -> None:
         """Delete a removed bullet from the database."""
         if row.entry_id is not None:
-            self.app.call(self.book.delete_journal_entry, row.entry_id)
+            self.app.call(self.book.journal.delete, row.entry_id)
             row.entry_id = None
         self.update_count()
 
@@ -500,7 +500,7 @@ class JournalPanel(BulletEditor):
         self.app.popup(menu, event.x_root, event.y_root)
 
     def _copy_to_tasks(self, entry_id: int) -> None:
-        task = self.app.call(self.book.copy_to_tasks, entry_id)
+        task = self.app.call(self.book.tasks.copy_from_journal, entry_id)
         if task is not None:
             self.app.say(f"Added “{task.title}” to {task.category.label} and Daily tasks.")
 
@@ -508,7 +508,7 @@ class JournalPanel(BulletEditor):
         def move(day: date | None) -> None:
             if day is None or row.entry_id is None:
                 return
-            if self.app.call(self.book.move_journal_entry, row.entry_id, day) is not None:
+            if self.app.call(self.book.journal.move, row.entry_id, day) is not None:
                 self.remove(row)
                 self.update_count()
                 self.app.say(f"Moved to {long_date(day)}.")
@@ -624,7 +624,7 @@ class NotesPanel(BulletEditor):
     def save(self) -> None:
         """Save the note on the paper."""
         note = self.app.call(
-            self.book.save_note, self._note_id, self._title.value(), self.values(), self._colour
+            self.book.notes.save, self._note_id, self._title.value(), self.values(), self._colour
         )
         if note is not None:
             self._note_id = note.id
@@ -639,7 +639,7 @@ class NotesPanel(BulletEditor):
         if not self._title.value().strip() and not any(text.strip() for text in self.values()):
             return
         with contextlib.suppress(UserError, sqlite3.Error):
-            note = self.book.save_note(
+            note = self.book.notes.save(
                 self._note_id, self._title.value(), self.values(), self._colour
             )
             self._note_id = note.id
@@ -656,7 +656,7 @@ class NotesPanel(BulletEditor):
             "Delete note", f"Delete “{note.heading}”?", parent=self.app.root
         ):
             return
-        if self.app.call(self.book.delete_note, note.id) is not None and note.id == self._note_id:
+        if self.app.call(self.book.notes.delete, note.id) is not None and note.id == self._note_id:
             self.load(None)
 
     # ----- editing hooks -----
@@ -730,7 +730,7 @@ class NotesPanel(BulletEditor):
         surface = palette.surface
         listing = self._saved
         listing.clear()
-        notes = self.book.notes()
+        notes = self.book.notes.all()
         if not notes:
             tk.Label(
                 listing.inner, text="Saved notes appear here.", font=fonts.small, bg=surface,

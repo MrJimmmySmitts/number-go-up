@@ -47,7 +47,7 @@ class ChallengeStrip:
         """Redraw today's challenges."""
         for child in self._row.winfo_children():
             child.destroy()
-        states = self.book.challenges()
+        states = self.book.challenges.today()
         done = sum(1 for state in states if state.done_today)
         self._subtitle.configure(
             text=f"{done} of {len(states)} done  ·  new picks at midnight"
@@ -60,5 +60,5 @@ class ChallengeStrip:
             card.tile.grid(row=0, column=column, sticky="nsew", padx=gap, pady=gap)
 
     def _reroll(self) -> None:
-        self.app.call(self.book.reroll_challenges)
+        self.app.call(self.book.challenges.reroll)
         self.app.say("A new set of challenges has been dealt.")

@@ -27,7 +27,8 @@ from numbergoup.domain import (
     WEEKDAY_NAMES,
     character_title,
 )
-from numbergoup.service import Book, TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TASKS
+from numbergoup.service.book import Book
+from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TASKS
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, SoundPlayer
 from numbergoup.ui.character import CharacterStrip
 from numbergoup.ui.editors import JournalPanel, NotesPanel
@@ -70,7 +71,7 @@ class App:
             book.setting("sound.volume", MAX_VOLUME),
         )
         self._known_today = book.today()
-        self._journal_tier_seen = book.journal_state().tier
+        self._journal_tier_seen = book.journal.state().tier
         self._hold: Hold | None = None
         self._mini: MiniWindow | None = None
         self._records: RecordsWindow | None = None
@@ -246,7 +247,7 @@ class App:
             self._records.refresh()
 
     def _render_summary(self) -> None:
-        count, xp = self.book.today_summary()
+        count, xp = self.book.tasks.today_summary()
         self._today_label.configure(
             text=f"{count} done today  ·  +{xp:,} XP" if count or xp else "Nothing done yet today"
         )
@@ -262,7 +263,7 @@ class App:
             self._mini.refresh()
         if self._records is not None:
             self._records.refresh()
-        latest = self.book.last_journal_outcome
+        latest = self.book.journal.last_outcome
         if latest is None:
             return
         state, outcome = latest
@@ -334,7 +335,7 @@ class App:
 
     def _complete(self, target: HoldTarget) -> None:
         top, x, y = self._float_origin(target.orb)
-        outcome = self.call(self.book.log_task, target.task.id)
+        outcome = self.call(self.book.tasks.log, target.task.id)
         if outcome is None:
             self.refresh_tasks()
             return
@@ -428,7 +429,7 @@ class App:
         self._toast = toast
 
     def _undo(self, task_id: int) -> None:
-        if self.call(self.book.undo_log, task_id) is not None:
+        if self.call(self.book.tasks.undo_log, task_id) is not None:
             self.sounds.play("undo")
             self.say("Undone; its XP was taken back.")
 
@@ -486,7 +487,7 @@ class App:
         rarity_menu = self.menu()
         self.rarity_items(
             rarity_menu, task.rarity,
-            lambda chosen: self.call(self.book.set_task_rarity, task.id, chosen),
+            lambda chosen: self.call(self.book.tasks.set_rarity, task.id, chosen),
         )  # fmt: skip
         menu.add_cascade(label="Schedule", menu=self._schedule_menu(task))
         menu.add_cascade(label="Rarity", menu=rarity_menu)
@@ -496,7 +497,7 @@ class App:
             category_menu.add_command(
                 label=mark + category.label,
                 command=functools.partial(
-                    self.call, self.book.set_task_category, task.id, category
+                    self.call, self.book.tasks.set_category, task.id, category
                 ),
             )
         menu.add_cascade(label="Category", menu=category_menu)
@@ -509,7 +510,7 @@ class App:
                 label=f"{skill.short}   {skill.label}",
                 variable=variable,
                 command=functools.partial(
-                    self.call, self.book.set_task_skills, task.id, set(task.skills) ^ {skill}
+                    self.call, self.book.tasks.set_skills, task.id, set(task.skills) ^ {skill}
                 ),
             )
         skills_menu.variables = variables  # type: ignore[attr-defined]
@@ -531,18 +532,18 @@ class App:
                 label=f"{name}  (weekly duty)",
                 variable=variable,
                 command=functools.partial(
-                    self.call, self.book.set_task_schedule, task.id, task.weekdays ^ bit
+                    self.call, self.book.tasks.set_schedule, task.id, task.weekdays ^ bit
                 ),
             )
         menu.variables = variables  # type: ignore[attr-defined]
         menu.add_separator()
         menu.add_command(
             label=("✓  " if task.is_every_day else "     ") + "Every day",
-            command=functools.partial(self.call, self.book.set_task_schedule, task.id, EVERY_DAY),
+            command=functools.partial(self.call, self.book.tasks.set_schedule, task.id, EVERY_DAY),
         )
         menu.add_command(
             label=("✓  " if not task.weekdays else "     ") + "No schedule",
-            command=functools.partial(self.call, self.book.set_task_schedule, task.id, 0),
+            command=functools.partial(self.call, self.book.tasks.set_schedule, task.id, 0),
         )
         return menu
 
@@ -567,7 +568,7 @@ class App:
         return True if result is None else result  # type: ignore[return-value]
 
     def _toggle_pin(self, task: Task) -> None:
-        self.call(self.book.set_starred, task.id, not task.starred)
+        self.call(self.book.tasks.set_starred, task.id, not task.starred)
         self.say(
             f"Unpinned “{task.title}”." if task.starred
             else f"Pinned “{task.title}” to Daily tasks."
@@ -578,7 +579,7 @@ class App:
             "Rename task", "Task:", initialvalue=task.title, parent=self.root
         )
         if title is not None:
-            self.call(self.book.rename_task, task.id, title)
+            self.call(self.book.tasks.rename, task.id, title)
 
     def _delete_task(self, task: Task) -> None:
         if messagebox.askyesno(
@@ -586,7 +587,7 @@ class App:
             f"Remove “{task.title}” from the catalogue?\n\nXP you've already earned from it is kept.",
             parent=self.root,
         ):
-            self.call(self.book.delete_task, task.id)
+            self.call(self.book.tasks.delete, task.id)
 
     def _toggle_sound(self) -> None:
         on = self.sounds.enabled and self.sounds.volume > 0
@@ -666,7 +667,7 @@ class App:
             if self.journal is not None and self.journal.day == self._known_today:
                 self.journal.show_day(today)
             self._known_today = today
-            self._journal_tier_seen = self.book.journal_state().tier
+            self._journal_tier_seen = self.book.journal.state().tier
             with contextlib.suppress(OSError, sqlite3.Error):
                 self.book.back_up()
             self.refresh_tasks(animate=False)
