@@ -45,26 +45,30 @@ python tools/smoke_login.py shots --no-shots
 `tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them.
 
 ## Layout of the `numbergoup` package
-Each module depends only on the ones before it (the UI imports `App` for type hints only):
+One module per concern, in layers. A module imports only from lower layers (or from its own
+package); `tests/test_architecture.py` enforces this, plus no import cycles and no use of
+another module's private names.
 
-| Module | What's in it |
-| --- | --- |
-| `domain` | Constants, rarity, skills, categories, streaks, records, plain data types |
-| `catalogue` | The built-in catalogue of 830 tasks and the rules for picking from it |
-| `vault` | Encryption: data keys, scrypt/HKDF key derivation, AES-GCM sealing, `keys.json` |
-| `storage` | `Database` (plain or encrypted): schema v6, migrations, daily backups, legacy import |
-| `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
-| `service` | `Book`: the operations the UI calls |
-| `sound` | Generated effect WAVs and `SoundPlayer` |
-| `ui.theme` | Palettes, fonts, small Tk helpers |
-| `ui.widgets` | Chips, panels, fields (including password fields), progress bars, lists, date picker |
-| `ui.editors` | Journal and notes bullet editors |
-| `ui.gallery` | Task cards, boards, challenges, new-task dialog, records window |
-| `ui.character` | Level badge and character strip |
-| `ui.login` | `LoginScreen`: profile picker, unlock, create, recovery key, reset, change, delete |
-| `ui.app` | `App`, the main window |
-| `ui.mini` | `MiniWindow`, the always-on-top mini window |
-| `main` | Start-up: find data to import, show the login screen, then the app |
+| Layer | Package / module | What's in it |
+| --- | --- | --- |
+| 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills`, `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `progress`, `notes`, `corner` |
+| 1 | `catalogue` | Loads the built-in tasks from `data/catalogue.txt` (edit tasks there, not in code) |
+| 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
+| 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v6 and migrations), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings` |
+| 3 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
+| 3 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ... |
+| 3 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
+| 4 | `ui/` | `host` (the small interfaces components get instead of `App`), `theme`, `widgets/` (one widget per module), `editors/`, `gallery/`, `hold`, `new_task_dialog`, `records`, `character`, `mini`, `login`, and `app` (the main window, which ties them together) |
+| 5 | `main` | Start-up: find data to import, show the login screen, then the app |
+
+## Adding a feature
+- Put it in its own module (or package) in the right layer, and connect it at one place.
+- Storage: add a store in `storage/` that uses only `Database.connection` and
+  `Database.transaction()`. Schema changes go in `storage/schema.py` with a migration.
+- Logic: add a service in `service/` and build it in `service/book.py`.
+- UI: a component takes a host interface from `ui/host.py` listing exactly what it uses
+  (add one if needed); only `main` may import `ui.app`.
+- New top-level module? Add it to `LAYERS` in `tests/test_architecture.py`.
 
 ## Open decisions
 - Switching profile or locking without closing the app (today: close and reopen).
