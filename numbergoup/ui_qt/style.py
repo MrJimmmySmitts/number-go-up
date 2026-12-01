@@ -1,0 +1,77 @@
+"""The Qt stylesheet, built from the shared palettes so both UIs look the same."""
+
+from __future__ import annotations
+
+from PySide6.QtWidgets import QWidget
+
+from numbergoup.palette import Palette, mix
+
+SANS = '"DM Sans", "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif'
+SERIF = '"DM Serif Display", Georgia, "DejaVu Serif", serif'
+MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace'
+
+
+def stylesheet(palette: Palette) -> str:
+    """Return the stylesheet for ``palette``.
+
+    Widgets pick styles by object name (``#card``, ``#heading``) and by the
+    ``kind`` property on buttons (primary, secondary, choice, danger, link).
+    """
+    p = palette
+    return f"""
+    QWidget {{ font-family: {SANS}; font-size: 10pt; color: {p.text}; }}
+    QWidget#page {{ background: {p.bg}; }}
+    QFrame#card {{ background: {p.surface}; border: 1px solid {p.border}; border-radius: 18px; }}
+    QFrame#card > QWidget {{ background: transparent; }}
+    QLabel#appTitle {{ font-family: {SERIF}; font-size: 24pt; color: {p.text}; }}
+    QLabel#heading {{ font-size: 13pt; font-weight: 600; }}
+    QLabel#subtitle {{ color: {p.muted}; }}
+    QLabel#message {{ color: {p.muted}; font-size: 9pt; }}
+    QLabel#message[error="true"] {{ color: {p.red}; }}
+    QLabel#recovery {{
+        background: {p.primary_soft}; border-radius: 12px; color: {p.text};
+        font-family: {MONO}; font-size: 14pt; font-weight: 600;
+    }}
+    QLineEdit {{
+        background: {p.field}; border: 1px solid {p.border}; border-radius: 10px;
+        padding: 8px 12px; color: {p.text};
+        selection-background-color: {p.primary}; selection-color: {p.on_primary};
+    }}
+    QLineEdit:focus {{ border: 1px solid {p.primary}; }}
+    QPushButton {{
+        border-radius: 10px; padding: 9px 18px; font-weight: 600; border: 1px solid transparent;
+    }}
+    QPushButton:focus {{ border: 1px solid {mix(p.primary, p.surface, 0.4)}; }}
+    QPushButton[kind="primary"] {{ background: {p.primary}; color: {p.on_primary}; }}
+    QPushButton[kind="primary"]:hover {{ background: {p.primary_hover}; }}
+    QPushButton[kind="secondary"] {{ background: {p.primary_soft}; color: {p.primary}; }}
+    QPushButton[kind="secondary"]:hover {{ background: {mix(p.primary_soft, p.primary, 0.12)}; }}
+    QPushButton[kind="choice"] {{
+        background: {p.field}; color: {p.text}; border: 1px solid {p.border}; text-align: left;
+        padding: 11px 16px;
+    }}
+    QPushButton[kind="choice"]:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
+    QPushButton[kind="danger"] {{ background: {p.red}; color: {p.on_primary}; }}
+    QPushButton[kind="danger"]:hover {{ background: {mix(p.red, "#000000", 0.15)}; }}
+    QPushButton[kind="link"] {{
+        background: transparent; color: {p.primary}; padding: 2px 6px; font-weight: 400;
+    }}
+    QPushButton[kind="link"]:hover {{ text-decoration: underline; }}
+    QPushButton[kind="link"][danger="true"] {{ color: {p.red}; }}
+    QCheckBox {{ color: {p.text}; spacing: 8px; }}
+    QCheckBox::indicator {{
+        width: 16px; height: 16px; border-radius: 4px; border: 1px solid {p.border};
+        background: {p.field};
+    }}
+    QCheckBox::indicator:checked {{ background: {p.primary}; border: 1px solid {p.primary}; }}
+    QToolTip {{ background: {p.raised}; color: {p.text}; border: 1px solid {p.border}; }}
+    """
+
+
+def set_kind(widget: QWidget, **properties: object) -> None:
+    """Set style properties (such as ``kind="primary"``) and re-apply the stylesheet."""
+    for name, value in properties.items():
+        widget.setProperty(name, value)
+    style = widget.style()
+    style.unpolish(widget)
+    style.polish(widget)

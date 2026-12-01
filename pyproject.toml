@@ -5,6 +5,9 @@ description = "RPG-style life task tracker, bullet journal and note taker"
 requires-python = ">=3.11"
 dependencies = ["cryptography>=42"]  # everything else is stdlib
 
+[project.optional-dependencies]
+qt = ["PySide6-Essentials>=6.8"]  # the Qt UI prototype (numbergoup/ui_qt)
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

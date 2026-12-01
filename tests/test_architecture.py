@@ -8,7 +8,7 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 2. ``storage``                    the database
 3. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
    ``sound``                      sound effects
-4. ``ui``                         Tkinter
+4. ``ui``, ``ui_qt``              Tkinter UI; Qt (PySide6) UI, being built alongside
 5. ``main``                       start-up, wires everything together
 6. ``__main__``                   ``python -m numbergoup``, just runs ``main``
 
@@ -37,6 +37,7 @@ LAYERS = {
     "service": 3,
     "sound": 3,
     "ui": 4,
+    "ui_qt": 4,
     "main": 5,
     "__main__": 6,
 }
@@ -76,6 +77,18 @@ def runtime_imports(path: Path) -> set[str]:
                 found.add(node.module)
         elif isinstance(node, ast.Import):
             found.update(a.name for a in node.names if a.name.startswith("numbergoup"))
+    return found
+
+
+def all_imports(path: Path) -> set[str]:
+    """Return every module ``path`` imports, including type-only and nested imports."""
+    found = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            found.add(node.module)
+            found.update(f"{node.module}.{a.name}" for a in node.names)
+        elif isinstance(node, ast.Import):
+            found.update(a.name for a in node.names)
     return found
 
 
@@ -134,6 +147,25 @@ class ArchitectureTests(unittest.TestCase):
                 ):
                     problems.append(f"{name}:{node.lineno} .{node.attr}")
         self.assertEqual(problems, [], "private names used from outside their object")
+
+    def test_toolkits_stay_in_their_own_packages(self) -> None:
+        """The core is toolkit-free; the Tk and Qt UIs never import each other."""
+        problems = []
+        for name, path in all_modules().items():
+            imported = all_imports(path)
+            tk_used = any(i == "tkinter" or i.startswith("tkinter.") for i in imported)
+            qt_used = any(i.startswith("PySide6") for i in imported)
+            if name.startswith("numbergoup.ui_qt"):
+                if tk_used or any(
+                    i.startswith("numbergoup.ui.") or i == "numbergoup.ui" for i in imported
+                ):
+                    problems.append(f"{name} (Qt) uses tkinter or the Tk UI")
+            elif name.startswith("numbergoup.ui"):
+                if qt_used or any(i.startswith("numbergoup.ui_qt") for i in imported):
+                    problems.append(f"{name} (Tk) uses Qt or the Qt UI")
+            elif name != "numbergoup.main" and (tk_used or qt_used):
+                problems.append(f"{name} (core) uses a UI toolkit")
+        self.assertEqual(problems, [])
 
     def test_only_start_up_knows_the_main_window(self) -> None:
         """Components take a small host interface (``ui.host``), never the whole ``App``."""
