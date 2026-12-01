@@ -4,20 +4,12 @@ from __future__ import annotations
 
 from datetime import date
 
-from numbergoup.domain import (
-    CHARACTER_XP_SCALE,
-    Category,
-    Outcome,
-    Progress,
-    Rarity,
-    Records,
-    Skill,
-    Task,
-    TaskKind,
-    current_streak,
-    longest_streak,
-    progress_for,
-)
+from numbergoup.domain.categories import Category
+from numbergoup.domain.progress import CHARACTER_XP_SCALE, Outcome, Progress, Records, progress_for
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
+from numbergoup.domain.streaks import current_streak, longest_streak
+from numbergoup.domain.tasks import Task, TaskKind
 from numbergoup.service.hub import Hub
 from numbergoup.storage.journal import JournalStore
 from numbergoup.storage.logs import LogStore

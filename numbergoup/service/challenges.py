@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 
 from numbergoup.catalogue import CHALLENGE_COUNT, CHALLENGE_WEIGHTS
-from numbergoup.domain import TaskState
+from numbergoup.domain.tasks import TaskState
 from numbergoup.service.hub import TOPIC_TASKS, Hub
 from numbergoup.service.tasks import TaskService
 

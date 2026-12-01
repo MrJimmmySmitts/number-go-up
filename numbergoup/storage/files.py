@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from numbergoup.domain import DATA_FOLDER_NAME
+from numbergoup.domain.constants import DATA_FOLDER_NAME
 
 
 def default_data_dir() -> Path:

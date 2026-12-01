@@ -22,7 +22,10 @@ out_dir.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(Path(app_path).resolve().parent))
 from types import SimpleNamespace
 
-from numbergoup.domain import DATABASE_NAME, NoteColour, Rarity, weekday_bit
+from numbergoup.domain.constants import DATABASE_NAME
+from numbergoup.domain.notes import NoteColour
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.schedule import weekday_bit
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.ui.app import App

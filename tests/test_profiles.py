@@ -13,7 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup import main as start_up
-from numbergoup.domain import DATABASE_NAME, UserError
+from numbergoup.domain.constants import DATABASE_NAME
+from numbergoup.domain.errors import UserError
 from numbergoup.profiles import (
     IMPORTED_NOTICE,
     KEY_FILE_NAME,

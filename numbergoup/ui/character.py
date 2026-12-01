@@ -7,7 +7,8 @@ import tkinter as tk
 from tkinter import simpledialog
 from typing import TYPE_CHECKING
 
-from numbergoup.domain import Skill, character_title
+from numbergoup.domain.progress import character_title
+from numbergoup.domain.skills import Skill
 from numbergoup.ui.theme import Theme, mix, on_hover, skill_colour, tint
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.panel import Panel

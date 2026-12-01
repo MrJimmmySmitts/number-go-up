@@ -6,7 +6,9 @@ import functools
 import tkinter as tk
 from typing import Any, TYPE_CHECKING
 
-from numbergoup.domain import Rarity, TaskState, describe_schedule
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.schedule import describe_schedule
+from numbergoup.domain.tasks import TaskState
 from numbergoup.ui.theme import (
     mix,
     on_hover,

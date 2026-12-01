@@ -7,7 +7,9 @@ import functools
 import tkinter as tk
 from typing import Any, TYPE_CHECKING
 
-from numbergoup.domain import Category, Rarity, WEEKDAY_NAMES
+from numbergoup.domain.categories import Category
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.ui.theme import mix, rarity_colour
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.field import Field

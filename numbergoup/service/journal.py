@@ -4,20 +4,13 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from numbergoup.domain import (
-    MAX_BULLET_LENGTH,
-    JournalEntry,
-    JournalState,
-    Outcome,
-    Rarity,
-    UserError,
-    clean_text,
-    current_streak,
-    journal_tier,
-    next_journal_tier,
-    run_ending,
-    streak_bonus,
-)
+from numbergoup.domain.constants import MAX_BULLET_LENGTH
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.journal import JournalEntry, JournalState, journal_tier, next_journal_tier
+from numbergoup.domain.progress import Outcome
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.streaks import current_streak, run_ending, streak_bonus
+from numbergoup.domain.text import clean_text
 from numbergoup.service.hub import TOPIC_JOURNAL, TOPIC_JOURNAL_XP, Hub
 from numbergoup.service.progress import ProgressService
 from numbergoup.storage.journal import JournalStore

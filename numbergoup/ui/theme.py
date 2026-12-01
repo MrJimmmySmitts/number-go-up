@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from tkinter import font as tkfont
 from typing import Any
 
-from numbergoup.domain import Rarity, Skill
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
 
 
 @dataclass(frozen=True)

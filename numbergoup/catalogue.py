@@ -6,7 +6,9 @@ import re
 from dataclasses import dataclass
 from importlib import resources
 
-from numbergoup.domain import Category, Rarity, Skill, CATEGORY_KEYWORDS
+from numbergoup.domain.categories import CATEGORY_KEYWORDS, Category
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,123 @@
+"""Levels from XP, the character's title, records and what a change earned."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+
+from numbergoup.domain.categories import Category
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
+from numbergoup.domain.tasks import Task
+
+
+@dataclass(frozen=True)
+class Progress:
+    """A level, and how far through it."""
+
+    level: int
+    into: int
+    needed: int
+    total: int
+
+    @property
+    def fraction(self) -> float:
+        """Return progress through the current level, 0 to 1."""
+        return self.into / self.needed if self.needed else 0.0
+
+
+def xp_for_next(level: int, scale: int = 1) -> int:
+    """Return the XP needed to go from ``level`` to the next."""
+    return round(60 * level**1.35) * scale
+
+
+def progress_for(xp: int, scale: int = 1) -> Progress:
+    """Work out the level reached with ``xp`` experience."""
+    level, remaining = 1, xp
+    while remaining >= xp_for_next(level, scale):
+        remaining -= xp_for_next(level, scale)
+        level += 1
+    return Progress(level, remaining, xp_for_next(level, scale), xp)
+
+
+CHARACTER_XP_SCALE = 4
+
+
+_TITLES = (
+    (25, "Legend"),
+    (20, "Grandmaster"),
+    (16, "Master"),
+    (12, "Expert"),
+    (8, "Adept"),
+    (5, "Journeyman"),
+    (3, "Apprentice"),
+    (1, "Novice"),
+)
+
+
+def character_title(level: int) -> str:
+    """Return the rank that goes with a character level."""
+    return next(title for minimum, title in _TITLES if level >= minimum)
+
+
+@dataclass(frozen=True)
+class Records:
+    """Personal bests and running totals."""
+
+    current_streak: int
+    longest_streak: int
+    longest_streak_end: date | None
+    best_day_xp: int
+    best_day_xp_date: date | None
+    best_day_tasks: int
+    best_day_tasks_date: date | None
+    best_journal: int
+    best_journal_date: date | None
+    total_logged: int
+    by_rarity: dict[Rarity, int]
+    top_streaks: list[tuple[Task, int, int]]
+    by_category: dict[Category, int] = field(default_factory=dict)
+    today_xp: int = 0
+    today_tasks: int = 0
+    prior_best_xp: int = 0
+    prior_best_tasks: int = 0
+
+    def beaten_by(self, after: Records) -> list[str]:
+        """Return the records ``after`` breaks that this snapshot hadn't yet.
+
+        Each fires once: at the moment today first passes the best of earlier days.
+        """
+        beaten = []
+        if self.longest_streak and after.longest_streak > self.longest_streak:
+            beaten.append(f"Longest streak: {after.longest_streak} days")
+        if after.prior_best_xp and self.today_xp <= after.prior_best_xp < after.today_xp:
+            beaten.append(f"Most XP in a day: {after.today_xp:,}")
+        if (
+            after.prior_best_tasks
+            and self.today_tasks <= after.prior_best_tasks < after.today_tasks
+        ):
+            beaten.append(f"Most tasks in a day: {after.today_tasks}")
+        return beaten
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """What a change to XP earned: awards, level-ups and records."""
+
+    awards: dict[Skill, int]
+    bonus_percent: int
+    skill_level_ups: list[tuple[Skill, int]]
+    character_level_up: int | None
+    new_records: list[str]
+    rarity: Rarity | None = None
+    task: Task | None = None
+
+    @property
+    def celebrated(self) -> bool:
+        """Return whether this deserves the big fanfare."""
+        return bool(
+            self.skill_level_ups
+            or self.character_level_up
+            or self.new_records
+            or self.rarity in (Rarity.EPIC, Rarity.LEGENDARY)
+        )

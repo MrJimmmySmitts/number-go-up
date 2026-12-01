@@ -17,7 +17,7 @@ from pathlib import Path
 if sys.platform == "win32":
     import winsound
 
-from numbergoup.domain import Rarity
+from numbergoup.domain.rarity import Rarity
 
 
 SAMPLE_RATE = 22050

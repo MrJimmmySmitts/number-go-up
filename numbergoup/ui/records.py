@@ -6,7 +6,9 @@ import tkinter as tk
 from datetime import date
 from typing import TYPE_CHECKING
 
-from numbergoup.domain import APP_NAME, Rarity, short_date
+from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.text import short_date
 from numbergoup.ui.theme import rarity_colour
 from numbergoup.ui.widgets.panel import Panel
 from numbergoup.ui.widgets.progress_bar import ProgressBar

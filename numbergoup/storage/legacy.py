@@ -11,16 +11,14 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from numbergoup.domain import (
+from numbergoup.domain.constants import (
     LEGACY_DATABASE_NAME,
     LEGACY_FOLDER_NAME,
     LEGACY_JSON_NAME,
     MAX_LEGACY_IMPORT_BYTES,
-    Skill,
-    now_text,
-    skills_to_text,
-    suggest_skills,
 )
+from numbergoup.domain.skills import Skill, skills_to_text, suggest_skills
+from numbergoup.domain.text import now_text
 from numbergoup.storage.files import platform_data_dir
 from numbergoup.storage.schema import categorise, ensure_journal_task
 

@@ -7,15 +7,12 @@ import re
 import tkinter as tk
 from typing import TYPE_CHECKING
 
-from numbergoup.domain import (
-    APP_NAME,
-    Corner,
-    Rarity,
-    Skill,
-    TaskState,
-    character_title,
-    suggest_skills,
-)
+from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.corner import Corner
+from numbergoup.domain.progress import character_title
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill, suggest_skills
+from numbergoup.domain.tasks import TaskState
 from numbergoup.ui.hold import HoldTarget
 from numbergoup.ui.theme import (
     Theme,

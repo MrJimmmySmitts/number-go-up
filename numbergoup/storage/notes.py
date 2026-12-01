@@ -7,7 +7,7 @@ import sqlite3
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from numbergoup.domain import Note, NoteColour
+from numbergoup.domain.notes import Note, NoteColour
 
 if TYPE_CHECKING:
     from numbergoup.storage.database import Database

@@ -12,7 +12,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from tkinter import messagebox
 
-from numbergoup.domain import APP_NAME, DATABASE_NAME, LEGACY_JSON_NAME, UserError
+from numbergoup.domain.constants import APP_NAME, DATABASE_NAME, LEGACY_JSON_NAME
+from numbergoup.domain.errors import UserError
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.storage.files import default_data_dir

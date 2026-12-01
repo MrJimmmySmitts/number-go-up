@@ -7,7 +7,7 @@ from collections.abc import Callable
 from tkinter import font as tkfont
 from typing import Any
 
-from numbergoup.domain import MAX_TITLE_LENGTH
+from numbergoup.domain.constants import MAX_TITLE_LENGTH
 from numbergoup.ui.theme import Theme
 from numbergoup.ui.widgets.panel import Panel
 

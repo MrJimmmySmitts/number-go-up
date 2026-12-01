@@ -11,22 +11,16 @@ import tkinter as tk
 from collections.abc import Callable
 from datetime import date
 from tkinter import messagebox, simpledialog
-from typing import Any
+from typing import TypeVar, Any
 
-from numbergoup.domain import (
-    APP_NAME,
-    Category,
-    EVERY_DAY,
-    Outcome,
-    Rarity,
-    Skill,
-    T,
-    Task,
-    TaskState,
-    UserError,
-    WEEKDAY_NAMES,
-    character_title,
-)
+from numbergoup.domain.categories import Category
+from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.progress import Outcome, character_title
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES
+from numbergoup.domain.skills import Skill
+from numbergoup.domain.tasks import Task, TaskState
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TASKS
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, SoundPlayer
@@ -55,6 +49,9 @@ from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.panel import Panel
 from numbergoup.ui.widgets.scroll_list import ScrollList
 from numbergoup.ui.widgets.slider import Slider
+
+
+T = TypeVar("T")
 
 
 class App:

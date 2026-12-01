@@ -7,7 +7,7 @@ import tkinter as tk
 from datetime import date, timedelta
 from typing import Any, TYPE_CHECKING
 
-from numbergoup.domain import long_date
+from numbergoup.domain.text import long_date
 from numbergoup.ui.theme import mix, rarity_colour, tint
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.date_picker import DatePicker

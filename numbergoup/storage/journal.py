@@ -6,7 +6,8 @@ import sqlite3
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from numbergoup.domain import JournalEntry, now_text
+from numbergoup.domain.journal import JournalEntry
+from numbergoup.domain.text import now_text
 
 if TYPE_CHECKING:
     from numbergoup.storage.database import Database

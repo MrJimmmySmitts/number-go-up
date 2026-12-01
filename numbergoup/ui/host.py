@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 if TYPE_CHECKING:
     import tkinter as tk
 
-    from numbergoup.domain import Rarity, TaskState
+    from numbergoup.domain.rarity import Rarity
+    from numbergoup.domain.tasks import TaskState
     from numbergoup.service.book import Book
     from numbergoup.ui.hold import HoldTarget
     from numbergoup.ui.theme import Fonts, Palette, Theme

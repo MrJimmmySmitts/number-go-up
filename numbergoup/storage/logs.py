@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
-from numbergoup.domain import Skill, now_text
+from numbergoup.domain.skills import Skill
+from numbergoup.domain.text import now_text
 
 if TYPE_CHECKING:
     from numbergoup.storage.database import Database

@@ -5,17 +5,12 @@ from __future__ import annotations
 import sqlite3
 
 from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, guess_category
-from numbergoup.domain import (
-    APP_NAME,
-    JOURNAL_SKILLS,
-    Skill,
-    UserError,
-    WEEKDAY_NAMES,
-    journal_tier,
-    now_text,
-    skills_to_text,
-    suggest_skills,
-)
+from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.journal import JOURNAL_SKILLS, journal_tier
+from numbergoup.domain.schedule import WEEKDAY_NAMES
+from numbergoup.domain.skills import Skill, skills_to_text, suggest_skills
+from numbergoup.domain.text import now_text
 
 
 SCHEMA_VERSION = 6

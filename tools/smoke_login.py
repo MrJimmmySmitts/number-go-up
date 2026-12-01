@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup import main as start_up
-from numbergoup.domain import DATABASE_NAME
+from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database

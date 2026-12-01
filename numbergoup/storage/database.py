@@ -14,7 +14,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from numbergoup.domain import APP_NAME, BACKUPS_KEPT, LEGACY_JSON_NAME, UserError
+from numbergoup.domain.constants import APP_NAME, BACKUPS_KEPT, LEGACY_JSON_NAME
+from numbergoup.domain.errors import UserError
 from numbergoup.storage.files import restrict_permissions, write_atomically
 from numbergoup.storage.legacy import import_legacy_json
 from numbergoup.storage.schema import prepare

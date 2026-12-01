@@ -9,7 +9,8 @@ from pathlib import Path
 from tkinter import messagebox
 from typing import Any
 
-from numbergoup.domain import APP_NAME, UserError
+from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.errors import UserError
 from numbergoup.profiles import (
     MAX_PASSWORD_LENGTH,
     MAX_PROFILE_NAME_LENGTH,

@@ -7,27 +7,21 @@ from datetime import timedelta
 from typing import Any
 
 from numbergoup.catalogue import CATALOGUE, REGULAR_MINIMUM, REGULAR_WINDOW_DAYS, guess_category
-from numbergoup.domain import (
-    EVERY_DAY,
-    Category,
-    DutyState,
-    Outcome,
-    Rarity,
-    Skill,
-    Task,
-    TaskKind,
-    TaskState,
-    UserError,
-    clean_text,
+from numbergoup.domain.categories import Category
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.progress import Outcome
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.schedule import EVERY_DAY, weekday_bit
+from numbergoup.domain.skills import Skill, ordered_skills, suggest_skills
+from numbergoup.domain.streaks import (
     current_streak,
     longest_streak,
-    ordered_skills,
     run_ending,
     streak_bonus,
-    suggest_skills,
-    weekday_bit,
     with_bonus,
 )
+from numbergoup.domain.tasks import DutyState, Task, TaskKind, TaskState
+from numbergoup.domain.text import clean_text
 from numbergoup.service.hub import TOPIC_TASKS, Hub
 from numbergoup.service.progress import ProgressService
 from numbergoup.storage.journal import JournalStore

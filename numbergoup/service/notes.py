@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from numbergoup.domain import Note, NoteColour, UserError, clean_note
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.notes import Note, NoteColour, clean_note
 from numbergoup.service.hub import TOPIC_NOTES, Hub
 from numbergoup.storage.notes import NoteStore
 

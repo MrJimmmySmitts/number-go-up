@@ -7,15 +7,10 @@ import tkinter as tk
 from typing import Any, TYPE_CHECKING
 
 from numbergoup.catalogue import guess_category
-from numbergoup.domain import (
-    Category,
-    EVERY_DAY,
-    Rarity,
-    Skill,
-    WEEKDAY_NAMES,
-    describe_schedule,
-    suggest_skills,
-)
+from numbergoup.domain.categories import Category
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES, describe_schedule
+from numbergoup.domain.skills import Skill, suggest_skills
 from numbergoup.ui.theme import rarity_colour, skill_colour, tint
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.field import Field

@@ -6,17 +6,12 @@ import sqlite3
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from numbergoup.domain import (
-    Category,
-    EVERY_DAY,
-    Rarity,
-    Skill,
-    Task,
-    TaskKind,
-    now_text,
-    skills_from_text,
-    skills_to_text,
-)
+from numbergoup.domain.categories import Category
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.schedule import EVERY_DAY
+from numbergoup.domain.skills import Skill, skills_from_text, skills_to_text
+from numbergoup.domain.tasks import Task, TaskKind
+from numbergoup.domain.text import now_text
 from numbergoup.storage.schema import ensure_journal_task
 
 if TYPE_CHECKING:

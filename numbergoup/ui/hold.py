@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from numbergoup.domain import Task, TaskState
+from numbergoup.domain.tasks import Task, TaskState
 from numbergoup.ui.widgets.hold_orb import HoldOrb
 
 

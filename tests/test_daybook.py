@@ -16,21 +16,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, REGULAR_MINIMUM
-from numbergoup.domain import (
-    BACKUPS_KEPT,
-    DATABASE_NAME,
-    EVERY_DAY,
-    LEGACY_JSON_NAME,
-    Category,
-    NoteColour,
-    Rarity,
-    Skill,
-    UserError,
-    current_streak,
-    describe_schedule,
-    longest_streak,
-    weekday_bit,
-)
+from numbergoup.domain.categories import Category
+from numbergoup.domain.constants import BACKUPS_KEPT, DATABASE_NAME, LEGACY_JSON_NAME
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.notes import NoteColour
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.schedule import EVERY_DAY, describe_schedule, weekday_bit
+from numbergoup.domain.skills import Skill
+from numbergoup.domain.streaks import current_streak, longest_streak
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_JOURNAL_XP
 from numbergoup.sound import (
