@@ -1,4 +1,4 @@
-"""Unit tests for Daybook's domain, storage, service and sound layers."""
+"""Unit tests for Number Go Up's domain, storage, service and sound layers."""
 
 from __future__ import annotations
 
@@ -13,14 +13,29 @@ import wave
 from datetime import date, timedelta
 from pathlib import Path
 
-_PATH = Path(__file__).resolve().parent.parent / "NumberGoUp.pyw"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, REGULAR_MINIMUM
+from numbergoup.domain import (
+    BACKUPS_KEPT,
+    DATABASE_NAME,
+    EVERY_DAY,
+    LEGACY_JSON_NAME,
+    Category,
+    NoteColour,
+    Rarity,
+    Skill,
+    UserError,
+    current_streak,
+    describe_schedule,
+    longest_streak,
+    weekday_bit,
+)
+from numbergoup.service import TOPIC_JOURNAL_XP, Book
+from numbergoup.sound import SOUND_BUILDERS, SOUND_VERSION, SoundPlayer
+from numbergoup.storage import Database, adopt_legacy_database
+
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
-_LOADER = importlib.machinery.SourceFileLoader("daybook_app", str(_PATH))
-_SPEC = importlib.util.spec_from_loader("daybook_app", _LOADER)
-assert _SPEC is not None
-db = importlib.util.module_from_spec(_SPEC)
-sys.modules["daybook_app"] = db
-_LOADER.exec_module(db)
 
 TODAY = date(2026, 11, 30)
 YESTERDAY = TODAY - timedelta(days=1)
@@ -42,7 +57,7 @@ class ServiceTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self._dir = tempfile.TemporaryDirectory()
         self.folder = Path(self._dir.name)
-        self.path = self.folder / db.DATABASE_NAME
+        self.path = self.folder / DATABASE_NAME
         self.clock = Clock(TODAY)
         self.book = self.open()
 
@@ -51,7 +66,7 @@ class ServiceTestCase(unittest.TestCase):
         self._dir.cleanup()
 
     def open(self) -> object:
-        return db.Book(db.Database(self.path), clock=self.clock)
+        return Book(Database(self.path), clock=self.clock)
 
     def reopen(self) -> object:
         self.book.close()
@@ -72,7 +87,7 @@ class ServiceTestCase(unittest.TestCase):
         self, title: str = "Walk the dogs", rarity: object = None, *skills: object
     ) -> object:
         return self.book.add_task(
-            title, rarity or db.Rarity.COMMON, skills or (db.Skill.STRENGTH, db.Skill.CHARISMA)
+            title, rarity or Rarity.COMMON, skills or (Skill.STRENGTH, Skill.CHARISMA)
         )
 
 
@@ -103,7 +118,7 @@ class JournalTests(ServiceTestCase):
         self.assertEqual(self.texts(YESTERDAY), ["final"])
         self.book.delete_journal_entry(entry.id)
         self.assertEqual(self.texts(YESTERDAY), [])
-        with self.assertRaises(db.UserError):
+        with self.assertRaises(UserError):
             self.book.update_journal_entry(entry.id, "gone")
 
 
@@ -111,14 +126,14 @@ class JournalAsTaskTests(ServiceTestCase):
     """The journal is an automatic task: more bullets, rarer tier, more XP."""
 
     def wisdom(self) -> int:
-        return self.book.skill_progress()[db.Skill.WISDOM].total
+        return self.book.skill_progress()[Skill.WISDOM].total
 
     def test_tiers_rise_with_bullet_count(self) -> None:
         tiers = []
         for number in range(1, 13):
             self.book.add_journal_entry(TODAY, f"bullet {number}")
             tiers.append(self.book.journal_state().tier)
-        R = db.Rarity
+        R = Rarity
         self.assertEqual(
             tiers, [R.COMMON] * 2 + [R.UNCOMMON] * 2 + [R.RARE] * 3 + [R.EPIC] * 4 + [R.LEGENDARY]
         )
@@ -128,7 +143,7 @@ class JournalAsTaskTests(ServiceTestCase):
     def test_xp_is_replaced_not_stacked_and_removed_with_bullets(self) -> None:
         entries = [self.book.add_journal_entry(TODAY, f"b{n}") for n in range(3)]
         self.assertEqual(self.wisdom(), 25)
-        self.assertEqual(self.book.journal_state().next_tier, (5, db.Rarity.RARE))
+        self.assertEqual(self.book.journal_state().next_tier, (5, Rarity.RARE))
         self.book.delete_journal_entry(entries[0].id)
         self.assertEqual(self.wisdom(), 10)
         for entry in entries[1:]:
@@ -143,15 +158,15 @@ class JournalAsTaskTests(ServiceTestCase):
         self.book.add_journal_entry(TODAY, "today")
         state = self.book.journal_state()
         self.assertEqual((state.streak, state.bonus_percent, state.reward), (3, 20, 12))
-        self.assertIn(db.TOPIC_JOURNAL_XP, topics)
+        self.assertIn(TOPIC_JOURNAL_XP, topics)
         _journal_state, outcome = self.book.last_journal_outcome
-        self.assertEqual(outcome.awards, {db.Skill.WISDOM: 12})
+        self.assertEqual(outcome.awards, {Skill.WISDOM: 12})
 
     def test_journal_task_cannot_be_logged_or_deleted_by_hand(self) -> None:
         task = self.book._db.journal_task()
-        with self.assertRaises(db.UserError):
+        with self.assertRaises(UserError):
             self.book.log_task(task.id)
-        with self.assertRaises(db.UserError):
+        with self.assertRaises(UserError):
             self.book.delete_task(task.id)
 
     def test_journal_counts_towards_activity_streak(self) -> None:
@@ -165,21 +180,21 @@ class CatalogueTests(ServiceTestCase):
 
     def test_catalogue_covers_every_rarity(self) -> None:
         groups = self.book.task_states()
-        for rarity in db.Rarity:
+        for rarity in Rarity:
             self.assertGreaterEqual(len(groups[rarity]), 5, rarity)
         dogs = self.state("Take the dogs to the park")
-        self.assertEqual(dogs.task.rarity, db.Rarity.UNCOMMON)
-        self.assertEqual(dogs.task.skills, (db.Skill.STRENGTH, db.Skill.CHARISMA))
+        self.assertEqual(dogs.task.rarity, Rarity.UNCOMMON)
+        self.assertEqual(dogs.task.skills, (Skill.STRENGTH, Skill.CHARISMA))
         titles = [s.task.title for states in groups.values() for s in states]
-        self.assertNotIn(db.JOURNAL_TASK_TITLE, titles)
+        self.assertNotIn(JOURNAL_TASK_TITLE, titles)
 
     def test_logging_awards_rarity_xp_to_each_skill_once_per_day(self) -> None:
-        task = self.custom("Epic thing", db.Rarity.EPIC, db.Skill.STRENGTH, db.Skill.WISDOM)
+        task = self.custom("Epic thing", Rarity.EPIC, Skill.STRENGTH, Skill.WISDOM)
         outcome = self.book.log_task(task.id)
-        self.assertEqual(outcome.awards, {db.Skill.STRENGTH: 150, db.Skill.WISDOM: 150})
+        self.assertEqual(outcome.awards, {Skill.STRENGTH: 150, Skill.WISDOM: 150})
         self.assertTrue(outcome.celebrated)
         self.assertTrue(self.state("Epic thing").done_today)
-        with self.assertRaises(db.UserError):
+        with self.assertRaises(UserError):
             self.book.log_task(task.id)
         self.assertEqual(self.book.today_summary(), (1, 300))
 
@@ -188,7 +203,7 @@ class CatalogueTests(ServiceTestCase):
         rewards = []
         for offset in range(7):
             self.clock.day = TODAY + timedelta(days=offset)
-            rewards.append(self.book.log_task(task.id).awards[db.Skill.STRENGTH])
+            rewards.append(self.book.log_task(task.id).awards[Skill.STRENGTH])
         self.assertEqual(rewards, [10, 11, 12, 13, 14, 15, 15])
         self.assertEqual(self.state("Walk the dogs").streak, 7)
         self.clock.day += timedelta(days=1)
@@ -203,29 +218,29 @@ class CatalogueTests(ServiceTestCase):
         self.book.log_task(task.id)
         self.book.undo_log(task.id)
         self.assertEqual(self.book.character().total, 0)
-        with self.assertRaises(db.UserError):
+        with self.assertRaises(UserError):
             self.book.undo_log(task.id)
 
     def test_editing_and_deleting(self) -> None:
-        task = self.custom("Stretch", db.Rarity.COMMON, db.Skill.STRENGTH)
+        task = self.custom("Stretch", Rarity.COMMON, Skill.STRENGTH)
         self.book.log_task(task.id)
-        self.book.set_task_rarity(task.id, db.Rarity.RARE)
-        self.book.set_task_skills(task.id, [db.Skill.CONSTITUTION, db.Skill.STRENGTH])
+        self.book.set_task_rarity(task.id, Rarity.RARE)
+        self.book.set_task_skills(task.id, [Skill.CONSTITUTION, Skill.STRENGTH])
         self.book.rename_task(task.id, "Yoga")
         state = self.state("Yoga")
         self.assertEqual((state.task.rarity, state.task.skills),
-                         (db.Rarity.RARE, (db.Skill.STRENGTH, db.Skill.CONSTITUTION)))  # fmt: skip
-        with self.assertRaises(db.UserError):
+                         (Rarity.RARE, (Skill.STRENGTH, Skill.CONSTITUTION)))  # fmt: skip
+        with self.assertRaises(UserError):
             self.book.set_task_skills(task.id, [])
-        with self.assertRaises(db.UserError):
-            self.book.add_task("No skills", db.Rarity.COMMON, [])
+        with self.assertRaises(UserError):
+            self.book.add_task("No skills", Rarity.COMMON, [])
         self.book.delete_task(task.id)
         self.assertEqual(self.book.character().total, 10)
 
     def test_level_ups_reported(self) -> None:
-        task = self.custom("Big", db.Rarity.RARE, db.Skill.INTELLIGENCE)
+        task = self.custom("Big", Rarity.RARE, Skill.INTELLIGENCE)
         outcome = self.book.log_task(task.id)
-        self.assertEqual(outcome.skill_level_ups, [(db.Skill.INTELLIGENCE, 2)])
+        self.assertEqual(outcome.skill_level_ups, [(Skill.INTELLIGENCE, 2)])
 
 
 class BrowseTests(ServiceTestCase):
@@ -236,20 +251,20 @@ class BrowseTests(ServiceTestCase):
 
     def test_big_catalogue_with_every_category_well_stocked(self) -> None:
         self.assertGreaterEqual(self.book.catalogue_size(), 800)
-        for category in db.Category:
-            if category is not db.Category.OTHER:
+        for category in Category:
+            if category is not Category.OTHER:
                 found = self.book.find_tasks(category=category)
                 self.assertGreaterEqual(len(found), 40, category)
-        titles = [item.title.casefold() for item in db.CATALOGUE]
+        titles = [item.title.casefold() for item in CATALOGUE]
         self.assertEqual(len(titles), len(set(titles)))
 
     def test_search_and_filters(self) -> None:
         self.assertIn("Take the dogs to the park", self.titles(self.book.find_tasks("dogs park")))
         housework = self.book.find_tasks("housework")
         self.assertGreaterEqual(len(housework), 40)
-        legendary = self.book.find_tasks(rarity=db.Rarity.LEGENDARY, category=db.Category.FITNESS)
+        legendary = self.book.find_tasks(rarity=Rarity.LEGENDARY, category=Category.FITNESS)
         self.assertTrue(legendary)
-        self.assertTrue(all(s.task.rarity is db.Rarity.LEGENDARY for s in legendary))
+        self.assertTrue(all(s.task.rarity is Rarity.LEGENDARY for s in legendary))
         self.assertIn(
             "Run a half marathon", self.titles(self.book.find_tasks("legendary strength"))
         )
@@ -264,14 +279,14 @@ class BrowseTests(ServiceTestCase):
             self.book.log_task(sourdough.id)
         self.clock.day = TODAY
         self.assertEqual(self.titles(self.book.daily_tasks())[0], "Bake sourdough")
-        filtered = self.book.daily_tasks(rarity=db.Rarity.RARE)
-        self.assertTrue(all(s.task.rarity is db.Rarity.RARE for s in filtered))
+        filtered = self.book.daily_tasks(rarity=Rarity.RARE)
+        self.assertTrue(all(s.task.rarity is Rarity.RARE for s in filtered))
 
     def test_daily_tasks_top_up_from_starters_when_few(self) -> None:
         for state in self.book.daily_tasks():
             self.book.set_starred(state.task.id, False)
         regular = self.book.daily_tasks()
-        self.assertEqual(len(regular), db.REGULAR_MINIMUM)
+        self.assertEqual(len(regular), REGULAR_MINIMUM)
 
     def test_challenges_are_four_random_picks_stable_for_the_day(self) -> None:
         first = self.titles(self.book.challenges())
@@ -296,7 +311,7 @@ class BrowseTests(ServiceTestCase):
         self.assertEqual([(d.task.title, d.day) for d in duties],
                          [("Sweep the floor", TODAY + timedelta(days=3))])  # fmt: skip
         bins = self.book.find_tasks("Take out the bins")[0].task
-        self.book.set_task_schedule(bins.id, db.weekday_bit(TODAY) | db.weekday_bit(YESTERDAY))
+        self.book.set_task_schedule(bins.id, weekday_bit(TODAY) | weekday_bit(YESTERDAY))
         duties = self.book.weekly_duties()
         self.assertEqual(
             [(d.task.title, d.day.weekday()) for d in duties],
@@ -313,46 +328,44 @@ class BrowseTests(ServiceTestCase):
 
     def test_every_day_schedule_goes_first_in_daily(self) -> None:
         stretch = self.book.find_tasks("Morning mobility routine")[0].task
-        self.book.set_task_schedule(stretch.id, db.EVERY_DAY)
+        self.book.set_task_schedule(stretch.id, EVERY_DAY)
         self.assertEqual(self.titles(self.book.daily_tasks())[0], "Morning mobility routine")
         self.assertEqual(self.book.weekly_duties()[0].task.title, "Sweep the floor")
-        self.assertEqual(db.describe_schedule(db.EVERY_DAY), "Every day")
-        self.assertEqual(db.describe_schedule(0b0010101), "Mon, Wed & Fri")
+        self.assertEqual(describe_schedule(EVERY_DAY), "Every day")
+        self.assertEqual(describe_schedule(0b0010101), "Mon, Wed & Fri")
 
     def test_own_tasks_are_pinned_categorised_and_unique(self) -> None:
-        task = self.book.add_task("Groom the cat", db.Rarity.COMMON, [db.Skill.DEXTERITY])
+        task = self.book.add_task("Groom the cat", Rarity.COMMON, [Skill.DEXTERITY])
         self.assertTrue(task.starred)
-        self.assertEqual(task.category, db.Category.PETS)
+        self.assertEqual(task.category, Category.PETS)
         self.assertIn("Groom the cat", self.titles(self.book.daily_tasks()))
-        with self.assertRaises(db.UserError):
-            self.book.add_task("take the dogs to the park", db.Rarity.COMMON, [db.Skill.STRENGTH])
-        with self.assertRaises(db.UserError):
-            self.book.add_task("x" * 500, db.Rarity.COMMON, [db.Skill.STRENGTH])
-        self.book.set_task_category(task.id, db.Category.SELF_CARE)
+        with self.assertRaises(UserError):
+            self.book.add_task("take the dogs to the park", Rarity.COMMON, [Skill.STRENGTH])
+        with self.assertRaises(UserError):
+            self.book.add_task("x" * 500, Rarity.COMMON, [Skill.STRENGTH])
+        self.book.set_task_category(task.id, Category.SELF_CARE)
         self.assertIn(
-            "Groom the cat", self.titles(self.book.find_tasks(category=db.Category.SELF_CARE))
+            "Groom the cat", self.titles(self.book.find_tasks(category=Category.SELF_CARE))
         )
 
     def test_records_tally_by_category(self) -> None:
         dogs = self.book.find_tasks("Take the dogs to the park")[0].task
         self.book.log_task(dogs.id)
-        self.assertEqual(self.book.records().by_category, {db.Category.PETS: 1})
+        self.assertEqual(self.book.records().by_category, {Category.PETS: 1})
 
 
 class NotesTests(ServiceTestCase):
     """Post-it notes."""
 
     def test_save_update_list_delete(self) -> None:
-        note = self.book.save_note(
-            None, "  Shopping ", ["eggs", "", "  milk  "], db.NoteColour.PINK
-        )
+        note = self.book.save_note(None, "  Shopping ", ["eggs", "", "  milk  "], NoteColour.PINK)
         self.assertEqual(
             (note.title, note.bullets, note.colour),
-            ("Shopping", ("eggs", "milk"), db.NoteColour.PINK),
+            ("Shopping", ("eggs", "milk"), NoteColour.PINK),
         )
-        second = self.book.save_note(None, "", ["just a bullet"], db.NoteColour.BLUE)
+        second = self.book.save_note(None, "", ["just a bullet"], NoteColour.BLUE)
         self.assertEqual(second.heading, "just a bullet")
-        self.book.save_note(note.id, "Shopping", ["eggs", "milk", "bread"], db.NoteColour.BLUE)
+        self.book.save_note(note.id, "Shopping", ["eggs", "milk", "bread"], NoteColour.BLUE)
         self.reopen()
         notes = self.book.notes()
         self.assertEqual([n.heading for n in notes], ["Shopping", "just a bullet"])
@@ -361,20 +374,20 @@ class NotesTests(ServiceTestCase):
         self.assertEqual(len(self.book.notes()), 1)
 
     def test_notes_validation(self) -> None:
-        with self.assertRaises(db.UserError):
-            self.book.save_note(None, "", ["", "  "], db.NoteColour.BLUE)
-        with self.assertRaises(db.UserError):
-            self.book.save_note(None, "", ["x" * 5000], db.NoteColour.BLUE)
-        with self.assertRaises(db.UserError):
-            self.book.save_note(999, "t", ["b"], db.NoteColour.BLUE)
+        with self.assertRaises(UserError):
+            self.book.save_note(None, "", ["", "  "], NoteColour.BLUE)
+        with self.assertRaises(UserError):
+            self.book.save_note(None, "", ["x" * 5000], NoteColour.BLUE)
+        with self.assertRaises(UserError):
+            self.book.save_note(999, "t", ["b"], NoteColour.BLUE)
 
 
 class RecordsTests(ServiceTestCase):
     """Personal bests and streaks across everything."""
 
     def test_records_and_new_record_detection(self) -> None:
-        a = self.custom("A", db.Rarity.COMMON, db.Skill.STRENGTH)
-        b = self.custom("B", db.Rarity.UNCOMMON, db.Skill.WISDOM)
+        a = self.custom("A", Rarity.COMMON, Skill.STRENGTH)
+        b = self.custom("B", Rarity.UNCOMMON, Skill.WISDOM)
         self.clock.day = TODAY - timedelta(days=3)
         first = self.book.log_task(a.id)
         self.assertEqual(first.new_records, [])
@@ -385,22 +398,22 @@ class RecordsTests(ServiceTestCase):
         outcome = self.book.log_task(b.id)
         self.assertIn("Most XP in a day: 35", outcome.new_records)
         self.assertIn("Most tasks in a day: 2", outcome.new_records)
-        c = self.custom("C", db.Rarity.COMMON, db.Skill.DEXTERITY)
+        c = self.custom("C", Rarity.COMMON, Skill.DEXTERITY)
         self.assertEqual(self.book.log_task(c.id).new_records, [])  # already today's record
         records = self.book.records()
         self.assertEqual((records.current_streak, records.longest_streak), (1, 2))
         self.assertEqual((records.best_day_tasks, records.best_day_tasks_date), (3, TODAY))
         self.assertEqual(records.total_logged, 5)
-        self.assertEqual(records.by_rarity[db.Rarity.UNCOMMON], 1)
+        self.assertEqual(records.by_rarity[Rarity.UNCOMMON], 1)
         self.assertEqual(records.top_streaks[0][0].title, "A")
         self.assertEqual(records.top_streaks[0][1:], (2, 1))
 
     def test_streak_helpers(self) -> None:
         days = {date(2026, 1, d) for d in (1, 2, 3, 5, 6)}
-        self.assertEqual(db.longest_streak(days), (3, date(2026, 1, 3)))
-        self.assertEqual(db.current_streak(days, date(2026, 1, 7)), 2)
-        self.assertEqual(db.current_streak(days, date(2026, 1, 6)), 2)
-        self.assertEqual(db.current_streak(days, date(2026, 1, 8)), 0)
+        self.assertEqual(longest_streak(days), (3, date(2026, 1, 3)))
+        self.assertEqual(current_streak(days, date(2026, 1, 7)), 2)
+        self.assertEqual(current_streak(days, date(2026, 1, 6)), 2)
+        self.assertEqual(current_streak(days, date(2026, 1, 8)), 0)
 
 
 class StorageTests(ServiceTestCase):
@@ -464,27 +477,25 @@ class StorageTests(ServiceTestCase):
         self.make_v2()
         self.book = self.open()
         xp = self.book.skill_progress()
-        self.assertEqual(xp[db.Skill.STRENGTH].total, 21)
-        self.assertEqual(
-            xp[db.Skill.WISDOM].total, 35 + 15 + 25
-        )  # + journal on the 28th (3 bullets)
+        self.assertEqual(xp[Skill.STRENGTH].total, 21)
+        self.assertEqual(xp[Skill.WISDOM].total, 35 + 15 + 25)  # + journal on the 28th (3 bullets)
         dogs = self.state("Take the dogs to the park")
-        self.assertEqual(
-            (dogs.task.rarity, dogs.streak, dogs.best_streak), (db.Rarity.COMMON, 2, 2)
-        )
-        self.assertEqual(self.state("Plan next week").task.rarity, db.Rarity.UNCOMMON)
-        self.assertEqual(self.state("Renew domain").task.rarity, db.Rarity.RARE)
+        self.assertEqual((dogs.task.rarity, dogs.streak, dogs.best_streak), (Rarity.COMMON, 2, 2))
+        self.assertEqual(self.state("Plan next week").task.rarity, Rarity.UNCOMMON)
+        self.assertEqual(self.state("Renew domain").task.rarity, Rarity.RARE)
         titles = [s.task.title for states in self.book.task_states().values() for s in states]
         self.assertNotIn("Write in the journal", titles)
         self.assertNotIn("Old one-off", titles)
         self.assertEqual(titles.count("Take the dogs to the park"), 1)
         self.assertGreater(len(titles), 40)
-        self.assertEqual(self.book.journal_state(date(2026, 11, 28)).tier, db.Rarity.UNCOMMON)
+        self.assertEqual(self.book.journal_state(date(2026, 11, 28)).tier, Rarity.UNCOMMON)
 
     def test_upgrade_from_version_three_keeps_everything_visible(self) -> None:
         self.book.close()
         self.path.unlink()
-        loader = importlib.machinery.SourceFileLoader("daybook_v5", str(_FIXTURES / "Daybook-v5.pyw"))
+        loader = importlib.machinery.SourceFileLoader(
+            "daybook_v5", str(_FIXTURES / "Daybook-v5.pyw")
+        )
         spec = importlib.util.spec_from_loader("daybook_v5", loader)
         old = importlib.util.module_from_spec(spec)
         sys.modules["daybook_v5"] = old
@@ -505,13 +516,15 @@ class StorageTests(ServiceTestCase):
         pinned = {s.task.title for s in self.book.find_tasks() if s.task.starred}
         self.assertEqual(pinned, old_titles)
         desk = self.book.find_tasks("Tidy the desk and workspace")[0]
-        self.assertEqual((desk.task.category, desk.done_today), (db.Category.HOUSEWORK, True))
+        self.assertEqual((desk.task.category, desk.done_today), (Category.HOUSEWORK, True))
         self.assertGreaterEqual(self.book.catalogue_size(), 800)
 
     def test_upgrade_from_the_current_daybook_release(self) -> None:
         self.book.close()
         self.path.unlink()
-        loader = importlib.machinery.SourceFileLoader("daybook_v6", str(_FIXTURES / "Daybook-v6.pyw"))
+        loader = importlib.machinery.SourceFileLoader(
+            "daybook_v6", str(_FIXTURES / "Daybook-v6.pyw")
+        )
         spec = importlib.util.spec_from_loader("daybook_v6", loader)
         old = importlib.util.module_from_spec(spec)
         sys.modules["daybook_v6"] = old
@@ -529,7 +542,7 @@ class StorageTests(ServiceTestCase):
         xp = old_book.character().total
         old_book.close()
 
-        db.adopt_legacy_database(self.path, [old_path])
+        adopt_legacy_database(self.path, [old_path])
         self.book = self.open()
         self.assertEqual(self.book.character().total, xp)
         self.assertEqual(self.texts(TODAY), ["kept"])
@@ -537,13 +550,15 @@ class StorageTests(ServiceTestCase):
         self.assertEqual(regular[0], "Take the dogs to the park")
         self.assertIn("Bake sourdough", regular)
         self.assertEqual(self.book.find_tasks("Take the dogs to the park")[0].streak, 1)
-        self.book.save_note(None, "works", ["yes"], db.NoteColour.GREEN)
+        self.book.save_note(None, "works", ["yes"], NoteColour.GREEN)
         self.assertEqual(len(self.book.notes()), 1)
 
     def test_upgrade_from_number_go_up_one(self) -> None:
         self.book.close()
         self.path.unlink()
-        loader = importlib.machinery.SourceFileLoader("ngu_v1", str(_FIXTURES / "NumberGoUp-v1.pyw"))
+        loader = importlib.machinery.SourceFileLoader(
+            "ngu_v1", str(_FIXTURES / "NumberGoUp-v1.pyw")
+        )
         spec = importlib.util.spec_from_loader("ngu_v1", loader)
         old = importlib.util.module_from_spec(spec)
         sys.modules["ngu_v1"] = old
@@ -554,10 +569,10 @@ class StorageTests(ServiceTestCase):
         xp = old_book.character().total
         old_book.close()
         self.book = self.open()
-        self.assertEqual(self.book.notes()[0].colour, db.NoteColour.BLUE)
+        self.assertEqual(self.book.notes()[0].colour, NoteColour.BLUE)
         self.assertEqual(self.book.character().total, xp)
         sweep = self.book.find_tasks("Sweep the floor")[0].task
-        self.assertEqual(db.describe_schedule(sweep.weekdays), "Thu")
+        self.assertEqual(describe_schedule(sweep.weekdays), "Thu")
 
     def test_upgrade_from_first_database_version(self) -> None:
         self.book.close()
@@ -576,9 +591,7 @@ class StorageTests(ServiceTestCase):
         connection.close()
         self.book = self.open()
         email = self.state("Email the client")
-        self.assertEqual(
-            (email.task.rarity, email.task.skills), (db.Rarity.RARE, (db.Skill.CHARISMA,))
-        )
+        self.assertEqual((email.task.rarity, email.task.skills), (Rarity.RARE, (Skill.CHARISMA,)))
         with self.assertRaises(AssertionError):
             self.state("Finished thing")
 
@@ -591,20 +604,18 @@ class StorageTests(ServiceTestCase):
             "tasks": [{"id": 4, "title": "Task A", "priority": "high", "status": "blocked",
                        "due": None, "created": "2026-11-26T10:00:00"}],
         }  # fmt: skip
-        (self.folder / db.LEGACY_JSON_NAME).write_text(json.dumps(legacy), encoding="utf-8")
+        (self.folder / LEGACY_JSON_NAME).write_text(json.dumps(legacy), encoding="utf-8")
         self.book = self.open()
         self.assertEqual(self.texts(TODAY), ["kept"])
-        self.assertEqual(self.state("Task A").task.rarity, db.Rarity.RARE)
-        self.assertEqual(self.book.journal_state().tier, db.Rarity.COMMON)
+        self.assertEqual(self.state("Task A").task.rarity, Rarity.RARE)
+        self.assertEqual(self.book.journal_state().tier, Rarity.COMMON)
         self.assertEqual(self.book.setting("theme", "light"), "dark")
 
     def test_journal_tiers_for_calendar(self) -> None:
         for n in range(5):
             self.book.add_journal_entry(YESTERDAY, f"b{n}")
         self.book.add_journal_entry(TODAY, "one")
-        self.assertEqual(
-            self.book.journal_tiers(), {YESTERDAY: db.Rarity.RARE, TODAY: db.Rarity.COMMON}
-        )
+        self.assertEqual(self.book.journal_tiers(), {YESTERDAY: Rarity.RARE, TODAY: Rarity.COMMON})
 
     def test_daily_backups_keep_the_last_seven(self) -> None:
         self.book.add_journal_entry(TODAY, "backed up")
@@ -613,7 +624,7 @@ class StorageTests(ServiceTestCase):
             self.assertIsNotNone(self.book.back_up())
         self.assertIsNone(self.book.back_up())
         backups = sorted((self.folder / "backups").glob("*.db"))
-        self.assertEqual(len(backups), db.BACKUPS_KEPT)
+        self.assertEqual(len(backups), BACKUPS_KEPT)
         copy = sqlite3.connect(backups[-1])
         self.assertEqual(
             copy.execute("SELECT text FROM journal_entries").fetchone()[0], "backed up"
@@ -626,18 +637,18 @@ class StorageTests(ServiceTestCase):
         old = self.folder / "old" / "daybook.db"
         old.parent.mkdir()
         self.path.replace(old)
-        new = self.folder / "new" / db.DATABASE_NAME
-        self.assertEqual(db.adopt_legacy_database(new, [self.folder / "missing.db", old]), old)
+        new = self.folder / "new" / DATABASE_NAME
+        self.assertEqual(adopt_legacy_database(new, [self.folder / "missing.db", old]), old)
         self.assertTrue(old.exists())
-        self.assertIsNone(db.adopt_legacy_database(new, [old]))
+        self.assertIsNone(adopt_legacy_database(new, [old]))
         self.path = new
         self.book = self.open()
         self.assertEqual(self.texts(TODAY), ["from daybook"])
 
     def test_sound_files_are_valid_wavs(self) -> None:
-        player = db.SoundPlayer(self.folder / "sounds")
-        for name in db.SOUND_BUILDERS:
-            path = self.folder / "sounds" / f"{name}-v{db.SOUND_VERSION}.wav"
+        player = SoundPlayer(self.folder / "sounds")
+        for name in SOUND_BUILDERS:
+            path = self.folder / "sounds" / f"{name}-v{SOUND_VERSION}.wav"
             with wave.open(str(path)) as stream:
                 seconds = stream.getnframes() / stream.getframerate()
                 self.assertTrue(0.15 < seconds < 2.5, (name, seconds))

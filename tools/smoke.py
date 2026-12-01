@@ -2,11 +2,11 @@
 
 Usage: python tools/smoke.py NumberGoUp.pyw <screenshot-folder> <light|dark>
 
+The first argument is the launcher; the ``numbergoup`` package beside it is imported.
+
 Screenshots use ImageMagick's ``import`` (Linux/X11). On Windows, pass --no-shots to skip them.
 """
 
-import importlib.machinery
-import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -19,11 +19,21 @@ SHOTS = "--no-shots" not in sys.argv
 args = [arg for arg in sys.argv[1:] if arg != "--no-shots"]
 app_path, out_dir, theme = args[0], Path(args[1]), args[2]
 out_dir.mkdir(parents=True, exist_ok=True)
-loader = importlib.machinery.SourceFileLoader("ngu", app_path)
-spec = importlib.util.spec_from_loader("ngu", loader)
-ngu = importlib.util.module_from_spec(spec)
-sys.modules["ngu"] = ngu
-loader.exec_module(ngu)
+sys.path.insert(0, str(Path(app_path).resolve().parent))
+from types import SimpleNamespace
+
+from numbergoup import catalogue, domain, service, storage
+from numbergoup.ui import app as ui_app
+from numbergoup.ui import widgets
+
+# One namespace over the package's modules, so the steps below read as before.
+ngu = SimpleNamespace(
+    **{
+        k: v
+        for m in (domain, catalogue, storage, service, widgets, ui_app)
+        for k, v in vars(m).items()
+    }
+)
 
 
 class Clock:
@@ -45,19 +55,37 @@ today = clock.day
 find = lambda title: book.find_tasks(title)[0].task
 for back in range(8, 0, -1):
     clock.day = today - timedelta(days=back)
-    for title in ["Drink two litres of water", "Take the dogs to the park", "Do the dishes",
-                  "30 minutes of coding practice", "Go birding with the camera"][: 2 + back % 4]:
+    for title in [
+        "Drink two litres of water",
+        "Take the dogs to the park",
+        "Do the dishes",
+        "30 minutes of coding practice",
+        "Go birding with the camera",
+    ][: 2 + back % 4]:
         book.log_task(find(title).id)
     for n in range(back % 6 + 1):
         book.add_journal_entry(clock.day, f"note {n}")
 clock.day = today
 book.log_task(find("Drink two litres of water").id)
 book.set_task_schedule(find("Sweep the floor").id, ngu.weekday_bit(today + timedelta(days=2)))
-book.set_task_schedule(find("Take out the bins").id, ngu.weekday_bit(today) | ngu.weekday_bit(today - timedelta(days=1)))
-book.set_task_schedule(find("Water the garden").id, ngu.weekday_bit(today - timedelta(days=2)) if today.weekday() >= 2 else ngu.weekday_bit(today + timedelta(days=3)))
+book.set_task_schedule(
+    find("Take out the bins").id,
+    ngu.weekday_bit(today) | ngu.weekday_bit(today - timedelta(days=1)),
+)
+book.set_task_schedule(
+    find("Water the garden").id,
+    ngu.weekday_bit(today - timedelta(days=2))
+    if today.weekday() >= 2
+    else ngu.weekday_bit(today + timedelta(days=3)),
+)
 book.add_journal_entry(today, "Morning walk along the foreshore")
 book.add_journal_entry(today, "Spotted a pair of pied oystercatchers", book.journal_on(today)[0].id)
-book.save_note(None, "Coffee cart ideas", ["Dog treats at the counter", "Loyalty card for regulars"], ngu.NoteColour.BLUE)
+book.save_note(
+    None,
+    "Coffee cart ideas",
+    ["Dog treats at the counter", "Loyalty card for regulars"],
+    ngu.NoteColour.BLUE,
+)
 book.save_note(None, "Shopping", ["Oat milk", "Birdseed", "AA batteries"], ngu.NoteColour.PINK)
 
 root = tk.Tk()
@@ -70,16 +98,21 @@ def snap(name, crop="1440x900+0+0"):
     root.update()
     if not SHOTS:
         return
-    subprocess.run(["import", "-window", "root", "-crop", crop, str(out_dir / f"{name}-{theme}.png")], check=True)
+    subprocess.run(
+        ["import", "-window", "root", "-crop", crop, str(out_dir / f"{name}-{theme}.png")],
+        check=True,
+    )
 
 
 def cards(widget):
     found = []
+
     def walk(w):
         for c in w.winfo_children():
             if isinstance(c, tk.Label) and c.cget("font") and c.cget("text"):
                 found.append(c)
             walk(c)
+
     walk(widget)
     return found
 
@@ -234,7 +267,8 @@ def step8():
 def step9():
     snap("mini", "330x560+0+0")
     app.close_mini()
-    app._toggle_theme(); app._toggle_theme()
+    app._toggle_theme()
+    app._toggle_theme()
     root.geometry("1100x680+0+0")
     root.after(600, step10)
 

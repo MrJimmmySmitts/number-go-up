@@ -1,0 +1,5 @@
+"""Run Number Go Up with ``python -m numbergoup``."""
+
+from numbergoup.main import main
+
+main()
