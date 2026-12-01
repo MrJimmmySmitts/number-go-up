@@ -21,13 +21,13 @@ from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.field import Field
 
 if TYPE_CHECKING:
-    from numbergoup.ui.app import App
+    from numbergoup.ui.host import DialogHost
 
 
 class NewTaskDialog(tk.Toplevel):
     """A small window for adding your own task to the catalogue."""
 
-    def __init__(self, app: App, title: str, category: Category | None) -> None:
+    def __init__(self, app: DialogHost, title: str, category: Category | None) -> None:
         """Open the dialog, pre-filled with ``title`` and ``category`` if given."""
         super().__init__(app.root)
         self._app = app

@@ -29,7 +29,7 @@ from numbergoup.ui.widgets.panel import Panel
 from numbergoup.ui.widgets.scroll_list import ScrollList
 
 if TYPE_CHECKING:
-    from numbergoup.ui.app import App
+    from numbergoup.ui.host import EditorHost
 
 
 def note_border(colour: NoteColour, palette: Palette) -> str:
@@ -122,7 +122,7 @@ class BulletEditor:
     :meth:`discard` and :meth:`edited`.
     """
 
-    def __init__(self, app: App, listing: ScrollList, bg: str) -> None:
+    def __init__(self, app: EditorHost, listing: ScrollList, bg: str) -> None:
         """Edit bullets shown inside ``listing``."""
         self.app = app
         self.book = app.book
@@ -289,7 +289,7 @@ class BulletEditor:
 class JournalPanel(BulletEditor):
     """The journal: a date's bullets, saved as you type, scored as an automatic task."""
 
-    def __init__(self, app: App, card: tk.Frame, day: date) -> None:
+    def __init__(self, app: EditorHost, card: tk.Frame, day: date) -> None:
         """Build the panel inside ``card`` showing ``day``."""
         theme = app.theme
         palette, fonts, px = theme.palette, theme.fonts, theme.px
@@ -533,7 +533,7 @@ class JournalPanel(BulletEditor):
 class NotesPanel(BulletEditor):
     """Post-it notes in bullet form, with saved notes listed on the right."""
 
-    def __init__(self, app: App, card: tk.Frame) -> None:
+    def __init__(self, app: EditorHost, card: tk.Frame) -> None:
         """Build the panel inside ``card``."""
         theme = app.theme
         palette, fonts, px = theme.palette, theme.fonts, theme.px

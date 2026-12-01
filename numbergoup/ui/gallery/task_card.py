@@ -23,7 +23,7 @@ from numbergoup.ui.hold import HoldTarget
 from numbergoup.ui.gallery.scroller import Gallery
 
 if TYPE_CHECKING:
-    from numbergoup.ui.app import App
+    from numbergoup.ui.host import CardHost
 
 
 class TaskCard(HoldTarget):
@@ -31,7 +31,7 @@ class TaskCard(HoldTarget):
 
     def __init__(
         self,
-        app: App,
+        app: CardHost,
         parent: tk.Misc,
         state: TaskState,
         *,

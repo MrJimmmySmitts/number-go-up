@@ -13,13 +13,13 @@ from numbergoup.ui.widgets.progress_bar import ProgressBar
 from numbergoup.ui.widgets.scroll_list import ScrollList
 
 if TYPE_CHECKING:
-    from numbergoup.ui.app import App
+    from numbergoup.ui.host import RecordsHost
 
 
 class RecordsWindow(tk.Toplevel):
     """Personal bests, streaks and tallies."""
 
-    def __init__(self, app: App) -> None:
+    def __init__(self, app: RecordsHost) -> None:
         """Open the window."""
         super().__init__(app.root)
         self._app = app

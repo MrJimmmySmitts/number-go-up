@@ -11,13 +11,13 @@ from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.gallery.task_card import TaskCard
 
 if TYPE_CHECKING:
-    from numbergoup.ui.app import App
+    from numbergoup.ui.host import ChallengeHost
 
 
 class ChallengeStrip:
     """A few random tasks from the wider catalogue, offered as today's challenges."""
 
-    def __init__(self, app: App, card: tk.Frame) -> None:
+    def __init__(self, app: ChallengeHost, card: tk.Frame) -> None:
         """Build the strip inside ``card``."""
         self.app = app
         self.book = app.book

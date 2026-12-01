@@ -14,7 +14,7 @@ from numbergoup.ui.widgets.panel import Panel
 from numbergoup.ui.widgets.progress_bar import ProgressBar
 
 if TYPE_CHECKING:
-    from numbergoup.ui.app import App
+    from numbergoup.ui.host import CharacterHost
 
 
 class LevelBadge(tk.Canvas):
@@ -53,7 +53,7 @@ class LevelBadge(tk.Canvas):
 class CharacterStrip:
     """The character sheet across the top: overall level, streak and the six skills."""
 
-    def __init__(self, app: App, parent: tk.Misc) -> None:
+    def __init__(self, app: CharacterHost, parent: tk.Misc) -> None:
         """Build the sheet inside ``parent``."""
         self._app = app
         self._book = app.book

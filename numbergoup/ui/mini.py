@@ -34,7 +34,7 @@ from numbergoup.ui.widgets.progress_bar import ProgressBar
 from numbergoup.ui.widgets.scroll_list import ScrollList
 
 if TYPE_CHECKING:
-    from numbergoup.ui.app import App
+    from numbergoup.ui.host import MiniHost
 
 
 class MiniRow(HoldTarget):
@@ -85,7 +85,7 @@ class MiniRow(HoldTarget):
 class MiniWindow(tk.Toplevel):
     """A small window listing regular tasks not yet done today, with a quick-add box."""
 
-    def __init__(self, app: App) -> None:
+    def __init__(self, app: MiniHost) -> None:
         """Create the window for ``app`` and place it in its corner."""
         super().__init__(app.root)
         self.app = app

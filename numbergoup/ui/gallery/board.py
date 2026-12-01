@@ -16,7 +16,7 @@ from numbergoup.ui.gallery.scroller import Gallery
 from numbergoup.ui.gallery.task_card import TaskCard
 
 if TYPE_CHECKING:
-    from numbergoup.ui.app import App
+    from numbergoup.ui.host import BoardHost
 
 
 class GalleryBoard:
@@ -26,7 +26,7 @@ class GalleryBoard:
     DUTIES = "duties"
     SEARCH_LIMIT = 60
 
-    def __init__(self, app: App, card: tk.Frame, kind: str) -> None:
+    def __init__(self, app: BoardHost, card: tk.Frame, kind: str) -> None:
         """Build the board inside ``card``."""
         self.app = app
         self.book = app.book
