@@ -31,7 +31,8 @@ from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TASKS
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, SoundPlayer
 from numbergoup.ui.character import CharacterStrip
-from numbergoup.ui.editors import JournalPanel, NotesPanel
+from numbergoup.ui.editors.journal_panel import JournalPanel
+from numbergoup.ui.editors.notes_panel import NotesPanel
 from numbergoup.ui.gallery.board import GalleryBoard
 from numbergoup.ui.gallery.challenges import ChallengeStrip
 from numbergoup.ui.hold import Hold, HoldTarget
