@@ -1,0 +1,133 @@
+"""Guards the package layout: each layer imports only from the layers below it.
+
+Layers, lowest first (a module may import from any lower layer, never a higher one):
+
+0. ``domain``                     records and rules, no other numbergoup imports
+1. ``catalogue``, ``vault``       built-in tasks; encryption
+2. ``storage``                    the database
+3. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
+   ``sound``                      sound effects
+4. ``ui``                         Tkinter, may import each other but without cycles
+5. ``main``                       start-up, wires everything together
+6. ``__main__``                   ``python -m numbergoup``, just runs ``main``
+
+Imports under ``if TYPE_CHECKING:`` are type hints only and don't count.
+"""
+
+from __future__ import annotations
+
+import ast
+import unittest
+from pathlib import Path
+
+PACKAGE = Path(__file__).resolve().parent.parent / "numbergoup"
+LAYERS = {
+    "domain": 0,
+    "catalogue": 1,
+    "vault": 1,
+    "storage": 2,
+    "profiles": 3,
+    "service": 3,
+    "sound": 3,
+    "ui": 4,
+    "main": 5,
+    "__main__": 6,
+}
+
+
+def module_name(path: Path) -> str:
+    parts = list(path.relative_to(PACKAGE.parent).with_suffix("").parts)
+    if parts[-1] == "__init__":
+        parts.pop()
+    return ".".join(parts)
+
+
+def layer_of(module: str) -> int:
+    """Return the layer of ``numbergoup.<top>...``."""
+    parts = module.split(".")
+    if len(parts) == 1:
+        return -1  # the package itself (its docstring only)
+    top = parts[1]
+    if top not in LAYERS:
+        raise AssertionError(f"{module} isn't in a layer; add it to LAYERS in {__file__}")
+    return LAYERS[top]
+
+
+def runtime_imports(path: Path) -> set[str]:
+    """Return the numbergoup modules ``path`` imports, ignoring TYPE_CHECKING blocks."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    type_only: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.If) and "TYPE_CHECKING" in ast.unparse(node.test):
+            type_only.update(id(sub) for sub in ast.walk(node))
+    found = set()
+    for node in ast.walk(tree):
+        if id(node) in type_only:
+            continue
+        if isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            if node.module.startswith("numbergoup"):
+                found.add(node.module)
+        elif isinstance(node, ast.Import):
+            found.update(a.name for a in node.names if a.name.startswith("numbergoup"))
+    return found
+
+
+def all_modules() -> dict[str, Path]:
+    return {module_name(path): path for path in sorted(PACKAGE.rglob("*.py"))}
+
+
+class ArchitectureTests(unittest.TestCase):
+    def test_every_module_belongs_to_a_layer(self) -> None:
+        for name in all_modules():
+            layer_of(name)
+
+    def test_layers_only_import_downwards(self) -> None:
+        problems = []
+        for name, path in all_modules().items():
+            source_layer = layer_of(name)
+            for target in runtime_imports(path):
+                target_layer = layer_of(target)
+                same_ui = source_layer == target_layer == LAYERS["ui"]
+                if target_layer >= source_layer and not same_ui and target_layer != -1:
+                    problems.append(f"{name} (layer {source_layer}) imports {target}")
+        self.assertEqual(problems, [], "imports that go sideways or upwards")
+
+    def test_no_import_cycles(self) -> None:
+        modules = all_modules()
+        graph = {name: runtime_imports(path) & modules.keys() for name, path in modules.items()}
+        visiting: list[str] = []
+        done: set[str] = set()
+
+        def visit(name: str) -> None:
+            if name in done:
+                return
+            if name in visiting:
+                cycle = [*visiting[visiting.index(name) :], name]
+                raise AssertionError("import cycle: " + " -> ".join(cycle))
+            visiting.append(name)
+            for target in sorted(graph[name]):
+                visit(target)
+            visiting.pop()
+            done.add(name)
+
+        for name in sorted(graph):
+            visit(name)
+
+    def test_no_module_reaches_into_another_objects_private_names(self) -> None:
+        problems = []
+        for name, path in all_modules().items():
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.Attribute)
+                    and node.attr.startswith("_")
+                    and not node.attr.startswith("__")
+                    and not (isinstance(node.value, ast.Name) and node.value.id in {"self", "cls"})
+                    and not (isinstance(node.value, ast.Name) and node.value.id in {"os", "sys"})
+                ):
+                    problems.append(f"{name}:{node.lineno} .{node.attr}")
+        self.assertEqual(problems, [], "private names used from outside their object")
+
+
+if __name__ == "__main__":
+    unittest.main()
