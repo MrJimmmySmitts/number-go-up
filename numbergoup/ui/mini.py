@@ -16,7 +16,7 @@ from numbergoup.domain import (
     character_title,
     suggest_skills,
 )
-from numbergoup.ui.gallery import HoldTarget
+from numbergoup.ui.hold import HoldTarget
 from numbergoup.ui.theme import (
     Theme,
     mix,
