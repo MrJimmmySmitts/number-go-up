@@ -22,7 +22,11 @@ from numbergoup.ui.theme import (
     with_descendants,
     wrap_to_width,
 )
-from numbergoup.ui.widgets import Chip, DatePicker, Field, Panel, ScrollList
+from numbergoup.ui.widgets.chip import Chip
+from numbergoup.ui.widgets.date_picker import DatePicker
+from numbergoup.ui.widgets.field import Field
+from numbergoup.ui.widgets.panel import Panel
+from numbergoup.ui.widgets.scroll_list import ScrollList
 
 if TYPE_CHECKING:
     from numbergoup.ui.app import App

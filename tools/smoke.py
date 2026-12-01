@@ -22,17 +22,22 @@ out_dir.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(Path(app_path).resolve().parent))
 from types import SimpleNamespace
 
-from numbergoup import catalogue, domain, service, storage
-from numbergoup.ui import app as ui_app
-from numbergoup.ui import widgets
+from numbergoup.domain import DATABASE_NAME, NoteColour, Rarity, weekday_bit
+from numbergoup.service import Book
+from numbergoup.storage import Database
+from numbergoup.ui.app import App
+from numbergoup.ui.widgets.date_picker import DatePicker
 
-# One namespace over the package's modules, so the steps below read as before.
+# The names the steps below use, so they read as before.
 ngu = SimpleNamespace(
-    **{
-        k: v
-        for m in (domain, catalogue, storage, service, widgets, ui_app)
-        for k, v in vars(m).items()
-    }
+    App=App,
+    Book=Book,
+    DATABASE_NAME=DATABASE_NAME,
+    Database=Database,
+    DatePicker=DatePicker,
+    NoteColour=NoteColour,
+    Rarity=Rarity,
+    weekday_bit=weekday_bit,
 )
 
 

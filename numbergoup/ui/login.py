@@ -19,7 +19,9 @@ from numbergoup.profiles import (
 )
 from numbergoup.storage import Database
 from numbergoup.ui.theme import LIGHT, Theme, mix, screen_work_area
-from numbergoup.ui.widgets import Chip, Field, Panel
+from numbergoup.ui.widgets.chip import Chip
+from numbergoup.ui.widgets.field import Field
+from numbergoup.ui.widgets.panel import Panel
 
 CARD_WIDTH = 380
 

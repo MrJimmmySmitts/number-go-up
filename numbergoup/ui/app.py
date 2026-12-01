@@ -52,7 +52,10 @@ from numbergoup.ui.theme import (
     skill_colour,
     tint,
 )
-from numbergoup.ui.widgets import Chip, Panel, ScrollList, Slider
+from numbergoup.ui.widgets.chip import Chip
+from numbergoup.ui.widgets.panel import Panel
+from numbergoup.ui.widgets.scroll_list import ScrollList
+from numbergoup.ui.widgets.slider import Slider
 
 
 class App:
