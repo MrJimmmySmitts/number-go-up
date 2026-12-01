@@ -6,13 +6,16 @@ import importlib.machinery
 import importlib.util
 import json
 import sqlite3
+import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import wave
 from datetime import date, timedelta
 from pathlib import Path
 
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, REGULAR_MINIMUM
@@ -223,6 +226,23 @@ class CatalogueTests(ServiceTestCase):
         self.assertEqual(self.book.progress.character().total, 0)
         with self.assertRaises(UserError):
             self.book.tasks.undo_log(task.id)
+
+    def test_completed_today_lists_what_was_done_in_order(self) -> None:
+        first = self.custom("Stretch", Rarity.COMMON, Skill.STRENGTH)
+        second = self.custom("Read a chapter", Rarity.RARE, Skill.INTELLIGENCE)
+        self.assertEqual(self.book.tasks.completed_today(), [])
+        self.book.tasks.log(first.id)
+        self.book.tasks.log(second.id)
+        self.book.journal.add(TODAY, "a bullet")  # the journal logs itself; not listed
+        done = self.book.tasks.completed_today()
+        self.assertEqual([item.task.title for item in done], ["Stretch", "Read a chapter"])
+        self.assertEqual([item.xp for item in done], [Rarity.COMMON.xp, Rarity.RARE.xp])
+        self.assertLessEqual(done[0].logged_at, done[1].logged_at)
+        self.book.tasks.undo_log(first.id)
+        self.assertEqual([item.task.id for item in self.book.tasks.completed_today()], [second.id])
+        self.clock.day = TODAY + timedelta(days=1)  # a new day: everything is back to do
+        self.assertEqual(self.book.tasks.completed_today(), [])
+        self.assertFalse(self.state("Read a chapter").done_today)
 
     def test_editing_and_deleting(self) -> None:
         task = self.custom("Stretch", Rarity.COMMON, Skill.STRENGTH)
@@ -656,6 +676,17 @@ class StorageTests(ServiceTestCase):
                 seconds = stream.getnframes() / stream.getframerate()
                 self.assertTrue(0.15 < seconds < 2.5, (name, seconds))
         player.play("complete")
+
+    def test_nothing_plays_while_silenced(self) -> None:
+        player = SoundPlayer(self.folder / "sounds")
+        with mock.patch("numbergoup.sound.subprocess.Popen") as popen:
+            if sys.platform == "win32":
+                with mock.patch("numbergoup.sound.winsound.PlaySound") as play:
+                    player.play("complete")
+                play.assert_not_called()
+            else:
+                player.play("complete")
+            popen.assert_not_called()
 
     def test_volume_is_clamped_to_steps(self) -> None:
         for given, expected in [

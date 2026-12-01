@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import tkinter as tk
 from datetime import date
 from typing import TYPE_CHECKING
@@ -10,6 +11,7 @@ from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.text import short_date
 from numbergoup.ui.theme import rarity_colour
+from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.panel import Panel
 from numbergoup.ui.widgets.progress_bar import ProgressBar
 from numbergoup.ui.widgets.scroll_list import ScrollList
@@ -66,6 +68,8 @@ class RecordsWindow(tk.Toplevel):
             listing.inner, text="Records", font=fonts.heading, bg=surface, fg=palette.text,
             anchor="w",
         ).pack(fill="x", padx=px(4), pady=(0, px(10)))  # fmt: skip
+        self._done_today()
+        self._heading("PERSONAL BESTS")
         ongoing = records.longest_streak and records.current_streak == records.longest_streak
         cards = [
             ("CURRENT STREAK", str(records.current_streak), "days", f"best {records.longest_streak}"),
@@ -137,6 +141,39 @@ class RecordsWindow(tk.Toplevel):
             self._note("Log some tasks to see where your time goes.")
         for category, count in ranked:
             self._bar_row(category.label, count, ranked[0][1], palette.primary)
+
+    def _done_today(self) -> None:
+        """List today's finished tasks (they've left the task lists), each with Undo."""
+        palette, fonts, px = self._app.palette, self._app.fonts, self._app.theme.px
+        surface = palette.surface
+        done = self._app.book.tasks.completed_today()
+        total = sum(item.xp for item in done)
+        self._heading(f"DONE TODAY  ·  {len(done)}  ·  +{total:,} XP" if done else "DONE TODAY")
+        if not done:
+            self._note("Tasks you complete today show up here (and leave the task lists).")
+            return
+        for item in done:
+            task = item.task
+            row = tk.Frame(self._list.inner, bg=surface)
+            row.pack(fill="x", padx=px(4), pady=px(3))
+            tone = rarity_colour(task.rarity, palette)
+            tk.Label(
+                row, text=f"{item.logged_at:%H:%M}", font=fonts.small, bg=surface,
+                fg=palette.faint, width=6, anchor="w",
+            ).pack(side="left")  # fmt: skip
+            tk.Label(
+                row, text=task.title, font=fonts.body_bold, bg=surface,
+                fg=palette.text if task.rarity is Rarity.COMMON else tone, anchor="w",
+            ).pack(side="left")  # fmt: skip
+            Chip(
+                row, self._app.theme, "Undo", bg=surface, fill=surface, fg=palette.muted,
+                outline=palette.border, hover_fill=palette.hover, font=fonts.small_bold,
+                command=functools.partial(self._app.undo_task, task.id),
+                padx=9, pady=3, radius=8,
+            ).pack(side="right")  # fmt: skip
+            tk.Label(
+                row, text=f"+{item.xp} XP   ", font=fonts.small_bold, bg=surface, fg=tone
+            ).pack(side="right")
 
     def _heading(self, text: str) -> None:
         px = self._app.theme.px

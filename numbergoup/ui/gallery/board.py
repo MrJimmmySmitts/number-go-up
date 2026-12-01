@@ -21,6 +21,10 @@ if TYPE_CHECKING:
     from numbergoup.ui.host import BoardHost
 
 
+ALL_DONE_DAILY = "All done for today!\nThey'll be back tomorrow. Records lists what you did."
+ALL_DONE_DUTIES = "All caught up on this week's duties.\nEach comes back on its next due day."
+
+
 class GalleryBoard:
     """A titled, sideways-scrolling row of task cards: daily tasks or weekly duties."""
 
@@ -115,17 +119,25 @@ class GalleryBoard:
 
     def _fill_daily(self) -> None:
         query = self._search.value().strip() if self._search is not None else ""
-        states = self.book.tasks.daily(query, self._category, self._rarity)
-        done = sum(1 for state in states if state.done_today)
+        found = self.book.tasks.daily(query, self._category, self._rarity)
+        # Finished tasks leave the list until tomorrow; Records lists them (with undo).
+        states = [state for state in found if not state.done_today]
+        done = len(found) - len(states)
         if query:
-            self._subtitle.configure(text=f"{len(states)} found")
+            extra = f"  ·  {done} done today" if done else ""
+            self._subtitle.configure(text=f"{len(states)} found{extra}")
         else:
-            self._subtitle.configure(text=f"{done} of {len(states)} done today")
+            self._subtitle.configure(text=f"{len(states)} to go  ·  {done} done today")
         if not states:
-            self._message(
-                f"Nothing matches “{query}”." if query else "Nothing here with these filters.",
-                add_text=query,
-            )
+            if done and not query:
+                self._message(ALL_DONE_DAILY)
+            elif done:
+                self._message(f"Everything matching “{query}” is done today.")
+            else:
+                self._message(
+                    f"Nothing matches “{query}”." if query else "Nothing here with these filters.",
+                    add_text=query,
+                )
             return
         for state in states[: self.SEARCH_LIMIT]:
             self._place(TaskCard(self.app, self.gallery.inner, state, gallery=self.gallery))
@@ -149,7 +161,12 @@ class GalleryBoard:
                 "No weekly duties yet.\nRight-click any task  ›  Schedule to give it a day."
             )
             return
-        for duty in duties:
+        # Done duties leave the list until they're next due; Records lists today's.
+        waiting = [duty for duty in duties if not duty.done]
+        if not waiting:
+            self._message(ALL_DONE_DUTIES)
+            return
+        for duty in waiting:
             name = WEEKDAY_NAMES[duty.day.weekday()].upper()
             locked = None
             if duty.day == today:
@@ -157,16 +174,13 @@ class GalleryBoard:
             elif duty.day > today:
                 badge = (name, palette.muted)
                 locked = f"due {duty.day:%A}"
-            elif duty.done:
-                badge = (f"{name} ✓", palette.green)
-                locked = f"done on {duty.day:%A}"
             else:
                 badge = (f"MISSED {name}", palette.red)
                 locked = f"was due {duty.day:%A}"
             self._place(
                 TaskCard(
                     self.app, self.gallery.inner, duty.state, gallery=self.gallery,
-                    badge=badge, done=duty.done, locked=locked,
+                    badge=badge, locked=locked,
                 )
             )  # fmt: skip
 

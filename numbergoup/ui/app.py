@@ -426,7 +426,8 @@ class App:
         toast.after(3200, toast.destroy)
         self._toast = toast
 
-    def _undo(self, task_id: int) -> None:
+    def undo_task(self, task_id: int) -> None:
+        """Take back today's completion of a task (and its XP); it returns to its list."""
         if self.call(self.book.tasks.undo_log, task_id) is not None:
             self.sounds.play("undo")
             self.say("Undone; its XP was taken back.")
@@ -476,7 +477,9 @@ class App:
         task = state.task
         menu = self.menu()
         if state.done_today:
-            menu.add_command(label="Undo today's completion", command=lambda: self._undo(task.id))
+            menu.add_command(
+                label="Undo today's completion", command=lambda: self.undo_task(task.id)
+            )
             menu.add_separator()
         menu.add_command(
             label="Unpin from Daily tasks" if task.starred else "Pin to Daily tasks",

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from numbergoup.catalogue import CATALOGUE, REGULAR_MINIMUM, REGULAR_WINDOW_DAYS, guess_category
 from numbergoup.domain.categories import Category
+from numbergoup.domain.completions import Completion
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
@@ -192,6 +193,20 @@ class TaskService:
     def catalogue_size(self) -> int:
         """Return how many tasks the catalogue holds."""
         return len(self.states())
+
+    def completed_today(self) -> list[Completion]:
+        """Return the catalogue tasks logged today, in the order they were done.
+
+        The journal (which logs itself) is left out.
+        """
+        tasks = self._task_store.all_tasks()
+        done = []
+        for task_id, logged_at, xp in self._log_store.logged_on(self._hub.today()):
+            task = tasks.get(task_id)
+            if task is None or task.kind is TaskKind.JOURNAL:
+                continue
+            done.append(Completion(task, datetime.fromisoformat(logged_at), xp))
+        return done
 
     def today_summary(self) -> tuple[int, int]:
         """Return how many catalogue tasks were logged today, and today's total XP."""

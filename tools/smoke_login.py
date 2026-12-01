@@ -7,11 +7,13 @@ cheap scrypt settings so it's quick. Screenshots use Pillow's ImageGrab
 (Windows/macOS). Prints SMOKE_LOGIN_OK when every step behaves.
 """
 
+import os
 import sys
 import tempfile
 import tkinter as tk
 from pathlib import Path
 
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup import main as start_up

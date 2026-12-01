@@ -19,8 +19,11 @@ type hints only and don't count.
 from __future__ import annotations
 
 import ast
+import os
 import unittest
 from pathlib import Path
+
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 
 PACKAGE = Path(__file__).resolve().parent.parent / "numbergoup"
 LAYERS = {

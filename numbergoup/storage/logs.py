@@ -54,6 +54,16 @@ class LogStore:
             )
         return cursor.rowcount > 0
 
+    def logged_on(self, day: date) -> list[tuple[int, str, int]]:
+        """Return ``(task id, logged at, XP)`` for each task logged on ``day``, earliest first."""
+        rows = self._db.connection.execute(
+            "SELECT l.task_id, l.logged_at, coalesce(sum(a.amount), 0) FROM logs l"
+            " LEFT JOIN awards a ON a.log_id = l.id"
+            " WHERE l.day = ? GROUP BY l.id ORDER BY l.logged_at, l.id",
+            (day.isoformat(),),
+        )
+        return [(int(row[0]), str(row[1]), int(row[2])) for row in rows]
+
     def skill_xp(self) -> dict[Skill, int]:
         """Return the total XP earned in each skill."""
         totals = dict.fromkeys(Skill, 0)

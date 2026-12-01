@@ -126,10 +126,13 @@ class DialogHost(Themed, HasBook, Feedback, Menus, Protocol):
 
 
 class RecordsHost(Themed, HasBook, Protocol):
-    """What the records window uses."""
+    """What the records window uses (it lists today's completions, with undo)."""
 
     def close_records(self) -> None:
         """Close the records window."""
+
+    def undo_task(self, task_id: int) -> None:
+        """Take back today's completion of a task."""
 
 
 class CardHost(Themed, Feedback, TaskMenus, Holds, Protocol):

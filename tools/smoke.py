@@ -8,6 +8,7 @@ Screenshots use ImageMagick's ``import`` (Linux/X11). On Windows, pass --no-shot
 """
 
 import subprocess
+import os
 import sys
 import tempfile
 import time
@@ -19,6 +20,7 @@ SHOTS = "--no-shots" not in sys.argv
 args = [arg for arg in sys.argv[1:] if arg != "--no-shots"]
 app_path, out_dir, theme = args[0], Path(args[1]), args[2]
 out_dir.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(app_path).resolve().parent))
 from types import SimpleNamespace
 
@@ -127,6 +129,12 @@ def cards(widget):
     return found
 
 
+def walk_all(widget):
+    for child in widget.winfo_children():
+        yield child
+        yield from walk_all(child)
+
+
 def label_for(board_frame, title):
     for c in cards(board_frame):
         if c.cget("text") == title:
@@ -178,6 +186,8 @@ def step2():
 def step2b(label):
     if not book.tasks.find("Take the dogs to the park")[0].done_today:
         problems.append("held task not completed")
+    if label_for(daily.gallery.inner, "Take the dogs to the park") is not None:
+        problems.append("completed task still in Daily tasks")
     try:
         release(label)
     except tk.TclError:
@@ -268,6 +278,22 @@ def step7():
 
 def step8():
     snap("records", "560x680+0+0")
+    shown = [w.cget("text") for w in walk_all(app._records) if isinstance(w, tk.Label)]
+    for title in ("Take the dogs to the park", "Drink two litres of water"):
+        if title not in shown:
+            problems.append(f"Records doesn't list {title!r} as done today")
+    # Undo from Records puts the task back in Daily tasks.
+    for row in walk_all(app._records):
+        texts = [c.cget("text") for c in row.winfo_children() if isinstance(c, tk.Label)]
+        if isinstance(row, tk.Frame) and "Take the dogs to the park" in texts:
+            undo = next(c for c in row.winfo_children() if getattr(c, "_text", "") == "Undo")
+            undo._command()
+            break
+    root.update()
+    if book.tasks.find("Take the dogs to the park")[0].done_today:
+        problems.append("Undo in Records didn't take the completion back")
+    if label_for(daily.gallery.inner, "Take the dogs to the park") is None:
+        problems.append("undone task didn't return to Daily tasks")
     app.close_records()
     app.open_mini()
     app._mini.geometry("330x560+0+0")

@@ -22,6 +22,7 @@ from numbergoup.domain.rarity import Rarity
 
 SAMPLE_RATE = 22050
 SOUND_VERSION = 2
+SILENT_ENV = "NUMBERGOUP_SILENT"
 MAX_VOLUME = 100
 VOLUME_STEP = 5
 
@@ -223,8 +224,12 @@ class SoundPlayer:
         return target
 
     def play(self, name: str) -> None:
-        """Start playing an effect, cutting off any that is still playing."""
-        if not self.enabled or self._volume == 0:
+        """Start playing an effect, cutting off any that is still playing.
+
+        Nothing plays while the ``NUMBERGOUP_SILENT`` environment variable is set
+        (the tests and smoke tools set it).
+        """
+        if not self.enabled or self._volume == 0 or os.environ.get(SILENT_ENV):
             return
         try:
             path = self.path_for(name)

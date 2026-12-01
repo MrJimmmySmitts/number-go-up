@@ -47,10 +47,12 @@ class ChallengeStrip:
         """Redraw today's challenges."""
         for child in self._row.winfo_children():
             child.destroy()
-        states = self.book.challenges.today()
-        done = sum(1 for state in states if state.done_today)
+        picks = self.book.challenges.today()
+        # Finished challenges leave the strip; Records lists them (with undo).
+        states = [state for state in picks if not state.done_today]
+        done = len(picks) - len(states)
         self._subtitle.configure(
-            text=f"{done} of {len(states)} done  ·  new picks at midnight"
+            text=f"{done} of {len(picks)} done  ·  new picks at midnight"
             if done
             else "today's picks  ·  new ones at midnight"
         )
@@ -58,6 +60,12 @@ class ChallengeStrip:
         for column, state in enumerate(states):
             card = TaskCard(self.app, self._row, state)
             card.tile.grid(row=0, column=column, sticky="nsew", padx=gap, pady=gap)
+        if picks and not states:
+            palette, fonts = self.app.palette, self.app.fonts
+            tk.Label(
+                self._row, text="Every challenge done today! New picks at midnight.",
+                font=fonts.body, bg=palette.surface, fg=palette.faint,
+            ).grid(row=0, column=0, columnspan=CHALLENGE_COUNT, sticky="nw", padx=gap, pady=(gap * 4, 0))  # fmt: skip
 
     def _reroll(self) -> None:
         self.app.call(self.book.challenges.reroll)
