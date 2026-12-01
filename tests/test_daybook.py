@@ -39,7 +39,9 @@ from numbergoup.sound import (
     clamp_volume,
     volume_gain,
 )
-from numbergoup.storage import Database, adopt_legacy_database
+from numbergoup.storage.database import Database
+from numbergoup.storage.tasks import TaskStore
+from numbergoup.storage.legacy import adopt_legacy_database
 
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -72,7 +74,8 @@ class ServiceTestCase(unittest.TestCase):
         self._dir.cleanup()
 
     def open(self) -> object:
-        return Book(Database(self.path), clock=self.clock)
+        self.database = Database(self.path)
+        return Book(self.database, clock=self.clock)
 
     def reopen(self) -> object:
         self.book.close()
@@ -169,7 +172,7 @@ class JournalAsTaskTests(ServiceTestCase):
         self.assertEqual(outcome.awards, {Skill.WISDOM: 12})
 
     def test_journal_task_cannot_be_logged_or_deleted_by_hand(self) -> None:
-        task = self.book._db.journal_task()
+        task = TaskStore(self.database).journal_task()
         with self.assertRaises(UserError):
             self.book.log_task(task.id)
         with self.assertRaises(UserError):

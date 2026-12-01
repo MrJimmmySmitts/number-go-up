@@ -18,7 +18,7 @@ from numbergoup import main as start_up
 from numbergoup.domain import DATABASE_NAME
 from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore
 from numbergoup.service import Book
-from numbergoup.storage import Database
+from numbergoup.storage.database import Database
 from numbergoup.ui.app import App
 from numbergoup.ui.login import LoginScreen
 from numbergoup.vault import ScryptCost

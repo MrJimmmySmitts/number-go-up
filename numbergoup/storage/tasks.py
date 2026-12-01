@@ -1,0 +1,126 @@
+"""Tasks in the catalogue, including the automatic journal task."""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from numbergoup.domain import (
+    Category,
+    EVERY_DAY,
+    Rarity,
+    Skill,
+    Task,
+    TaskKind,
+    now_text,
+    skills_from_text,
+    skills_to_text,
+)
+from numbergoup.storage.schema import ensure_journal_task
+
+if TYPE_CHECKING:
+    from numbergoup.storage.database import Database
+
+
+class TaskStore:
+    """Tasks in the catalogue, including the automatic journal task."""
+
+    def __init__(self, database: Database) -> None:
+        """Work with ``database``."""
+        self._db = database
+
+    @staticmethod
+    def _task_from_row(row: sqlite3.Row) -> Task:
+        return Task(
+            id=row["id"],
+            title=row["title"],
+            rarity=Rarity(row["rarity"]),
+            skills=skills_from_text(row["skills"]),
+            kind=TaskKind(row["kind"]),
+            created=datetime.fromisoformat(row["created_at"]),
+            category=Category.parse(row["category"]),
+            starred=bool(row["starred"]),
+            weekdays=int(row["weekdays"]) & EVERY_DAY,
+        )
+
+    def tasks(self) -> list[Task]:
+        """Return every task that hasn't been deleted, oldest first."""
+        rows = self._db.connection.execute("SELECT * FROM tasks WHERE archived = 0 ORDER BY id")
+        return [self._task_from_row(row) for row in rows]
+
+    def all_tasks(self) -> dict[int, Task]:
+        """Return every task ever made, deleted ones included."""
+        rows = self._db.connection.execute("SELECT * FROM tasks")
+        return {row["id"]: self._task_from_row(row) for row in rows}
+
+    def task(self, task_id: int) -> Task | None:
+        """Return one live task, or ``None``."""
+        row = self._db.connection.execute(
+            "SELECT * FROM tasks WHERE id = ? AND archived = 0", (task_id,)
+        ).fetchone()
+        return None if row is None else self._task_from_row(row)
+
+    def journal_task(self) -> Task:
+        """Return the automatic journal task."""
+        row = self._db.connection.execute(
+            "SELECT * FROM tasks WHERE kind = 'journal' LIMIT 1"
+        ).fetchone()
+        if row is None:
+            with self._db.transaction() as connection:
+                ensure_journal_task(connection)
+            row = self._db.connection.execute(
+                "SELECT * FROM tasks WHERE kind = 'journal' LIMIT 1"
+            ).fetchone()
+        return self._task_from_row(row)
+
+    def insert_task(
+        self,
+        title: str,
+        rarity: Rarity,
+        skills: tuple[Skill, ...],
+        category: Category,
+        starred: bool,
+        *,
+        weekdays: int = 0,
+    ) -> Task:
+        """Store a new task."""
+        with self._db.transaction() as connection:
+            cursor = connection.execute(
+                "INSERT INTO tasks (title, rarity, skills, created_at, category, starred, weekdays)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    title,
+                    rarity.value,
+                    skills_to_text(skills),
+                    now_text(),
+                    category.value,
+                    int(starred),
+                    weekdays & EVERY_DAY,
+                ),
+            )
+        task = self.task(int(cursor.lastrowid or 0))
+        assert task is not None
+        return task
+
+    def save_task(self, task: Task) -> None:
+        """Write a changed task back."""
+        with self._db.transaction() as connection:
+            connection.execute(
+                "UPDATE tasks SET title = ?, rarity = ?, skills = ?, category = ?, starred = ?,"
+                " weekdays = ? WHERE id = ?",
+                (
+                    task.title,
+                    task.rarity.value,
+                    skills_to_text(task.skills),
+                    task.category.value,
+                    int(task.starred),
+                    task.weekdays & EVERY_DAY,
+                    task.id,
+                ),
+            )
+
+    def archive_task(self, task_id: int) -> None:
+        """Hide a task while keeping the XP it earned."""
+        with self._db.transaction() as connection:
+            connection.execute("UPDATE tasks SET archived = 1 WHERE id = ?", (task_id,))

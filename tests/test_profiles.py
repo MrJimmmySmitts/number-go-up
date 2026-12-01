@@ -25,7 +25,7 @@ from numbergoup.profiles import (
     ProfileStore,
 )
 from numbergoup.service import Book
-from numbergoup.storage import Database
+from numbergoup.storage.database import Database
 from numbergoup.vault import (
     DecryptionError,
     KeyFile,

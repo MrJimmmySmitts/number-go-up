@@ -17,7 +17,7 @@ from numbergoup.profiles import (
     Profile,
     ProfileStore,
 )
-from numbergoup.storage import Database
+from numbergoup.storage.database import Database
 from numbergoup.ui.theme import LIGHT, Theme, mix, screen_work_area
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.field import Field

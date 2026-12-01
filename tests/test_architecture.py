@@ -7,11 +7,13 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 2. ``storage``                    the database
 3. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
    ``sound``                      sound effects
-4. ``ui``                         Tkinter, may import each other but without cycles
+4. ``ui``                         Tkinter
 5. ``main``                       start-up, wires everything together
 6. ``__main__``                   ``python -m numbergoup``, just runs ``main``
 
-Imports under ``if TYPE_CHECKING:`` are type hints only and don't count.
+Modules inside one package (such as ``storage.*`` or ``ui.*``) may import each
+other, as long as there are no cycles. Imports under ``if TYPE_CHECKING:`` are
+type hints only and don't count.
 """
 
 from __future__ import annotations
@@ -87,8 +89,8 @@ class ArchitectureTests(unittest.TestCase):
             source_layer = layer_of(name)
             for target in runtime_imports(path):
                 target_layer = layer_of(target)
-                same_ui = source_layer == target_layer == LAYERS["ui"]
-                if target_layer >= source_layer and not same_ui and target_layer != -1:
+                same_package = name.split(".")[:2] == target.split(".")[:2]
+                if target_layer >= source_layer and not same_package and target_layer != -1:
                     problems.append(f"{name} (layer {source_layer}) imports {target}")
         self.assertEqual(problems, [], "imports that go sideways or upwards")
 

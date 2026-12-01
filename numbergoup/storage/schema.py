@@ -1,0 +1,240 @@
+"""The database schema, and upgrades from every earlier version of it."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, guess_category
+from numbergoup.domain import (
+    APP_NAME,
+    JOURNAL_SKILLS,
+    Skill,
+    UserError,
+    WEEKDAY_NAMES,
+    journal_tier,
+    now_text,
+    skills_to_text,
+    suggest_skills,
+)
+
+
+SCHEMA_VERSION = 6
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS journal_entries (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    entry_date  TEXT    NOT NULL,              -- ISO date the bullet is filed under
+    position    REAL    NOT NULL,              -- order of bullets within the day
+    text        TEXT    NOT NULL CHECK (length(trim(text)) > 0),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS journal_by_date ON journal_entries (entry_date, position);
+
+CREATE TABLE IF NOT EXISTS tasks (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT    NOT NULL CHECK (length(trim(title)) > 0),
+    rarity      TEXT    NOT NULL
+                        CHECK (rarity IN ('common', 'uncommon', 'rare', 'epic', 'legendary')),
+    skills      TEXT    NOT NULL CHECK (length(skills) > 0),   -- e.g. 'strength,charisma'
+    kind        TEXT    NOT NULL DEFAULT 'normal' CHECK (kind IN ('normal', 'journal')),
+    created_at  TEXT    NOT NULL,
+    archived    INTEGER NOT NULL DEFAULT 0,    -- deleted tasks are kept so earned XP stays
+    category    TEXT    NOT NULL DEFAULT 'other',
+    starred     INTEGER NOT NULL DEFAULT 0,    -- 1 = pinned to Daily tasks
+    weekdays    INTEGER NOT NULL DEFAULT 0     -- schedule bits, Monday = 1 ... Sunday = 64
+                        CHECK (weekdays BETWEEN 0 AND 127)
+);
+CREATE INDEX IF NOT EXISTS tasks_by_category ON tasks (category);
+
+CREATE TABLE IF NOT EXISTS logs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id     INTEGER NOT NULL REFERENCES tasks (id),
+    day         TEXT    NOT NULL,              -- ISO date the task was done
+    logged_at   TEXT    NOT NULL,
+    UNIQUE (task_id, day)
+);
+CREATE INDEX IF NOT EXISTS logs_by_day ON logs (day);
+
+CREATE TABLE IF NOT EXISTS awards (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    log_id      INTEGER NOT NULL REFERENCES logs (id) ON DELETE CASCADE,
+    skill       TEXT    NOT NULL CHECK (skill IN ('strength', 'dexterity', 'constitution',
+                                                  'intelligence', 'wisdom', 'charisma')),
+    amount      INTEGER NOT NULL CHECK (amount >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS notes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT    NOT NULL DEFAULT '',
+    body        TEXT    NOT NULL,              -- JSON array of bullet strings
+    colour      TEXT    NOT NULL DEFAULT 'blue'
+                        CHECK (colour IN ('yellow', 'pink', 'blue', 'green', 'purple')),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key         TEXT    PRIMARY KEY,
+    value       TEXT    NOT NULL               -- JSON-encoded
+);
+"""
+
+
+def prepare(connection: sqlite3.Connection) -> None:
+    """Configure a fresh connection and bring its schema up to date."""
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    connection.execute("PRAGMA secure_delete = ON")
+    connection.execute("PRAGMA busy_timeout = 3000")
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    if version > SCHEMA_VERSION:
+        raise UserError(f"This database was made by a newer version of {APP_NAME}.")
+    if version == 1:
+        connection.execute("ALTER TABLE tasks RENAME TO tasks_v1")
+    if version == 3:
+        connection.execute("ALTER TABLE tasks ADD COLUMN category TEXT NOT NULL DEFAULT 'other'")
+        connection.execute("ALTER TABLE tasks ADD COLUMN starred INTEGER NOT NULL DEFAULT 0")
+    if 3 <= version <= 5:
+        connection.execute(
+            "ALTER TABLE tasks ADD COLUMN weekdays INTEGER NOT NULL DEFAULT 0"
+            " CHECK (weekdays BETWEEN 0 AND 127)"
+        )
+    connection.executescript(SCHEMA)
+    if version < SCHEMA_VERSION:
+        with connection:
+            if version == 1:
+                _upgrade_from_v1(connection)
+            elif version == 2:
+                _upgrade_from_v2(connection)
+            if 1 <= version <= 3:
+                connection.execute(
+                    "UPDATE tasks SET starred = 1 WHERE archived = 0 AND kind = 'normal'"
+                )
+            if version < 4:
+                categorise(connection)
+                _fill_catalogue(connection, fresh=version == 0)
+            if version < 6:
+                connection.execute("UPDATE notes SET colour = 'blue' WHERE colour = 'yellow'")
+                connection.execute(
+                    "UPDATE tasks SET weekdays = ? WHERE title = ? AND weekdays = 0",
+                    (1 << WEEKDAY_NAMES.index("Thu"), "Sweep the floor"),
+                )
+            ensure_journal_task(connection)
+    connection.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")
+    connection.execute("SELECT count(*) FROM tasks").fetchone()
+
+
+def _upgrade_from_v1(connection: sqlite3.Connection) -> None:
+    """Version 1 had plain to-do tasks: keep the unfinished ones as catalogue items."""
+    rarity = {"high": "rare", "medium": "uncommon", "low": "common"}
+    for row in connection.execute("SELECT * FROM tasks_v1 WHERE status != 'done'").fetchall():
+        connection.execute(
+            "INSERT INTO tasks (title, rarity, skills, created_at) VALUES (?, ?, ?, ?)",
+            (
+                row["title"],
+                rarity.get(row["priority"], "common"),
+                skills_to_text(suggest_skills(row["title"]) or (Skill.WISDOM,)),
+                row["created_at"],
+            ),
+        )
+    connection.execute("DROP TABLE tasks_v1")
+
+
+def _upgrade_from_v2(connection: sqlite3.Connection) -> None:
+    """Version 2 had daily/weekly/monthly quests: carry them, their history and XP over."""
+    connection.execute(
+        """
+        INSERT INTO tasks (id, title, rarity, skills, created_at, archived)
+        SELECT q.id, q.title,
+               CASE q.cadence
+                   WHEN 'daily' THEN 'common'
+                   WHEN 'weekly' THEN 'uncommon'
+                   WHEN 'monthly' THEN 'rare'
+                   ELSE CASE q.priority WHEN 'high' THEN 'rare'
+                                        WHEN 'medium' THEN 'uncommon'
+                                        ELSE 'common' END
+               END,
+               q.skills, q.created_at,
+               CASE WHEN q.title = 'Write in the journal' THEN 1
+                    WHEN q.cadence = 'once'
+                         AND EXISTS (SELECT 1 FROM completions c WHERE c.quest_id = q.id)
+                    THEN 1
+                    ELSE q.archived END
+        FROM quests q
+        """
+    )
+    connection.execute(
+        "INSERT OR IGNORE INTO logs (id, task_id, day, logged_at)"
+        " SELECT id, quest_id, substr(completed_at, 1, 10), completed_at FROM completions"
+    )
+    connection.execute(
+        "INSERT INTO awards (log_id, skill, amount)"
+        " SELECT completion_id, skill, amount FROM xp_awards"
+        " WHERE completion_id IN (SELECT id FROM logs)"
+    )
+    connection.executescript("DROP TABLE xp_awards; DROP TABLE completions; DROP TABLE quests;")
+
+
+def categorise(connection: sqlite3.Connection) -> None:
+    """Give every uncategorised task a category."""
+    rows = connection.execute("SELECT id, title FROM tasks WHERE category = 'other'").fetchall()
+    connection.executemany(
+        "UPDATE tasks SET category = ? WHERE id = ?",
+        [(guess_category(row["title"]).value, row["id"]) for row in rows],
+    )
+
+
+def _fill_catalogue(connection: sqlite3.Connection, *, fresh: bool) -> None:
+    """Add the built-in catalogue, skipping anything already there by name.
+
+    On a brand-new database a starter set is put straight into My tasks.
+    """
+    existing = {
+        row[0].casefold()
+        for row in connection.execute("SELECT title FROM tasks WHERE archived = 0")
+    }
+    stamp = now_text()
+    connection.executemany(
+        "INSERT INTO tasks (title, rarity, skills, created_at, category, starred)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            (
+                item.title,
+                item.rarity.value,
+                skills_to_text(item.skills),
+                stamp,
+                item.category.value,
+                int(fresh and item.starter),
+            )
+            for item in CATALOGUE
+            if item.title.casefold() not in existing
+        ],
+    )
+
+
+def ensure_journal_task(connection: sqlite3.Connection) -> None:
+    """Create the automatic journal task and credit past journal days."""
+    if connection.execute("SELECT 1 FROM tasks WHERE kind = 'journal'").fetchone():
+        return
+    cursor = connection.execute(
+        "INSERT INTO tasks (title, rarity, skills, kind, created_at)"
+        " VALUES (?, 'common', ?, 'journal', ?)",
+        (JOURNAL_TASK_TITLE, skills_to_text(JOURNAL_SKILLS), now_text()),
+    )
+    task_id = cursor.lastrowid
+    for row in connection.execute(
+        "SELECT entry_date, count(*) FROM journal_entries GROUP BY entry_date"
+    ).fetchall():
+        tier = journal_tier(row[1])
+        if tier is None:
+            continue
+        log = connection.execute(
+            "INSERT INTO logs (task_id, day, logged_at) VALUES (?, ?, ?)",
+            (task_id, row[0], now_text()),
+        )
+        connection.executemany(
+            "INSERT INTO awards (log_id, skill, amount) VALUES (?, ?, ?)",
+            [(log.lastrowid, skill.value, tier.xp) for skill in JOURNAL_SKILLS],
+        )

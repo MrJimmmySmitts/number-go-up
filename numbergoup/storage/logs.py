@@ -1,0 +1,71 @@
+"""Which tasks were done on which days, and the XP each earned."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import TYPE_CHECKING
+
+from numbergoup.domain import Skill, now_text
+
+if TYPE_CHECKING:
+    from numbergoup.storage.database import Database
+
+
+class LogStore:
+    """Which tasks were done on which days, and the XP each earned."""
+
+    def __init__(self, database: Database) -> None:
+        """Work with ``database``."""
+        self._db = database
+
+    def log_days(self) -> dict[int, set[date]]:
+        """Return, for each task, the days it was logged."""
+        found: dict[int, set[date]] = {}
+        for row in self._db.connection.execute("SELECT task_id, day FROM logs"):
+            found.setdefault(row["task_id"], set()).add(date.fromisoformat(row["day"]))
+        return found
+
+    def set_log(self, task_id: int, day: date, awards: dict[Skill, int]) -> None:
+        """Record a task as done on ``day`` with ``awards``, replacing any earlier log.
+
+        Empty ``awards`` just removes the log.
+        """
+        with self._db.transaction() as connection:
+            connection.execute(
+                "DELETE FROM logs WHERE task_id = ? AND day = ?", (task_id, day.isoformat())
+            )
+            if not awards:
+                return
+            cursor = connection.execute(
+                "INSERT INTO logs (task_id, day, logged_at) VALUES (?, ?, ?)",
+                (task_id, day.isoformat(), now_text()),
+            )
+            connection.executemany(
+                "INSERT INTO awards (log_id, skill, amount) VALUES (?, ?, ?)",
+                [(cursor.lastrowid, skill.value, amount) for skill, amount in awards.items()],
+            )
+
+    def delete_log(self, task_id: int, day: date) -> bool:
+        """Take back a log and its XP. Returns whether there was one."""
+        with self._db.transaction() as connection:
+            cursor = connection.execute(
+                "DELETE FROM logs WHERE task_id = ? AND day = ?", (task_id, day.isoformat())
+            )
+        return cursor.rowcount > 0
+
+    def skill_xp(self) -> dict[Skill, int]:
+        """Return the total XP earned in each skill."""
+        totals = dict.fromkeys(Skill, 0)
+        for row in self._db.connection.execute(
+            "SELECT skill, sum(amount) AS total FROM awards GROUP BY skill"
+        ):
+            totals[Skill(row["skill"])] = int(row["total"])
+        return totals
+
+    def xp_by_day(self) -> dict[date, int]:
+        """Return the XP earned on each day."""
+        rows = self._db.connection.execute(
+            "SELECT l.day, sum(a.amount) FROM logs l JOIN awards a ON a.log_id = l.id"
+            " GROUP BY l.day"
+        )
+        return {date.fromisoformat(row[0]): int(row[1]) for row in rows}

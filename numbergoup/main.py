@@ -14,12 +14,9 @@ from tkinter import messagebox
 
 from numbergoup.domain import APP_NAME, DATABASE_NAME, LEGACY_JSON_NAME, UserError
 from numbergoup.service import Book
-from numbergoup.storage import (
-    Database,
-    adopt_legacy_database,
-    default_data_dir,
-    legacy_database_paths,
-)
+from numbergoup.storage.database import Database
+from numbergoup.storage.files import default_data_dir
+from numbergoup.storage.legacy import adopt_legacy_database, legacy_database_paths
 
 MISSING_CRYPTOGRAPHY = (
     f"{APP_NAME} needs the 'cryptography' package to encrypt your data.\n\n"

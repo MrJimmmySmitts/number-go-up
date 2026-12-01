@@ -25,7 +25,8 @@ from pathlib import Path
 from typing import IO
 
 from numbergoup.domain import DATABASE_NAME, UserError, clean_text, now_text
-from numbergoup.storage import Database, restrict_permissions, write_atomically
+from numbergoup.storage.database import Database
+from numbergoup.storage.files import restrict_permissions, write_atomically
 from numbergoup.vault import DecryptionError, KeyFile, ScryptCost, Sealer, data_context
 
 if sys.platform == "win32":

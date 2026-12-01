@@ -49,7 +49,12 @@ from numbergoup.domain import (
     weekday_bit,
     with_bonus,
 )
-from numbergoup.storage import Database
+from numbergoup.storage.database import Database
+from numbergoup.storage.journal import JournalStore
+from numbergoup.storage.logs import LogStore
+from numbergoup.storage.notes import NoteStore
+from numbergoup.storage.settings import SettingsStore
+from numbergoup.storage.tasks import TaskStore
 
 
 Listener = Callable[[str], None]
@@ -65,8 +70,13 @@ class Book:
     def __init__(self, database: Database, clock: Callable[[], date] = date.today) -> None:
         """Work with ``database``; ``clock`` supplies today's date."""
         self._db = database
+        self._journal_store = JournalStore(database)
+        self._task_store = TaskStore(database)
+        self._log_store = LogStore(database)
+        self._note_store = NoteStore(database)
+        self._prefs_store = SettingsStore(database)
         self._clock = clock
-        self._settings = database.settings()
+        self._settings = self._prefs_store.settings()
         self._listeners: list[Listener] = []
         self.last_journal_outcome: tuple[JournalState, Outcome] | None = None
 
@@ -106,7 +116,7 @@ class Book:
     def set_setting(self, key: str, value: Any) -> None:
         """Store a preference. Listeners are not called."""
         if self._settings.get(key) != value:
-            self._db.set_setting(key, value)
+            self._prefs_store.set_setting(key, value)
             self._settings[key] = value
 
     def close(self) -> None:
@@ -117,16 +127,16 @@ class Book:
 
     def journal_on(self, day: date) -> list[JournalEntry]:
         """Return a day's bullets in order."""
-        return self._db.journal_on(day)
+        return self._journal_store.journal_on(day)
 
     def journal_days(self) -> set[date]:
         """Return every date that has bullets."""
-        return set(self._db.journal_counts())
+        return set(self._journal_store.journal_counts())
 
     def journal_state(self, day: date | None = None) -> JournalState:
         """Return how the journal is doing as a task on ``day`` (default today)."""
         day = day or self.today()
-        counts = self._db.journal_counts()
+        counts = self._journal_store.journal_counts()
         bullets = counts.get(day, 0)
         written = set(counts)
         earlier = run_ending(written, day - timedelta(days=1))
@@ -140,28 +150,30 @@ class Book:
         """Add a bullet to ``day``, straight after ``after_id`` or else first."""
         clean = clean_text(text, "A bullet", MAX_BULLET_LENGTH)
         if after_id is None:
-            first = self._db.first_position(day)
+            first = self._journal_store.first_position(day)
             position = 1.0 if first is None else first - 1.0
         else:
             after = self._journal(after_id)
-            following = self._db.position_after(day, after.position)
+            following = self._journal_store.position_after(day, after.position)
             position = (
                 after.position + 1.0 if following is None else ((after.position + following) / 2)
             )
-        entry = self._db.insert_journal(day, clean, position)
+        entry = self._journal_store.insert_journal(day, clean, position)
         self._sync_journal(day)
         return entry
 
     def update_journal_entry(self, entry_id: int, text: str) -> None:
         """Change what a bullet says."""
         self._journal(entry_id)
-        self._db.update_journal(entry_id, clean_text(text, "A bullet", MAX_BULLET_LENGTH))
+        self._journal_store.update_journal(
+            entry_id, clean_text(text, "A bullet", MAX_BULLET_LENGTH)
+        )
         self._notify(TOPIC_JOURNAL)
 
     def delete_journal_entry(self, entry_id: int) -> None:
         """Remove a bullet."""
         entry = self._journal(entry_id)
-        self._db.delete_journal(entry_id)
+        self._journal_store.delete_journal(entry_id)
         self._sync_journal(entry.day)
 
     def move_journal_entry(self, entry_id: int, day: date) -> None:
@@ -169,15 +181,15 @@ class Book:
         entry = self._journal(entry_id)
         if entry.day == day:
             raise UserError("That bullet is already on that day.")
-        last = self._db.last_position(day)
-        self._db.move_journal(entry_id, day, 1.0 if last is None else last + 1.0)
+        last = self._journal_store.last_position(day)
+        self._journal_store.move_journal(entry_id, day, 1.0 if last is None else last + 1.0)
         self._sync_journal(entry.day, notify=False)
         self._sync_journal(day)
 
     def journal_tiers(self) -> dict[date, Rarity]:
         """Return the tier each day's journal reached, for days with bullets."""
         tiers = {}
-        for day, count in self._db.journal_counts().items():
+        for day, count in self._journal_store.journal_counts().items():
             tier = journal_tier(count)
             if tier is not None:
                 tiers[day] = tier
@@ -190,18 +202,18 @@ class Book:
 
     def _sync_journal(self, day: date, *, notify: bool = True) -> None:
         """Re-score a day's journal as a task after its bullets change."""
-        task = self._db.journal_task()
+        task = self._task_store.journal_task()
         before = self._snapshot()
         state = self.journal_state(day)
         awards = dict.fromkeys(task.skills, state.reward) if state.tier else {}
-        self._db.set_log(task.id, day, awards)
+        self._log_store.set_log(task.id, day, awards)
         outcome = self._outcome(before, awards, state.bonus_percent, state.tier, task)
         self.last_journal_outcome = (state, outcome)
         if notify:
             self._notify(TOPIC_JOURNAL_XP)
 
     def _journal(self, entry_id: int) -> JournalEntry:
-        entry = self._db.journal_entry(entry_id)
+        entry = self._journal_store.journal_entry(entry_id)
         if entry is None:
             raise UserError("That bullet no longer exists.")
         return entry
@@ -211,9 +223,9 @@ class Book:
     def _states(self) -> list[TaskState]:
         """Return every catalogue task as it stands today."""
         today = self.today()
-        days = self._db.log_days()
+        days = self._log_store.log_days()
         states = []
-        for task in self._db.tasks():
+        for task in self._task_store.tasks():
             if task.kind is TaskKind.JOURNAL:
                 continue
             logged = days.get(task.id, set())
@@ -325,7 +337,7 @@ class Book:
         today = self.today()
         monday = today - timedelta(days=today.weekday())
         week = [monday + timedelta(days=offset) for offset in range(7)]
-        days = self._db.log_days()
+        days = self._log_store.log_days()
         duties: list[DutyState] = []
         for state in self._states():
             if not state.task.is_duty:
@@ -403,13 +415,13 @@ class Book:
     def today_summary(self) -> tuple[int, int]:
         """Return how many catalogue tasks were logged today, and today's total XP."""
         today = self.today()
-        journal_id = self._db.journal_task().id
+        journal_id = self._task_store.journal_task().id
         count = sum(
             1
-            for task_id, logged in self._db.log_days().items()
+            for task_id, logged in self._log_store.log_days().items()
             if task_id != journal_id and today in logged
         )
-        return count, self._db.xp_by_day().get(today, 0)
+        return count, self._log_store.xp_by_day().get(today, 0)
 
     def add_task(
         self,
@@ -424,9 +436,9 @@ class Book:
         if not chosen:
             raise UserError("Pick at least one skill for this task to train.")
         clean = clean_text(title, "A task")
-        if any(task.title.casefold() == clean.casefold() for task in self._db.tasks()):
+        if any(task.title.casefold() == clean.casefold() for task in self._task_store.tasks()):
             raise UserError("That task is already in the catalogue. Search for it instead.")
-        task = self._db.insert_task(
+        task = self._task_store.insert_task(
             clean, rarity, chosen, category or guess_category(clean), starred=True,
             weekdays=weekdays,
         )  # fmt: skip
@@ -439,13 +451,13 @@ class Book:
         if task.kind is TaskKind.JOURNAL:
             raise UserError("The journal logs itself as you write bullets.")
         today = self.today()
-        logged = self._db.log_days().get(task_id, set())
+        logged = self._log_store.log_days().get(task_id, set())
         if today in logged:
             raise UserError("Already logged today. It can be logged again tomorrow.")
         bonus = streak_bonus(run_ending(logged, today - timedelta(days=1)))
         before = self._snapshot()
         awards = dict.fromkeys(task.skills, with_bonus(task.rarity.xp, bonus))
-        self._db.set_log(task_id, today, awards)
+        self._log_store.set_log(task_id, today, awards)
         outcome = self._outcome(before, awards, bonus, task.rarity, task)
         self._notify(TOPIC_TASKS)
         return outcome
@@ -453,7 +465,7 @@ class Book:
     def undo_log(self, task_id: int) -> None:
         """Take back today's log of a task, and its XP."""
         task = self._task(task_id)
-        if not self._db.delete_log(task.id, self.today()):
+        if not self._log_store.delete_log(task.id, self.today()):
             raise UserError("That task isn't logged today.")
         self._notify(TOPIC_TASKS)
 
@@ -485,18 +497,18 @@ class Book:
         task = self._task(task_id)
         if task.kind is TaskKind.JOURNAL:
             raise UserError("The journal task can't be deleted.")
-        self._db.archive_task(task_id)
+        self._task_store.archive_task(task_id)
         self._notify(TOPIC_TASKS)
 
     def _change(self, task_id: int, **changes: Any) -> None:
         task = self._task(task_id)
         for name, value in changes.items():
             setattr(task, name, value)
-        self._db.save_task(task)
+        self._task_store.save_task(task)
         self._notify(TOPIC_TASKS)
 
     def _task(self, task_id: int) -> Task:
-        task = self._db.task(task_id)
+        task = self._task_store.task(task_id)
         if task is None:
             raise UserError("That task no longer exists.")
         return task
@@ -505,7 +517,7 @@ class Book:
 
     def notes(self) -> list[Note]:
         """Return every note, most recently changed first."""
-        return self._db.notes()
+        return self._note_store.notes()
 
     def save_note(
         self, note_id: int | None, title: str, bullets: Iterable[str], colour: NoteColour
@@ -513,12 +525,12 @@ class Book:
         """Create a note (``note_id`` is ``None``) or update an existing one."""
         clean_title, kept = clean_note(title, bullets)
         if note_id is None:
-            note = self._db.insert_note(clean_title, kept, colour)
+            note = self._note_store.insert_note(clean_title, kept, colour)
         else:
-            if self._db.note(note_id) is None:
+            if self._note_store.note(note_id) is None:
                 raise UserError("That note no longer exists.")
-            self._db.update_note(note_id, clean_title, kept, colour)
-            updated = self._db.note(note_id)
+            self._note_store.update_note(note_id, clean_title, kept, colour)
+            updated = self._note_store.note(note_id)
             assert updated is not None
             note = updated
         self._notify(TOPIC_NOTES)
@@ -526,9 +538,9 @@ class Book:
 
     def delete_note(self, note_id: int) -> None:
         """Remove a note."""
-        if self._db.note(note_id) is None:
+        if self._note_store.note(note_id) is None:
             raise UserError("That note no longer exists.")
-        self._db.delete_note(note_id)
+        self._note_store.delete_note(note_id)
         self._notify(TOPIC_NOTES)
 
     def back_up(self) -> Path | None:
@@ -539,17 +551,17 @@ class Book:
 
     def skill_progress(self) -> dict[Skill, Progress]:
         """Return each skill's level and progress."""
-        return {skill: progress_for(xp) for skill, xp in self._db.skill_xp().items()}
+        return {skill: progress_for(xp) for skill, xp in self._log_store.skill_xp().items()}
 
     def character(self) -> Progress:
         """Return the overall character level, from all XP earned."""
-        return progress_for(sum(self._db.skill_xp().values()), CHARACTER_XP_SCALE)
+        return progress_for(sum(self._log_store.skill_xp().values()), CHARACTER_XP_SCALE)
 
     def records(self) -> Records:
         """Work out streaks, personal bests and totals."""
         today = self.today()
-        days = self._db.log_days()
-        tasks = self._db.all_tasks()
+        days = self._log_store.log_days()
+        tasks = self._task_store.all_tasks()
         journal_id = next(
             (task_id for task_id, task in tasks.items() if task.kind is TaskKind.JOURNAL), None
         )
@@ -567,13 +579,13 @@ class Book:
             by_category[category] = by_category.get(category, 0) + len(logged)
             for day in logged:
                 per_day[day] = per_day.get(day, 0) + 1
-        xp_days = self._db.xp_by_day()
+        xp_days = self._log_store.xp_by_day()
         best_xp_day = max(xp_days, key=lambda day: (xp_days[day], day), default=None)
         best_task_day = max(per_day, key=lambda day: (per_day[day], day), default=None)
-        counts = self._db.journal_counts()
+        counts = self._journal_store.journal_counts()
         best_journal_day = max(counts, key=lambda day: (counts[day], day), default=None)
 
-        live = {task.id for task in self._db.tasks()}
+        live = {task.id for task in self._task_store.tasks()}
         top = sorted(
             (
                 (tasks[task_id], longest_streak(logged)[0], current_streak(logged, today))
