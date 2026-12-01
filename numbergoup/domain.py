@@ -286,7 +286,7 @@ _CATEGORY_LABELS = {
     Category.OTHER: "Other",
 }
 
-_CATEGORY_KEYWORDS = {
+CATEGORY_KEYWORDS = {
     Category.SELF_CARE: "sleep bed shower bath skincare vitamin water haircut nap rest massage dentist",
     Category.FITNESS: "run jog gym workout exercise push squat yoga swim ride cycl steps stretch plank lift",
     Category.HOUSEWORK: "clean tidy dish laundry vacuum mop dust declutter wash sheets bins fridge",

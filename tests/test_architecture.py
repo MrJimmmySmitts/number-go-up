@@ -128,6 +128,20 @@ class ArchitectureTests(unittest.TestCase):
                     problems.append(f"{name}:{node.lineno} .{node.attr}")
         self.assertEqual(problems, [], "private names used from outside their object")
 
+    def test_no_module_imports_another_modules_private_names(self) -> None:
+        problems = []
+        for name, path in all_modules().items():
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.ImportFrom) and (node.module or "").startswith(
+                    "numbergoup"
+                ):
+                    problems += [
+                        f"{name} imports {node.module}.{alias.name}"
+                        for alias in node.names
+                        if alias.name.startswith("_")
+                    ]
+        self.assertEqual(problems, [], "make shared names public instead")
+
 
 if __name__ == "__main__":
     unittest.main()

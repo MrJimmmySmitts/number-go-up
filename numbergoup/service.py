@@ -13,7 +13,7 @@ from numbergoup.catalogue import (
     CHALLENGE_COUNT,
     REGULAR_MINIMUM,
     REGULAR_WINDOW_DAYS,
-    _CHALLENGE_WEIGHTS,
+    CHALLENGE_WEIGHTS,
     guess_category,
 )
 from numbergoup.domain import (
@@ -369,7 +369,7 @@ class Book:
         generator = random.Random(seed)  # noqa: S311
         pool.sort(key=lambda state: state.task.id)
         keyed = [
-            (generator.random() ** (1 / _CHALLENGE_WEIGHTS[state.task.rarity]), state)
+            (generator.random() ** (1 / CHALLENGE_WEIGHTS[state.task.rarity]), state)
             for state in pool
         ]
         keyed.sort(key=lambda pair: -pair[0])
