@@ -19,6 +19,7 @@ from numbergoup.profiles import (
     ProfileStore,
 )
 from numbergoup.storage.database import Database
+from numbergoup.ui import tk_safety
 from numbergoup.ui.theme import LIGHT, Theme, mix, screen_work_area
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.field import Field
@@ -42,6 +43,7 @@ class LoginScreen:
 
         ``import_from`` is an unencrypted database that the first profile takes over.
         """
+        tk_safety.install()  # widgets cancel their pending after() jobs when destroyed
         self.root = root
         self.store = store
         self._on_open = on_open

@@ -33,6 +33,7 @@ from numbergoup.ui.hold import Hold, HoldTarget
 from numbergoup.ui.records import RecordsWindow
 from numbergoup.ui.gallery.scroller import Gallery
 from numbergoup.ui.mini import MiniWindow
+from numbergoup.ui import tk_safety
 from numbergoup.ui.theme import (
     DARK,
     Fonts,
@@ -59,6 +60,7 @@ class App:
 
     def __init__(self, root: tk.Tk, book: Book) -> None:
         """Build the window around ``book``."""
+        tk_safety.install()  # widgets cancel their pending after() jobs when destroyed
         self.root = root
         self.book = book
         palette = DARK if book.setting("theme", "light") == "dark" else LIGHT
