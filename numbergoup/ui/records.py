@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.text import short_date
-from numbergoup.ui.theme import rarity_colour
+from numbergoup.palette import rarity_colour
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.panel import Panel
 from numbergoup.ui.widgets.progress_bar import ProgressBar

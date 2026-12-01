@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import tkinter as tk
 
-from numbergoup.ui.theme import Theme, mix, tint
+from numbergoup.palette import mix, tint
+from numbergoup.ui.theme import Theme
 
 
 class HoldOrb(tk.Canvas):

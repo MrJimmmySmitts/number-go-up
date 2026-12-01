@@ -9,7 +9,8 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
 
-from numbergoup.ui.theme import Theme, contains, mix, round_rect, screen_work_area, tint
+from numbergoup.palette import mix, tint
+from numbergoup.ui.theme import Theme, contains, round_rect, screen_work_area
 from numbergoup.ui.widgets.chip import Chip
 
 

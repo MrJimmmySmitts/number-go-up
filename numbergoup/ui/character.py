@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 
 from numbergoup.domain.progress import character_title
 from numbergoup.domain.skills import Skill
-from numbergoup.ui.theme import Theme, mix, on_hover, skill_colour, tint
+from numbergoup.palette import mix, skill_colour, tint
+from numbergoup.ui.theme import Theme, on_hover
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.panel import Panel
 from numbergoup.ui.widgets.progress_bar import ProgressBar

@@ -9,15 +9,8 @@ from typing import Any, TYPE_CHECKING
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import describe_schedule
 from numbergoup.domain.tasks import TaskState
-from numbergoup.ui.theme import (
-    mix,
-    on_hover,
-    rarity_colour,
-    skill_colour,
-    tint,
-    with_descendants,
-    wrap_to_width,
-)
+from numbergoup.palette import mix, rarity_colour, skill_colour, tint
+from numbergoup.ui.theme import on_hover, with_descendants, wrap_to_width
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.hold_orb import HoldOrb
 from numbergoup.ui.widgets.panel import Panel

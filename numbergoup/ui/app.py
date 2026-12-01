@@ -34,18 +34,8 @@ from numbergoup.ui.records import RecordsWindow
 from numbergoup.ui.gallery.scroller import Gallery
 from numbergoup.ui.mini import MiniWindow
 from numbergoup.ui import tk_safety
-from numbergoup.ui.theme import (
-    DARK,
-    Fonts,
-    LIGHT,
-    Palette,
-    Theme,
-    mix,
-    rarity_colour,
-    screen_work_area,
-    skill_colour,
-    tint,
-)
+from numbergoup.palette import DARK, LIGHT, Palette, mix, rarity_colour, skill_colour, tint
+from numbergoup.ui.theme import Fonts, Theme, screen_work_area
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.panel import Panel
 from numbergoup.ui.widgets.scroll_list import ScrollList

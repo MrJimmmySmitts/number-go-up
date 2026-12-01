@@ -14,15 +14,8 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill, suggest_skills
 from numbergoup.domain.tasks import TaskState
 from numbergoup.ui.hold import HoldTarget
-from numbergoup.ui.theme import (
-    Theme,
-    mix,
-    on_hover,
-    rarity_colour,
-    screen_work_area,
-    with_descendants,
-    wrap_to_width,
-)
+from numbergoup.palette import mix, rarity_colour
+from numbergoup.ui.theme import Theme, on_hover, screen_work_area, with_descendants, wrap_to_width
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.field import Field
 from numbergoup.ui.widgets.hold_orb import HoldOrb

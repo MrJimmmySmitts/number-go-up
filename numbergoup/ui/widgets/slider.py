@@ -6,7 +6,8 @@ import tkinter as tk
 from collections.abc import Callable
 from typing import Any
 
-from numbergoup.ui.theme import Theme, mix
+from numbergoup.palette import mix
+from numbergoup.ui.theme import Theme
 
 
 class Slider(tk.Canvas):

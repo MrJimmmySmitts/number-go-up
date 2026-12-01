@@ -12,7 +12,8 @@ from typing import Any, TYPE_CHECKING
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import Note, NoteColour
 from numbergoup.domain.text import short_date
-from numbergoup.ui.theme import LIGHT, Palette, with_descendants, wrap_to_width
+from numbergoup.palette import LIGHT, Palette
+from numbergoup.ui.theme import with_descendants, wrap_to_width
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.widgets.field import Field
 from numbergoup.ui.widgets.panel import Panel

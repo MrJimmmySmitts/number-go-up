@@ -6,7 +6,7 @@ import tkinter as tk
 from typing import TYPE_CHECKING
 
 from numbergoup.catalogue import CHALLENGE_COUNT
-from numbergoup.ui.theme import mix
+from numbergoup.palette import mix
 from numbergoup.ui.widgets.chip import Chip
 from numbergoup.ui.gallery.task_card import TaskCard
 

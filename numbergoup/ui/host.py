@@ -19,7 +19,8 @@ if TYPE_CHECKING:
     from numbergoup.domain.tasks import TaskState
     from numbergoup.service.book import Book
     from numbergoup.ui.hold import HoldTarget
-    from numbergoup.ui.theme import Fonts, Palette, Theme
+    from numbergoup.palette import Palette
+    from numbergoup.ui.theme import Fonts, Theme
 
 T = TypeVar("T")
 
