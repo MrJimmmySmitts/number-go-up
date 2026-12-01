@@ -1,16 +1,18 @@
-"""Start-up: open the database and show the window."""
+"""Start-up: pick and unlock a profile, then show the window."""
 
 from __future__ import annotations
 
 import contextlib
 import ctypes
+import importlib.util
 import sqlite3
 import sys
 import tkinter as tk
+from collections.abc import Iterable
+from pathlib import Path
 from tkinter import messagebox
-from typing import TYPE_CHECKING
 
-from numbergoup.domain import APP_NAME, DATABASE_NAME, UserError
+from numbergoup.domain import APP_NAME, DATABASE_NAME, LEGACY_JSON_NAME, UserError
 from numbergoup.service import Book
 from numbergoup.storage import (
     Database,
@@ -19,8 +21,11 @@ from numbergoup.storage import (
     legacy_database_paths,
 )
 
-if TYPE_CHECKING:
-    from numbergoup.ui.app import App
+MISSING_CRYPTOGRAPHY = (
+    f"{APP_NAME} needs the 'cryptography' package to encrypt your data.\n\n"
+    "Install it by running this in a terminal, then start the app again:\n\n"
+    "    python -m pip install cryptography"
+)
 
 
 def enable_sharp_text() -> None:
@@ -34,31 +39,54 @@ def enable_sharp_text() -> None:
             ctypes.windll.user32.SetProcessDPIAware()
 
 
-def open_book() -> Book:
-    """Open the database, first copying it over from the old Daybook folder if needed."""
-    path = default_data_dir() / DATABASE_NAME
-    adopted = None
+def find_unencrypted_data(folder: Path, legacy: Iterable[Path] | None = None) -> Path | None:
+    """Return the pre-profiles database to import, gathering older Daybook data first.
+
+    Daybook's database (looked for in ``legacy``, by default where Daybook kept
+    it) is copied, never moved, into ``folder``, and Daybook's JSON file is
+    read into it, as earlier versions did on first run.
+    """
+    path = folder / DATABASE_NAME
     with contextlib.suppress(OSError, sqlite3.Error):
-        adopted = adopt_legacy_database(path, legacy_database_paths())
-    database = Database(path)
-    if adopted is not None:
-        database.notice = (
-            f"Welcome to {APP_NAME}! Your Daybook data was copied across "
-            f"(the original is still in {adopted.parent})."
-        )
-    return Book(database)
+        adopt_legacy_database(path, legacy_database_paths() if legacy is None else legacy)
+    if not path.exists() and (folder / LEGACY_JSON_NAME).is_file():
+        Database(path).close()  # creating it imports the JSON
+    return path if path.is_file() else None
+
+
+def start(root: tk.Tk, folder: Path, legacy: Iterable[Path] | None = None) -> None:
+    """Show the profile picker in ``root``, then the app once a profile is unlocked.
+
+    ``legacy`` is where to look for Daybook data (see :func:`find_unencrypted_data`).
+    """
+    # Imported here so a missing 'cryptography' can be reported rather than crash.
+    from numbergoup.profiles import ProfileStore  # noqa: PLC0415
+    from numbergoup.ui.app import App  # noqa: PLC0415
+    from numbergoup.ui.login import LoginScreen  # noqa: PLC0415
+
+    store = ProfileStore(folder)
+    import_from = None if store.profiles() else find_unencrypted_data(folder, legacy)
+
+    def open_app(database: Database) -> None:
+        App(root, Book(database))
+
+    LoginScreen(root, store, open_app, import_from=import_from)
 
 
 def main() -> None:
     """Open Number Go Up."""
     enable_sharp_text()
-    try:
-        book = open_book()
-    except (UserError, OSError, sqlite3.Error) as error:
-        root = tk.Tk()
-        root.withdraw()
-        messagebox.showerror(APP_NAME, f"{APP_NAME} couldn't open its database.\n\n{error}")
-        return
     root = tk.Tk()
-    App(root, book)
+    if importlib.util.find_spec("cryptography") is None:
+        root.withdraw()
+        messagebox.showerror(APP_NAME, MISSING_CRYPTOGRAPHY)
+        root.destroy()
+        return
+    try:
+        start(root, default_data_dir())
+    except (UserError, OSError, sqlite3.Error) as error:
+        root.withdraw()
+        messagebox.showerror(APP_NAME, f"{APP_NAME} couldn't open its data.\n\n{error}")
+        root.destroy()
+        return
     root.mainloop()

@@ -202,8 +202,12 @@ class Field(Panel):
         outline: str | None = None,
         font: tkfont.Font | None = None,
         max_length: int = MAX_TITLE_LENGTH,
+        secret: bool = False,
     ) -> None:
-        """Create the box with ``placeholder`` as its hint; typing stops at ``max_length``."""
+        """Create the box with ``placeholder`` as its hint; typing stops at ``max_length``.
+
+        A ``secret`` box (for passwords) shows dots instead of what's typed.
+        """
         palette = theme.palette
         fill = fill or palette.field
         super().__init__(
@@ -213,6 +217,7 @@ class Field(Panel):
         self._palette = palette
         self._placeholder = placeholder
         self._showing = False
+        self._secret = secret
         self.rest_outline = outline or palette.border
         self.entry = tk.Entry(
             self.inner,
@@ -248,7 +253,7 @@ class Field(Panel):
     def set_value(self, text: str) -> None:
         """Replace the contents with real text (not the hint)."""
         self._showing = False
-        self.entry.configure(fg=self._palette.text)
+        self.entry.configure(fg=self._palette.text, show=self._mask)
         self.entry.delete(0, "end")
         self.entry.insert(0, text)
 
@@ -271,14 +276,18 @@ class Field(Panel):
         if not self.entry.get():
             self._showing = True
             self.entry.insert(0, self._placeholder)
-            self.entry.configure(fg=self._palette.faint)
+            self.entry.configure(fg=self._palette.faint, show="")
 
     def _on_focus_in(self, _event: tk.Event[Any]) -> None:
         self.set_outline(self._palette.primary)
         if self._showing:
             self.entry.delete(0, "end")
             self._showing = False
-            self.entry.configure(fg=self._palette.text)
+            self.entry.configure(fg=self._palette.text, show=self._mask)
+
+    @property
+    def _mask(self) -> str:
+        return "•" if self._secret else ""
 
     def _on_focus_out(self, _event: tk.Event[Any]) -> None:
         self.set_outline(self.rest_outline)

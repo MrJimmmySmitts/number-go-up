@@ -7,10 +7,11 @@ import json
 import os
 import sqlite3
 import sys
-from collections.abc import Iterable, Iterator
+import time
+from collections.abc import Callable, Iterable, Iterator
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, guess_category
 from numbergoup.domain import (
@@ -39,6 +40,9 @@ from numbergoup.domain import (
     skills_to_text,
     suggest_skills,
 )
+
+if TYPE_CHECKING:
+    from numbergoup.vault import Sealer
 
 
 def default_data_dir() -> Path:
@@ -87,6 +91,25 @@ def adopt_legacy_database(path: Path, candidates: Iterable[Path]) -> Path | None
                 source.close()
             return candidate
     return None
+
+
+def write_atomically(path: Path, data: bytes) -> None:
+    """Replace ``path`` with ``data`` so a crash leaves either the old or the new file."""
+    temporary = path.with_name(path.name + ".tmp")
+    with temporary.open("wb") as handle:
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
+    for attempt in range(5):
+        try:
+            os.replace(temporary, path)
+            break
+        except PermissionError:
+            # Windows briefly refuses while a virus scanner or indexer has the file open.
+            if attempt == 4:
+                raise
+            time.sleep(0.05 * (attempt + 1))
+    restrict_permissions(path)
 
 
 def restrict_permissions(path: Path) -> None:
@@ -162,19 +185,43 @@ CREATE TABLE IF NOT EXISTS settings (
 
 
 class Database:
-    """The SQLite file holding journal entries, tasks, logs, XP and settings."""
+    """The SQLite database holding journal entries, tasks, logs, XP and settings.
 
-    def __init__(self, path: Path) -> None:
+    Without a ``sealer`` it's an ordinary SQLite file. With one (a profile's
+    encrypted database), ``path`` holds the whole database encrypted: it's
+    decrypted into memory on opening and written back, encrypted, after every
+    change. Backups are encrypted the same way.
+    """
+
+    def __init__(
+        self,
+        path: Path,
+        *,
+        sealer: Sealer | None = None,
+        shared_folder: Path | None = None,
+        on_close: Callable[[], None] | None = None,
+    ) -> None:
         """Open (or create) the database at ``path``.
 
-        A file that can't be opened is renamed out of the way rather than
-        overwritten, and a notice explains what happened.
+        ``shared_folder`` is where files shared by every profile (such as
+        sounds) go; it defaults to the database's folder. ``on_close`` runs
+        when the database is closed.
+
+        An unencrypted file that can't be opened is renamed out of the way
+        rather than overwritten, and a notice explains what happened.
         """
         self.path = path
+        self.shared_folder = shared_folder or path.parent
         self.notice: str | None = None
+        self._sealer = sealer
+        self._on_close = on_close
         path.parent.mkdir(parents=True, exist_ok=True)
         restrict_permissions(path.parent)
         fresh = not path.exists()
+        if sealer is not None:
+            self._conn = self._connect_sealed(sealer)
+            self._save()
+            return
         try:
             self._conn = self._connect()
         except sqlite3.DatabaseError:
@@ -191,29 +238,65 @@ class Database:
         if fresh:
             self._import_legacy_json(path.with_name(LEGACY_JSON_NAME))
 
+    @property
+    def encrypted(self) -> bool:
+        """Return whether this database is stored encrypted."""
+        return self._sealer is not None
+
     def back_up(self, today: date) -> Path | None:
         """Copy the database into ``backups`` once a day, keeping the last few.
 
         Returns the new backup, or ``None`` if today's already exists.
         """
         folder = self.path.parent / "backups"
-        target = folder / f"{self.path.stem}-{today.isoformat()}.db"
+        suffix = self.path.suffix
+        target = folder / f"{self.path.stem}-{today.isoformat()}{suffix}"
         if target.exists():
             return None
         folder.mkdir(exist_ok=True)
         restrict_permissions(folder)
-        copy = sqlite3.connect(target)
-        try:
-            self._conn.backup(copy)
-        finally:
-            copy.close()
-        restrict_permissions(target)
-        for old in sorted(folder.glob(f"{self.path.stem}-*.db"))[:-BACKUPS_KEPT]:
+        if self._sealer is not None:
+            write_atomically(target, self._sealer.seal(self.snapshot()))
+        else:
+            copy = sqlite3.connect(target)
+            try:
+                self._conn.backup(copy)
+            finally:
+                copy.close()
+            restrict_permissions(target)
+        for old in sorted(folder.glob(f"{self.path.stem}-*{suffix}"))[:-BACKUPS_KEPT]:
             with contextlib.suppress(OSError):
                 old.unlink()
         return target
 
+    def snapshot(self) -> bytes:
+        """Return the whole database as SQLite file bytes."""
+        self._conn.commit()
+        return self._conn.serialize()
+
+    def _save(self) -> None:
+        """Write an encrypted database back to disk (no-op for plain files)."""
+        if self._sealer is not None:
+            write_atomically(self.path, self._sealer.seal(self.snapshot()))
+
     # ----- opening and upgrading -----
+
+    def _connect_sealed(self, sealer: Sealer) -> sqlite3.Connection:
+        connection = sqlite3.connect(":memory:")
+        try:
+            # Keep SQLite's scratch space (big sorts, temp tables) off the disk too.
+            connection.execute("PRAGMA temp_store = MEMORY")
+            if self.path.exists():
+                plain = sealer.unseal(self.path.read_bytes())
+                connection.deserialize(plain)
+            self._prepare(connection)
+        except sqlite3.DatabaseError as error:
+            connection.close()
+            raise UserError("This profile's data is damaged and couldn't be opened.") from error
+        except BaseException:
+            connection.close()
+            raise
+        return connection
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.path)
@@ -386,13 +469,19 @@ class Database:
             )
 
     def close(self) -> None:
-        """Close the connection."""
-        self._conn.close()
+        """Close the connection (an encrypted database is already saved)."""
+        try:
+            self._conn.close()
+        finally:
+            if self._on_close is not None:
+                on_close, self._on_close = self._on_close, None
+                on_close()
 
     @contextlib.contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:
         with self._conn:
             yield self._conn
+        self._save()
 
     # ----- journal -----
 

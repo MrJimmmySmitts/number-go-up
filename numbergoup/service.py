@@ -77,8 +77,8 @@ class Book:
 
     @property
     def data_folder(self) -> Path:
-        """Return the folder the database lives in."""
-        return self._db.path.parent
+        """Return the folder for files shared by every profile, such as sounds."""
+        return self._db.shared_folder
 
     # ----- general -----
 
