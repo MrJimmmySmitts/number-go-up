@@ -22,6 +22,8 @@ from numbergoup.domain import Rarity
 
 SAMPLE_RATE = 22050
 SOUND_VERSION = 2
+MAX_VOLUME = 100
+VOLUME_STEP = 5
 
 
 def _tone(
@@ -138,12 +140,55 @@ def write_wav(path: Path, samples: list[float]) -> None:
     os.replace(temporary, path)
 
 
-class SoundPlayer:
-    """Plays the generated sound effects without blocking the window."""
+def clamp_volume(value: object) -> int:
+    """Return ``value`` as a volume from 0 to 100 in steps of :data:`VOLUME_STEP`."""
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return MAX_VOLUME
+    if not math.isfinite(number):
+        return MAX_VOLUME
+    stepped = round(number / VOLUME_STEP) * VOLUME_STEP
+    return int(min(max(stepped, 0), MAX_VOLUME))
 
-    def __init__(self, folder: Path, enabled: bool = True) -> None:
+
+def volume_gain(volume: int) -> float:
+    """Return the sample multiplier for ``volume``; squared, so the slider feels even."""
+    return (clamp_volume(volume) / MAX_VOLUME) ** 2
+
+
+def write_scaled_wav(source: Path, target: Path, gain: float) -> None:
+    """Save a copy of the 16-bit WAV ``source`` with every sample multiplied by ``gain``."""
+    with wave.open(str(source), "rb") as stream:
+        params = stream.getparams()
+        frames = stream.readframes(stream.getnframes())
+    data = array("h")
+    data.frombytes(frames)
+    if sys.byteorder == "big":
+        data.byteswap()
+    scaled = array("h", (int(value * gain) for value in data))
+    if sys.byteorder == "big":
+        scaled.byteswap()
+    temporary = target.with_suffix(".tmp")
+    with wave.open(str(temporary), "wb") as stream:
+        stream.setparams(params)
+        stream.writeframes(scaled.tobytes())
+    os.replace(temporary, target)
+
+
+class SoundPlayer:
+    """Plays the generated sound effects without blocking the window.
+
+    The players this uses (``winsound`` on Windows) have no volume control, so
+    below full volume each effect plays from a quieter copy of its WAV file,
+    written the first time it's needed at that volume.
+    """
+
+    def __init__(self, folder: Path, enabled: bool = True, volume: object = MAX_VOLUME) -> None:
         """Make sure the effect files exist in ``folder``."""
         self.enabled = enabled
+        self._volume = clamp_volume(volume)
+        self._folder = folder
         self._paths: dict[str, Path] = {}
         self._process: subprocess.Popen[bytes] | None = None
         with contextlib.suppress(OSError):
@@ -154,10 +199,38 @@ class SoundPlayer:
                     write_wav(path, build())
                 self._paths[name] = path
 
+    @property
+    def volume(self) -> int:
+        """Return the volume, 0 (silent) to 100 (the effects as generated)."""
+        return self._volume
+
+    @volume.setter
+    def volume(self, value: object) -> None:
+        self._volume = clamp_volume(value)
+
+    def path_for(self, name: str) -> Path | None:
+        """Return the file to play for effect ``name`` at the current volume."""
+        base = self._paths.get(name)
+        if base is None or self._volume >= MAX_VOLUME:
+            return base
+        target = self._folder / f"{base.stem}-vol{self._volume:03d}.wav"
+        if not target.exists():
+            write_scaled_wav(base, target, volume_gain(self._volume))
+            for old in self._folder.glob(f"{base.stem}-vol*.wav"):
+                if old != target:
+                    with contextlib.suppress(OSError):
+                        old.unlink()
+        return target
+
     def play(self, name: str) -> None:
         """Start playing an effect, cutting off any that is still playing."""
-        path = self._paths.get(name)
-        if not self.enabled or path is None:
+        if not self.enabled or self._volume == 0:
+            return
+        try:
+            path = self.path_for(name)
+        except (OSError, wave.Error, EOFError):
+            path = self._paths.get(name)
+        if path is None:
             return
         self.stop()
         with contextlib.suppress(OSError, RuntimeError):

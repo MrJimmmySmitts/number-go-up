@@ -28,7 +28,7 @@ from numbergoup.domain import (
     character_title,
 )
 from numbergoup.service import Book, TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TASKS
-from numbergoup.sound import SoundPlayer
+from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, SoundPlayer
 from numbergoup.ui.character import CharacterStrip
 from numbergoup.ui.editors import JournalPanel, NotesPanel
 from numbergoup.ui.gallery import (
@@ -52,7 +52,7 @@ from numbergoup.ui.theme import (
     skill_colour,
     tint,
 )
-from numbergoup.ui.widgets import Chip, Panel, ScrollList
+from numbergoup.ui.widgets import Chip, Panel, ScrollList, Slider
 
 
 class App:
@@ -64,7 +64,11 @@ class App:
         self.book = book
         palette = DARK if book.setting("theme", "light") == "dark" else LIGHT
         self.theme = Theme(root, palette)
-        self.sounds = SoundPlayer(book.data_folder / "sounds", bool(book.setting("sound", True)))
+        self.sounds = SoundPlayer(
+            book.data_folder / "sounds",
+            bool(book.setting("sound", True)),
+            book.setting("sound.volume", MAX_VOLUME),
+        )
         self._known_today = book.today()
         self._journal_tier_seen = book.journal_state().tier
         self._hold: Hold | None = None
@@ -200,7 +204,12 @@ class App:
             side="left", padx=(0, px(8))
         )
         self._sound_chip = Chip(actions, self.theme, "", command=self._toggle_sound, **ghost)
-        self._sound_chip.pack(side="left", padx=(0, px(8)))
+        self._sound_chip.pack(side="left", padx=(0, px(4)))
+        self._volume = Slider(
+            actions, self.theme, bg=palette.bg, value=self.sounds.volume, step=VOLUME_STEP,
+            width=84, on_release=self._set_volume,
+        )  # fmt: skip
+        self._volume.pack(side="left", padx=(0, px(12)))
         self._paint_sound()
         dark = palette is DARK
         Chip(
@@ -580,17 +589,35 @@ class App:
             self.call(self.book.delete_task, task.id)
 
     def _toggle_sound(self) -> None:
-        self.sounds.enabled = not self.sounds.enabled
+        on = self.sounds.enabled and self.sounds.volume > 0
+        self.sounds.enabled = not on
         self.call(self.book.set_setting, "sound", self.sounds.enabled)
+        if self.sounds.enabled and self.sounds.volume == 0:
+            self.sounds.volume = MAX_VOLUME // 2
+            self.call(self.book.set_setting, "sound.volume", self.sounds.volume)
+            self._volume.set(self.sounds.volume)
         self._paint_sound()
         if self.sounds.enabled:
             self.sounds.play("complete")
 
+    def _set_volume(self, volume: int) -> None:
+        """Store the slider's volume; moving it also switches sound back on."""
+        self.sounds.volume = volume
+        self.call(self.book.set_setting, "sound.volume", self.sounds.volume)
+        if volume > 0 and not self.sounds.enabled:
+            self.sounds.enabled = True
+            self.call(self.book.set_setting, "sound", True)
+        self._paint_sound()
+        self.say(f"Volume {self.sounds.volume}%")
+        self.sounds.play("complete")
+
     def _paint_sound(self) -> None:
+        on = self.sounds.enabled and self.sounds.volume > 0
         self._sound_chip.update_style(
-            text="♪  Sound on" if self.sounds.enabled else "♪  Sound off",
-            fg=self.palette.primary if self.sounds.enabled else self.palette.faint,
+            text="♪  Sound on" if on else "♪  Sound off",
+            fg=self.palette.primary if on else self.palette.faint,
         )
+        self._volume.set_muted(not on)
 
     def _save_pending(self) -> None:
         if self.journal is not None:

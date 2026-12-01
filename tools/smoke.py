@@ -275,6 +275,14 @@ def step9():
 
 def step10():
     snap("small", "1100x680+0+0")
+    slider = app._volume
+    for kind in ("<Button-1>", "<ButtonRelease-1>"):
+        slider.event_generate(kind, x=12, y=slider.winfo_height() // 2)
+    root.update()
+    if book.setting("sound.volume", 100) > 10 or app.sounds.volume != book.setting(
+        "sound.volume", 100
+    ):
+        problems.append(f"volume slider click: setting {book.setting('sound.volume', None)!r}")
     print("SMOKE_OK" if not problems else f"PROBLEMS {problems}")
     app._quit()
 

@@ -32,7 +32,13 @@ from numbergoup.domain import (
     weekday_bit,
 )
 from numbergoup.service import TOPIC_JOURNAL_XP, Book
-from numbergoup.sound import SOUND_BUILDERS, SOUND_VERSION, SoundPlayer
+from numbergoup.sound import (
+    SOUND_BUILDERS,
+    SOUND_VERSION,
+    SoundPlayer,
+    clamp_volume,
+    volume_gain,
+)
 from numbergoup.storage import Database, adopt_legacy_database
 
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -653,6 +659,43 @@ class StorageTests(ServiceTestCase):
                 seconds = stream.getnframes() / stream.getframerate()
                 self.assertTrue(0.15 < seconds < 2.5, (name, seconds))
         player.play("complete")
+
+    def test_volume_is_clamped_to_steps(self) -> None:
+        for given, expected in [
+            (100, 100), (0, 0), (52, 50), (53, 55), (-10, 0), (250, 100),
+            ("40", 40), (None, 100), ("loud", 100), (float("nan"), 100),
+        ]:  # fmt: skip
+            with self.subTest(given=given):
+                self.assertEqual(clamp_volume(given), expected)
+        self.assertEqual(volume_gain(100), 1.0)
+        self.assertEqual(volume_gain(0), 0.0)
+        self.assertAlmostEqual(volume_gain(50), 0.25)
+
+    def test_quieter_volumes_play_scaled_copies(self) -> None:
+        folder = self.folder / "sounds"
+        player = SoundPlayer(folder, volume=100)
+        base = folder / f"complete-v{SOUND_VERSION}.wav"
+        self.assertEqual(player.path_for("complete"), base)
+
+        def peak(path: Path) -> int:
+            with wave.open(str(path)) as stream:
+                frames = stream.readframes(stream.getnframes())
+            return max(abs(int.from_bytes(frames[i : i + 2], "little", signed=True))
+                       for i in range(0, len(frames), 2))  # fmt: skip
+
+        player.volume = 50
+        half = player.path_for("complete")
+        assert half is not None
+        self.assertNotEqual(half, base)
+        self.assertAlmostEqual(peak(half) / peak(base), 0.25, places=2)
+        player.volume = 20
+        fifth = player.path_for("complete")
+        assert fifth is not None
+        self.assertFalse(half.exists(), "copies for an old volume are tidied away")
+        self.assertAlmostEqual(peak(fifth) / peak(base), 0.04, places=2)
+        player.volume = 0
+        player.play("complete")  # silent: plays nothing, doesn't fail
+        self.assertEqual(SoundPlayer(folder, volume="oops").volume, 100)
 
 
 if __name__ == "__main__":
