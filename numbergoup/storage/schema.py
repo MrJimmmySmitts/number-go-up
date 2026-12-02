@@ -4,16 +4,24 @@ from __future__ import annotations
 
 import sqlite3
 
-from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, guess_category
+from numbergoup.catalogue import (
+    CATALOGUE,
+    JOURNAL_TASK_TITLE,
+    JOURNAL_TASK_UID,
+    catalogue_uid,
+    guess_category,
+)
+from numbergoup.domain.clock import HybridClock
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.journal import JOURNAL_SKILLS, journal_tier
 from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.domain.skills import Skill, skills_to_text, suggest_skills
 from numbergoup.domain.text import now_text
+from numbergoup.storage.stamps import add_columns, assign_ids, install
 
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7  # 7: uids, change stamps and tombstones, for sync
 
 
 SCHEMA = """
@@ -77,8 +85,11 @@ CREATE TABLE IF NOT EXISTS settings (
 """
 
 
-def prepare(connection: sqlite3.Connection) -> None:
-    """Configure a fresh connection and bring its schema up to date."""
+def prepare(connection: sqlite3.Connection) -> HybridClock:
+    """Configure a fresh connection and bring its schema up to date.
+
+    Returns the clock that stamps this connection's changes (see :mod:`~numbergoup.storage.stamps`).
+    """
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA secure_delete = ON")
@@ -97,6 +108,8 @@ def prepare(connection: sqlite3.Connection) -> None:
             " CHECK (weekdays BETWEEN 0 AND 127)"
         )
     connection.executescript(SCHEMA)
+    add_columns(connection)
+    clock = install(connection)
     if version < SCHEMA_VERSION:
         with connection:
             if version == 1:
@@ -117,8 +130,11 @@ def prepare(connection: sqlite3.Connection) -> None:
                     (1 << WEEKDAY_NAMES.index("Thu"), "Sweep the floor"),
                 )
             ensure_journal_task(connection)
+            if version < 7:
+                assign_ids(connection)
     connection.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")
     connection.execute("SELECT count(*) FROM tasks").fetchone()
+    return clock
 
 
 def _upgrade_from_v1(connection: sqlite3.Connection) -> None:
@@ -192,10 +208,11 @@ def _fill_catalogue(connection: sqlite3.Connection, *, fresh: bool) -> None:
     }
     stamp = now_text()
     connection.executemany(
-        "INSERT INTO tasks (title, rarity, skills, created_at, category, starred)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO tasks (uid, title, rarity, skills, created_at, category, starred)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
         [
             (
+                catalogue_uid(item.title),
                 item.title,
                 item.rarity.value,
                 skills_to_text(item.skills),
@@ -214,9 +231,9 @@ def ensure_journal_task(connection: sqlite3.Connection) -> None:
     if connection.execute("SELECT 1 FROM tasks WHERE kind = 'journal'").fetchone():
         return
     cursor = connection.execute(
-        "INSERT INTO tasks (title, rarity, skills, kind, created_at)"
-        " VALUES (?, 'common', ?, 'journal', ?)",
-        (JOURNAL_TASK_TITLE, skills_to_text(JOURNAL_SKILLS), now_text()),
+        "INSERT INTO tasks (uid, title, rarity, skills, kind, created_at)"
+        " VALUES (?, ?, 'common', ?, 'journal', ?)",
+        (JOURNAL_TASK_UID, JOURNAL_TASK_TITLE, skills_to_text(JOURNAL_SKILLS), now_text()),
     )
     task_id = cursor.lastrowid
     for row in connection.execute(

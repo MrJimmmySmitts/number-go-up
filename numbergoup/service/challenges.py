@@ -5,11 +5,10 @@ from __future__ import annotations
 import random
 
 from numbergoup.catalogue import CHALLENGE_COUNT, CHALLENGE_WEIGHTS
+from numbergoup.domain.settings import CHALLENGE_REROLL
 from numbergoup.domain.tasks import TaskState
 from numbergoup.service.hub import TOPIC_TASKS, Hub
 from numbergoup.service.tasks import TaskService
-
-REROLL_SETTING = "challenges.reroll"
 
 
 class ChallengeService:
@@ -35,7 +34,8 @@ class ChallengeService:
         seed = f"{self._hub.today().isoformat()}|{self._reroll_count()}"
         # Not security-sensitive: a repeatable shuffle for picking today's challenges.
         generator = random.Random(seed)  # noqa: S311
-        pool.sort(key=lambda state: state.task.id)
+        # By title, not id: ids differ between linked devices, titles don't.
+        pool.sort(key=lambda state: (state.task.title.casefold(), state.task.title))
         keyed = [
             (generator.random() ** (1 / CHALLENGE_WEIGHTS[state.task.rarity]), state)
             for state in pool
@@ -46,13 +46,13 @@ class ChallengeService:
     def reroll(self) -> None:
         """Deal a new set of challenges for today."""
         self._hub.set_setting(
-            REROLL_SETTING,
+            CHALLENGE_REROLL,
             {"day": self._hub.today().isoformat(), "count": self._reroll_count() + 1},
         )
         self._hub.notify(TOPIC_TASKS)
 
     def _reroll_count(self) -> int:
-        stored = self._hub.setting(REROLL_SETTING, {})
+        stored = self._hub.setting(CHALLENGE_REROLL, {})
         if isinstance(stored, dict) and stored.get("day") == self._hub.today().isoformat():
             return int(stored.get("count", 0))
         return 0

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from numbergoup.domain.progress import character_title
+from numbergoup.domain.settings import CHARACTER_NAME
 from numbergoup.domain.skills import Skill
 from numbergoup.palette import skill_colour, tint
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
@@ -26,7 +27,6 @@ from numbergoup.ui_qt.widgets.pill import Pill
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CharacterHost
 
-NAME_SETTING = "character.name"
 DEFAULT_NAME = "Adventurer"
 
 
@@ -137,7 +137,7 @@ class CharacterStrip(QFrame):
         character = self._book.progress.character()
         streak = self._book.progress.records().current_streak
         self._badge.set(character.level)
-        self._name.setText(self._book.setting(NAME_SETTING, DEFAULT_NAME))
+        self._name.setText(self._book.setting(CHARACTER_NAME, DEFAULT_NAME))
         if streak:
             self._streak.recolour(
                 palette.amber, tint(palette.amber, palette), f"▲ {streak}-day streak"
@@ -179,8 +179,8 @@ class CharacterStrip(QFrame):
             self._host.dialog_parent(),
             "Character name",
             "What should your character be called?",
-            text=self._book.setting(NAME_SETTING, DEFAULT_NAME),
+            text=self._book.setting(CHARACTER_NAME, DEFAULT_NAME),
         )
         if ok and name.strip():
-            self._host.call(self._book.set_setting, NAME_SETTING, " ".join(name.split()))
+            self._host.call(self._book.set_setting, CHARACTER_NAME, " ".join(name.split()))
             self.refresh(animate=False)

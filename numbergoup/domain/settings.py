@@ -1,0 +1,18 @@
+"""Which stored settings belong to the profile, and which to one device.
+
+Shared settings sync between linked devices. Everything else (theme, sound,
+window sizes, filters and other screen preferences) stays on the device that
+set it, so a phone's choices don't change the desktop's.
+"""
+
+from __future__ import annotations
+
+CHARACTER_NAME = "character.name"
+CHALLENGE_REROLL = "challenges.reroll"  # today's reroll count, so both devices deal the same set
+
+SHARED_SETTINGS = frozenset({CHARACTER_NAME, CHALLENGE_REROLL})
+
+
+def is_shared(key: str) -> bool:
+    """Return whether the setting ``key`` syncs between devices."""
+    return key in SHARED_SETTINGS

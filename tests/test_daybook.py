@@ -37,6 +37,7 @@ from numbergoup.sound import (
     volume_gain,
 )
 from numbergoup.storage.database import Database
+from numbergoup.catalogue import catalogue_uid
 from numbergoup.storage.tasks import TaskStore
 from numbergoup.storage.legacy import adopt_legacy_database
 
@@ -78,6 +79,24 @@ class ServiceTestCase(unittest.TestCase):
         self.book.close()
         self.book = self.open()
         return self.book
+
+    def assert_sync_ready(self) -> None:
+        """Every row of an upgraded database has its uid and stamp (schema v7)."""
+        connection = self.database.connection
+        for table in ("tasks", "journal_entries", "logs", "notes"):
+            rows = connection.execute(f"SELECT uid, stamp FROM {table}").fetchall()
+            self.assertTrue(all(row[0] and row[1] for row in rows), table)
+            self.assertEqual(len({row[0] for row in rows}), len(rows), table)
+        self.assertFalse(connection.execute("SELECT 1 FROM settings WHERE stamp = ''").fetchone())
+        bad_logs = connection.execute(
+            "SELECT count(*) FROM logs l JOIN tasks t ON t.id = l.task_id"
+            " WHERE l.uid != t.uid || '@' || l.day"
+        ).fetchone()[0]
+        self.assertEqual(bad_logs, 0)
+        dishes = connection.execute(
+            "SELECT uid FROM tasks WHERE title = 'Do the dishes' AND archived = 0"
+        ).fetchone()
+        self.assertEqual(dishes[0], catalogue_uid("Do the dishes"))
 
     def texts(self, day: date) -> list[str]:
         return [entry.text for entry in self.book.journal.entries_on(day)]
@@ -449,12 +468,17 @@ class StorageTests(ServiceTestCase):
 
     def test_schema_rejects_bad_values(self) -> None:
         connection = sqlite3.connect(self.path)
-        with self.assertRaises(sqlite3.IntegrityError):
-            connection.execute(
-                "INSERT INTO tasks (title, rarity, skills, created_at)"
-                " VALUES ('x', 'mythic', 'strength', '2026-01-01T00:00:00')"
-            )
-        connection.close()
+        # The stamping triggers call these; the app registers the real ones.
+        connection.create_function("ngu_uid", 0, lambda: "uid")
+        connection.create_function("ngu_stamp", 0, lambda: "stamp")
+        try:
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute(
+                    "INSERT INTO tasks (title, rarity, skills, created_at)"
+                    " VALUES ('x', 'mythic', 'strength', '2026-01-01T00:00:00')"
+                )
+        finally:
+            connection.close()
 
     def test_unreadable_database_is_kept_and_replaced(self) -> None:
         self.book.close()
@@ -512,6 +536,7 @@ class StorageTests(ServiceTestCase):
         self.assertEqual(titles.count("Take the dogs to the park"), 1)
         self.assertGreater(len(titles), 40)
         self.assertEqual(self.book.journal.state(date(2026, 11, 28)).tier, Rarity.UNCOMMON)
+        self.assert_sync_ready()
 
     def test_upgrade_from_version_three_keeps_everything_visible(self) -> None:
         self.book.close()
@@ -541,6 +566,7 @@ class StorageTests(ServiceTestCase):
         desk = self.book.tasks.find("Tidy the desk and workspace")[0]
         self.assertEqual((desk.task.category, desk.done_today), (Category.HOUSEWORK, True))
         self.assertGreaterEqual(self.book.tasks.catalogue_size(), 800)
+        self.assert_sync_ready()
 
     def test_upgrade_from_the_current_daybook_release(self) -> None:
         self.book.close()
@@ -596,6 +622,7 @@ class StorageTests(ServiceTestCase):
         self.assertEqual(self.book.progress.character().total, xp)
         sweep = self.book.tasks.find("Sweep the floor")[0].task
         self.assertEqual(describe_schedule(sweep.weekdays), "Thu")
+        self.assert_sync_ready()
 
     def test_upgrade_from_first_database_version(self) -> None:
         self.book.close()

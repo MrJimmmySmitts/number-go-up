@@ -21,6 +21,7 @@ from numbergoup.storage.legacy import import_legacy_json
 from numbergoup.storage.schema import prepare
 
 if TYPE_CHECKING:
+    from numbergoup.domain.clock import HybridClock
     from numbergoup.vault import Sealer
 
 
@@ -55,6 +56,7 @@ class Database:
         self.notice: str | None = None
         self._sealer = sealer
         self._on_close = on_close
+        self._clock: HybridClock | None = None
         path.parent.mkdir(parents=True, exist_ok=True)
         restrict_permissions(path.parent)
         fresh = not path.exists()
@@ -82,6 +84,12 @@ class Database:
     def encrypted(self) -> bool:
         """Return whether this database is stored encrypted."""
         return self._sealer is not None
+
+    @property
+    def clock(self) -> HybridClock:
+        """Return the clock that stamps this database's changes."""
+        assert self._clock is not None  # set when the connection opens
+        return self._clock
 
     @property
     def connection(self) -> sqlite3.Connection:
@@ -150,7 +158,7 @@ class Database:
             if self.path.exists():
                 plain = sealer.unseal(self.path.read_bytes())
                 connection.deserialize(plain)
-            prepare(connection)
+            self._clock = prepare(connection)
         except sqlite3.DatabaseError as error:
             connection.close()
             raise UserError("This profile's data is damaged and couldn't be opened.") from error
@@ -162,7 +170,7 @@ class Database:
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.path)
         try:
-            prepare(connection)
+            self._clock = prepare(connection)
         except BaseException:
             # Close before re-raising so the file isn't left locked (Windows
             # refuses to rename a file that still has an open handle).

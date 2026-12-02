@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import uuid
 from dataclasses import dataclass
 from importlib import resources
 
@@ -97,3 +98,14 @@ CHALLENGE_WEIGHTS = {
     Rarity.LEGENDARY: 1.0,
 }
 JOURNAL_TASK_TITLE = "Keep the journal"
+
+
+# Built-in tasks get the same uid on every device, so copies made separately still match.
+_UID_NAMESPACE = uuid.UUID("6f1d6f2e-3b8e-5a4c-9d1e-6e756d626572")
+JOURNAL_TASK_UID = uuid.uuid5(_UID_NAMESPACE, "journal-task").hex
+
+
+def catalogue_uid(title: str) -> str | None:
+    """Return the fixed uid of the built-in task called ``title``, or ``None`` if there isn't one."""
+    item = _CATALOGUE_BY_TITLE.get(title.casefold())
+    return None if item is None else uuid.uuid5(_UID_NAMESPACE, item.title.casefold()).hex

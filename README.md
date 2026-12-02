@@ -54,11 +54,11 @@ another module's private names.
 
 | Layer | Package / module | What's in it |
 | --- | --- | --- |
-| 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills`, `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `progress`, `notes`, `corner` |
+| 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills`, `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `progress`, `notes`, `corner`, `clock` (change stamps for sync), `settings` (which settings sync) |
 | 1 | `catalogue` | Loads the built-in tasks from `data/catalogue.txt` (edit tasks there, not in code) |
 | 1 | `palette` | Light and dark palettes, rarity and skill colours, shared by the UI and tools |
 | 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
-| 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v6 and migrations), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings` |
+| 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v7 and migrations), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings` |
 | 3 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 3 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ... |
 | 3 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
@@ -83,6 +83,10 @@ throwaway data folder:
 python tools/qt_preview.py            # a temporary data folder; your profiles aren't touched
 python tools/qt_preview.py --seed     # with old data to import and some XP
 ```
+
+## Android app (in progress)
+An Android companion app that syncs with the desktop over Wi-Fi is being built in phases;
+see [docs/mobile-and-sync.md](docs/mobile-and-sync.md).
 
 ## Open decisions
 - Switching profile or locking without closing the app (today: close and reopen).
