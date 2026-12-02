@@ -1,6 +1,5 @@
-"""Qt (PySide6) user interface, being built alongside the Tk one in ``ui``.
+"""The Qt (PySide6) user interface: login, the main window and its components.
 
-A prototype for now: only the login screen exists. It uses the same palettes
-(``numbergoup.palette``) and services as the Tk UI, and never imports tkinter.
-Needs the optional ``qt`` dependencies (``pip install "PySide6-Essentials>=6.8"``).
+Components take a small host interface from :mod:`numbergoup.ui_qt.host`, get
+their colours from :mod:`numbergoup.palette`, and call the services on ``Book``.
 """

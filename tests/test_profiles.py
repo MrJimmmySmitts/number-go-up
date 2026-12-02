@@ -6,7 +6,6 @@ import json
 import os
 import sys
 import tempfile
-import tkinter as tk
 import unittest
 from datetime import date
 from pathlib import Path
@@ -14,7 +13,6 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup import main as start_up
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.profiles import (
@@ -315,32 +313,6 @@ class StartUpTests(TempFolder):
     def test_finds_the_unencrypted_database(self) -> None:
         Database(self.folder / DATABASE_NAME).close()
         self.assertEqual(find_unencrypted_data(self.folder, legacy=[]), self.folder / DATABASE_NAME)
-
-    def test_start_shows_the_login_screen(self) -> None:
-        try:
-            root = tk.Tk()
-        except tk.TclError:
-            self.skipTest("no display")
-        try:
-            root.withdraw()
-            start_up.start(root, self.folder, legacy=[])
-            root.update_idletasks()
-            texts = [
-                w.cget("text")
-                for w in _all_widgets(root)
-                if isinstance(w, tk.Label) and w.cget("text")
-            ]
-            self.assertIn("Create your profile", texts)
-        finally:
-            root.destroy()
-
-
-def _all_widgets(widget: tk.Misc) -> list[tk.Misc]:
-    found: list[tk.Misc] = []
-    for child in widget.winfo_children():
-        found.append(child)
-        found.extend(_all_widgets(child))
-    return found
 
 
 if __name__ == "__main__":

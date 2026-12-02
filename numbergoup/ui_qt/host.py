@@ -1,4 +1,4 @@
-"""What each Qt component may use from the main window (like ``ui.host`` for Tk).
+"""What each component may use from the main window.
 
 Components take a small host interface instead of the whole
 :class:`~numbergoup.ui_qt.app.MainWindow`; mypy checks the window provides it.

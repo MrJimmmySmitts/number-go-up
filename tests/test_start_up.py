@@ -1,4 +1,4 @@
-"""Tests for start-up: which UI opens, and what happens when a package is missing."""
+"""Tests for start-up: opening the Qt UI, and what happens when something is missing."""
 
 from __future__ import annotations
 
@@ -24,22 +24,19 @@ class StartUpTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_qt_is_the_default(self) -> None:
-        with (
-            mock.patch.object(start_up, "run_qt", return_value=0) as qt,
-            mock.patch.object(start_up, "run_tk") as tk,
-        ):
-            self.assertEqual(start_up.main([]), 0)
+    def test_main_opens_the_qt_ui_on_the_data_folder(self) -> None:
+        with mock.patch.object(start_up, "run_qt", return_value=0) as qt:
+            self.assertEqual(start_up.main(), 0)
         qt.assert_called_once_with(Path(self._dir.name))
-        tk.assert_not_called()
 
-    def test_tk_flag_opens_the_tk_ui(self) -> None:
+    def test_an_unusable_data_folder_is_reported(self) -> None:
         with (
+            mock.patch.object(start_up, "default_data_dir", side_effect=OSError("read-only")),
+            mock.patch.object(start_up, "show_plain_error") as shown,
             mock.patch.object(start_up, "run_qt") as qt,
-            mock.patch.object(start_up, "run_tk", return_value=0) as tk,
         ):
-            start_up.main(["--tk"])
-        tk.assert_called_once_with(Path(self._dir.name))
+            self.assertEqual(start_up.main(), 1)
+        self.assertIn("read-only", shown.call_args.args[0])
         qt.assert_not_called()
 
     def test_missing_packages_are_reported_with_the_install_command(self) -> None:
@@ -53,7 +50,7 @@ class StartUpTests(unittest.TestCase):
         self.assertIn("'cryptography' and 'PySide6-Essentials'", text)
 
     def test_nothing_missing_here(self) -> None:
-        self.assertEqual(start_up.missing_packages(start_up.QT_PACKAGES), [])
+        self.assertEqual(start_up.missing_packages(start_up.PACKAGES), [])
 
     def test_unreadable_data_is_reported_not_raised(self) -> None:
         try:

@@ -1,4 +1,4 @@
-"""Tests for the Qt (PySide6) login prototype, run offscreen. Skipped without PySide6."""
+"""Tests for the login window, run offscreen. Skipped without PySide6."""
 
 from __future__ import annotations
 

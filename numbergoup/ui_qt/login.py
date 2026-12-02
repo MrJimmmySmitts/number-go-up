@@ -1,9 +1,9 @@
-"""The profile picker and login, in Qt. A prototype of the Tk ``ui.login`` screen.
+"""The profile picker and login.
 
-Same screens and rules as the Tk version (it uses the same ``ProfileStore``):
-pick a profile and unlock it, create one (the first takes over any unencrypted
-data), see the one-time recovery key, reset a forgotten password with that
-key, change the password, or delete the profile. When a profile is unlocked,
+Over :class:`~numbergoup.profiles.ProfileStore`: pick a profile and unlock
+it, create one (the first takes over any unencrypted data), see the one-time
+recovery key, reset a forgotten password with that key, change the password,
+or delete the profile. When a profile is unlocked,
 :attr:`LoginWindow.opened` is emitted with its :class:`Database`.
 """
 

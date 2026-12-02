@@ -1,4 +1,4 @@
-"""Run Number Go Up with ``python -m numbergoup`` (add ``--tk`` for the Tkinter UI)."""
+"""Run Number Go Up with ``python -m numbergoup``."""
 
 from numbergoup.main import main
 

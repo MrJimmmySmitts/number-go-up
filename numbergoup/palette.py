@@ -1,6 +1,6 @@
 """Colours shared by every UI: light and dark palettes, and rarity and skill colours.
 
-Pure data and string helpers, so any toolkit (Tk now, Qt in ``ui_qt``) can use them.
+Pure data and string helpers, so the UI (``ui_qt``) and any tools can use them.
 """
 
 from __future__ import annotations

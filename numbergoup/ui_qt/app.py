@@ -1,10 +1,9 @@
-"""The main window in Qt: header, character strip, the task and journal areas, status line.
+"""The main window: header, character strip, the task and journal areas, status line.
 
-Being ported from the Tk ``ui.app`` piece by piece. So far: the header (with
-sound, volume and theme), the character strip, the task boards (daily tasks,
-weekly duties, challenges) with press-and-hold to complete, rewards and the
-task menu, the bullet journal and notes, the status line, and the Records
-window, new-task dialog and mini view.
+The header has sound, volume and theme; the task boards (daily tasks, weekly
+duties, challenges) use press-and-hold to complete, with rewards and a task
+menu; beside them are the bullet journal and notes. It also opens the Records
+window, the new-task dialog and Mini view.
 """
 
 from __future__ import annotations

@@ -1,20 +1,20 @@
 """Number Go Up: a loot table of life tasks that levels you up, beside a journal and notes.
 
-Needs Python 3.10 or newer and uses only the standard library.
+Needs Python 3.11 or newer, ``cryptography`` and ``PySide6-Essentials``.
 
-Everything is saved as you go, to an SQLite database:
+Each profile's data is an encrypted SQLite database, saved as you go, in the data folder:
 
-* Windows: ``%APPDATA%\\NumberGoUp\\numbergoup.db``
-* macOS:   ``~/Library/Application Support/NumberGoUp/numbergoup.db``
-* Linux:   ``~/.local/share/numbergoup/numbergoup.db``
+* Windows: ``%APPDATA%\\NumberGoUp``
+* macOS:   ``~/Library/Application Support/NumberGoUp``
+* Linux:   ``~/.local/share/numbergoup``
 
 Set the ``NUMBERGOUP_DATA_DIR`` environment variable to keep it somewhere else.
-A copy of the database is made once a day into a ``backups`` folder beside it
-(the last seven are kept), and sound effects are generated into ``sounds``.
-Data from the app's earlier name, Daybook, is copied across on first run.
+Each profile gets an encrypted copy once a day in its ``backups`` folder (the last
+seven are kept), and sound effects are generated into ``sounds``. Unencrypted data,
+including from the app's earlier name, Daybook, is imported into the first profile.
 
 The package is laid out in layers, each depending only on the ones before it:
-``domain`` and ``catalogue`` (records and rules), ``storage`` (the database),
-``service`` (the operations the UI calls), ``sound``, ``ui`` (Tkinter) and
-``main`` (start-up).
+``domain`` (records and rules); ``catalogue``, ``vault`` and ``palette``;
+``storage`` (the database); ``profiles``, ``service`` (the operations the UI calls)
+and ``sound``; ``ui_qt`` (the Qt UI); and ``main`` (start-up).
 """
