@@ -10,3 +10,6 @@ __pycache__/
 *.db-shm
 backups/
 shots/
+# the Android build (tools/build_android.py)
+mobile/build/
+mobile/src/numbergoup/

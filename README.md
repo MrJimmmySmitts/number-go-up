@@ -63,6 +63,7 @@ another module's private names.
 | 3 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ... |
 | 3 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
 | 4 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `app` (the main window), `main` (start-up) |
+| 4 | `ui_mobile/` | The Android (Flet) UI. For now, `check` (the phone build check, no Flet) and `check_view` (its screen) |
 | 5 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 
 ## Adding a feature
@@ -86,7 +87,15 @@ python tools/qt_preview.py --seed     # with old data to import and some XP
 
 ## Android app (in progress)
 An Android companion app that syncs with the desktop over Wi-Fi is being built in phases;
-see [docs/mobile-and-sync.md](docs/mobile-and-sync.md).
+see [docs/mobile-and-sync.md](docs/mobile-and-sync.md). So far there's a phone build check: a
+small app that opens an encrypted profile with the real core and logs a task.
+
+- Needs Android Studio (for the SDK and emulator) and `python -m pip install "flet[all]"`.
+- Try it on the desktop: `flet run mobile/src/main.py`.
+- Build it: `python tools/build_android.py` (add `x86_64` for an emulator-only build). The
+  first build downloads Flutter, so it's slow. The APK lands in `mobile/build/apk`.
+- Install it on a running emulator or a phone with USB debugging on:
+  `adb install -r mobile/build/apk/app-release.apk`.
 
 ## Open decisions
 - Switching profile or locking without closing the app (today: close and reopen).

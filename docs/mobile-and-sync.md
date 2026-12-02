@@ -1,6 +1,6 @@
 # Android app and sync: design
 
-Status: phase 1 (sync-ready data) is built; the rest is the agreed plan. Decided on 2026-12-02:
+Status: phases 1 (sync-ready data) and 2 (phone build check) are done; the rest is the agreed plan. Decided on 2026-12-02:
 
 - **Sync:** Wi-Fi pairing. Pair once by scanning a QR code on the desktop. After that,
   phone and desktop sync whenever they're on the same network and the desktop app is open.
@@ -90,6 +90,24 @@ later, on the same Wi-Fi:
 - **Packages:** `cryptography` has pre-built Android wheels on Flet's package index, and the
   rest of the core is standard library. This is the main thing the first phone build proves.
 
+### Phone build check results (phase 2, 2026-12-03)
+`ui_mobile/check.py` runs the real core and times each step; `tools/build_android.py` builds it.
+Every step passed on both devices:
+
+| Step | Emulator (x86_64, API 37) | Pixel 7 (arm64) | Desktop |
+| --- | --- | --- | --- |
+| Python and SQLite | Python 3.14.10, SQLite 3.53.4 | same | Python 3.12, SQLite 3.45 |
+| Encryption (cryptography) | 48.0.0, 0.01s | 48.0.0, 0.02s | 0.01s |
+| Make the profile (scrypt at the desktop's cost, first save) | 0.63s | 0.34s | 0.34s |
+| Catalogue, log a task, level | 0.05s | 0.08s | 0.03s |
+| Save and reopen (scrypt again) | 0.41s | 0.33s | 0.33s |
+
+- The desktop's scrypt cost is fine on a current phone, so a cloned profile needs no change.
+- The app keeps its data in `/data/user/0/com.alloworld.numbergoup/files/data/NumberGoUp`.
+- A one-CPU APK is about 62 MB; the Python runtime is most of it.
+- Building on Windows needs Developer Mode on (Flutter uses symbolic links). The first
+  `flet build` downloads Flutter, its own JDK and the Android SDK parts it needs.
+
 ## 4. Phases (each one is a commit, with tests)
 
 1. **Sync-ready data:** schema v7 (uids, stamps, tombstones, device and peers, shared vs
@@ -113,5 +131,5 @@ later, on the same Wi-Fi:
   code shown under the QR.
 - Some Wi-Fi networks (guest or office) block devices from seeing each other. Then the
   phone can't sync until a cloud transport is added.
-- scrypt at the desktop's cost (about 128 MB) may be slow on older phones. Phase 2 measures
-  it. Each profile's `keys.json` already records its own cost.
+- scrypt at the desktop's cost (about 128 MB) took 0.34s on a Pixel 7 (phase 2). Older phones
+  may be slower; each profile's `keys.json` already records its own cost if that's ever needed.

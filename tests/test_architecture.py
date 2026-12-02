@@ -8,7 +8,7 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 2. ``storage``                    the database
 3. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
    ``sound``                      sound effects
-4. ``ui_qt``                     the Qt (PySide6) UI
+4. ``ui_qt``, ``ui_mobile``      the Qt (PySide6) UI; the Android (Flet) UI
 5. ``main``                       start-up, wires everything together
 6. ``__main__``                   ``python -m numbergoup``, just runs ``main``
 
@@ -37,6 +37,7 @@ LAYERS = {
     "service": 3,
     "sound": 3,
     "ui_qt": 4,
+    "ui_mobile": 4,
     "main": 5,
     "__main__": 6,
 }
@@ -148,7 +149,7 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(problems, [], "private names used from outside their object")
 
     def test_only_the_ui_uses_a_toolkit(self) -> None:
-        """The core is toolkit-free (Qt stays in ``ui_qt``), and nothing uses tkinter."""
+        """The core is toolkit-free (Qt stays in ``ui_qt``, Flet in ``ui_mobile``)."""
         problems = []
         for name, path in all_modules().items():
             imported = all_imports(path)
@@ -156,7 +157,12 @@ class ArchitectureTests(unittest.TestCase):
                 problems.append(f"{name} uses tkinter")
             qt_used = any(i.startswith(("PySide6", "shiboken6")) for i in imported)
             if qt_used and not name.startswith("numbergoup.ui_qt"):
-                problems.append(f"{name} (core) uses Qt")
+                problems.append(f"{name} uses Qt")
+            flet_used = any(i == "flet" or i.startswith("flet.") for i in imported)
+            if flet_used and not name.startswith("numbergoup.ui_mobile"):
+                problems.append(f"{name} uses Flet")
+            if flet_used and name == "numbergoup.ui_mobile.check":
+                problems.append(f"{name} must run without Flet, in the tests")
         self.assertEqual(problems, [])
 
     def test_only_start_up_knows_the_main_window(self) -> None:

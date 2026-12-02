@@ -9,7 +9,7 @@ dependencies = ["cryptography>=42", "PySide6-Essentials>=6.8"]
 line-length = 100
 target-version = "py311"
 extend-include = ["*.pyw"]
-extend-exclude = ["tests/fixtures"]
+extend-exclude = ["tests/fixtures", "mobile/build", "mobile/src/numbergoup"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "B", "UP", "S", "SIM", "N", "C4", "RET", "PIE", "PL", "RUF", "ARG", "DTZ", "BLE", "TRY"]
@@ -28,3 +28,4 @@ python_version = "3.12"
 ignore_missing_imports = true
 disallow_untyped_defs = true
 check_untyped_defs = true
+exclude = ["^mobile/build/", "^mobile/src/numbergoup/"]
