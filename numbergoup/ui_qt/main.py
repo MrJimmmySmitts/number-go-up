@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import sqlite3
+import sys
 from collections.abc import Iterable
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
+from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.errors import UserError
 from numbergoup.palette import LIGHT, Palette
 from numbergoup.profiles import ProfileStore, find_unencrypted_data
 from numbergoup.service.book import Book
@@ -45,8 +49,13 @@ class QtSession:
 
 def run(folder: Path, *, legacy: Iterable[Path] | None = None) -> int:
     """Run the Qt UI on the profiles in ``folder`` until the windows close."""
-    app = QApplication.instance() or QApplication([])
-    session = QtSession(ProfileStore(folder), legacy=legacy)
+    app = QApplication.instance() or QApplication(sys.argv[:1])
+    app.setApplicationName(APP_NAME)
+    try:
+        session = QtSession(ProfileStore(folder), legacy=legacy)
+    except (UserError, OSError, sqlite3.Error) as error:
+        QMessageBox.critical(None, APP_NAME, f"{APP_NAME} couldn't open its data.\n\n{error}")
+        return 1
     exit_code = app.exec()
     del session
     return int(exit_code)

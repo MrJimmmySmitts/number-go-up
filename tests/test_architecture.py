@@ -8,7 +8,7 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 2. ``storage``                    the database
 3. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
    ``sound``                      sound effects
-4. ``ui``, ``ui_qt``              Tkinter UI; Qt (PySide6) UI, being built alongside
+4. ``ui_qt``, ``ui``              Qt (PySide6) UI, the default; Tkinter UI (``--tk``)
 5. ``main``                       start-up, wires everything together
 6. ``__main__``                   ``python -m numbergoup``, just runs ``main``
 

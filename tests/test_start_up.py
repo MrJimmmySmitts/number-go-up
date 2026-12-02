@@ -1,0 +1,72 @@
+"""Tests for start-up: which UI opens, and what happens when a package is missing."""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from numbergoup import main as start_up
+
+
+class StartUpTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        patcher = mock.patch.object(start_up, "default_data_dir", return_value=Path(self._dir.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_qt_is_the_default(self) -> None:
+        with (
+            mock.patch.object(start_up, "run_qt", return_value=0) as qt,
+            mock.patch.object(start_up, "run_tk") as tk,
+        ):
+            self.assertEqual(start_up.main([]), 0)
+        qt.assert_called_once_with(Path(self._dir.name))
+        tk.assert_not_called()
+
+    def test_tk_flag_opens_the_tk_ui(self) -> None:
+        with (
+            mock.patch.object(start_up, "run_qt") as qt,
+            mock.patch.object(start_up, "run_tk", return_value=0) as tk,
+        ):
+            start_up.main(["--tk"])
+        tk.assert_called_once_with(Path(self._dir.name))
+        qt.assert_not_called()
+
+    def test_missing_packages_are_reported_with_the_install_command(self) -> None:
+        with (
+            mock.patch.object(start_up.importlib.util, "find_spec", return_value=None),
+            mock.patch.object(start_up, "show_plain_error") as shown,
+        ):
+            self.assertEqual(start_up.run_qt(Path(self._dir.name)), 1)
+        text = shown.call_args.args[0]
+        self.assertIn("python -m pip install cryptography PySide6-Essentials", text)
+        self.assertIn("'cryptography' and 'PySide6-Essentials'", text)
+
+    def test_nothing_missing_here(self) -> None:
+        self.assertEqual(start_up.missing_packages(start_up.QT_PACKAGES), [])
+
+    def test_unreadable_data_is_reported_not_raised(self) -> None:
+        try:
+            from numbergoup.ui_qt import main as qt_main
+        except ImportError:
+            self.skipTest("PySide6 isn't installed")
+        with (
+            mock.patch.object(qt_main, "ProfileStore", side_effect=OSError("disk on fire")),
+            mock.patch.object(qt_main.QMessageBox, "critical") as shown,
+        ):
+            self.assertEqual(qt_main.run(Path(self._dir.name)), 1)
+        self.assertIn("disk on fire", shown.call_args.args[2])
+
+
+if __name__ == "__main__":
+    unittest.main()

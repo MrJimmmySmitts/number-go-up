@@ -1,13 +1,20 @@
 # Number Go Up
 
-RPG-style life task tracker, bullet journal and note taker. Tkinter + SQLite, plus the
+RPG-style life task tracker, bullet journal and note taker. Qt (PySide6) + SQLite, plus the
 `cryptography` package for encrypting each profile's data.
 
 ## Run
-Needs Python 3.11+ and `python -m pip install cryptography`.
+Needs Python 3.11+ and:
+```
+python -m pip install cryptography PySide6-Essentials
+```
 
 Double-click `NumberGoUp.pyw`, or `pythonw NumberGoUp.pyw`, or `python -m numbergoup`.
 The launcher only imports the `numbergoup` package beside it, so keep the two together.
+If a package is missing, the app says which and how to install it.
+
+The older Tkinter UI is still there as a fallback: `pythonw NumberGoUp.pyw --tk` (it needs
+only `cryptography`). It'll be removed once the Qt UI has settled in.
 
 ## Profiles and encryption
 Several people can use one computer, each with their own profile and password.
@@ -41,7 +48,7 @@ ruff check . && ruff format --check .
 mypy numbergoup NumberGoUp.pyw
 python tools/smoke.py NumberGoUp.pyw shots light --no-shots
 python tools/smoke_login.py shots --no-shots
-python tools/qt_preview.py --seed --shots shots   # Qt screens, if PySide6 is installed
+python tools/qt_preview.py --seed --shots shots   # Qt screens
 ```
 `tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them.
 
@@ -60,30 +67,26 @@ another module's private names.
 | 3 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 3 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ... |
 | 3 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
-| 4 | `ui_qt/` | The Qt (PySide6) UI being built alongside: `style`, `host`, `widgets/`, `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `app` (the main window), `main` (start-up) |
-| 4 | `ui/` | `host` (the small interfaces components get instead of `App`), `theme`, `widgets/` (one widget per module), `editors/`, `gallery/`, `hold`, `new_task_dialog`, `records`, `character`, `mini`, `login`, and `app` (the main window, which ties them together) |
-| 5 | `main` | Start-up: find data to import, show the login screen, then the app |
+| 4 | `ui_qt/` | The Qt (PySide6) UI, the default: `style`, `host`, `widgets/`, `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `app` (the main window), `main` (start-up) |
+| 4 | `ui/` | The Tkinter UI, kept as a fallback (`--tk`): `host` (the small interfaces components get instead of `App`), `theme`, `widgets/` (one widget per module), `editors/`, `gallery/`, `hold`, `new_task_dialog`, `records`, `character`, `mini`, `login`, and `app` (the main window, which ties them together) |
+| 5 | `main` | Start-up: check the packages are installed, then open the Qt UI (or the Tk UI with `--tk`) |
 
 ## Adding a feature
 - Put it in its own module (or package) in the right layer, and connect it at one place.
 - Storage: add a store in `storage/` that uses only `Database.connection` and
   `Database.transaction()`. Schema changes go in `storage/schema.py` with a migration.
 - Logic: add a service in `service/` and build it in `service/book.py`.
-- UI: a component takes a host interface from `ui/host.py` listing exactly what it uses
-  (add one if needed); only `main` may import `ui.app`.
+- UI: build it in `ui_qt/`. A component takes a host interface from `ui_qt/host.py` listing
+  exactly what it uses (add one if needed); only `ui_qt/main` may import `ui_qt.app`.
+  The Tk UI in `ui/` is frozen: no new features there.
 - New top-level module? Add it to `LAYERS` in `tests/test_architecture.py`.
 
-## Qt prototype
-The UI is moving from Tkinter to Qt (PySide6), one screen at a time, in `numbergoup/ui_qt/`
-alongside the Tk UI in `numbergoup/ui/` (still the default). Both share `numbergoup/palette.py`
-and the services; the architecture tests keep the core toolkit-free and the two UIs apart.
-So far: the login screen, and the main window's header (sound, volume, theme), character
-strip and task boards (daily tasks with search and filters, weekly duties, challenges) with
-press-and-hold to complete, rewards and the task menu, the bullet journal and notes, Records,
-the new-task dialog and Mini view: everything the Tk UI has. Next: make Qt the default.
+## Qt UI
+The UI moved from Tkinter to Qt (PySide6) one screen at a time; Qt is now the default. Both
+UIs share `numbergoup/palette.py` and the services, and the architecture tests keep the core
+toolkit-free and the two UIs apart. To try it on a throwaway data folder:
 
 ```
-python -m pip install "PySide6-Essentials>=6.8"
 python tools/qt_preview.py            # a temporary data folder; your profiles aren't touched
 python tools/qt_preview.py --seed     # with old data to import and some XP
 ```
