@@ -60,7 +60,7 @@ another module's private names.
 | 3 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 3 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ... |
 | 3 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
-| 4 | `ui_qt/` | The Qt (PySide6) UI being built alongside: `style`, `host`, `widgets/`, `login`, `character`, `gallery/`, `hold`, `rewards`, `task_menu`, `app` (the main window), `main` (start-up) |
+| 4 | `ui_qt/` | The Qt (PySide6) UI being built alongside: `style`, `host`, `widgets/`, `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `app` (the main window), `main` (start-up) |
 | 4 | `ui/` | `host` (the small interfaces components get instead of `App`), `theme`, `widgets/` (one widget per module), `editors/`, `gallery/`, `hold`, `new_task_dialog`, `records`, `character`, `mini`, `login`, and `app` (the main window, which ties them together) |
 | 5 | `main` | Start-up: find data to import, show the login screen, then the app |
 
@@ -79,8 +79,8 @@ alongside the Tk UI in `numbergoup/ui/` (still the default). Both share `numberg
 and the services; the architecture tests keep the core toolkit-free and the two UIs apart.
 So far: the login screen, and the main window's header (sound, volume, theme), character
 strip and task boards (daily tasks with search and filters, weekly duties, challenges) with
-press-and-hold to complete, rewards and the task menu. Still placeholders: the journal, notes,
-Records, Mini view and the new-task dialog.
+press-and-hold to complete, rewards and the task menu, and the bullet journal and notes.
+Not ported yet: Records, Mini view and the new-task dialog.
 
 ```
 python -m pip install "PySide6-Essentials>=6.8"

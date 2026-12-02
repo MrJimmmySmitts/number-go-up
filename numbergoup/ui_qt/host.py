@@ -93,6 +93,10 @@ class TaskMenuHost(HasBook, Coloured, Feedback, Undo, Protocol):
     """What the task menu uses."""
 
 
+class EditorHost(HasBook, Coloured, Feedback, Protocol):
+    """What the journal and notes panels use."""
+
+
 class CharacterHost(HasBook, Coloured, Feedback, Protocol):
     """What the character strip uses."""
 

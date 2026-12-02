@@ -3,8 +3,8 @@
 Being ported from the Tk ``ui.app`` piece by piece. So far: the header (with
 sound, volume and theme), the character strip, the task boards (daily tasks,
 weekly duties, challenges) with press-and-hold to complete, rewards and the
-task menu, and the status line. The journal, notes, records, mini view and
-new-task dialog show placeholders until ported.
+task menu, the bullet journal and notes, and the status line. Records, the
+mini view and the new-task dialog aren't ported yet.
 """
 
 from __future__ import annotations
@@ -16,10 +16,9 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QCloseEvent, QGuiApplication
+from PySide6.QtGui import QCloseEvent, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
-    QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -35,9 +34,11 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.tasks import TaskState
 from numbergoup.palette import DARK, LIGHT, Palette
 from numbergoup.service.book import Book
-from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_TASKS
+from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TASKS
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, SoundPlayer, clamp_volume
 from numbergoup.ui_qt.character import CharacterStrip
+from numbergoup.ui_qt.editors.journal_panel import JournalPanel
+from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.board import GalleryBoard
 from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
 from numbergoup.ui_qt.hold import HoldController, HoldTarget
@@ -51,8 +52,6 @@ DEFAULT_SIZE = QSize(1440, 900)
 MIN_SIZE = QSize(1100, 680)
 
 CELEBRATE_DELAY_MS = 250
-# Areas still to port from the Tk UI: (name, heading).
-PLACEHOLDERS = (("journal", "Bullet journal"), ("notes", "Notes"))
 NOT_YET = "Coming soon in the Qt version. The Tk app still has it."
 
 
@@ -86,6 +85,10 @@ class MainWindow(QMainWindow):
         self._day_timer.start(DAY_CHECK_MS)
         self.strip: CharacterStrip | None = None
         self.boards: list[GalleryBoard | ChallengeStrip] = []
+        self.journal: JournalPanel | None = None
+        self.notes: NotesPanel | None = None
+        self._journal_day = book.today()
+        self._journal_tier_seen = book.journal.state().tier
         self._status: QLabel | None = None
         self._holds = HoldController(self, self.sounds, self.say, self._complete)
 
@@ -94,6 +97,7 @@ class MainWindow(QMainWindow):
         self._size_window()
         book.subscribe(self._on_change)
         self._build()
+        QShortcut(QKeySequence.StandardKey.Save, self, self._save_note)
         with contextlib.suppress(OSError, sqlite3.Error):
             book.back_up()
         if book.notice:
@@ -186,8 +190,10 @@ class MainWindow(QMainWindow):
         ]
         for board, stretch in zip(self.boards, (5, 4, 4), strict=True):
             left.addWidget(board, stretch)
-        for name, heading in PLACEHOLDERS:
-            right.addWidget(self._placeholder(name, heading), 1)
+        self.journal = JournalPanel(self, self._journal_day)
+        self.notes = NotesPanel(self)
+        right.addWidget(self.journal, 1)
+        right.addWidget(self.notes, 1)
         outer.addLayout(body, 1)
 
         self._status = named(QLabel(""), "status")
@@ -238,22 +244,53 @@ class MainWindow(QMainWindow):
         button.clicked.connect(lambda _checked=False: command())
         return button
 
-    def _placeholder(self, name: str, heading: str) -> QFrame:
-        card = QFrame()
-        card.setObjectName("card")
-        box = QVBoxLayout(card)
-        box.setContentsMargins(18, 12, 18, 12)
-        box.addWidget(named(QLabel(heading), "heading"))
-        box.addWidget(named(QLabel(NOT_YET), "faint"))
-        box.addStretch(1)
-        card.setProperty("area", name)
-        return card
-
     # ----- refreshing -----
 
     def _on_change(self, topic: str) -> None:
-        if topic in (TOPIC_TASKS, TOPIC_JOURNAL_XP):
+        if topic == TOPIC_TASKS:
             self.refresh(animate=True)
+        elif topic == TOPIC_JOURNAL_XP:
+            self._journal_changed()
+        elif topic == TOPIC_NOTES and self.notes is not None:
+            self.notes.refresh_list()
+
+    def _journal_changed(self) -> None:
+        """Light refresh after bullets change; reward the journal reaching a rarer tier."""
+        if self.strip is not None:
+            self.strip.refresh(animate=True)
+        self._render_summary()
+        if self.journal is not None:
+            self.journal.update_count()
+        latest = self._book.journal.last_outcome
+        if latest is None:
+            return
+        state, outcome = latest
+        if state.day != self._book.today():
+            return
+        seen = self._journal_tier_seen
+        self._journal_tier_seen = state.tier
+        if state.tier is not None and (seen is None or state.tier.rank > seen.rank):
+            page = self.centralWidget()
+            if page is not None and self.journal is not None:
+                pill = self.journal.tier_pill
+                origin = pill.mapTo(page, QPoint(0, pill.height() + 4))
+                self.sounds.play("level_up" if outcome.celebrated else "complete")
+                float_awards(page, origin, outcome, self.colours)
+                if outcome.celebrated:
+                    celebrate(page, outcome, self.colours)
+            self.say(f"Journal reached {state.tier.label} today.")
+
+    def _save_note(self) -> None:
+        if self.notes is not None:
+            self.notes.save()
+
+    def save_pending(self) -> None:
+        """Save journal bullets and any unsaved note now."""
+        if self.journal is not None:
+            self.journal.flush()
+            self._journal_day = self.journal.day
+        if self.notes is not None:
+            self.notes.save_if_needed()
 
     def refresh(self, *, animate: bool = True) -> None:
         """Redraw everything that depends on logged tasks and XP."""
@@ -273,7 +310,10 @@ class MainWindow(QMainWindow):
         """Roll over at midnight."""
         today = self._book.today()
         if today != self._known_today:
+            if self.journal is not None and self.journal.day == self._known_today:
+                self.journal.show_day(today)
             self._known_today = today
+            self._journal_tier_seen = self._book.journal.state().tier
             with contextlib.suppress(OSError, sqlite3.Error):
                 self._book.back_up()
             self.refresh(animate=False)
@@ -331,6 +371,7 @@ class MainWindow(QMainWindow):
     def toggle_theme(self) -> None:
         """Switch between light and dark, rebuilding the window."""
         dark = self.colours is DARK
+        self.save_pending()
         self.call(self._book.set_setting, "theme", "light" if dark else "dark")
         self._build()
 
@@ -388,6 +429,7 @@ class MainWindow(QMainWindow):
         """Remember the window size, then close the profile's database."""
         if not self.isMaximized():
             self.call(self._book.set_setting, "window", f"{self.width()}x{self.height()}")
+        self.save_pending()
         self._day_timer.stop()
         self.sounds.stop()
         self._book.close()

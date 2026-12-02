@@ -92,6 +92,19 @@ def stylesheet(palette: Palette) -> str:
     QPushButton[kind="arrow"]:hover {{ background: {p.hover}; }}
     QPushButton[kind="secondary"][size="small"] {{ padding: 5px 10px; font-size: 9pt; }}
     QScrollArea, QWidget#galleryInner {{ background: transparent; }}
+    QPushButton[kind="date"] {{
+        background: transparent; color: {p.text}; font-family: {SERIF}; font-size: 13pt;
+        font-weight: 400; padding: 2px 12px;
+    }}
+    QPushButton[kind="date"]:hover {{ background: {p.hover}; }}
+    QPushButton[kind="secondary"]:disabled {{ background: {p.track}; color: {p.faint}; }}
+    QCalendarWidget QWidget {{ alternate-background-color: {p.field}; }}
+    QCalendarWidget QAbstractItemView {{
+        background: {p.surface}; color: {p.text}; selection-background-color: {p.primary};
+        selection-color: {p.on_primary};
+    }}
+    QCalendarWidget QToolButton {{ color: {p.text}; background: transparent; font-weight: 600; }}
+    QCalendarWidget QWidget#qt_calendar_navigationbar {{ background: {p.surface}; }}
     QMenu {{
         background: {p.surface}; color: {p.text}; border: 1px solid {p.border};
         border-radius: 8px; padding: 4px;

@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from PySide6.QtWidgets import QApplication, QCheckBox, QLineEdit, QPushButton, QWidget
 
 from numbergoup.domain.constants import DATABASE_NAME
+from numbergoup.domain.notes import NoteColour
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
@@ -43,6 +44,12 @@ folder = args.data or Path(tempfile.mkdtemp(prefix="ngu-qt-preview-"))
 if args.seed and not (folder / DATABASE_NAME).exists():
     old = Book(Database(folder / DATABASE_NAME))
     old.journal.add(old.today(), "Written before profiles existed")
+    old.journal.add(old.today(), "Morning walk along the foreshore")
+    old.journal.add(old.today(), "Spotted a pair of pied oystercatchers")
+    old.notes.save(
+        None, "Coffee cart ideas", ["Dog treats at the counter", "Loyalty card"], NoteColour.BLUE
+    )
+    old.notes.save(None, "Shopping", ["Oat milk", "Birdseed", "AA batteries"], NoteColour.PINK)
     for title in SEEDED_TASKS:
         old.tasks.log(old.tasks.find(title)[0].task.id)
     today_bit = 1 << old.today().weekday()
