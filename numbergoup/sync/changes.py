@@ -134,3 +134,16 @@ def changes_since(connection: sqlite3.Connection, since: str = "") -> list[Chang
         *_deletes(connection, since),
     ]
     return sorted(found, key=lambda change: change.stamp)
+
+
+def changes_for(connection: sqlite3.Connection, peer: str, since: str) -> tuple[list[Change], str]:
+    """Return what to send ``peer`` that it has had since ``since``, and the newest stamp looked at.
+
+    Rows whose latest stamp is the peer's own are left out: it made that
+    version (or something newer) itself. The second value is what to record
+    as sent once it confirms.
+    """
+    found = changes_since(connection, since)
+    upto = max((change.stamp for change in found), default="")
+    mine = [change for change in found if not change.stamp.endswith("-" + peer)]
+    return mine, upto

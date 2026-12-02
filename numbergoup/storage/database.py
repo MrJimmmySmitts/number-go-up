@@ -19,6 +19,7 @@ from numbergoup.domain.errors import UserError
 from numbergoup.storage.files import restrict_permissions, write_atomically
 from numbergoup.storage.legacy import import_legacy_json
 from numbergoup.storage.schema import prepare
+from numbergoup.storage.stamps import replace_device
 
 if TYPE_CHECKING:
     from numbergoup.domain.clock import HybridClock
@@ -32,6 +33,8 @@ class Database:
     encrypted database), ``path`` holds the whole database encrypted: it's
     decrypted into memory on opening and written back, encrypted, after every
     change. Backups are encrypted the same way.
+
+    It may be used from any thread (sync runs on its own), but only one at a time.
     """
 
     def __init__(
@@ -90,6 +93,23 @@ class Database:
         """Return the clock that stamps this database's changes."""
         assert self._clock is not None  # set when the connection opens
         return self._clock
+
+    def new_device(self) -> None:
+        """Give this copy its own device id (it was copied from another device)."""
+        self._clock = replace_device(self._conn)
+        self._save()
+
+    def derive_key(self, salt: bytes, info: bytes) -> bytes:
+        """Return a key derived from the profile's data key (see :meth:`Sealer.derive`)."""
+        if self._sealer is None:
+            raise UserError("Only an encrypted profile can be linked to another device.")
+        return self._sealer.derive(salt, info)
+
+    def sealed_copy(self) -> bytes:
+        """Return the whole database, encrypted as it's stored."""
+        if self._sealer is None:
+            raise UserError("Only an encrypted profile can be linked to another device.")
+        return self._sealer.seal(self.snapshot())
 
     @property
     def connection(self) -> sqlite3.Connection:
@@ -151,7 +171,7 @@ class Database:
             write_atomically(self.path, self._sealer.seal(self.snapshot()))
 
     def _connect_sealed(self, sealer: Sealer) -> sqlite3.Connection:
-        connection = sqlite3.connect(":memory:")
+        connection = sqlite3.connect(":memory:", check_same_thread=False)
         try:
             # Keep SQLite's scratch space (big sorts, temp tables) off the disk too.
             connection.execute("PRAGMA temp_store = MEMORY")
@@ -168,7 +188,7 @@ class Database:
         return connection
 
     def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.path)
+        connection = sqlite3.connect(self.path, check_same_thread=False)
         try:
             self._clock = prepare(connection)
         except BaseException:

@@ -97,6 +97,19 @@ class Sealer:
         """Decrypt ``blob``."""
         return unseal(self._key, blob, self._context)
 
+    def derive(self, salt: bytes, info: bytes) -> bytes:
+        """Return a new key derived from the data key, for one ``info`` purpose.
+
+        The data key itself never leaves this object; a derived key can't be
+        turned back into it.
+        """
+        return derive_key(self._key, salt, b"data key: " + info)
+
+
+def derive_key(secret: bytes, salt: bytes, info: bytes) -> bytes:
+    """Derive a 256-bit key from ``secret`` with HKDF-SHA256."""
+    return HKDF(hashes.SHA256(), KEY_SIZE, salt=salt, info=info).derive(secret)
+
 
 def password_key(password: str, salt: bytes, cost: ScryptCost) -> bytes:
     """Stretch ``password`` into a 256-bit key with scrypt."""

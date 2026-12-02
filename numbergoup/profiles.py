@@ -7,6 +7,7 @@ Layout inside the data folder::
     profiles/<id>/numbergoup.ngu  the encrypted database
     profiles/<id>/backups/        encrypted daily backups
     profiles/<id>/open.lock       held while the profile is open, so it opens only once
+    profiles/<id>/new-device      a copy from another device: give it its own id on first open
 
 Profile names are stored in plain text; everything else about a profile is
 encrypted with its data key (see :mod:`numbergoup.vault`).
@@ -32,6 +33,7 @@ from numbergoup.domain.text import clean_text, now_text
 from numbergoup.storage.database import Database
 from numbergoup.storage.files import restrict_permissions, write_atomically
 from numbergoup.storage.legacy import adopt_legacy_database, legacy_database_paths
+from numbergoup.sync.pairing import LinkBundle
 from numbergoup.vault import DecryptionError, KeyFile, ScryptCost, Sealer, data_context
 
 if sys.platform == "win32":
@@ -45,6 +47,7 @@ PROFILES_FOLDER = "profiles"
 KEY_FILE_NAME = "keys.json"
 SEALED_DATABASE_NAME = "numbergoup.ngu"
 LOCK_FILE_NAME = "open.lock"
+NEW_DEVICE_MARKER = "new-device"
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 1024
 MAX_PROFILE_NAME_LENGTH = 40
@@ -211,6 +214,50 @@ class ProfileStore:
         self._write_keys(keys.with_password(data_key, new_password))
         return self._open(profile_id, data_key)
 
+    # ----- linking another device -----
+
+    def link_bundle(self, profile_id: str, database: Database) -> LinkBundle:
+        """Return a copy of the open profile for another device (still password-sealed)."""
+        keys = self._read_keys(profile_id)
+        return LinkBundle(
+            profile_id, self.profile(profile_id).name, keys.to_json(), database.sealed_copy()
+        )
+
+    def add_linked(self, bundle: LinkBundle) -> Profile:
+        """Save a profile copied from another device. It opens with the same password.
+
+        The copy gets its own device id the first time it's opened.
+        """
+        existing = self.profiles()
+        if any(profile.id == bundle.profile_id for profile in existing):
+            raise UserError("This profile is already on this device.")
+        try:
+            keys = KeyFile.from_json(bundle.keys_json)
+        except ValueError as error:
+            raise UserError(f"The copied profile can't be used: {error}") from error
+        if keys.profile_id != bundle.profile_id:
+            raise UserError("The copied profile's key file belongs to a different profile.")
+        name = clean_text(bundle.name, "Profile name", MAX_PROFILE_NAME_LENGTH)
+        taken = {profile.name.casefold() for profile in existing}
+        number = 2
+        while name.casefold() in taken:
+            name = f"{bundle.name[: MAX_PROFILE_NAME_LENGTH - 5]} ({number})"
+            number += 1
+        profile = Profile(bundle.profile_id, name, now_text())
+        folder = self._profile_folder(profile.id)
+        folder.mkdir(parents=True)
+        restrict_permissions(folder.parent)
+        restrict_permissions(folder)
+        try:
+            self._write_keys(keys)
+            write_atomically(folder / SEALED_DATABASE_NAME, bundle.sealed)
+            (folder / NEW_DEVICE_MARKER).touch()
+            self._write_registry([*existing, profile])
+        except BaseException:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
+        return profile
+
     def change_password(self, profile_id: str, current: str, new: str) -> None:
         """Replace a profile's password."""
         check_new_password(new)
@@ -274,7 +321,7 @@ class ProfileStore:
         folder = self._profile_folder(profile_id)
         lock = ProfileLock(folder / LOCK_FILE_NAME)
         try:
-            return Database(
+            database = Database(
                 folder / SEALED_DATABASE_NAME,
                 sealer=self._sealer(profile_id, data_key),
                 shared_folder=self.folder,
@@ -283,6 +330,11 @@ class ProfileStore:
         except BaseException:
             lock.release()
             raise
+        marker = folder / NEW_DEVICE_MARKER
+        if marker.exists():
+            database.new_device()
+            marker.unlink()
+        return database
 
     @staticmethod
     def _import(source: Path, sealer: Sealer, folder: Path) -> None:

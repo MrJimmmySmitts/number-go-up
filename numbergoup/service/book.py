@@ -21,7 +21,8 @@ from numbergoup.service.notes import NoteService
 from numbergoup.service.progress import ProgressService
 from numbergoup.service.tasks import TaskService
 from numbergoup.storage.database import Database
-from numbergoup.sync.changes import Change, changes_since
+from numbergoup.sync import peers
+from numbergoup.sync.changes import Change, changes_for, changes_since
 from numbergoup.sync.merge import MergeResult, merge
 
 
@@ -72,6 +73,34 @@ class Book:
     def changes_since(self, since: str = "") -> list[Change]:
         """Return this profile's changes stamped after ``since``, to send to a linked device."""
         return changes_since(self._db.connection, since)
+
+    @property
+    def device(self) -> str:
+        """Return this copy's device id."""
+        return self._db.clock.device
+
+    def derive_key(self, salt: bytes, info: bytes) -> bytes:
+        """Return a key derived from the profile's data key (for syncing)."""
+        return self._db.derive_key(salt, info)
+
+    def changes_for(self, peer: str) -> tuple[list[Change], str]:
+        """Return the changes linked device ``peer`` hasn't had, and the newest stamp looked at."""
+        connection = self._db.connection
+        return changes_for(connection, peer, peers.synced_to(connection, peer))
+
+    def record_sent(self, peer: str, name: str, upto: str) -> None:
+        """Note that ``peer`` (called ``name``) has merged our changes up to ``upto``."""
+        with self._db.transaction() as connection:
+            peers.record_sent(connection, peer, name, upto)
+
+    def linked_devices(self) -> list[peers.Peer]:
+        """Return the devices this profile has synced with."""
+        return peers.peers(self._db.connection)
+
+    def unlink(self, peer: str) -> None:
+        """Forget a linked device (it can't sync again until it's paired again)."""
+        with self._db.transaction() as connection:
+            peers.forget(connection, peer)
 
     def merge(self, changes: list[Change], *, source: str | None = None) -> MergeResult:
         """Merge a linked device's changes in, then re-score journal days they touched."""

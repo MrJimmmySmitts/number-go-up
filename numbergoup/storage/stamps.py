@@ -143,6 +143,14 @@ def latest_stamp(connection: sqlite3.Connection) -> str:
     return max((row[0] or "" for row in connection.execute(query)), default="")
 
 
+def _start_clock(connection: sqlite3.Connection, device: str) -> HybridClock:
+    """Make the clock for ``device``, after every stored stamp, and stamp with it."""
+    clock = HybridClock(device)
+    clock.observe(latest_stamp(connection))
+    connection.create_function("ngu_stamp", 0, clock.next)
+    return clock
+
+
 def install(connection: sqlite3.Connection) -> HybridClock:
     """Set up stamping on ``connection`` (after :func:`add_columns`); return its clock.
 
@@ -150,12 +158,18 @@ def install(connection: sqlite3.Connection) -> HybridClock:
     increasing even if this computer's clock has gone back.
     """
     connection.executescript(SYNC_SCHEMA)
-    clock = HybridClock(device_id(connection))
-    clock.observe(latest_stamp(connection))
     connection.create_function("ngu_uid", 0, new_uid)
-    connection.create_function("ngu_stamp", 0, clock.next)
+    clock = _start_clock(connection, device_id(connection))
     connection.executescript(TRIGGERS)
     return clock
+
+
+def replace_device(connection: sqlite3.Connection) -> HybridClock:
+    """Give this copy a new device id (a copy made for another device); return its clock."""
+    made = new_device_id()
+    with connection:
+        connection.execute("UPDATE device SET id = ? WHERE one = 1", (made,))
+    return _start_clock(connection, made)
 
 
 def assign_ids(connection: sqlite3.Connection) -> None:

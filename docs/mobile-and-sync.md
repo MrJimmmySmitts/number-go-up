@@ -1,7 +1,7 @@
 # Android app and sync: design
 
-Status: phases 1 (sync-ready data), 2 (phone build check) and 3 (merging) are done; the rest is
-the agreed plan. Decided on 2026-12-02:
+Status: phases 1 (sync-ready data), 2 (phone build check), 3 (merging) and 4 (Wi-Fi transport)
+are done; the rest is the agreed plan. Decided on 2026-12-02:
 
 - **Sync:** Wi-Fi pairing. Pair once by scanning a QR code on the desktop. After that,
   phone and desktop sync whenever they're on the same network and the desktop app is open.
@@ -37,8 +37,9 @@ A row written *with* its own uid and stamp, as a merge will do, is kept as given
 triggers call `ngu_uid()` and `ngu_stamp()`, which the app registers on its connection.
 Another SQLite tool can still read the database but can't change it.
 
-**Pairing must give the phone a new device id.** The copied database brings the desktop's
-`device` row with it; phase 4 replaces it on the phone.
+**Pairing gives the phone a new device id.** The copied database brings the desktop's
+`device` row with it, so a linked copy carries a `new-device` marker and gets its own id the
+first time it's unlocked (`ProfileStore.add_linked`, `Database.new_device`).
 
 ### Merge rule
 Merging is per row, and the newest stamp wins. That covers tasks, journal bullets, notes,
@@ -84,18 +85,37 @@ later, on the same Wi-Fi:
   merge, save, show "Synced 12 changes"
 ```
 
-- **Security.** The pairing code is single-use and expires after 5 minutes, so nobody else
-  on the network can copy the profile. Even a copied profile is still sealed by its password.
-  After pairing, every session derives a fresh key from the profile's data key and both
-  sides' random nonces (HKDF). Each message is sealed with AES-256-GCM using the same `vault`
-  code as the files. A device that doesn't hold the data key can't take part.
-- **Discovery.** The phone sends a UDP broadcast and the desktop answers. It falls back to
-  the last known address, then to scanning the QR again. Windows will ask once to allow the
-  app through the firewall.
-- **Code layout.** The `sync/` package (layer 3, between `storage` and `service`) holds
-  `changes`, `merge` and `peers` (phase 3); phase 4 adds `protocol` (messages and sealing),
-  `transport` (sockets) and `discovery`. The hybrid logical clock is `domain/clock.py`. The
-  UIs call it through a small `Syncer` service. The desktop listens on a background thread and hands results to the Qt thread.
+- **Pairing (`sync/pairing.py`).** The desktop shows an invite (`NGU1 <address> <port>
+  <profile id> <code>`) as a QR code, with the code under it to type. The code is 10
+  characters from a 32-letter alphabet with no I, O, 0 or 1 (50 bits). It works for one attempt,
+  right or wrong, and for 5 minutes. The pairing session key comes from the code, so only a
+  device that has it gets through. The desktop then sends the profile's name, `keys.json` and
+  encrypted database; both stay sealed by the password, so even a copy someone intercepted (and
+  cracked the code for) is no use without it.
+- **Handshake (`sync/handshake.py`).** Two hellos in the clear (mode, profile id, device ids and
+  names, 16-byte random nonces), then each side sends a sealed "hello". The session key is HKDF
+  of the shared secret, the nonces and both hellos. When syncing, the secret is the profile's
+  data key; `vault.Sealer.derive` derives from it without the key leaving the vault. A device
+  that doesn't hold the key fails right there, and no key or password crosses the wire.
+- **Messages (`sync/channel.py`).** Length-prefixed JSON, sealed with AES-256-GCM. Each seal is
+  bound to its sender and its number in the conversation, so messages can't be replayed,
+  reordered or reflected back.
+- **Syncing (`sync/session.py`).** The phone sends what the desktop hasn't had; the desktop
+  merges it, confirms, and sends its own; the phone merges and confirms. Each side records how
+  far the other got (`peers.synced_to`) only once it's confirmed, so a sync cut off part way
+  just sends the same changes again. Rows whose latest stamp is the receiver's own are left
+  out of what's sent.
+- **The desktop's server (`sync/server.py`).** Listens on TCP port 47474 while a profile is
+  open, on its own thread, one connection at a time. Database work goes through a runner, so
+  the Qt UI can do it on its own thread. It refuses other profiles, devices that need pairing
+  again, and pairing with no live code. The phone side is `sync/client.py`.
+- **Discovery (`sync/discovery.py`).** The phone broadcasts "who has profile X?" on UDP port
+  47475 and the desktop answers with its sync port. It falls back to the last known address,
+  then to scanning the QR again. Windows will ask once to allow the app through the firewall.
+- **Code layout.** The `sync/` package is layer 3, between `storage` and `service`: `changes`,
+  `merge` and `peers` (phase 3); `channel`, `handshake`, `session`, `pairing`, `server`,
+  `client` and `discovery` (phase 4). The hybrid logical clock is `domain/clock.py`. A `Book` is
+  one end of a sync through `service/replica.py`.
 
 ## 3. The Android app
 
