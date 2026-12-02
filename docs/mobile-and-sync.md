@@ -1,6 +1,7 @@
 # Android app and sync: design
 
-Status: phases 1 (sync-ready data) and 2 (phone build check) are done; the rest is the agreed plan. Decided on 2026-12-02:
+Status: phases 1 (sync-ready data), 2 (phone build check) and 3 (merging) are done; the rest is
+the agreed plan. Decided on 2026-12-02:
 
 - **Sync:** Wi-Fi pairing. Pair once by scanning a QR code on the desktop. After that,
   phone and desktop sync whenever they're on the same network and the desktop app is open.
@@ -48,6 +49,24 @@ order-independent, so a sync that's interrupted halfway can simply run again.
 XP, streaks, levels and records are all *computed* from logs. They never sync themselves,
 so both devices always agree once their logs match.
 
+**How it's built (phase 3).** `sync/changes.py` reads every row stamped after a given stamp as
+a `Change` (kind, uid, stamp, plain JSON-friendly data; a log carries its task's uid and its
+awards). `sync/merge.py` merges a batch in one transaction:
+
+- A change is applied only if its stamp beats both this device's row and any tombstone for it.
+  It keeps its stamp, so merged rows never bounce back as new changes.
+- Tasks go first so logs find them. Tasks are never deleted (their XP stays), so a task's
+  delete archives it.
+- A malformed change, an unshared setting, or a log whose task isn't here is rejected on its
+  own; the rest still merge.
+- `Book.merge` then re-scores the journal for days whose bullets changed, since the journal's
+  XP depends on how many bullets the day has across both devices, and reloads settings.
+
+`sync/peers.py` keeps, for each linked device, the stamp it has our changes up to, so a sync
+sends only what's newer. Merged rows keep their older stamps, so changes arriving from one
+device rewind every *other* device to just before them; otherwise a third device that had
+already synced past those stamps would never get them.
+
 ## 2. Pairing and sync over Wi-Fi
 
 ```
@@ -73,10 +92,10 @@ later, on the same Wi-Fi:
 - **Discovery.** The phone sends a UDP broadcast and the desktop answers. It falls back to
   the last known address, then to scanning the QR again. Windows will ask once to allow the
   app through the firewall.
-- **Code layout.** A new `sync/` package in layer 3 holds `clock` (the hybrid logical clock),
-  `changes` (reading changes from storage and merging them in), `protocol` (messages and
-  sealing), `transport` (sockets) and `discovery`. The UIs call it through a small `Syncer`
-  service. The desktop listens on a background thread and hands results to the Qt thread.
+- **Code layout.** The `sync/` package (layer 3, between `storage` and `service`) holds
+  `changes`, `merge` and `peers` (phase 3); phase 4 adds `protocol` (messages and sealing),
+  `transport` (sockets) and `discovery`. The hybrid logical clock is `domain/clock.py`. The
+  UIs call it through a small `Syncer` service. The desktop listens on a background thread and hands results to the Qt thread.
 
 ## 3. The Android app
 
@@ -116,7 +135,7 @@ Every step passed on both devices:
 2. **Phone build check:** a minimal Flet app that opens an encrypted profile with the real
    core, running on the emulator and your phone. This proves `cryptography`, SQLite
    `deserialize` and file storage work on Android. It needs Android Studio installed.
-3. **Merging:** `sync/clock` and `sync/changes`. Tests merge two simulated devices: concurrent
+3. **Merging:** `sync/changes`, `sync/merge` and `sync/peers`. Tests merge two simulated devices: concurrent
    edits, deletes, complete-then-undo, and repeated or partial syncs.
 4. **Wi-Fi transport:** the handshake, sealed messages, pairing and discovery. Tests run two
    ends over localhost.

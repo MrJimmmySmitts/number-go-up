@@ -8,12 +8,21 @@ from pathlib import Path
 from typing import Any
 
 from numbergoup.service.challenges import ChallengeService
-from numbergoup.service.hub import Hub, Listener
+from numbergoup.service.hub import (
+    TOPIC_JOURNAL,
+    TOPIC_JOURNAL_XP,
+    TOPIC_NOTES,
+    TOPIC_TASKS,
+    Hub,
+    Listener,
+)
 from numbergoup.service.journal import JournalService
 from numbergoup.service.notes import NoteService
 from numbergoup.service.progress import ProgressService
 from numbergoup.service.tasks import TaskService
 from numbergoup.storage.database import Database
+from numbergoup.sync.changes import Change, changes_since
+from numbergoup.sync.merge import MergeResult, merge
 
 
 class Book:
@@ -59,6 +68,21 @@ class Book:
     def set_setting(self, key: str, value: Any) -> None:
         """Store a preference. Listeners are not called."""
         self._hub.set_setting(key, value)
+
+    def changes_since(self, since: str = "") -> list[Change]:
+        """Return this profile's changes stamped after ``since``, to send to a linked device."""
+        return changes_since(self._db.connection, since)
+
+    def merge(self, changes: list[Change], *, source: str | None = None) -> MergeResult:
+        """Merge a linked device's changes in, then re-score journal days they touched."""
+        result = merge(self._db, changes, source=source)
+        if result.journal_days:
+            self.journal.rescore(result.journal_days)
+        if result.applied:
+            self._hub.reload_settings()
+            for topic in (TOPIC_TASKS, TOPIC_JOURNAL, TOPIC_JOURNAL_XP, TOPIC_NOTES):
+                self._hub.notify(topic)
+        return result
 
     def back_up(self) -> Path | None:
         """Make today's backup copy of the database if it hasn't been made yet."""

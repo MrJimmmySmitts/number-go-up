@@ -1,0 +1,136 @@
+"""Changes: one synced row (or a delete) as plain data, and reading them from the database.
+
+A :class:`Change` holds a row by its ``uid`` (never a local id) with the stamp of
+its latest edit, so it means the same thing on every device. Its fields are
+JSON-friendly, ready to be sent.
+
+Kinds and their ``data``:
+
+* ``task``, ``journal``, ``note``: the row's columns, as listed in :data:`ROW_FIELDS`;
+* ``log``: ``task`` (the task's uid), ``day``, ``logged_at`` and ``awards``
+  (skill name -> XP); awards travel with their log;
+* ``setting``: ``value`` (JSON text); ``uid`` is the key. Only shared settings
+  (:mod:`numbergoup.domain.settings`) are read or merged;
+* ``deleted``: ``of`` (the kind deleted); ``stamp`` is when.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from dataclasses import dataclass, field
+from typing import Any
+
+from numbergoup.domain.clock import Stamp
+from numbergoup.domain.settings import is_shared
+
+# Kind -> (table, the columns that travel). Local ids and foreign keys never do.
+ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "task": (
+        "tasks",
+        (
+            "title",
+            "rarity",
+            "skills",
+            "kind",
+            "created_at",
+            "archived",
+            "category",
+            "starred",
+            "weekdays",
+        ),
+    ),
+    "journal": ("journal_entries", ("entry_date", "position", "text", "created_at", "updated_at")),
+    "note": ("notes", ("title", "body", "colour", "created_at", "updated_at")),
+}
+LOG = "log"
+SETTING = "setting"
+DELETED = "deleted"
+KINDS = frozenset({*ROW_FIELDS, LOG, SETTING, DELETED})
+DELETABLE = frozenset({*ROW_FIELDS, LOG})  # what a tombstone can be of
+
+
+@dataclass(frozen=True)
+class Change:
+    """One row as it is now on the device that sends it, or its delete."""
+
+    kind: str
+    uid: str
+    stamp: str
+    data: dict[str, Any] = field(default_factory=dict)
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the change as plain JSON-friendly data."""
+        return {"kind": self.kind, "uid": self.uid, "stamp": self.stamp, "data": self.data}
+
+    @classmethod
+    def from_dict(cls, raw: object) -> Change:
+        """Read a change made by :meth:`as_dict`; raise ``ValueError`` if it isn't one."""
+        fields = raw if isinstance(raw, dict) else {}
+        kind, uid, stamp, data = (fields.get(key) for key in ("kind", "uid", "stamp", "data"))
+        if (
+            kind not in KINDS
+            or not isinstance(uid, str)
+            or not uid
+            or not isinstance(stamp, str)
+            or not isinstance(data, dict)
+        ):
+            raise ValueError("That isn't a change.")
+        Stamp.parse(stamp)
+        return cls(kind, uid, stamp, data)
+
+
+def _rows(connection: sqlite3.Connection, since: str) -> list[Change]:
+    found = []
+    for kind, (table, columns) in ROW_FIELDS.items():
+        # Table and column names are the constants above, never outside input.
+        query = (
+            f"SELECT uid, stamp, {', '.join(columns)} FROM {table} WHERE stamp > ? AND uid != ''"  # noqa: S608
+        )
+        for row in connection.execute(query, (since,)):
+            data = {name: row[index + 2] for index, name in enumerate(columns)}
+            found.append(Change(kind, row[0], row[1], data))
+    return found
+
+
+def _logs(connection: sqlite3.Connection, since: str) -> list[Change]:
+    found = []
+    rows = connection.execute(
+        "SELECT l.id, l.uid, l.stamp, t.uid, l.day, l.logged_at FROM logs l"
+        " JOIN tasks t ON t.id = l.task_id WHERE l.stamp > ? AND l.uid != ''",
+        (since,),
+    ).fetchall()
+    for log_id, uid, stamp, task, day, logged_at in rows:
+        awards = {
+            str(skill): int(amount)
+            for skill, amount in connection.execute(
+                "SELECT skill, amount FROM awards WHERE log_id = ?", (log_id,)
+            )
+        }
+        data = {"task": task, "day": day, "logged_at": logged_at, "awards": awards}
+        found.append(Change(LOG, uid, stamp, data))
+    return found
+
+
+def _settings(connection: sqlite3.Connection, since: str) -> list[Change]:
+    rows = connection.execute("SELECT key, value, stamp FROM settings WHERE stamp > ?", (since,))
+    return [
+        Change(SETTING, key, stamp, {"value": value})
+        for key, value, stamp in rows
+        if is_shared(key)
+    ]
+
+
+def _deletes(connection: sqlite3.Connection, since: str) -> list[Change]:
+    rows = connection.execute("SELECT uid, kind, stamp FROM tombstones WHERE stamp > ?", (since,))
+    return [Change(DELETED, uid, stamp, {"of": kind}) for uid, kind, stamp in rows]
+
+
+def changes_since(connection: sqlite3.Connection, since: str = "") -> list[Change]:
+    """Return every change stamped after ``since`` (all of them for ``''``), oldest first."""
+    found = [
+        *_rows(connection, since),
+        *_logs(connection, since),
+        *_settings(connection, since),
+        *_deletes(connection, since),
+    ]
+    return sorted(found, key=lambda change: change.stamp)

@@ -59,12 +59,13 @@ another module's private names.
 | 1 | `palette` | Light and dark palettes, rarity and skill colours, shared by the UI and tools |
 | 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v7 and migrations), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings` |
-| 3 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
-| 3 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ... |
-| 3 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
-| 4 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `app` (the main window), `main` (start-up) |
-| 4 | `ui_mobile/` | The Android (Flet) UI. For now, `check` (the phone build check, no Flet) and `check_view` (its screen) |
-| 5 | `main` | Start-up: check the packages are installed, then open the Qt UI |
+| 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced). No networking |
+| 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
+| 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes |
+| 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
+| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `app` (the main window), `main` (start-up) |
+| 5 | `ui_mobile/` | The Android (Flet) UI. For now, `check` (the phone build check, no Flet) and `check_view` (its screen) |
+| 6 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 
 ## Adding a feature
 - Put it in its own module (or package) in the right layer, and connect it at one place.

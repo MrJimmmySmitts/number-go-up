@@ -49,6 +49,10 @@ class Hub:
         """Return a stored preference, or ``default`` if it isn't set."""
         return self._settings.get(key, default)
 
+    def reload_settings(self) -> None:
+        """Read preferences again, after a sync changed them underneath."""
+        self._settings = self._prefs.settings()
+
     def set_setting(self, key: str, value: Any) -> None:
         """Store a preference. Listeners are not called."""
         if self._settings.get(key) != value:

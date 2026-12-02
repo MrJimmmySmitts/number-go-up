@@ -15,7 +15,7 @@ including from the app's earlier name, Daybook, is imported into the first profi
 
 The package is laid out in layers, each depending only on the ones before it:
 ``domain`` (records and rules); ``catalogue``, ``vault`` and ``palette``;
-``storage`` (the database); ``profiles``, ``service`` (the operations the UI calls)
-and ``sound``; ``ui_qt`` (the Qt UI) and ``ui_mobile`` (the Android
-UI, Flet); and ``main`` (start-up).
+``storage`` (the database); ``sync`` (merging copies of a profile); ``profiles``,
+``service`` (the operations the UI calls) and ``sound``; ``ui_qt`` (the Qt UI) and
+``ui_mobile`` (the Android UI, Flet); and ``main`` (start-up).
 """

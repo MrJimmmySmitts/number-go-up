@@ -6,11 +6,12 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 1. ``catalogue``, ``vault``,      built-in tasks; encryption;
    ``palette``                    colours shared by every UI
 2. ``storage``                    the database
-3. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
+3. ``sync``                       merging two copies of a profile
+4. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
    ``sound``                      sound effects
-4. ``ui_qt``, ``ui_mobile``      the Qt (PySide6) UI; the Android (Flet) UI
-5. ``main``                       start-up, wires everything together
-6. ``__main__``                   ``python -m numbergoup``, just runs ``main``
+5. ``ui_qt``, ``ui_mobile``      the Qt (PySide6) UI; the Android (Flet) UI
+6. ``main``                       start-up, wires everything together
+7. ``__main__``                   ``python -m numbergoup``, just runs ``main``
 
 Modules inside one package (such as ``storage.*`` or ``ui_qt.*``) may import each
 other, as long as there are no cycles. Imports under ``if TYPE_CHECKING:`` are
@@ -33,13 +34,14 @@ LAYERS = {
     "vault": 1,
     "palette": 1,
     "storage": 2,
-    "profiles": 3,
-    "service": 3,
-    "sound": 3,
-    "ui_qt": 4,
-    "ui_mobile": 4,
-    "main": 5,
-    "__main__": 6,
+    "sync": 3,
+    "profiles": 4,
+    "service": 4,
+    "sound": 4,
+    "ui_qt": 5,
+    "ui_mobile": 5,
+    "main": 6,
+    "__main__": 7,
 }
 
 

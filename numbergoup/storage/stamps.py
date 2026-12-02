@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS tombstones (
 CREATE TABLE IF NOT EXISTS peers (
     device      TEXT    PRIMARY KEY,           -- a linked device's id
     name        TEXT    NOT NULL,
-    synced_to   TEXT    NOT NULL DEFAULT '',   -- its stamp we've received changes up to
+    synced_to   TEXT    NOT NULL DEFAULT '',   -- it has our changes up to this stamp
     last_synced TEXT                           -- when we last synced with it
 );
 """

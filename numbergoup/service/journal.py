@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date, timedelta
 
 from numbergoup.domain.constants import MAX_BULLET_LENGTH
@@ -107,6 +108,13 @@ class JournalService:
             if tier is not None:
                 tiers[day] = tier
         return tiers
+
+    def rescore(self, days: Iterable[date]) -> None:
+        """Re-score days whose bullets changed on another device (after a sync)."""
+        kept = self.last_outcome
+        for day in sorted(days):
+            self._sync(day, notify=False)
+        self.last_outcome = kept
 
     def _sync(self, day: date, *, notify: bool = True) -> None:
         """Re-score a day's journal as a task after its bullets change."""
