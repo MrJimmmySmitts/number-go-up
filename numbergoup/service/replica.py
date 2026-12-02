@@ -34,6 +34,9 @@ class BookReplica:
     def derive_key(self, salt: bytes, info: bytes) -> bytes:
         return self._book.derive_key(salt, info)
 
+    def welcome(self, peer: str) -> bool:
+        return peer not in self._book.unlinked_devices()
+
     def outgoing(self, peer: str) -> tuple[list[Change], str]:
         return self._book.changes_for(peer)
 

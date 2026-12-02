@@ -330,6 +330,7 @@ class ProfileStore:
         except BaseException:
             lock.release()
             raise
+        database.profile_id = profile_id
         marker = folder / NEW_DEVICE_MARKER
         if marker.exists():
             database.new_device()

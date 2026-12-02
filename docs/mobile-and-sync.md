@@ -1,7 +1,7 @@
 # Android app and sync: design
 
-Status: phases 1 (sync-ready data), 2 (phone build check), 3 (merging) and 4 (Wi-Fi transport)
-are done; the rest is the agreed plan. Decided on 2026-12-02:
+Status: phases 1 (sync-ready data), 2 (phone build check), 3 (merging), 4 (Wi-Fi transport)
+and 5 (desktop pairing UI) are done; the rest is the agreed plan. Decided on 2026-12-02:
 
 - **Sync:** Wi-Fi pairing. Pair once by scanning a QR code on the desktop. After that,
   phone and desktop sync whenever they're on the same network and the desktop app is open.
@@ -112,6 +112,18 @@ later, on the same Wi-Fi:
 - **Discovery (`sync/discovery.py`).** The phone broadcasts "who has profile X?" on UDP port
   47475 and the desktop answers with its sync port. It falls back to the last known address,
   then to scanning the QR again. Windows will ask once to allow the app through the firewall.
+- **The desktop's screens (`ui_qt/`).** "Link a phone" in the header opens `link_window`: the
+  invite as a QR code (`widgets/qr_code`, drawn dark on white in both themes), the code to
+  type, its countdown, a New code button, and the linked phones with when each last synced and
+  an Unlink button. `phone_link.PhoneLink` owns the server and the discovery responder and
+  reports with Qt signals; `runner.UiRunner` does the server's database work on the UI thread.
+  Nothing listens until the profile has a linked phone or the window opens, so Windows only
+  asks about the firewall once someone links a phone. It tries port 47474, then any free one.
+  Unsaved journal and note typing is saved before a phone's changes are merged. Each sync shows
+  in the status line ("Synced with Pixel: 3 in, 1 out.").
+- **Unlinking.** It forgets the phone and adds its device id to a device-only setting
+  (`sync.unlinked`); the server turns that id away from then on. To link the phone again,
+  remove the profile there and pair it again: the new copy gets a new device id.
 - **Code layout.** The `sync/` package is layer 3, between `storage` and `service`: `changes`,
   `merge` and `peers` (phase 3); `channel`, `handshake`, `session`, `pairing`, `server`,
   `client` and `discovery` (phase 4). The hybrid logical clock is `domain/clock.py`. A `Book` is

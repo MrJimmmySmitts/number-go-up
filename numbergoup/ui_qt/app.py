@@ -34,6 +34,7 @@ from numbergoup.domain.tasks import TaskState
 from numbergoup.palette import DARK, LIGHT, Palette
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TASKS
+from numbergoup.sync.session import SyncResult
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, SoundPlayer, clamp_volume
 from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
@@ -41,8 +42,10 @@ from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.board import GalleryBoard
 from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
 from numbergoup.ui_qt.hold import HoldController, HoldTarget
+from numbergoup.ui_qt.link_window import LinkWindow
 from numbergoup.ui_qt.mini import MiniWindow
 from numbergoup.ui_qt.new_task_dialog import NewTaskDialog
+from numbergoup.ui_qt.phone_link import PhoneLink
 from numbergoup.ui_qt.records import RecordsWindow
 from numbergoup.ui_qt.rewards import celebrate, float_awards
 from numbergoup.ui_qt.task_menu import build_task_menu
@@ -68,8 +71,14 @@ class MainWindow(QMainWindow):
     closed = Signal()
     """Emitted after the window closes (and its database is closed)."""
 
-    def __init__(self, book: Book) -> None:
-        """Build the window around ``book``."""
+    def __init__(
+        self, book: Book, link: Callable[[MainWindow], PhoneLink | None] | None = None
+    ) -> None:
+        """Build the window around ``book``.
+
+        ``link`` makes the profile's :class:`PhoneLink` for this window; without
+        one there's no "Link a phone" (an unencrypted profile can't be linked).
+        """
         super().__init__()
         self._book = book
         self.sounds = SoundPlayer(
@@ -90,6 +99,8 @@ class MainWindow(QMainWindow):
         self.records: RecordsWindow | None = None
         self.mini: MiniWindow | None = None
         self.notes: NotesPanel | None = None
+        self.link_window: LinkWindow | None = None
+        self._link = link(self) if link is not None else None
         self._journal_day = book.today()
         self._journal_tier_seen = book.journal.state().tier
         self._status: QLabel | None = None
@@ -105,6 +116,7 @@ class MainWindow(QMainWindow):
             book.back_up()
         if book.notice:
             self.say(book.notice, seconds=20)
+        self._start_link()
 
     # ----- what components may use (see ui_qt.host) -----
 
@@ -117,6 +129,13 @@ class MainWindow(QMainWindow):
     def colours(self) -> Palette:
         """Return the current palette."""
         return DARK if self._book.setting("theme", "light") == "dark" else LIGHT
+
+    @property
+    def phone_link(self) -> PhoneLink:
+        """Return the open profile's link to its phones."""
+        if self._link is None:
+            raise UserError("This profile can't be linked to a phone.")
+        return self._link
 
     def dialog_parent(self) -> QWidget:
         """Return the window dialogs should sit over."""
@@ -216,6 +235,8 @@ class MainWindow(QMainWindow):
         header.addWidget(self._today, alignment=Qt.AlignmentFlag.AlignBottom)
         header.addStretch(1)
         header.addWidget(self._button("◆  Records", self.open_records))
+        if self._link is not None:
+            header.addWidget(self._button("Link a phone", self.open_link))
         self._sound = self._button("", self._toggle_sound)
         header.addWidget(self._sound)
         self._volume = QSlider(Qt.Orientation.Horizontal)
@@ -389,6 +410,8 @@ class MainWindow(QMainWindow):
         self._build()
         if self.records is not None:
             self.records.rebuild()
+        if self.link_window is not None:
+            self.link_window.restyle()
 
     def _toggle_sound(self) -> None:
         on = self.sounds.enabled and self.sounds.volume > 0
@@ -444,6 +467,51 @@ class MainWindow(QMainWindow):
         if records is not None:
             records.deleteLater()
 
+    # ----- phones (see ui_qt.phone_link) -----
+
+    def _start_link(self) -> None:
+        """Listen for phones straight away if this profile already has some."""
+        link = self._link
+        if link is None:
+            return
+        link.synced.connect(self._on_synced)
+        link.failed.connect(self._on_sync_failed)
+        if link.devices():
+            try:
+                link.start()
+            except OSError as error:
+                self.say(f"Phones can't sync: this computer couldn't listen for them ({error}).")
+
+    def _on_synced(self, result: SyncResult) -> None:
+        name = result.peer_name or "your phone"
+        if not (result.received or result.sent):
+            self.say(f"Synced with {name}: nothing new.")
+            return
+        message = f"Synced with {name}: {result.received} in, {result.sent} out."
+        if result.rejected:
+            message += f" {result.rejected} couldn't be used."
+        self.say(message)
+
+    def _on_sync_failed(self, reason: str) -> None:
+        if self.link_window is None:  # the window shows its own
+            self.say(f"A phone couldn't sync: {reason}", error=True)
+
+    def open_link(self) -> None:
+        """Show the "Link a phone" window."""
+        if self._link is None:
+            return
+        if self.link_window is None:
+            self.link_window = LinkWindow(self)
+        self.link_window.show()
+        self.link_window.raise_()
+        self.link_window.activateWindow()
+
+    def close_link(self) -> None:
+        """Forget the "Link a phone" window once it has closed."""
+        window, self.link_window = self.link_window, None
+        if window is not None:
+            window.deleteLater()
+
     def open_mini(self) -> None:
         """Swap the full window for the small always-on-top one."""
         self.save_pending()
@@ -472,6 +540,10 @@ class MainWindow(QMainWindow):
         if not self.isMaximized():
             self.call(self._book.set_setting, "window", f"{self.width()}x{self.height()}")
         self.save_pending()
+        if self.link_window is not None:
+            self.link_window.close()
+        if self._link is not None:
+            self._link.stop()  # before the database closes
         for window in (self.records, self.mini):
             if window is not None:
                 window.hide()

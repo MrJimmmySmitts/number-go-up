@@ -8,6 +8,7 @@ set it, so a phone's choices don't change the desktop's.
 from __future__ import annotations
 
 CHARACTER_NAME = "character.name"
+UNLINKED_DEVICES = "sync.unlinked"  # device ids this copy turns away (stays on this device)
 CHALLENGE_REROLL = "challenges.reroll"  # today's reroll count, so both devices deal the same set
 
 SHARED_SETTINGS = frozenset({CHARACTER_NAME, CHALLENGE_REROLL})

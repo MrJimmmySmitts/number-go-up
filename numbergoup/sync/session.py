@@ -36,6 +36,10 @@ class Replica(Protocol):
         """Return a key derived from the profile's data key."""
         ...
 
+    def welcome(self, peer: str) -> bool:
+        """Return whether ``peer`` may sync (it hasn't been unlinked)."""
+        ...
+
     def outgoing(self, peer: str) -> tuple[list[Change], str]:
         """Return the changes ``peer`` hasn't had, and the newest stamp looked at."""
         ...

@@ -6,7 +6,7 @@ RPG-style life task tracker, bullet journal and note taker. Qt (PySide6) + SQLit
 ## Run
 Needs Python 3.11+ and:
 ```
-python -m pip install cryptography PySide6-Essentials
+python -m pip install cryptography PySide6-Essentials qrcode
 ```
 
 Double-click `NumberGoUp.pyw`, or `pythonw NumberGoUp.pyw`, or `python -m numbergoup`.
@@ -63,7 +63,7 @@ another module's private names.
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
-| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `app` (the main window), `main` (start-up) |
+| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `link_window` ("Link a phone"), `app` (the main window), `main` (start-up) |
 | 5 | `ui_mobile/` | The Android (Flet) UI. For now, `check` (the phone build check, no Flet) and `check_view` (its screen) |
 | 6 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 
@@ -90,6 +90,9 @@ python tools/qt_preview.py --seed     # with old data to import and some XP
 An Android companion app that syncs with the desktop over Wi-Fi is being built in phases;
 see [docs/mobile-and-sync.md](docs/mobile-and-sync.md). So far there's a phone build check: a
 small app that opens an encrypted profile with the real core and logs a task.
+
+On the desktop, **Link a phone** (in the header) shows a QR code and a one-time code for
+pairing, and lists the linked phones. The phone app that scans it comes next.
 
 - Needs Android Studio (for the SDK and emulator) and `python -m pip install "flet[all]"`.
 - Try it on the desktop: `flet run mobile/src/main.py`.

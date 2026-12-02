@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from numbergoup.domain.settings import UNLINKED_DEVICES
 from numbergoup.service.challenges import ChallengeService
 from numbergoup.service.hub import (
     TOPIC_JOURNAL,
@@ -98,9 +99,24 @@ class Book:
         return peers.peers(self._db.connection)
 
     def unlink(self, peer: str) -> None:
-        """Forget a linked device (it can't sync again until it's paired again)."""
+        """Forget a linked device and turn it away from now on.
+
+        To link that phone again, remove the profile there and pair it again:
+        the new copy gets a new device id.
+        """
+        unlinked = self.unlinked_devices() | {peer}
         with self._db.transaction() as connection:
             peers.forget(connection, peer)
+        self._hub.set_setting(UNLINKED_DEVICES, sorted(unlinked))
+
+    def unlinked_devices(self) -> set[str]:
+        """Return the device ids that were unlinked (they're turned away)."""
+        stored = self._hub.setting(UNLINKED_DEVICES, [])
+        return (
+            {item for item in stored if isinstance(item, str)}
+            if isinstance(stored, list)
+            else set()
+        )
 
     def merge(self, changes: list[Change], *, source: str | None = None) -> MergeResult:
         """Merge a linked device's changes in, then re-score journal days they touched."""

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from numbergoup.palette import Palette
     from numbergoup.service.book import Book
     from numbergoup.ui_qt.hold import HoldTarget
+    from numbergoup.ui_qt.phone_link import PhoneLink
 
 T = TypeVar("T")
 
@@ -106,6 +107,18 @@ class RecordsHost(HasBook, Coloured, Undo, Protocol):
 
     def close_records(self) -> None:
         """The records window has closed."""
+
+
+class LinkHost(HasBook, Coloured, Feedback, Protocol):
+    """What the "Link a phone" window uses."""
+
+    @property
+    def phone_link(self) -> PhoneLink:
+        """The open profile's link to its phones."""
+        ...
+
+    def close_link(self) -> None:
+        """The "Link a phone" window has closed."""
 
 
 class MiniHost(HasBook, Coloured, Feedback, Holds, Protocol):

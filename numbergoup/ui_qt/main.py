@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import sqlite3
 import sys
 from collections.abc import Iterable
@@ -17,6 +18,7 @@ from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.ui_qt.app import MainWindow
 from numbergoup.ui_qt.login import LoginWindow
+from numbergoup.ui_qt.phone_link import PhoneLink
 
 
 class QtSession:
@@ -42,9 +44,22 @@ class QtSession:
         self.login.show()
 
     def _open(self, database: Database) -> None:
-        self.window = MainWindow(Book(database))
+        self.window = MainWindow(Book(database), functools.partial(self._link, database))
         self.window.show()
         self.login.hide()
+
+    def _link(self, database: Database, window: MainWindow) -> PhoneLink | None:
+        """Make the link to phones for an open, encrypted profile."""
+        profile_id = database.profile_id
+        if profile_id is None or not database.encrypted:
+            return None
+        return PhoneLink(
+            window.book,
+            profile_id,
+            lambda: self.store.link_bundle(profile_id, database),
+            prepare=window.save_pending,
+            parent=window,
+        )
 
 
 def run(folder: Path, *, legacy: Iterable[Path] | None = None) -> int:

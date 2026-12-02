@@ -57,6 +57,7 @@ class Database:
         self.path = path
         self.shared_folder = shared_folder or path.parent
         self.notice: str | None = None
+        self.profile_id: str | None = None  # set by the profile store that opened it
         self._sealer = sealer
         self._on_close = on_close
         self._clock: HybridClock | None = None

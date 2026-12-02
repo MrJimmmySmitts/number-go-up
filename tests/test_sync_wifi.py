@@ -271,6 +271,17 @@ class WifiTests(unittest.TestCase):
             with self.assertRaises(RefusedError, msg=kind.__name__):
                 sync_with(LOCAL, self.server.port, kind(phone.book, phone.profile_id, "Pixel"))
 
+    def test_an_unlinked_phone_is_turned_away_until_paired_again(self) -> None:
+        phone = self.pair_phone()
+        self.sync(phone)
+        self.desktop.book.unlink(phone.book.device)
+        self.assertEqual(self.desktop.book.linked_devices(), [])
+        with self.assertRaisesRegex(RefusedError, "unlinked"):
+            sync_with(LOCAL, self.server.port, phone.replica)
+        again = self.pair_phone("phone again")  # a fresh copy has a new device id
+        self.sync(again)
+        self.assertEqual([p.name for p in self.desktop.book.linked_devices()], ["Pixel"])
+
     def test_an_unreachable_computer_is_reported(self) -> None:
         phone = self.pair_phone()
         spare = socket.socket()

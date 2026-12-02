@@ -59,6 +59,9 @@ class _Marshalled:
     def derive_key(self, salt: bytes, info: bytes) -> bytes:
         return self._run(lambda: self._replica.derive_key(salt, info))
 
+    def welcome(self, peer: str) -> bool:
+        return bool(self._run(lambda: self._replica.welcome(peer)))
+
     def outgoing(self, peer: str) -> tuple[list[Change], str]:
         return self._run(lambda: self._replica.outgoing(peer))
 
@@ -190,6 +193,9 @@ class SyncServer:
         assert client.mode == SYNC
         if client.device in ("", replica.device):
             refuse(channel, "That device needs to be paired again.")
+            return
+        if not replica.welcome(client.device):
+            refuse(channel, "This phone was unlinked. Remove the profile here and pair it again.")
             return
         server_handshake(channel, client, hello, replica.derive_key)
         result = server_session(channel, replica, client)

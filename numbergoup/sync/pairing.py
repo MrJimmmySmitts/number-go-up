@@ -144,6 +144,11 @@ class PairingOffer:
         """Return whether the code can no longer be used."""
         return self._used or self._now() >= self._expires
 
+    @property
+    def seconds_left(self) -> float:
+        """Return how long the code has left (0 once it's used or expired)."""
+        return 0.0 if self._used else max(self._expires - self._now(), 0.0)
+
     def take(self) -> bool:
         """Use the code up; return whether it was still good."""
         good = not self.expired
