@@ -1,0 +1,103 @@
+"""Reward effects (Qt): XP chips that float up from a finished task, and the celebration toast."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, QTimer
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+
+from numbergoup.domain.progress import Outcome, character_title
+from numbergoup.domain.rarity import Rarity
+from numbergoup.palette import Palette, mix, rarity_colour, skill_colour, tint
+from numbergoup.ui_qt.widgets.pill import Pill
+
+FLOAT_MS = 800
+FLOAT_RISE = 36
+TOAST_MS = 3200
+
+
+def celebration(outcome: Outcome, palette: Palette) -> tuple[list[str], list[str], str] | None:
+    """Return the toast's headings, lines and fill colour, or ``None`` if nothing to celebrate."""
+    headings: list[str] = []
+    lines: list[str] = []
+    if outcome.character_level_up:
+        level = outcome.character_level_up
+        lines.append(f"You are now level {level}  ·  {character_title(level)}")
+    lines += [f"{skill.label} reached level {level}" for skill, level in outcome.skill_level_ups]
+    if lines:
+        headings.append("LEVEL UP")
+    if outcome.new_records:
+        headings.append("NEW RECORD")
+        lines += outcome.new_records
+    fill = palette.primary
+    if outcome.rarity in (Rarity.EPIC, Rarity.LEGENDARY) and outcome.task is not None:
+        fill = rarity_colour(outcome.rarity, palette)
+        headings.insert(0, outcome.rarity.label.upper())
+        lines.insert(0, outcome.task.title)
+    if not lines:
+        return None
+    return headings, lines, fill
+
+
+def float_awards(parent: QWidget, origin: QPoint, outcome: Outcome, palette: Palette) -> QWidget:
+    """Show the XP earned as chips rising from ``origin`` (in ``parent``'s coordinates)."""
+    holder = QWidget(parent)
+    holder.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+    row = QHBoxLayout(holder)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(4)
+    for skill, amount in outcome.awards.items():
+        row.addWidget(Pill(f"+{amount} {skill.short}", "#FFFFFF", skill_colour(skill, palette)))
+    if outcome.bonus_percent:
+        row.addWidget(
+            Pill(f"streak +{outcome.bonus_percent}%", palette.amber, tint(palette.amber, palette))
+        )
+    holder.adjustSize()
+    x = min(origin.x(), max(parent.width() - holder.width() - 8, 0))
+    start = QPoint(x, origin.y())
+    holder.move(start)
+    holder.show()
+    holder.raise_()
+    rise = QPropertyAnimation(holder, b"pos", holder)  # owned by the chips: gone with them
+    rise.setDuration(FLOAT_MS)
+    rise.setStartValue(start)
+    rise.setEndValue(start - QPoint(0, FLOAT_RISE))
+    rise.setEasingCurve(QEasingCurve.Type.OutCubic)
+    rise.finished.connect(holder.deleteLater)
+    rise.start()
+    return holder
+
+
+def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | None:
+    """Show a toast across the top of ``parent`` for level-ups, records and rare loot."""
+    content = celebration(outcome, palette)
+    if content is None:
+        return None
+    headings, lines, fill = content
+    toast = QFrame(parent)
+    toast.setObjectName("toast")
+    toast.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+    toast.setStyleSheet(
+        f"QFrame#toast {{ background: {fill}; border-radius: 16px; }}"
+        " QLabel { color: #FFFFFF; background: transparent; }"
+    )
+    box = QVBoxLayout(toast)
+    box.setContentsMargins(26, 12, 26, 12)
+    box.setSpacing(2)
+    heading = QLabel("  ·  ".join(headings))
+    heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    heading.setStyleSheet(f"color: {mix(fill, '#FFFFFF', 0.75)}; font-size: 8pt; font-weight: 700;")
+    box.addWidget(heading)
+    for line in lines:
+        label = QLabel(line)
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        label.setStyleSheet("font-weight: 600;")
+        box.addWidget(label)
+    toast.adjustSize()
+    toast.move((parent.width() - toast.width()) // 2, 14)
+    toast.show()
+    toast.raise_()
+    timer = QTimer(toast)  # owned by the toast: gone with it
+    timer.setSingleShot(True)
+    timer.timeout.connect(toast.deleteLater)
+    timer.start(TOAST_MS)
+    return toast

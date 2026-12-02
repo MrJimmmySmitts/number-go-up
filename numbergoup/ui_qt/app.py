@@ -1,8 +1,10 @@
 """The main window in Qt: header, character strip, the task and journal areas, status line.
 
 Being ported from the Tk ``ui.app`` piece by piece. So far: the header (with
-sound, volume and theme), the character strip and the status line. The task
-boards, journal, notes, records and mini view show placeholders until ported.
+sound, volume and theme), the character strip, the task boards (daily tasks,
+weekly duties, challenges) with press-and-hold to complete, rewards and the
+task menu, and the status line. The journal, notes, records, mini view and
+new-task dialog show placeholders until ported.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ import sqlite3
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QGuiApplication
 from PySide6.QtWidgets import (
     QApplication,
@@ -27,13 +29,20 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.domain.categories import Category
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
+from numbergoup.domain.tasks import TaskState
 from numbergoup.palette import DARK, LIGHT, Palette
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_TASKS
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, SoundPlayer, clamp_volume
 from numbergoup.ui_qt.character import CharacterStrip
+from numbergoup.ui_qt.gallery.board import GalleryBoard
+from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
+from numbergoup.ui_qt.hold import HoldController, HoldTarget
+from numbergoup.ui_qt.rewards import celebrate, float_awards
+from numbergoup.ui_qt.task_menu import build_task_menu
 from numbergoup.ui_qt.style import set_kind, stylesheet
 
 T = TypeVar("T")
@@ -41,14 +50,9 @@ DAY_CHECK_MS = 30_000
 DEFAULT_SIZE = QSize(1440, 900)
 MIN_SIZE = QSize(1100, 680)
 
-# Areas still to port from the Tk UI: (name, heading, column, stretch).
-PLACEHOLDERS = (
-    ("daily", "Daily tasks", 0, 5),
-    ("duties", "Weekly duties", 0, 4),
-    ("challenges", "Challenges", 0, 4),
-    ("journal", "Bullet journal", 1, 1),
-    ("notes", "Notes", 1, 1),
-)
+CELEBRATE_DELAY_MS = 250
+# Areas still to port from the Tk UI: (name, heading).
+PLACEHOLDERS = (("journal", "Bullet journal"), ("notes", "Notes"))
 NOT_YET = "Coming soon in the Qt version. The Tk app still has it."
 
 
@@ -81,7 +85,9 @@ class MainWindow(QMainWindow):
         self._day_timer.timeout.connect(self._check_day)
         self._day_timer.start(DAY_CHECK_MS)
         self.strip: CharacterStrip | None = None
+        self.boards: list[GalleryBoard | ChallengeStrip] = []
         self._status: QLabel | None = None
+        self._holds = HoldController(self, self.sounds, self.say, self._complete)
 
         self.setWindowTitle(APP_NAME)
         self.setMinimumSize(MIN_SIZE)
@@ -169,12 +175,19 @@ class MainWindow(QMainWindow):
 
         body = QHBoxLayout()
         body.setSpacing(18)
-        columns = [QVBoxLayout(), QVBoxLayout()]
-        for stack in columns:
+        left, right = QVBoxLayout(), QVBoxLayout()
+        for stack in (left, right):
             stack.setSpacing(14)
             body.addLayout(stack, 1)
-        for name, heading, column, stretch in PLACEHOLDERS:
-            columns[column].addWidget(self._placeholder(name, heading), stretch)
+        self.boards = [
+            GalleryBoard(self, GalleryBoard.DAILY),
+            GalleryBoard(self, GalleryBoard.DUTIES),
+            ChallengeStrip(self),
+        ]
+        for board, stretch in zip(self.boards, (5, 4, 4), strict=True):
+            left.addWidget(board, stretch)
+        for name, heading in PLACEHOLDERS:
+            right.addWidget(self._placeholder(name, heading), 1)
         outer.addLayout(body, 1)
 
         self._status = named(QLabel(""), "status")
@@ -247,6 +260,8 @@ class MainWindow(QMainWindow):
         if self.strip is not None:
             self.strip.refresh(animate=animate)
         self._render_summary()
+        for board in self.boards:
+            board.refresh()
 
     def _render_summary(self) -> None:
         count, xp = self._book.tasks.today_summary()
@@ -262,6 +277,54 @@ class MainWindow(QMainWindow):
             with contextlib.suppress(OSError, sqlite3.Error):
                 self._book.back_up()
             self.refresh(animate=False)
+
+    # ----- press and hold to complete (see ui_qt.hold) -----
+
+    def begin_hold(self, target: HoldTarget) -> None:
+        """Start charging a task; it completes if held until the ring is full."""
+        self._holds.begin(target)
+
+    def end_hold(self, target: HoldTarget, *, quiet: bool = False) -> None:
+        """Cancel the charge if the task was let go of too soon."""
+        self._holds.end(target, quiet=quiet)
+
+    def cancel_hold(self, target: HoldTarget) -> bool:
+        """Stop charging ``target`` (a press that turned into a drag)."""
+        return self._holds.cancel(target)
+
+    def _complete(self, target: HoldTarget) -> None:
+        """Log the held task and show what it earned."""
+        page = self.centralWidget()
+        if page is None:
+            return
+        origin = target.orb.mapTo(page, QPoint(target.orb.width() + 6, -2))
+        outcome = self.call(self._book.tasks.log, target.task.id)
+        if outcome is None:
+            self.refresh()  # it failed: put the card back as it was
+            return
+        self.sounds.play("level_up" if outcome.celebrated else "complete")
+        float_awards(page, origin, outcome, self.colours)
+        if outcome.celebrated:
+            QTimer.singleShot(
+                CELEBRATE_DELAY_MS, page, lambda: celebrate(page, outcome, self.colours)
+            )
+
+    # ----- task menu and actions (see ui_qt.task_menu) -----
+
+    def task_menu(self, position: QPoint, state: TaskState) -> None:
+        """Show the right-click menu for a task at the screen point ``position``."""
+        build_task_menu(self, state).exec(position)
+
+    def undo_task(self, task_id: int) -> None:
+        """Take back today's completion of a task (and its XP); it returns to its list."""
+        if self.call(self._book.tasks.undo_log, task_id) is not None:
+            self.sounds.play("undo")
+            self.say("Undone; its XP was taken back.")
+
+    def new_task(self, title: str = "", category: Category | None = None) -> None:
+        """Add your own task (the dialog isn't ported yet)."""
+        del title, category
+        self.say(f"Adding a task: {NOT_YET}")
 
     # ----- header actions -----
 

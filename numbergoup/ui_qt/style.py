@@ -22,7 +22,7 @@ def stylesheet(palette: Palette) -> str:
     QWidget {{ font-family: {SANS}; font-size: 10pt; color: {p.text}; }}
     QWidget#page {{ background: {p.bg}; }}
     QFrame#card {{ background: {p.surface}; border: 1px solid {p.border}; border-radius: 18px; }}
-    QFrame#card > QWidget {{ background: transparent; }}
+    QWidget#cardPage {{ background: transparent; }}
     QLabel#appTitle {{ font-family: {SERIF}; font-size: 24pt; color: {p.text}; }}
     QLabel#heading {{ font-size: 13pt; font-weight: 600; }}
     QLabel#subtitle {{ color: {p.muted}; }}
@@ -80,6 +80,25 @@ def stylesheet(palette: Palette) -> str:
     QPushButton[kind="ghost"]:hover {{ background: {p.surface}; }}
     QPushButton[kind="ghost"][on="true"] {{ color: {p.primary}; }}
     QPushButton[kind="primary"][size="small"] {{ padding: 6px 14px; font-size: 9pt; }}
+    QPushButton[kind="picker"] {{
+        background: {p.field}; color: {p.text}; border: 1px solid {p.border};
+        padding: 6px 10px; font-size: 9pt;
+    }}
+    QPushButton[kind="picker"]:hover {{ background: {p.hover}; }}
+    QPushButton[kind="arrow"] {{
+        background: transparent; color: {p.muted}; padding: 0 8px; font-size: 14pt;
+        font-weight: 400;
+    }}
+    QPushButton[kind="arrow"]:hover {{ background: {p.hover}; }}
+    QPushButton[kind="secondary"][size="small"] {{ padding: 5px 10px; font-size: 9pt; }}
+    QScrollArea, QWidget#galleryInner {{ background: transparent; }}
+    QMenu {{
+        background: {p.surface}; color: {p.text}; border: 1px solid {p.border};
+        border-radius: 8px; padding: 4px;
+    }}
+    QMenu::item {{ padding: 6px 22px 6px 24px; border-radius: 6px; }}
+    QMenu::item:selected {{ background: {p.primary}; color: {p.on_primary}; }}
+    QMenu::separator {{ height: 1px; background: {p.border}; margin: 4px 8px; }}
     QSlider::groove:horizontal {{ height: 4px; background: {p.border}; border-radius: 2px; }}
     QSlider::sub-page:horizontal {{ background: {p.primary}; border-radius: 2px; }}
     QSlider::handle:horizontal {{

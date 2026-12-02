@@ -10,10 +10,14 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
 if TYPE_CHECKING:
+    from PySide6.QtCore import QPoint
     from PySide6.QtWidgets import QWidget
 
+    from numbergoup.domain.categories import Category
+    from numbergoup.domain.tasks import TaskState
     from numbergoup.palette import Palette
     from numbergoup.service.book import Book
+    from numbergoup.ui_qt.hold import HoldTarget
 
 T = TypeVar("T")
 
@@ -50,5 +54,56 @@ class Feedback(Protocol):
         """Run a data operation, reporting problems; ``None`` if it failed."""
 
 
+class TaskMenus(Protocol):
+    """The right-click menu for a task."""
+
+    def task_menu(self, position: QPoint, state: TaskState) -> None:
+        """Show the menu for ``state``'s task at the screen point ``position``."""
+
+
+class Holds(Protocol):
+    """Press-and-hold to complete a task."""
+
+    def begin_hold(self, target: HoldTarget) -> None:
+        """Start charging ``target``."""
+
+    def end_hold(self, target: HoldTarget, *, quiet: bool = False) -> None:
+        """Let go of ``target``: cancel the charge if it was too soon."""
+
+    def cancel_hold(self, target: HoldTarget) -> bool:
+        """Stop charging ``target`` (a press that turned into a drag)."""
+        ...
+
+
+class NewTasks(Protocol):
+    """Adding your own task."""
+
+    def new_task(self, title: str = "", category: Category | None = None) -> None:
+        """Start adding a task, optionally pre-filled."""
+
+
+class Undo(Protocol):
+    """Taking back today's completion of a task."""
+
+    def undo_task(self, task_id: int) -> None:
+        """Take back today's completion of a task (and its XP)."""
+
+
+class TaskMenuHost(HasBook, Coloured, Feedback, Undo, Protocol):
+    """What the task menu uses."""
+
+
 class CharacterHost(HasBook, Coloured, Feedback, Protocol):
     """What the character strip uses."""
+
+
+class CardHost(Coloured, Feedback, TaskMenus, Holds, Protocol):
+    """What a task card uses."""
+
+
+class BoardHost(CardHost, HasBook, NewTasks, Protocol):
+    """What a gallery board uses (it makes cards and can start a new task)."""
+
+
+class ChallengeHost(CardHost, HasBook, Protocol):
+    """What the challenges strip uses (it makes cards)."""

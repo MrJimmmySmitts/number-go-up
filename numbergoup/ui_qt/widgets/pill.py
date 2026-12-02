@@ -21,3 +21,5 @@ class Pill(QLabel):
             f"background: {bg}; color: {fg}; border-radius: 7px; padding: 2px 7px;"
             " font-size: 8pt; font-weight: 700;"
         )
+        self.ensurePolished()
+        self.setMinimumSize(self.sizeHint())  # a tag never squeezes its text

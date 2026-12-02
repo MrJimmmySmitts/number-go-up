@@ -339,6 +339,7 @@ class LoginWindow(QWidget):
             self._page.hide()
             self._page.deleteLater()
         self._page = QWidget()
+        self._page.setObjectName("cardPage")
         body = QVBoxLayout(self._page)
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(10)

@@ -45,6 +45,9 @@ if args.seed and not (folder / DATABASE_NAME).exists():
     old.journal.add(old.today(), "Written before profiles existed")
     for title in SEEDED_TASKS:
         old.tasks.log(old.tasks.find(title)[0].task.id)
+    today_bit = 1 << old.today().weekday()
+    for title, days in (("Sweep the floor", today_bit), ("Take out the bins", today_bit << 1 | 1)):
+        old.tasks.set_schedule(old.tasks.find(title)[0].task.id, days & 0b1111111 or 1)
     old.close()
 
 app = QApplication(sys.argv)
