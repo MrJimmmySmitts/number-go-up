@@ -181,9 +181,10 @@ class QtBoardTests(unittest.TestCase):
         next(a for a in schedule.actions() if a.text() == "Every day").trigger()
         self.assertTrue(self.book.tasks.find("Water the garden")[0].task.is_every_day)
 
-    def test_new_task_is_not_ported_yet(self) -> None:
-        self.window.new_task("Juggle")
-        self.assertIn("Coming soon", self.status())
+    def test_new_opens_the_dialog_prefilled(self) -> None:
+        dialog = self.window.new_task("Juggle")
+        self.assertEqual(dialog.title_box.text(), "Juggle")
+        dialog.reject()
 
 
 class CelebrationTextTests(unittest.TestCase):

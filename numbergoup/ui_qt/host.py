@@ -78,8 +78,8 @@ class Holds(Protocol):
 class NewTasks(Protocol):
     """Adding your own task."""
 
-    def new_task(self, title: str = "", category: Category | None = None) -> None:
-        """Start adding a task, optionally pre-filled."""
+    def new_task(self, title: str = "", category: Category | None = None) -> object:
+        """Start adding a task, optionally pre-filled (returns the dialog)."""
 
 
 class Undo(Protocol):
@@ -95,6 +95,24 @@ class TaskMenuHost(HasBook, Coloured, Feedback, Undo, Protocol):
 
 class EditorHost(HasBook, Coloured, Feedback, Protocol):
     """What the journal and notes panels use."""
+
+
+class DialogHost(HasBook, Coloured, Feedback, Protocol):
+    """What the new-task dialog uses."""
+
+
+class RecordsHost(HasBook, Coloured, Undo, Protocol):
+    """What the records window uses (it lists today's completions, with undo)."""
+
+    def close_records(self) -> None:
+        """The records window has closed."""
+
+
+class MiniHost(HasBook, Coloured, Feedback, Holds, Protocol):
+    """What the mini window and its rows use."""
+
+    def close_mini(self) -> None:
+        """Close the mini window and bring back the full one."""
 
 
 class CharacterHost(HasBook, Coloured, Feedback, Protocol):

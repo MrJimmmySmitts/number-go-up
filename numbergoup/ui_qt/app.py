@@ -3,8 +3,8 @@
 Being ported from the Tk ``ui.app`` piece by piece. So far: the header (with
 sound, volume and theme), the character strip, the task boards (daily tasks,
 weekly duties, challenges) with press-and-hold to complete, rewards and the
-task menu, the bullet journal and notes, and the status line. Records, the
-mini view and the new-task dialog aren't ported yet.
+task menu, the bullet journal and notes, the status line, and the Records
+window, new-task dialog and mini view.
 """
 
 from __future__ import annotations
@@ -42,6 +42,9 @@ from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.board import GalleryBoard
 from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
 from numbergoup.ui_qt.hold import HoldController, HoldTarget
+from numbergoup.ui_qt.mini import MiniWindow
+from numbergoup.ui_qt.new_task_dialog import NewTaskDialog
+from numbergoup.ui_qt.records import RecordsWindow
 from numbergoup.ui_qt.rewards import celebrate, float_awards
 from numbergoup.ui_qt.task_menu import build_task_menu
 from numbergoup.ui_qt.style import set_kind, stylesheet
@@ -52,7 +55,6 @@ DEFAULT_SIZE = QSize(1440, 900)
 MIN_SIZE = QSize(1100, 680)
 
 CELEBRATE_DELAY_MS = 250
-NOT_YET = "Coming soon in the Qt version. The Tk app still has it."
 
 
 def named(widget: QLabel, name: str) -> QLabel:
@@ -86,6 +88,8 @@ class MainWindow(QMainWindow):
         self.strip: CharacterStrip | None = None
         self.boards: list[GalleryBoard | ChallengeStrip] = []
         self.journal: JournalPanel | None = None
+        self.records: RecordsWindow | None = None
+        self.mini: MiniWindow | None = None
         self.notes: NotesPanel | None = None
         self._journal_day = book.today()
         self._journal_tier_seen = book.journal.state().tier
@@ -261,6 +265,7 @@ class MainWindow(QMainWindow):
         self._render_summary()
         if self.journal is not None:
             self.journal.update_count()
+        self._refresh_windows()
         latest = self._book.journal.last_outcome
         if latest is None:
             return
@@ -299,6 +304,13 @@ class MainWindow(QMainWindow):
         self._render_summary()
         for board in self.boards:
             board.refresh()
+        self._refresh_windows()
+
+    def _refresh_windows(self) -> None:
+        if self.records is not None:
+            self.records.refresh()
+        if self.mini is not None:
+            self.mini.refresh()
 
     def _render_summary(self) -> None:
         count, xp = self._book.tasks.today_summary()
@@ -361,10 +373,12 @@ class MainWindow(QMainWindow):
             self.sounds.play("undo")
             self.say("Undone; its XP was taken back.")
 
-    def new_task(self, title: str = "", category: Category | None = None) -> None:
-        """Add your own task (the dialog isn't ported yet)."""
-        del title, category
-        self.say(f"Adding a task: {NOT_YET}")
+    def new_task(self, title: str = "", category: Category | None = None) -> NewTaskDialog:
+        """Open the dialog for adding your own task, pre-filled if given."""
+        dialog = NewTaskDialog(self, title, category)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.open()  # window-modal, without blocking
+        return dialog
 
     # ----- header actions -----
 
@@ -374,6 +388,8 @@ class MainWindow(QMainWindow):
         self.save_pending()
         self.call(self._book.set_setting, "theme", "light" if dark else "dark")
         self._build()
+        if self.records is not None:
+            self.records.rebuild()
 
     def _toggle_sound(self) -> None:
         on = self.sounds.enabled and self.sounds.volume > 0
@@ -416,12 +432,39 @@ class MainWindow(QMainWindow):
         set_kind(self._volume, muted=not on)
 
     def open_records(self) -> None:
-        """Open the records window (not ported yet)."""
-        self.say(f"Records: {NOT_YET}")
+        """Show the Records window."""
+        if self.records is None:
+            self.records = RecordsWindow(self)
+        self.records.show()
+        self.records.raise_()
+        self.records.activateWindow()
+
+    def close_records(self) -> None:
+        """Forget the Records window once it has closed."""
+        records, self.records = self.records, None
+        if records is not None:
+            records.deleteLater()
 
     def open_mini(self) -> None:
-        """Switch to the mini view (not ported yet)."""
-        self.say(f"Mini view: {NOT_YET}")
+        """Swap the full window for the small always-on-top one."""
+        self.save_pending()
+        if self.mini is None:
+            self.mini = MiniWindow(self)
+        self.hide()
+        self.mini.show()
+        self.mini.place_in_corner()
+        self.mini.raise_()
+
+    def close_mini(self) -> None:
+        """Close the small window and bring back the full one."""
+        mini, self.mini = self.mini, None
+        if mini is not None:
+            self.call(self._book.set_setting, "mini.size", mini.size_text())
+            mini.hide()
+            mini.deleteLater()
+        self.show()
+        self.raise_()
+        self.refresh(animate=False)
 
     # ----- closing -----
 
@@ -430,7 +473,20 @@ class MainWindow(QMainWindow):
         if not self.isMaximized():
             self.call(self._book.set_setting, "window", f"{self.width()}x{self.height()}")
         self.save_pending()
+        for window in (self.records, self.mini):
+            if window is not None:
+                window.hide()
+                window.deleteLater()
+        self.records = self.mini = None
         self._day_timer.stop()
+        self._status_timer.stop()
+        self._holds.cancel_all()
+        # Take the page (and every board, editor and their timers) down with the
+        # database, so nothing can fire later and read a closed database.
+        page = self.takeCentralWidget()
+        if page is not None:
+            page.deleteLater()
+        self.strip, self.journal, self.notes, self.boards = None, None, None, []
         self.sounds.stop()
         self._book.close()
         super().closeEvent(event)

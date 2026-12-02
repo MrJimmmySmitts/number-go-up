@@ -1,0 +1,247 @@
+"""The window for adding your own task to the catalogue (Qt)."""
+
+from __future__ import annotations
+
+import functools
+from typing import TYPE_CHECKING
+
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import (
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QPushButton,
+    QVBoxLayout,
+)
+
+from numbergoup.catalogue import guess_category
+from numbergoup.domain.categories import Category
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES, describe_schedule
+from numbergoup.domain.skills import Skill, suggest_skills
+from numbergoup.palette import Palette, rarity_colour, skill_colour, tint
+from numbergoup.ui_qt.style import set_kind, stylesheet
+from numbergoup.ui_qt.widgets.icons import dot_icon
+
+if TYPE_CHECKING:
+    from numbergoup.ui_qt.host import DialogHost
+
+
+def toggle_style(on: bool, colour: str, palette: Palette) -> str:
+    """Return the style for a small on/off button in ``colour``."""
+    if on:
+        return (
+            f"QPushButton {{ background: {tint(colour, palette)}; color: {colour};"
+            f" border: 1px solid {colour}; border-radius: 8px; padding: 3px 7px;"
+            f" font-size: 8pt; font-weight: 700; }}"
+        )
+    return (
+        f"QPushButton {{ background: {palette.surface}; color: {palette.faint};"
+        f" border: 1px solid {palette.border}; border-radius: 8px; padding: 3px 7px;"
+        f" font-size: 8pt; font-weight: 700; }}"
+        f" QPushButton:hover {{ background: {palette.hover}; }}"
+    )
+
+
+class NewTaskDialog(QDialog):
+    """A small window for adding your own task: title, category, rarity, skills, schedule."""
+
+    def __init__(self, host: DialogHost, title: str = "", category: Category | None = None) -> None:
+        """Build the dialog, pre-filled with ``title`` and ``category`` if given."""
+        super().__init__(host.dialog_parent())
+        self.host = host
+        palette = host.colours
+        self.setWindowTitle("New task")
+        self.setObjectName("page")
+        self.setStyleSheet(
+            stylesheet(palette) + f" QDialog#page {{ background: {palette.surface}; }}"
+        )
+        self.rarity = Rarity.COMMON
+        self._category = category
+        self.skills: set[Skill] = set()
+        self._skills_touched = False
+        self.weekdays = 0
+
+        box = QVBoxLayout(self)
+        box.setContentsMargins(18, 16, 18, 16)
+        box.setSpacing(10)
+        box.addWidget(self._named(QLabel("NEW TASK"), "tiny"))
+        self.title_box = QLineEdit(title)
+        self.title_box.setPlaceholderText("What's the task?")
+        self.title_box.setMinimumWidth(380)
+        self.title_box.textEdited.connect(lambda _text: self._suggest())
+        self.title_box.returnPressed.connect(self.add)
+        box.addWidget(self.title_box)
+
+        pickers = QHBoxLayout()
+        pickers.setSpacing(6)
+        self._category_button = self._button("", self._choose_category, "picker")
+        pickers.addWidget(self._category_button)
+        self._rarity_button = self._button("", self._choose_rarity, "picker")
+        pickers.addWidget(self._rarity_button)
+        pickers.addStretch(1)
+        box.addLayout(pickers)
+
+        skills = QHBoxLayout()
+        skills.setSpacing(3)
+        skills.addWidget(self._named(QLabel("Trains"), "small"))
+        skills.addSpacing(4)
+        self._skill_buttons: dict[Skill, QPushButton] = {}
+        for skill in Skill:
+            button = QPushButton(skill.short)
+            button.setToolTip(skill.label)
+            button.clicked.connect(functools.partial(self.toggle_skill, skill))
+            skills.addWidget(button)
+            self._skill_buttons[skill] = button
+        skills.addStretch(1)
+        box.addLayout(skills)
+
+        days = QHBoxLayout()
+        days.setSpacing(3)
+        days.addWidget(self._named(QLabel("Repeats"), "small"))
+        days.addSpacing(4)
+        self._day_buttons: dict[int, QPushButton] = {}
+        for index, name in enumerate(WEEKDAY_NAMES):
+            button = QPushButton(name)
+            button.clicked.connect(functools.partial(self.toggle_day, 1 << index))
+            days.addWidget(button)
+            self._day_buttons[1 << index] = button
+        days.addSpacing(6)
+        self._every_day = QPushButton("Every day")
+        self._every_day.clicked.connect(lambda _checked=False: self.toggle_every_day())
+        days.addWidget(self._every_day)
+        days.addStretch(1)
+        box.addLayout(days)
+        self._schedule_note = self._named(QLabel(""), "faint")
+        box.addWidget(self._schedule_note)
+
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        buttons.addWidget(self._button("Cancel", self.reject, "ghost"))
+        add = self._button("Add task", self.add, "primary")
+        add.setDefault(True)
+        buttons.addWidget(add)
+        box.addSpacing(4)
+        box.addLayout(buttons)
+        self._suggest()
+        self.title_box.setFocus()
+
+    @staticmethod
+    def _named(widget: QLabel, name: str) -> QLabel:
+        widget.setObjectName(name)
+        return widget
+
+    def _button(self, text: str, command: object, kind: str) -> QPushButton:
+        button = QPushButton(text)
+        set_kind(button, kind=kind)
+        button.setAutoDefault(False)
+        button.clicked.connect(lambda _checked=False: command())  # type: ignore[operator]
+        return button
+
+    # ----- state -----
+
+    def category(self) -> Category:
+        """Return the chosen category, or the one guessed from the title."""
+        return self._category or guess_category(self.title_box.text())
+
+    def _suggest(self) -> None:
+        if not self._skills_touched:
+            self.skills = set(suggest_skills(self.title_box.text()))
+        self._paint()
+
+    def toggle_skill(self, skill: Skill, _checked: bool = False) -> None:
+        """Turn a skill on or off."""
+        self._skills_touched = True
+        self.skills ^= {skill}
+        self._paint()
+
+    def toggle_day(self, bit: int, _checked: bool = False) -> None:
+        """Turn a weekday on or off."""
+        if self.weekdays == EVERY_DAY:
+            self.weekdays = 0
+        self.weekdays ^= bit
+        self._paint()
+
+    def toggle_every_day(self) -> None:
+        """Make the task daily, or not."""
+        self.weekdays = 0 if self.weekdays == EVERY_DAY else EVERY_DAY
+        self._paint()
+
+    def schedule_note(self) -> str:
+        """Return the line explaining the schedule."""
+        return self._schedule_note.text()
+
+    def _paint(self) -> None:
+        palette = self.host.colours
+        colour = rarity_colour(self.rarity, palette)
+        self._rarity_button.setText(f"{self.rarity.label}  ▾")
+        self._rarity_button.setIcon(dot_icon(colour))
+        self._category_button.setText(f"{self.category().label}  ▾")
+        for skill, button in self._skill_buttons.items():
+            button.setStyleSheet(
+                toggle_style(skill in self.skills, skill_colour(skill, palette), palette)
+            )
+        for bit, button in self._day_buttons.items():
+            chosen = bool(self.weekdays & bit) and self.weekdays != EVERY_DAY
+            button.setStyleSheet(toggle_style(chosen, palette.primary, palette))
+        self._every_day.setStyleSheet(
+            toggle_style(self.weekdays == EVERY_DAY, palette.primary, palette)
+        )
+        if self.weekdays == 0:
+            note = "Not scheduled: it shows in Daily tasks."
+        elif self.weekdays == EVERY_DAY:
+            note = "Every day: always shown first in Daily tasks."
+        else:
+            note = f"Weekly duty on {describe_schedule(self.weekdays)}."
+        self._schedule_note.setText(note)
+
+    def _choose_category(self) -> None:
+        menu = QMenu(self)
+        current = self.category()
+        for category in Category:
+            action = QAction(category.label, menu)
+            action.setCheckable(True)
+            action.setChecked(category is current)
+            action.triggered.connect(functools.partial(self.set_category, category))
+            menu.addAction(action)
+        menu.exec(self._category_button.mapToGlobal(self._category_button.rect().bottomLeft()))
+
+    def set_category(self, category: Category, _checked: bool = False) -> None:
+        """Choose the category."""
+        self._category = category
+        self._paint()
+
+    def _choose_rarity(self) -> None:
+        palette = self.host.colours
+        menu = QMenu(self)
+        for rarity in Rarity:
+            action = QAction(
+                dot_icon(rarity_colour(rarity, palette)), f"{rarity.label}  (+{rarity.xp} XP)", menu
+            )
+            action.setCheckable(True)
+            action.setChecked(rarity is self.rarity)
+            action.triggered.connect(functools.partial(self.set_rarity, rarity))
+            menu.addAction(action)
+        menu.exec(self._rarity_button.mapToGlobal(self._rarity_button.rect().bottomLeft()))
+
+    def set_rarity(self, rarity: Rarity, _checked: bool = False) -> None:
+        """Choose the rarity."""
+        self.rarity = rarity
+        self._paint()
+
+    def add(self) -> None:
+        """Add the task, and close if that worked."""
+        book = self.host.book
+        task = self.host.call(
+            book.tasks.add,
+            self.title_box.text(),
+            self.rarity,
+            self.skills,
+            self.category(),
+            self.weekdays,
+        )
+        if task is not None:
+            self.host.say(f"Added “{task.title}” to {task.category.label}.")
+            self.accept()

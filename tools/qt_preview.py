@@ -99,9 +99,26 @@ press(login, "Continue")
 window = session.window
 assert window is not None, "the main window didn't open"
 window.resize(1440, 900)
-snap(window, "main-light")
+
+
+def windows(theme: str) -> None:
+    snap(window, f"main-{theme}")
+    window.open_records()
+    assert window.records is not None
+    snap(window.records, f"records-{theme}")
+    window.records.close()
+    dialog = window.new_task("Juggle three balls")
+    snap(dialog, f"new-task-{theme}")
+    dialog.reject()
+    window.open_mini()
+    assert window.mini is not None
+    snap(window.mini, f"mini-{theme}")
+    window.mini.close()
+
+
+windows("light")
 window.toggle_theme()
-snap(window, "main-dark")
+windows("dark")
 window.toggle_theme()
 window.close()
 print("SHOTS_OK", shots)

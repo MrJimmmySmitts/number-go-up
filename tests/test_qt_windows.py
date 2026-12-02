@@ -1,0 +1,174 @@
+"""Tests for the Qt Records window, new-task dialog and mini window, run offscreen."""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+try:
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+    from shiboken6 import isValid
+except ImportError:  # the Qt UI is optional
+    QApplication = None  # type: ignore[assignment,misc]
+
+from numbergoup.domain.corner import Corner
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
+from numbergoup.profiles import ProfileStore
+from numbergoup.service.book import Book
+from numbergoup.vault import ScryptCost
+
+try:
+    from numbergoup.ui_qt import hold as hold_module
+except ImportError:  # no PySide6
+    hold_module = None  # type: ignore[assignment]
+
+CHEAP = ScryptCost(n=2**10)
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class QtWindowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self) -> None:
+        from numbergoup.ui_qt.app import MainWindow
+
+        self._dir = tempfile.TemporaryDirectory()
+        self.store = ProfileStore(Path(self._dir.name), cost=CHEAP)
+        database, _ = self.store.create("Jim", "correct horse")
+        self.profile_id = self.store.profiles()[0].id
+        self.book = Book(database)
+        self.window = MainWindow(self.book)
+        self.window.show()
+        self.settle()
+
+    def tearDown(self) -> None:
+        self.window.close()
+        self._dir.cleanup()
+
+    def settle(self, seconds: float = 0.05) -> None:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.005)
+
+    def status(self) -> str:
+        return self.window._status.text()
+
+    def log(self, title: str) -> int:
+        task_id = self.book.tasks.find(title)[0].task.id
+        self.book.tasks.log(task_id)
+        self.settle()
+        return task_id
+
+    # ----- Records -----
+
+    def test_records_lists_today_and_undo_works(self) -> None:
+        self.window.open_records()
+        records = self.window.records
+        self.assertIsNotNone(records)
+        self.assertEqual(records.undo_buttons(), [])
+        task_id = self.log("Make the bed")
+        buttons = records.undo_buttons()
+        self.assertEqual(len(buttons), 1, "Records updates when a task is done")
+        buttons[0].click()
+        self.settle()
+        self.assertFalse(self.book.tasks.find("Make the bed")[0].done_today)
+        self.assertEqual(records.undo_buttons(), [])
+        self.assertIn("Undone", self.status())
+        del task_id
+
+    def test_records_follows_the_theme_and_forgets_itself_when_closed(self) -> None:
+        self.window.open_records()
+        self.window.toggle_theme()
+        self.assertIsNotNone(self.window.records)
+        self.window.records.close()
+        self.settle()
+        self.assertIsNone(self.window.records)
+
+    # ----- new task -----
+
+    def test_adding_a_task_with_the_dialog(self) -> None:
+        dialog = self.window.new_task("Juggle three balls")
+        dialog.set_rarity(Rarity.RARE)
+        dialog.toggle_skill(Skill.DEXTERITY)
+        dialog.toggle_day(1)  # Monday
+        self.assertIn("Weekly duty", dialog.schedule_note())
+        dialog.add()
+        self.settle()
+        task = self.book.tasks.find("Juggle three balls")[0].task
+        self.assertEqual((task.rarity, task.weekdays), (Rarity.RARE, 1))
+        self.assertIn(Skill.DEXTERITY, task.skills)
+        self.assertFalse(isValid(dialog), "the dialog closes (and deletes itself)")
+        self.assertIn("Added", self.status())
+
+    def test_dialog_stays_open_when_the_task_is_invalid(self) -> None:
+        dialog = self.window.new_task("")
+        dialog.add()
+        self.assertTrue(dialog.isVisible())
+        self.assertTrue(self.status(), "the problem is reported")
+        dialog.toggle_every_day()
+        self.assertIn("Every day", dialog.schedule_note())
+        dialog.reject()
+
+    def test_board_new_button_opens_the_dialog_with_the_search_text(self) -> None:
+        daily = self.window.boards[0]
+        QTest.keyClicks(daily._search, "kayak")
+        with mock.patch.object(self.window, "new_task") as opened:
+            daily._new_task()
+        opened.assert_called_once_with("kayak", None)
+
+    # ----- mini window -----
+
+    def test_mini_window_lists_holds_and_adds(self) -> None:
+        self.log("Make the bed")
+        self.window.open_mini()
+        mini = self.window.mini
+        self.assertIsNotNone(mini)
+        self.assertFalse(self.window.isVisible(), "the full window steps aside")
+        titles = [row.task.title for row in mini.rows()]
+        self.assertNotIn("Make the bed", titles, "done tasks aren't listed")
+        row = mini.rows()[0]
+        QTest.mousePress(row, Qt.MouseButton.LeftButton, pos=QPoint(10, 10))
+        later = time.monotonic() + 30
+        frozen = mock.Mock(monotonic=mock.Mock(return_value=later))
+        with mock.patch.object(hold_module, "time", frozen):
+            self.settle()
+        self.settle()
+        self.assertTrue(self.book.tasks.find(row.task.title)[0].done_today)
+        QTest.keyClicks(mini.quick_add, "Feed the fish")
+        mini.add()
+        self.assertTrue(self.book.tasks.find("Feed the fish"))
+        self.assertEqual(mini.quick_add.text(), "")
+
+    def test_mini_controls_are_remembered_and_closing_returns(self) -> None:
+        self.window.open_mini()
+        mini = self.window.mini
+        start = mini.corner
+        mini.cycle_corner()
+        self.assertEqual(self.book.setting("mini.corner", None), start.next().value)
+        self.assertIsInstance(Corner(self.book.setting("mini.corner", None)), Corner)
+        mini.toggle_on_top()
+        self.assertFalse(self.book.setting("mini.on_top", None))
+        mini.close()
+        self.settle()
+        self.assertIsNone(self.window.mini)
+        self.assertTrue(self.window.isVisible())
+        self.assertRegex(self.book.setting("mini.size", ""), r"^\d+x\d+$")
+
+
+if __name__ == "__main__":
+    unittest.main()

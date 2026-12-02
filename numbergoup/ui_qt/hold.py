@@ -89,6 +89,11 @@ class HoldController(QObject):
             target.orb.reset()
         return True
 
+    def cancel_all(self) -> None:
+        """Stop any hold in progress (the window is closing)."""
+        if self._target is not None:
+            self._stop()
+
     def _stop(self) -> None:
         self._target = None
         self._timer.stop()
