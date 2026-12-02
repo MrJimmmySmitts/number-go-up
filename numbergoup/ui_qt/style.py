@@ -65,6 +65,29 @@ def stylesheet(palette: Palette) -> str:
     }}
     QCheckBox::indicator:checked {{ background: {p.primary}; border: 1px solid {p.primary}; }}
     QToolTip {{ background: {p.raised}; color: {p.text}; border: 1px solid {p.border}; }}
+    QLabel#small {{ color: {p.muted}; font-size: 9pt; }}
+    QLabel#faint {{ color: {p.faint}; font-size: 9pt; }}
+    QLabel#tiny {{ color: {p.faint}; font-size: 8pt; font-weight: 700; }}
+    QLabel#strong {{ font-weight: 600; }}
+    QLabel#status {{ color: {p.muted}; font-size: 9pt; }}
+    QLabel#status[error="true"] {{ color: {p.red}; }}
+    QLabel#name:hover {{ color: {p.primary}; }}
+    QFrame#divider {{ background: {p.border}; }}
+    QPushButton[kind="ghost"] {{
+        background: {p.bg}; color: {p.muted}; border: 1px solid {p.border};
+        padding: 6px 12px; font-size: 9pt;
+    }}
+    QPushButton[kind="ghost"]:hover {{ background: {p.surface}; }}
+    QPushButton[kind="ghost"][on="true"] {{ color: {p.primary}; }}
+    QPushButton[kind="primary"][size="small"] {{ padding: 6px 14px; font-size: 9pt; }}
+    QSlider::groove:horizontal {{ height: 4px; background: {p.border}; border-radius: 2px; }}
+    QSlider::sub-page:horizontal {{ background: {p.primary}; border-radius: 2px; }}
+    QSlider::handle:horizontal {{
+        width: 12px; height: 12px; margin: -6px 0; border-radius: 8px;
+        background: {p.surface}; border: 2px solid {p.primary};
+    }}
+    QSlider[muted="true"]::sub-page:horizontal {{ background: {p.faint}; }}
+    QSlider[muted="true"]::handle:horizontal {{ border: 2px solid {p.faint}; }}
     """
 
 

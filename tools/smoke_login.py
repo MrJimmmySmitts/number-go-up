@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup import main as start_up
 from numbergoup.domain.constants import DATABASE_NAME
-from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore
+from numbergoup.profiles import find_unencrypted_data, IMPORTED_NOTICE, ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.ui.app import App
@@ -36,7 +36,7 @@ old.journal.add(old.today(), "Written before profiles existed")
 old.close()
 
 store = ProfileStore(folder, cost=ScryptCost(n=2**10))
-import_from = start_up.find_unencrypted_data(folder, legacy=[])
+import_from = find_unencrypted_data(folder, legacy=[])
 root = tk.Tk()
 opened: list[Book] = []
 problems: list[str] = []

@@ -41,7 +41,7 @@ ruff check . && ruff format --check .
 mypy numbergoup NumberGoUp.pyw
 python tools/smoke.py NumberGoUp.pyw shots light --no-shots
 python tools/smoke_login.py shots --no-shots
-python tools/qt_login_preview.py --seed --shots shots   # Qt screens, if PySide6 is installed
+python tools/qt_preview.py --seed --shots shots   # Qt screens, if PySide6 is installed
 ```
 `tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them.
 
@@ -60,7 +60,7 @@ another module's private names.
 | 3 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 3 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ... |
 | 3 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
-| 4 | `ui_qt/` | The Qt (PySide6) UI being built alongside: `style` (stylesheet from the palettes), `login` |
+| 4 | `ui_qt/` | The Qt (PySide6) UI being built alongside: `style`, `host`, `widgets/`, `login`, `character`, `app` (the main window), `main` (start-up) |
 | 4 | `ui/` | `host` (the small interfaces components get instead of `App`), `theme`, `widgets/` (one widget per module), `editors/`, `gallery/`, `hold`, `new_task_dialog`, `records`, `character`, `mini`, `login`, and `app` (the main window, which ties them together) |
 | 5 | `main` | Start-up: find data to import, show the login screen, then the app |
 
@@ -77,12 +77,13 @@ another module's private names.
 The UI is moving from Tkinter to Qt (PySide6), one screen at a time, in `numbergoup/ui_qt/`
 alongside the Tk UI in `numbergoup/ui/` (still the default). Both share `numbergoup/palette.py`
 and the services; the architecture tests keep the core toolkit-free and the two UIs apart.
-So far: the login screen.
+So far: the login screen, and the main window's header (sound, volume, theme) and character
+strip; the task boards, journal, notes, Records and Mini view show placeholders.
 
 ```
 python -m pip install "PySide6-Essentials>=6.8"
-python tools/qt_login_preview.py            # a temporary data folder; your profiles aren't touched
-python tools/qt_login_preview.py --seed --dark
+python tools/qt_preview.py            # a temporary data folder; your profiles aren't touched
+python tools/qt_preview.py --seed     # with old data to import and some XP
 ```
 
 ## Open decisions

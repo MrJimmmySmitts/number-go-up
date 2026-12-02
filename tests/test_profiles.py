@@ -26,6 +26,7 @@ from numbergoup.profiles import (
     SEALED_DATABASE_NAME,
     ProfileLock,
     ProfileStore,
+    find_unencrypted_data,
 )
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
@@ -304,18 +305,16 @@ class StartUpTests(TempFolder):
         daybook = self.folder / "Daybook" / "daybook.db"
         daybook.parent.mkdir()
         Database(daybook).close()
-        found = start_up.find_unencrypted_data(self.folder, legacy=[daybook])
+        found = find_unencrypted_data(self.folder, legacy=[daybook])
         self.assertEqual(found, self.folder / DATABASE_NAME)
         self.assertTrue(daybook.exists(), "the Daybook original is left alone")
 
     def test_finds_nothing_to_import_in_an_empty_folder(self) -> None:
-        self.assertIsNone(start_up.find_unencrypted_data(self.folder, legacy=[]))
+        self.assertIsNone(find_unencrypted_data(self.folder, legacy=[]))
 
     def test_finds_the_unencrypted_database(self) -> None:
         Database(self.folder / DATABASE_NAME).close()
-        self.assertEqual(
-            start_up.find_unencrypted_data(self.folder, legacy=[]), self.folder / DATABASE_NAME
-        )
+        self.assertEqual(find_unencrypted_data(self.folder, legacy=[]), self.folder / DATABASE_NAME)
 
     def test_start_shows_the_login_screen(self) -> None:
         try:

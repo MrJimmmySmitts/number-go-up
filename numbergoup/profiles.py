@@ -19,16 +19,19 @@ import json
 import re
 import secrets
 import shutil
+import sqlite3
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
-from numbergoup.domain.constants import DATABASE_NAME
+from numbergoup.domain.constants import DATABASE_NAME, LEGACY_JSON_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.text import clean_text, now_text
 from numbergoup.storage.database import Database
 from numbergoup.storage.files import restrict_permissions, write_atomically
+from numbergoup.storage.legacy import adopt_legacy_database, legacy_database_paths
 from numbergoup.vault import DecryptionError, KeyFile, ScryptCost, Sealer, data_context
 
 if sys.platform == "win32":
@@ -65,6 +68,21 @@ def check_new_password(password: str) -> None:
         raise UserError(f"Passwords need at least {MIN_PASSWORD_LENGTH} characters.")
     if len(password) > MAX_PASSWORD_LENGTH:
         raise UserError("That password is too long.")
+
+
+def find_unencrypted_data(folder: Path, legacy: Iterable[Path] | None = None) -> Path | None:
+    """Return the pre-profiles database to import, gathering older Daybook data first.
+
+    Daybook's database (looked for in ``legacy``, by default where Daybook kept
+    it) is copied, never moved, into ``folder``, and Daybook's JSON file is
+    read into it, as earlier versions did on first run.
+    """
+    path = folder / DATABASE_NAME
+    with contextlib.suppress(OSError, sqlite3.Error):
+        adopt_legacy_database(path, legacy_database_paths() if legacy is None else legacy)
+    if not path.exists() and (folder / LEGACY_JSON_NAME).is_file():
+        Database(path).close()  # creating it imports the JSON
+    return path if path.is_file() else None
 
 
 class ProfileLock:

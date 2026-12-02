@@ -1,0 +1,97 @@
+"""Try the Qt (PySide6) UI, safely away from your real data.
+
+Usage:
+    python tools/qt_preview.py [--seed] [--data FOLDER] [--shots FOLDER]
+
+By default it uses a new temporary data folder, so your real profiles are never
+touched. ``--seed`` puts an old unencrypted database there first (a journal
+bullet and a few finished tasks), to show the first-run import and some XP.
+``--data`` uses (and keeps) a folder of your choosing. ``--shots`` walks through
+the login screens and the main window in light and dark, saves a PNG of each,
+and exits.
+
+Only some of the app is in Qt so far; the rest shows placeholders.
+"""
+
+import argparse
+import os
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from PySide6.QtWidgets import QApplication, QCheckBox, QLineEdit, QPushButton, QWidget
+
+from numbergoup.domain.constants import DATABASE_NAME
+from numbergoup.profiles import ProfileStore
+from numbergoup.service.book import Book
+from numbergoup.storage.database import Database
+from numbergoup.ui_qt.main import QtSession
+
+SEEDED_TASKS = ("Drink two litres of water", "Make the bed", "Organise a community event")
+
+parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+parser.add_argument("--seed", action="store_true", help="add old unencrypted data to import")
+parser.add_argument("--data", type=Path, help="data folder to use (default: a new temp folder)")
+parser.add_argument("--shots", type=Path, help="save a screenshot of each screen, then exit")
+args = parser.parse_args()
+
+folder = args.data or Path(tempfile.mkdtemp(prefix="ngu-qt-preview-"))
+if args.seed and not (folder / DATABASE_NAME).exists():
+    old = Book(Database(folder / DATABASE_NAME))
+    old.journal.add(old.today(), "Written before profiles existed")
+    for title in SEEDED_TASKS:
+        old.tasks.log(old.tasks.find(title)[0].task.id)
+    old.close()
+
+app = QApplication(sys.argv)
+session = QtSession(ProfileStore(folder), legacy=[])
+
+if not args.shots:
+    sys.exit(app.exec())
+
+# ----- --shots: walk every screen and save pictures -----
+shots: Path = args.shots
+shots.mkdir(parents=True, exist_ok=True)
+
+
+def settle(seconds: float = 0.3) -> None:
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        app.processEvents()
+        time.sleep(0.01)
+
+
+def snap(widget: QWidget, name: str) -> None:
+    settle()
+    widget.grab().save(str(shots / f"qt-{name}.png"))
+
+
+def press(widget: QWidget, text: str) -> None:
+    next(b for b in widget.findChildren(QPushButton) if b.isVisible() and b.text() == text).click()
+    settle()
+
+
+login = session.login
+login.resize(560, 680)
+snap(login, "login-1-create")
+name, password, again = [w for w in login.findChildren(QLineEdit) if w.isVisible()]
+name.setText("Jim")
+password.setText("correct horse")
+again.setText("correct horse")
+press(login, "Create profile")
+snap(login, "login-2-recovery")
+next(b for b in login.findChildren(QCheckBox) if b.isVisible()).setChecked(True)
+press(login, "Continue")
+window = session.window
+assert window is not None, "the main window didn't open"
+window.resize(1440, 900)
+snap(window, "main-light")
+window.toggle_theme()
+snap(window, "main-dark")
+window.toggle_theme()
+window.close()
+print("SHOTS_OK", shots)

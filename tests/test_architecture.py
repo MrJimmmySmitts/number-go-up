@@ -168,16 +168,21 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(problems, [])
 
     def test_only_start_up_knows_the_main_window(self) -> None:
-        """Components take a small host interface (``ui.host``), never the whole ``App``."""
-        allowed = {"numbergoup.main", "numbergoup.ui.app"}
+        """Components take a small host interface (``ui.host``, ``ui_qt.host``), not the window."""
+        windows = {
+            "numbergoup.ui.app": {"numbergoup.main", "numbergoup.ui.app"},
+            "numbergoup.ui_qt.app": {"numbergoup.ui_qt.main", "numbergoup.ui_qt.app"},
+        }
         problems = []
         for name, path in all_modules().items():
-            if name in allowed:
-                continue
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-                if isinstance(node, ast.ImportFrom) and node.module == "numbergoup.ui.app":
-                    problems.append(f"{name}:{node.lineno}")
-        self.assertEqual(problems, [], "use an interface from numbergoup.ui.host instead")
+                if (
+                    isinstance(node, ast.ImportFrom)
+                    and node.module in windows
+                    and name not in windows[node.module]
+                ):
+                    problems.append(f"{name}:{node.lineno} imports {node.module}")
+        self.assertEqual(problems, [], "use an interface from ui.host / ui_qt.host instead")
 
     def test_no_module_imports_another_modules_private_names(self) -> None:
         problems = []
