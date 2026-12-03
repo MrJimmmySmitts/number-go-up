@@ -12,6 +12,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
 from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
@@ -23,14 +24,22 @@ try:
     from PySide6.QtGui import QColor
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QLabel, QWidget
+    from qt_fakes import qt_app
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
+
+from checks import present
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.games.forge import HIT, MISS, SWEET, Metal, Round
 from numbergoup.palette import LIGHT
+
+if TYPE_CHECKING:
+    from numbergoup.ui_qt.games.forge.anvil import Anvil
+    from numbergoup.ui_qt.widgets.date_picker import DatePicker
+    from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 
 TODAY = date(2026, 12, 3)
 
@@ -51,16 +60,18 @@ def outcome(**changes: object) -> Outcome:
 
 def close_to(colour: QColor, expected: str, slack: int = 40) -> bool:
     want = QColor(expected)
-    return all(
-        abs(a - b) <= slack for a, b in zip(colour.getRgb()[:3], want.getRgb()[:3], strict=True)
-    )
+    mine = (colour.red(), colour.green(), colour.blue())
+    theirs = (want.red(), want.green(), want.blue())
+    return all(abs(a - b) <= slack for a, b in zip(mine, theirs, strict=True))
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class WidgetTestCase(unittest.TestCase):
+    app: QApplication
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
 
     def setUp(self) -> None:
         self.parent = QWidget()
@@ -70,7 +81,7 @@ class WidgetTestCase(unittest.TestCase):
 
 
 class DatePickerTests(WidgetTestCase):
-    def picker(self, **options: object):
+    def picker(self, **options: object) -> DatePicker:
         from numbergoup.ui_qt.widgets.date_picker import DatePicker
 
         return DatePicker(self.parent, LIGHT, today=TODAY, **options)  # type: ignore[arg-type]
@@ -81,7 +92,7 @@ class DatePickerTests(WidgetTestCase):
         shaded = date(2026, 12, 1)
         picker = self.picker(selected=shaded, title="Move to", highlights={shaded: LIGHT.green})
         self.assertEqual(from_qdate(picker.calendar.selectedDate()), shaded)
-        self.assertEqual(picker.findChild(QLabel).text(), "Move to")
+        self.assertEqual(present(picker.findChild(QLabel)).text(), "Move to")
         background = picker.calendar.dateTextFormat(to_qdate(shaded)).background().color()
         self.assertNotEqual(background.name(), QColor(LIGHT.surface).name())
         today = picker.calendar.dateTextFormat(to_qdate(TODAY))
@@ -173,7 +184,7 @@ class PageDotsTests(WidgetTestCase):
 
 
 class HoldOrbTests(WidgetTestCase):
-    def orb(self, **options: object):
+    def orb(self, **options: object) -> HoldOrb:
         from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 
         orb = HoldOrb(LIGHT, LIGHT.amber, size=44, parent=self.parent, **options)  # type: ignore[arg-type]
@@ -201,7 +212,7 @@ class HoldOrbTests(WidgetTestCase):
 
 
 class AnvilTests(WidgetTestCase):
-    def anvil(self):
+    def anvil(self) -> Anvil:
         from numbergoup.ui_qt.games.forge.anvil import Anvil
 
         anvil = Anvil(LIGHT, self.parent)
@@ -259,8 +270,8 @@ class Target:
     def __init__(self, parent: QWidget, *, locked: str | None = None, done: bool = False) -> None:
         from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 
-        self.task = SimpleNamespace(title="Do the dishes", rarity=Rarity.COMMON)
-        self.state = None
+        self.task: Any = SimpleNamespace(title="Do the dishes", rarity=Rarity.COMMON)
+        self.state: Any = None
         self.orb = HoldOrb(LIGHT, LIGHT.amber, parent=parent)
         self.locked = locked
         self.done = done
@@ -272,7 +283,7 @@ class HoldControllerTests(WidgetTestCase):
         from numbergoup.ui_qt.hold import HoldController
 
         self.said: list[str] = []
-        self.completed: list[Target] = []
+        self.completed: list[object] = []
         self.sounds = mock.Mock()
         self.holds = HoldController(
             self.parent,

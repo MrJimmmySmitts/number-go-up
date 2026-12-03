@@ -122,13 +122,13 @@ sounds/                       generated sound effects, shared
 ```
 python -m unittest discover -s tests -v
 ruff check . && ruff format --check .
-mypy numbergoup NumberGoUp.pyw
+mypy   # the app and the tests; pyproject.toml lists the files
 python -m coverage run -m unittest discover -s tests && python -m coverage report
 python tools/qt_preview.py --seed --shots shots   # screenshots of every screen, light and dark
 ```
-The code follows PEP 8 strictly, through ruff (lines and docstrings up to 99 characters, Google-style docstrings on everything public); `pyproject.toml` has the rules. Coverage counts branches too.
+The code follows PEP 8 strictly, through ruff (lines and docstrings up to 99 characters, Google-style docstrings on everything public); `pyproject.toml` has the rules. mypy checks the tests as strictly as the app. Coverage counts branches too. Every file uses LF line endings, which `.gitattributes` enforces.
 
-`tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them. `tests/qt_fakes.py` and `tests/phone_fakes.py` are shared helpers for the Qt and phone tests, not tests themselves.
+`tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them. `tests/checks.py`, `tests/qt_fakes.py` and `tests/phone_fakes.py` are shared helpers, not tests themselves. A window's parts are typed `X | None` until it's built, so tests reach for them with `present(...)` from `checks.py`, which fails the test clearly if the part isn't there.
 
 ## Layout of the `numbergoup` package
 One module per concern, in layers. A module imports only from lower layers (or from its own

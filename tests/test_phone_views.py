@@ -17,12 +17,14 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+from checks import present
+
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     import flet as ft
-    from phone_fakes import FakeHost, find, texts
+    from phone_fakes import FakeHost, find, fire, texts
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -93,7 +95,7 @@ class LinkAndLoginTests(PhoneTestCase):
         password.value = PASSWORD
         password.on_submit(None)
         self.assertEqual(self.host.shown[-1], ("main",))
-        self.assertEqual(self.companion.profile.id, zed)
+        self.assertEqual(present(self.companion.profile).id, zed)
 
 
 class HoldRowTests(PhoneTestCase):
@@ -128,25 +130,25 @@ class HoldRowTests(PhoneTestCase):
             asyncio.run(coroutine(press))
 
     def test_holding_until_full_completes(self) -> None:
-        self.row.on_tap_down(None)
+        fire(self.row.on_tap_down)
         self.charge(0.0, 0.1, 100.0)
         self.assertEqual(self.ring.value, 1)
         self.assertEqual(self.events, ["press Run", "done Run"])
-        self.row.on_tap_up(None)  # letting go after it's done changes nothing
+        fire(self.row.on_tap_up)  # letting go after it's done changes nothing
         self.assertEqual(self.events, ["press Run", "done Run"])
 
     def test_letting_go_early_or_scrolling_away(self) -> None:
-        self.row.on_tap_down(None)
+        fire(self.row.on_tap_down)
         self.ring.value = 0.4
-        self.row.on_tap_up(None)
+        fire(self.row.on_tap_up)
         self.assertEqual(self.ring.value, 0)
         self.assertEqual(self.events, ["press Run", "let go", "too soon"])
         self.charge(0.0)  # the old charge sees it was let go, and stops
         self.assertEqual(self.ring.value, 0)
-        self.row.on_tap_up(None)  # a tap up with an empty ring says nothing
+        fire(self.row.on_tap_up)  # a tap up with an empty ring says nothing
         self.assertEqual(self.events[-1], "let go")
-        self.row.on_tap_down(None)
-        self.row.on_tap_cancel(None)
+        fire(self.row.on_tap_down)
+        fire(self.row.on_tap_cancel)
         self.assertEqual(self.events[-1], "let go")
         self.assertEqual(self.ring.value, 0)
 
@@ -213,9 +215,9 @@ class SoundOutputTests(PhoneTestCase):
         page.run_task.assert_not_called()
         with mock.patch("flet_audio.Audio.update"):
             output.play(files[0])
-        self.assertEqual(output._playing.volume, 0.25)
-        self.assertEqual(page.run_task.call_args.args[0], output._playing.play)
-        playing = output._playing
+        self.assertEqual(present(output._playing).volume, 0.25)
+        self.assertEqual(page.run_task.call_args.args[0], present(output._playing).play)
+        playing = present(output._playing)
         output.stop()
         self.assertEqual(page.run_task.call_args.args[0], playing.pause)
         output.stop()  # nothing playing: fine
@@ -279,10 +281,10 @@ class PhoneAppTests(PhoneTestCase):
             (ft.AppLifecycleState.HIDE, "flush"),
         ):
             auto.reset_mock()
-            self.app._lifecycle(SimpleNamespace(state=state))
+            self.app._lifecycle(mock.Mock(state=state))
             getattr(auto, expected).assert_called_once()
         self.app.stop_syncing()
-        self.app._lifecycle(SimpleNamespace(state=ft.AppLifecycleState.RESUME))
+        self.app._lifecycle(mock.Mock(state=ft.AppLifecycleState.RESUME))
         auto.now.assert_not_called()
 
     def test_the_sound_button(self) -> None:
@@ -315,13 +317,21 @@ class PhoneAppTests(PhoneTestCase):
         self.assertEqual(problem_text(KeyError("x")), "Something went wrong: 'x'")
         finished = threading.Event()
         results: list[object] = []
-        self.app.in_background(lambda: 7, lambda r: (results.append(r), finished.set()))
+
+        def collect(result: object) -> None:
+            results.append(result)
+            finished.set()
+
+        def failed() -> None:
+            collect("failed")
+
+        self.app.in_background(lambda: 7, collect)
         self.assertTrue(finished.wait(5))
         finished.clear()
         self.app.in_background(
             self.raise_user_error,
             results.append,
-            lambda: (results.append("failed"), finished.set()),
+            failed,
         )
         self.assertTrue(finished.wait(5))
         self.assertEqual(results, [7, "failed"])
@@ -339,7 +349,12 @@ class PhoneAppTests(PhoneTestCase):
 
         self.addCleanup(app._shared.clear)
         self.addCleanup(app._apps.clear)
-        self.addCleanup(lambda: [c.lock() for c in app._shared])
+
+        def lock_all() -> None:
+            for companion in app._shared:
+                companion.lock()
+
+        self.addCleanup(lock_all)
         first = mock.MagicMock()
         first.get_device_info = mock.AsyncMock(side_effect=RuntimeError("no info"))
         with mock.patch.object(app, "phone_data_dir", return_value=Path(self._dir.name) / "p"):

@@ -19,8 +19,11 @@ try:
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QPushButton
+    from qt_fakes import qt_app
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
+
+from checks import present
 
 from numbergoup.domain.errors import UserError
 from numbergoup.profiles import ProfileStore
@@ -32,9 +35,11 @@ CHEAP = ScryptCost(n=2**10)
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class QtMainWindowTests(unittest.TestCase):
+    app: QApplication
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
 
     def setUp(self) -> None:
         from numbergoup.ui_qt.app import MainWindow
@@ -75,7 +80,7 @@ class QtMainWindowTests(unittest.TestCase):
         self.assertIn("▲ 1-day streak", labels)
 
     def settings(self) -> Any:
-        return self.window.title_bar.settings
+        return present(self.window.title_bar).settings
 
     def test_theme_toggle_rebuilds_and_is_remembered(self) -> None:
         self.assertIn("Dark mode", self.settings().theme_action.text())
@@ -137,13 +142,13 @@ class QtMainWindowTests(unittest.TestCase):
         today = self.book.today()
         tomorrow = today + timedelta(days=1)
         self.window._check_day()  # the same day: nothing happens
-        self.assertEqual(self.window.journal.day, today)
+        self.assertEqual(present(self.window.journal).day, today)
         with (
             mock.patch.object(self.book, "today", return_value=tomorrow),
             mock.patch.object(self.book, "back_up", side_effect=OSError("disk full")),
         ):
             self.window._check_day()
-            self.assertEqual(self.window.journal.day, tomorrow)
+            self.assertEqual(present(self.window.journal).day, tomorrow)
 
     def test_sync_messages_from_phones(self) -> None:
         from numbergoup.sync.session import SyncResult
@@ -166,7 +171,7 @@ class QtMainWindowTests(unittest.TestCase):
         window = MainWindow(book, link=lambda _window: link)
         self.addCleanup(window.close)
         self.assertIs(window.phone_link, link)
-        self.assertIn("couldn't listen", window._status.text())
+        self.assertIn("couldn't listen", present(window._status).text())
 
     def test_without_a_phone_link(self) -> None:
         from numbergoup.ui_qt.app import MainWindow
@@ -183,7 +188,7 @@ class QtMainWindowTests(unittest.TestCase):
     def test_ctrl_s_saves_the_note_and_a_notice_is_shown(self) -> None:
         from numbergoup.ui_qt.app import MainWindow
 
-        QTest.keyClicks(self.window.notes._title, "Shopping")
+        QTest.keyClicks(present(self.window.notes)._title, "Shopping")
         self.window._save_note()
         self.assertEqual([n.title for n in self.book.notes.all()], ["Shopping"])
         self.window.close()
@@ -191,7 +196,7 @@ class QtMainWindowTests(unittest.TestCase):
         database.notice = "Your earlier data was imported."
         window = MainWindow(Book(database))
         self.addCleanup(window.close)
-        self.assertEqual(window._status.text(), "Your earlier data was imported.")
+        self.assertEqual(present(window._status).text(), "Your earlier data was imported.")
 
     def test_a_restored_window_goes_back_to_maximised(self) -> None:
         with mock.patch.object(self.window, "showMaximized") as maximise:
@@ -207,7 +212,7 @@ class QtMainWindowTests(unittest.TestCase):
             "numbergoup.ui_qt.character.QInputDialog.getText",
             return_value=("  Allo   Bear ", True),
         ):
-            self.window.strip.rename()
+            present(self.window.strip).rename()
         self.assertEqual(self.book.setting("character.name", None), "Allo Bear")
         self.assertIn("Allo Bear", self.labels())
 
@@ -222,7 +227,7 @@ class QtSessionTests(unittest.TestCase):
     def test_login_then_main_window(self) -> None:
         from numbergoup.ui_qt.main import QtSession
 
-        app = QApplication.instance() or QApplication([])
+        app = qt_app()
         with tempfile.TemporaryDirectory() as folder:
             session = QtSession(ProfileStore(Path(folder), cost=CHEAP), legacy=[])
             login = session.login
@@ -249,9 +254,9 @@ class QtSessionTests(unittest.TestCase):
             ).click()
             app.processEvents()
             self.assertIsNotNone(session.window)
-            self.assertTrue(session.window.isVisible())
+            self.assertTrue(present(session.window).isVisible())
             self.assertFalse(login.isVisible())
-            session.window.close()
+            present(session.window).close()
 
 
 if __name__ == "__main__":

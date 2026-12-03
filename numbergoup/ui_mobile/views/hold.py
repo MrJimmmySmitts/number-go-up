@@ -32,7 +32,7 @@ def hold_row(
     *,
     on_press: Callable[[TodayTask], None] = lambda _item: None,
     on_let_go: Callable[[], None] = lambda: None,
-) -> ft.Control:
+) -> ft.GestureDetector:
     """Return a task row that completes once held until its ring is full.
 
     ``on_press`` and ``on_let_go`` start and stop the charge-up sound;

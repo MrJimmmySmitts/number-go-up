@@ -24,8 +24,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+    from qt_fakes import qt_app
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
+
+from checks import present
 
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
@@ -57,9 +60,11 @@ class Ticks:
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class QtTestCase(unittest.TestCase):
+    app: QApplication
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
 
     def pump_until(self, condition: Callable[[], bool], what: str) -> None:
         """Run the event loop until ``condition`` holds."""
@@ -199,11 +204,12 @@ class LinkWindowTests(QtTestCase):
         )
 
     def open_link_window(self) -> Any:
-        link = self.window.title_bar.settings.link_action
+        link = present(self.window.title_bar).settings.link_action
         self.assertIsNotNone(link, "Settings offers Link a phone")
+        assert link is not None
         link.trigger()
         self.app.processEvents()
-        window = self.window.link_window
+        window = present(self.window.link_window)
         self.assertIsNotNone(window)
         return window
 
@@ -310,7 +316,7 @@ class LinkWindowTests(QtTestCase):
         reopened = self.store.unlock(self.profile_id, PASSWORD)
 
         def link(window: MainWindow) -> PhoneLink:
-            return PhoneLink(window.book, self.profile_id, lambda: None, host=LOCAL, port=0,
+            return PhoneLink(window.book, self.profile_id, mock.Mock(), host=LOCAL, port=0,
                              find_port=0, parent=window)  # fmt: skip
 
         self.window = MainWindow(Book(reopened), link)
@@ -326,7 +332,7 @@ class LinkWindowTests(QtTestCase):
         plain = MainWindow(Book(self.store.unlock(self.profile_id, PASSWORD)))
         self.addCleanup(plain.close)
         plain.show()
-        self.assertIsNone(plain.title_bar.settings.link_action)
+        self.assertIsNone(present(plain.title_bar).settings.link_action)
 
 
 if __name__ == "__main__":

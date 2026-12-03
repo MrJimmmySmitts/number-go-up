@@ -13,6 +13,7 @@ import unittest
 import wave
 from datetime import date, timedelta
 from pathlib import Path
+from types import ModuleType
 from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
@@ -27,6 +28,7 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, describe_schedule, weekday_bit
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.streaks import current_streak, longest_streak
+from numbergoup.domain.tasks import Task, TaskState
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_JOURNAL_XP
 from numbergoup.sound import (
@@ -44,6 +46,18 @@ _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 TODAY = date(2026, 11, 30)
 YESTERDAY = TODAY - timedelta(days=1)
+
+
+def load_fixture(name: str, file: str) -> ModuleType:
+    """Import an old release kept in ``fixtures/`` under ``name``."""
+    loader = importlib.machinery.SourceFileLoader(name, str(_FIXTURES / file))
+    spec = importlib.util.spec_from_loader(name, loader)
+    if spec is None:
+        raise AssertionError(f"can't load {file}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    loader.exec_module(module)
+    return module
 
 
 class Clock:
@@ -70,11 +84,11 @@ class ServiceTestCase(unittest.TestCase):
         self.book.close()
         self._dir.cleanup()
 
-    def open(self) -> object:
+    def open(self) -> Book:
         self.database = Database(self.path)
         return Book(self.database, clock=self.clock)
 
-    def reopen(self) -> object:
+    def reopen(self) -> Book:
         self.book.close()
         self.book = self.open()
         return self.book
@@ -100,7 +114,7 @@ class ServiceTestCase(unittest.TestCase):
     def texts(self, day: date) -> list[str]:
         return [entry.text for entry in self.book.journal.entries_on(day)]
 
-    def state(self, title: str) -> object:
+    def state(self, title: str) -> TaskState:
         for states in self.book.tasks.by_rarity().values():
             for state in states:
                 if state.task.title == title:
@@ -108,8 +122,8 @@ class ServiceTestCase(unittest.TestCase):
         raise AssertionError(f"no task {title!r}")
 
     def custom(
-        self, title: str = "Walk the dogs", rarity: object = None, *skills: object
-    ) -> object:
+        self, title: str = "Walk the dogs", rarity: Rarity | None = None, *skills: Skill
+    ) -> Task:
         return self.book.tasks.add(
             title, rarity or Rarity.COMMON, skills or (Skill.MIGHT, Skill.KINSHIP)
         )
@@ -183,6 +197,7 @@ class JournalAsTaskTests(ServiceTestCase):
         state = self.book.journal.state()
         self.assertEqual((state.streak, state.bonus_percent, state.reward), (3, 20, 12))
         self.assertIn(TOPIC_JOURNAL_XP, topics)
+        assert self.book.journal.last_outcome is not None
         _journal_state, outcome = self.book.journal.last_outcome
         self.assertEqual(outcome.awards, {Skill.SPIRIT: 12})
 
@@ -538,13 +553,7 @@ class StorageTests(ServiceTestCase):
     def test_upgrade_from_version_three_keeps_everything_visible(self) -> None:
         self.book.close()
         self.path.unlink()
-        loader = importlib.machinery.SourceFileLoader(
-            "daybook_v5", str(_FIXTURES / "Daybook-v5.pyw")
-        )
-        spec = importlib.util.spec_from_loader("daybook_v5", loader)
-        old = importlib.util.module_from_spec(spec)
-        sys.modules["daybook_v5"] = old
-        loader.exec_module(old)
+        old = load_fixture("daybook_v5", "Daybook-v5.pyw")
         old_book = old.Daybook(old.Database(self.path), clock=self.clock)
         mine = old_book.add_task(
             "Tidy the desk and workspace", old.Rarity.COMMON, [old.Skill.DEXTERITY]
@@ -568,13 +577,7 @@ class StorageTests(ServiceTestCase):
     def test_upgrade_from_the_current_daybook_release(self) -> None:
         self.book.close()
         self.path.unlink()
-        loader = importlib.machinery.SourceFileLoader(
-            "daybook_v6", str(_FIXTURES / "Daybook-v6.pyw")
-        )
-        spec = importlib.util.spec_from_loader("daybook_v6", loader)
-        old = importlib.util.module_from_spec(spec)
-        sys.modules["daybook_v6"] = old
-        loader.exec_module(old)
+        old = load_fixture("daybook_v6", "Daybook-v6.pyw")
         old_path = self.folder / "Daybook" / "daybook.db"
         old_path.parent.mkdir()
         old_book = old.Daybook(old.Database(old_path), clock=self.clock)
@@ -602,13 +605,7 @@ class StorageTests(ServiceTestCase):
     def test_upgrade_from_number_go_up_one(self) -> None:
         self.book.close()
         self.path.unlink()
-        loader = importlib.machinery.SourceFileLoader(
-            "ngu_v1", str(_FIXTURES / "NumberGoUp-v1.pyw")
-        )
-        spec = importlib.util.spec_from_loader("ngu_v1", loader)
-        old = importlib.util.module_from_spec(spec)
-        sys.modules["ngu_v1"] = old
-        loader.exec_module(old)
+        old = load_fixture("ngu_v1", "NumberGoUp-v1.pyw")
         old_book = old.Book(old.Database(self.path), clock=self.clock)
         old_book.save_note(None, "gold", ["was yellow"], old.NoteColour.YELLOW)
         old_book.log_task(old_book.find_tasks("Do the dishes")[0].task.id)

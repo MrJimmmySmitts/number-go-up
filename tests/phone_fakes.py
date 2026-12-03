@@ -104,3 +104,8 @@ def find(control: object, kind: type, **attributes: object) -> Any:
         ):
             return node
     raise AssertionError(f"No {kind.__name__} with {attributes}")
+
+
+def fire(handler: Any, event: Any = None) -> None:
+    """Call a Flet event handler the way the page would (handlers are typed ``... | None``)."""
+    handler(event)

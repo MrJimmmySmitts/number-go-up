@@ -7,7 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -20,9 +20,13 @@ try:
     from PySide6.QtGui import QContextMenuEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QMessageBox
-    from qt_fakes import choosing
+    from qt_fakes import choosing, qt_app
+
+    from numbergoup.ui_qt.editors.bullet_editor import BulletRow
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
+
+from checks import present
 
 from numbergoup.domain.notes import NoteColour
 from numbergoup.profiles import ProfileStore
@@ -34,9 +38,11 @@ CHEAP = ScryptCost(n=2**10)
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class QtEditorTests(unittest.TestCase):
+    app: QApplication
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
 
     def setUp(self) -> None:
         from numbergoup.ui_qt.app import MainWindow
@@ -51,8 +57,8 @@ class QtEditorTests(unittest.TestCase):
         self.window.show()
         self.window.activateWindow()
         self.settle()
-        self.journal = self.window.journal
-        self.notes = self.window.notes
+        self.journal = present(self.window.journal)
+        self.notes = present(self.window.notes)
         self.today = self.book.today()
 
     def tearDown(self) -> None:
@@ -66,10 +72,10 @@ class QtEditorTests(unittest.TestCase):
             self.app.processEvents()
             time.sleep(0.005)
 
-    def saved(self, day: object = None) -> list[str]:
+    def saved(self, day: date | None = None) -> list[str]:
         return [e.text for e in self.book.journal.entries_on(day or self.today)]
 
-    def type_into(self, row: object, text: str) -> None:
+    def type_into(self, row: BulletRow, text: str) -> None:
         row.focus()
         QTest.keyClicks(row.text, text)
 
@@ -129,7 +135,7 @@ class QtEditorTests(unittest.TestCase):
         self.book.journal.add(self.today, "Buy birdseed")
         self.journal.show_entries()
         row = self.journal.editor.rows[0]
-        self.journal.copy_to_tasks(row.entry_id)
+        self.journal.copy_to_tasks(present(row.entry_id))
         self.assertTrue(self.book.tasks.find("Buy birdseed"))
         yesterday = self.today - timedelta(days=1)
         self.journal.move_to(row, yesterday)
@@ -191,7 +197,7 @@ class QtEditorTests(unittest.TestCase):
         for text in ("a", "b", "c"):
             self.book.journal.add(self.today, text)
         self.settle()
-        self.assertIn("Journal reached", self.window._status.text())
+        self.assertIn("Journal reached", present(self.window._status).text())
 
     def test_closing_saves_unsaved_journal_typing(self) -> None:
         self.journal.editor.add_at_end()
@@ -215,7 +221,7 @@ class QtEditorTests(unittest.TestCase):
         self.assertEqual([n.title for n in self.book.notes.all()], ["Shopping"])
         self.assertEqual(self.book.notes.all()[0].bullets, ("Oat milk",))
         self.assertEqual([c.note.title for c in notes.saved_cards()], ["Shopping"])
-        self.assertIn("Note saved", self.window._status.text())
+        self.assertIn("Note saved", present(self.window._status).text())
 
     def test_new_note_keeps_the_old_one_and_open_switches(self) -> None:
         notes = self.notes

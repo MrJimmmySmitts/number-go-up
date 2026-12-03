@@ -8,6 +8,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -16,8 +17,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QPushButton
+    from qt_fakes import qt_app
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
+
+from checks import present
 
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore, find_unencrypted_data
@@ -25,14 +29,19 @@ from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.vault import ScryptCost
 
+if TYPE_CHECKING:
+    from numbergoup.ui_qt.windows.login import LoginWindow
+
 CHEAP = ScryptCost(n=2**10)
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class QtLoginTests(unittest.TestCase):
+    app: QApplication
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
 
     def setUp(self) -> None:
         from numbergoup.ui_qt.windows.login import LoginWindow
@@ -45,19 +54,23 @@ class QtLoginTests(unittest.TestCase):
         self.make = lambda **kw: LoginWindow(
             self.store, confirm=lambda _q: self.answers.pop(0), **kw
         )
-        self.window = None
+        self._window: LoginWindow | None = None
 
     def tearDown(self) -> None:
-        if self.window is not None:
-            self.window.close()
+        if self._window is not None:
+            self._window.close()
         for database in self.opened:
             database.close()
         self._dir.cleanup()
 
     # ----- helpers -----
 
+    @property
+    def window(self) -> LoginWindow:
+        return present(self._window)
+
     def start(self, **kw: object) -> None:
-        self.window = self.make(**kw)
+        self._window = self.make(**kw)
         self.window.opened.connect(self.opened.append)
         self.window.show()
         self.settle()
@@ -79,7 +92,7 @@ class QtLoginTests(unittest.TestCase):
         buttons = [b for b in self.window.findChildren(QPushButton) if b.isVisible()]
         button = next((b for b in buttons if b.text() == text), None)
         self.assertIsNotNone(button, f"no {text!r} button among {[b.text() for b in buttons]}")
-        button.click()
+        present(button).click()
         self.settle()
 
     def fill(self, *values: str) -> None:
@@ -199,7 +212,7 @@ class QtLoginTests(unittest.TestCase):
         self.fill("Jim", "correct horse", "correct horse")
         self.press("Create profile")
         self.window.close()
-        self.window = None
+        self._window = None
         profile_id = self.store.profiles()[0].id
         self.store.unlock(profile_id, "correct horse").close()  # not left locked
 

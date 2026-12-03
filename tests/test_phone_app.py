@@ -13,6 +13,7 @@ import threading
 import unittest
 from datetime import date
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
@@ -30,6 +31,7 @@ from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
 from numbergoup.sync.discovery import Responder, find, find_pairing
+from numbergoup.sync.pairing import PairingOffer
 from numbergoup.sync.server import SyncServer
 from numbergoup.ui_mobile.companion import COMPUTER_SETTING, Companion, parse_address
 from numbergoup.ui_mobile.paths import OVERRIDE_VARIABLE, phone_data_dir
@@ -81,7 +83,7 @@ class CompanionTests(unittest.TestCase):
         )
         self.server.start()
         self.addCleanup(self.server.stop)
-        self.offer = None
+        self.offer: PairingOffer | None = None
         self.responder = Responder(
             self.profile_id, self.server.port, host=LOCAL, port=0,
             pairing=lambda: self.offer is not None and not self.offer.expired,
@@ -95,10 +97,11 @@ class CompanionTests(unittest.TestCase):
         self.addCleanup(self.phone.lock)
 
     def show_code(self) -> str:
-        self.offer = self.server.offer_pairing(
+        offer = self.server.offer_pairing(
             lambda: self.desktop_store.link_bundle(self.profile_id, self.database)
         )
-        return self.offer.code
+        self.offer = offer
+        return offer.code
 
     def pair_and_unlock(self) -> None:
         profile = self.phone.pair(self.show_code().lower())
@@ -195,7 +198,7 @@ class DiscoveryTests(unittest.TestCase):
                               pairing=showing.is_set)  # fmt: skip
         responder.start()
         self.addCleanup(responder.stop)
-        ask = {"targets": (LOCAL,), "port": responder.port, "timeout": 0.5}
+        ask: dict[str, Any] = {"targets": (LOCAL,), "port": responder.port, "timeout": 0.5}
         self.assertIsNone(find_pairing(**ask))
         showing.set()
         self.assertEqual(find_pairing(**ask), (LOCAL, 4747, "0123456789abcdef"))

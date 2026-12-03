@@ -9,12 +9,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from checks import present
+
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     from PySide6.QtWidgets import QApplication
+    from qt_fakes import qt_app
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -34,9 +37,11 @@ def _no_room(*_args: object) -> None:
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class TavernTests(unittest.TestCase):
+    app: QApplication
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
 
     def setUp(self) -> None:
         self._dir = tempfile.TemporaryDirectory()
@@ -116,7 +121,7 @@ class TavernTests(unittest.TestCase):
         self.window.title_bar.unlock.click()
         self.assertFalse(self.window.unlocked)
         self.assertFalse(self.slot(K.STATS).cover.isVisible())
-        self.assertEqual(parse(self.book_setting()).get(K.STATS).size, Size.WIDE)
+        self.assertEqual(present(parse(self.book_setting()).get(K.STATS)).size, Size.WIDE)
 
         reopened = self.reopen()
         self.assertEqual(reopened.layout_shown.get(K.STATS).size, Size.WIDE, "kept")

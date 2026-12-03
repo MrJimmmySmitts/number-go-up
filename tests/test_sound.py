@@ -10,6 +10,8 @@ import wave
 from pathlib import Path
 from unittest import mock
 
+from checks import present
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup import sound
@@ -58,13 +60,13 @@ class PlayerTests(unittest.TestCase):
         )
 
     def test_quieter_volumes_play_quieter_copies_and_tidy_old_ones(self) -> None:
-        full = self.player.path_for("complete")
+        full = present(self.player.path_for("complete"))
         self.player.volume = 50
-        half = self.player.path_for("complete")
+        half = present(self.player.path_for("complete"))
         self.assertEqual(half.name, f"complete-v{sound.SOUND_VERSION}-vol050.wav")
         self.assertLess(loudness(half), loudness(full))
         self.player.volume = 30
-        quieter = self.player.path_for("complete")
+        quieter = present(self.player.path_for("complete"))
         self.assertFalse(half.exists(), "the old copy was removed")
         self.assertTrue(quieter.exists())
         self.assertEqual(self.player.path_for("complete"), quieter, "reused, not rewritten")
@@ -88,7 +90,7 @@ class PlayerTests(unittest.TestCase):
         with mock.patch.object(sound, "write_scaled_wav", side_effect=OSError("disk full")):
             self.player.play("complete")
             self.assertEqual(self.player.files(), [], "nothing loadable at this volume")
-        self.assertEqual(self.output.played, [self.player.path_for("complete").with_name(
+        self.assertEqual(self.output.played, [present(self.player.path_for("complete")).with_name(
             f"complete-v{sound.SOUND_VERSION}.wav")])  # fmt: skip
 
     def test_changing_the_output_stops_the_old_one(self) -> None:

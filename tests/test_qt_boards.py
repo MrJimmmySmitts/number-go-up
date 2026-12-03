@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+from contextlib import AbstractContextManager
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -20,10 +21,12 @@ try:
     from PySide6.QtCore import QPoint, QPointF, Qt
     from PySide6.QtGui import QContextMenuEvent, QEnterEvent, QWheelEvent
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QLabel, QPushButton
-    from qt_fakes import choosing
+    from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton, QWidget
+    from qt_fakes import choosing, qt_app
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
+
+from checks import of_type, present
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
@@ -35,6 +38,9 @@ from numbergoup.vault import ScryptCost
 
 try:
     from numbergoup.ui_qt import hold as hold_module
+    from numbergoup.ui_qt.gallery.board import GalleryBoard
+    from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
+    from numbergoup.ui_qt.gallery.task_card import TaskCard
 except ImportError:  # no PySide6
     hold_module = None  # type: ignore[assignment]
 
@@ -43,9 +49,11 @@ CHEAP = ScryptCost(n=2**10)
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class QtBoardTests(unittest.TestCase):
+    app: QApplication
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
 
     def setUp(self) -> None:
         from numbergoup.ui_qt.app import MainWindow
@@ -58,7 +66,10 @@ class QtBoardTests(unittest.TestCase):
         self.window.resize(1440, 900)
         self.window.show()
         self.settle()
-        self.daily, self.duties, self.challenges = self.window.boards
+        daily, duties, challenges = self.window.boards
+        self.daily = of_type(daily, GalleryBoard)
+        self.duties = of_type(duties, GalleryBoard)
+        self.challenges = of_type(challenges, ChallengeStrip)
 
     def tearDown(self) -> None:
         self.window.close()
@@ -73,9 +84,9 @@ class QtBoardTests(unittest.TestCase):
             time.sleep(0.005)
 
     def status(self) -> str:
-        return self.window._status.text()
+        return present(self.window._status).text()
 
-    def hold_until_full(self, card: object) -> None:
+    def hold_until_full(self, card: TaskCard) -> None:
         """Press the card, jump the clock past its hold time, then let go."""
         QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         later = time.monotonic() + 30
@@ -86,7 +97,7 @@ class QtBoardTests(unittest.TestCase):
         QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         self.settle()
 
-    def titles(self, board: object) -> list[str]:
+    def titles(self, board: GalleryBoard | ChallengeStrip) -> list[str]:
         return [card.task.title for card in board.cards()]
 
     # ----- tests -----
@@ -97,7 +108,7 @@ class QtBoardTests(unittest.TestCase):
         self.hold_until_full(card)
         self.assertTrue(self.book.tasks.find(title)[0].done_today)
         self.assertNotIn(title, self.titles(self.daily))
-        self.assertIn("1 done today", self.window.title_bar.info.text())
+        self.assertIn("1 done today", present(self.window.title_bar).info.text())
         done = [c.task.title for c in self.book.tasks.completed_today()]
         self.assertEqual(done, [title])
 
@@ -186,7 +197,7 @@ class QtBoardTests(unittest.TestCase):
         self.assertEqual(card.orb.progress, 0)
 
     def test_search_and_filters(self) -> None:
-        search = self.daily._search
+        search = present(self.daily._search)
         QTest.keyClicks(search, "bird")
         self.daily._search_now()
         self.assertTrue(self.titles(self.daily))
@@ -197,11 +208,11 @@ class QtBoardTests(unittest.TestCase):
         self.assertTrue(all(c.task.rarity is Rarity.LEGENDARY for c in self.daily.cards()))
         self.assertEqual(self.book.setting("daily.filters", {})["rarity"], "legendary")
 
-    def messages(self, board: object) -> list[str]:
+    def messages(self, board: QWidget) -> list[str]:
         return [label.text() for label in board.findChildren(QLabel) if label.isVisible()]
 
     def test_empty_searches_explain_themselves_and_offer_to_add(self) -> None:
-        self.daily._search.setText("zzqx juggling")
+        present(self.daily._search).setText("zzqx juggling")
         self.daily._search_now()
         self.settle()
         self.assertTrue(any("Nothing matches" in t for t in self.messages(self.daily)))
@@ -211,7 +222,7 @@ class QtBoardTests(unittest.TestCase):
         self.assertEqual(new_task.call_args.args[0], "zzqx juggling")
         title = "Water the garden"
         self.book.tasks.log(self.book.tasks.find(title)[0].task.id)
-        self.daily._search.setText(title)
+        present(self.daily._search).setText(title)
         self.daily._search_now()
         self.settle()
         self.assertTrue(any("is done today" in t for t in self.messages(self.daily)))
@@ -239,7 +250,7 @@ class QtBoardTests(unittest.TestCase):
     def test_a_long_search_shows_how_many_more(self) -> None:
         from numbergoup.ui_qt.gallery import board
 
-        self.daily._search.setText("e")
+        present(self.daily._search).setText("e")
         with mock.patch.object(board, "SEARCH_LIMIT", 2):
             self.daily._search_now()
         self.settle()
@@ -250,7 +261,7 @@ class QtBoardTests(unittest.TestCase):
         from numbergoup.domain.categories import Category
         from numbergoup.ui_qt.gallery import board
 
-        def choose(label: str) -> object:
+        def choose(label: str) -> AbstractContextManager[object]:
             return choosing(board, label)
 
         with choose(Category.GARDEN.label):
@@ -301,7 +312,7 @@ class QtBoardTests(unittest.TestCase):
         self.assertNotEqual(
             self.book.tasks.find("Water the garden")[0].task.starred, state.task.starred
         )
-        schedule = next(a for a in menu.actions() if a.text() == "Schedule").menu()
+        schedule = of_type(next(a for a in menu.actions() if a.text() == "Schedule").menu(), QMenu)
         next(a for a in schedule.actions() if a.text() == "Every day").trigger()
         self.assertTrue(self.book.tasks.find("Water the garden")[0].task.is_every_day)
 
@@ -382,7 +393,7 @@ class CelebrationTextTests(unittest.TestCase):
                            skill_level_ups=[(Skill.MIGHT, 2)], character_level_up=3,
                            new_records=["Best day yet"], rarity=Rarity.COMMON,
                            task=None)  # fmt: skip
-        headings, lines, fill = celebration(levelled, LIGHT)
+        headings, lines, fill = present(celebration(levelled, LIGHT))
         self.assertEqual(headings, ["LEVEL UP", "NEW RECORD"])
         self.assertEqual(lines[1:], ["Might reached level 2", "Best day yet"])
         self.assertEqual(fill, LIGHT.primary)

@@ -17,8 +17,11 @@ try:
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
+    from qt_fakes import qt_app
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
+
+from checks import present
 
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
@@ -37,9 +40,11 @@ TITLES = iter(f"Finish chapter {n} of the long report" for n in range(1000))
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class ForgeWindowTests(unittest.TestCase):
+    app: QApplication
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
 
     def setUp(self) -> None:
         from numbergoup.ui_qt.app import MainWindow
@@ -66,23 +71,23 @@ class ForgeWindowTests(unittest.TestCase):
         self.book.taproom.buy(Room.FORGE)
 
     def forge_a_piece(self, *, hit: bool = True) -> None:
-        page = self.window.forge_page
+        page = present(self.window.forge_page)
         page.act()
         for _ in range(STRIKES):
-            centre = page.round.centre
+            centre = present(page.round).centre
             page.strike(centre if hit else (centre + 0.5) % 1.0)
 
     def test_the_forge_opens_from_its_room_once_built(self) -> None:
         self.window.open_forge()
         self.assertFalse(self.window.forge_open, "not built yet")
-        self.assertIn("Build the Forge", self.window._status.text())
+        self.assertIn("Build the Forge", present(self.window._status).text())
         self.build_forge()
         self.window.open_taproom()
-        card = self.window.taproom_page.cards[1]
+        card = present(self.window.taproom_page).cards[1]
         self.assertIs(card.room, Room.FORGE)
-        card.enter.click()
+        present(card.enter).click()
         self.assertTrue(self.window.forge_open)
-        page = self.window.forge_page
+        page = present(self.window.forge_page)
         self.assertTrue(page.metal_buttons[Metal.IRON].isChecked())
         self.assertFalse(page.metal_buttons[Metal.STEEL].isEnabled(), "needs Might 5")
         self.assertIn("0 of 3", page.today_text.text())
@@ -92,18 +97,18 @@ class ForgeWindowTests(unittest.TestCase):
     def test_five_strikes_make_a_piece_and_fittings(self) -> None:
         self.build_forge()
         self.window.open_forge()
-        page = self.window.forge_page
+        page = present(self.window.forge_page)
         QTest.keyClick(page, Qt.Key.Key_Space)
         self.assertIsNotNone(page.round, "Space starts a round")
         self.assertTrue(page.anvil.moving)
         self.assertFalse(page.metal_buttons[Metal.IRON].isEnabled(), "no changing mid-round")
         for _ in range(STRIKES):
-            page.strike(page.round.centre)
-        self.assertTrue(page.round.done)
+            page.strike(present(page.round).centre)
+        self.assertTrue(present(page.round).done)
         self.assertFalse(page.anvil.moving)
         self.assertEqual(page.pips[0].property("score"), "sweet")
         self.assertIn("masterwork iron", page.result.text())
-        self.assertIn("Forged!", self.window._status.text())
+        self.assertIn("Forged!", present(self.window._status).text())
         self.assertIn("3 fittings", page.fittings.text())
         self.assertIn("1 of 3", page.today_text.text())
         self.assertEqual(self.book.forge.state().fittings, 3)
@@ -111,7 +116,7 @@ class ForgeWindowTests(unittest.TestCase):
     def test_misses_spoil_a_piece_and_the_day_limit_makes_practice(self) -> None:
         self.build_forge()
         self.window.open_forge()
-        page = self.window.forge_page
+        page = present(self.window.forge_page)
         self.forge_a_piece(hit=False)
         self.assertIn("Spoiled", page.result.text())
         self.assertEqual(page.pips[0].property("score"), "miss")
@@ -126,7 +131,7 @@ class ForgeWindowTests(unittest.TestCase):
     def test_space_strikes_even_with_a_button_focused_and_leaving_drops_a_round(self) -> None:
         self.build_forge()
         self.window.open_forge()
-        page = self.window.forge_page
+        page = present(self.window.forge_page)
         page.back.setFocus()
         QTest.keyClick(page.back, Qt.Key.Key_Space)
         self.assertTrue(self.window.forge_open, "Space didn't press Back")
@@ -141,14 +146,16 @@ class ForgeWindowTests(unittest.TestCase):
         for quality in (Quality.MASTERWORK, Quality.ROUGH):
             self.book.forge.keep(Metal.IRON, quality)
         self.window.open_taproom()
-        page = self.window.taproom_page
+        page = present(self.window.taproom_page)
         self.assertIn("4 fittings", page.fittings.text())
         self.assertEqual([card.upgrade for card in page.upgrade_cards], list(Upgrade))
         barrels = page.upgrade_cards[0]
-        self.assertTrue(barrels.fit.isEnabled())
-        self.assertFalse(page.upgrade_cards[1].fit.isEnabled(), "the cellar needs 8 fittings")
-        barrels.fit.click()
-        self.assertIn("Oak barrels fitted", self.window._status.text())
+        self.assertTrue(present(barrels.fit).isEnabled())
+        self.assertFalse(
+            present(page.upgrade_cards[1].fit).isEnabled(), "the cellar needs 8 fittings"
+        )
+        present(barrels.fit).click()
+        self.assertIn("Oak barrels fitted", present(self.window._status).text())
         self.assertIsNone(page.upgrade_cards[0].fit, "fitted")
         self.assertIn("0 fittings", page.fittings.text())
 

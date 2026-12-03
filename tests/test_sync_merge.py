@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
@@ -58,7 +59,7 @@ class Device:
     def task_id(self, title: str) -> int:
         return self.book.tasks.find(title)[0].task.id
 
-    def content(self) -> dict[str, object]:
+    def content(self) -> dict[str, Any]:
         """Everything that syncs, by uid, without local ids or stamps."""
         connection = self.database.connection
         tasks = {

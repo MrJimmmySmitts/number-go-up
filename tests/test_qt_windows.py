@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+from contextlib import AbstractContextManager
 from pathlib import Path
 from unittest import mock
 
@@ -18,10 +19,12 @@ try:
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
-    from qt_fakes import choosing
+    from qt_fakes import choosing, qt_app
     from shiboken6 import isValid
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
+
+from checks import of_type, present
 
 from numbergoup.domain.corner import Corner
 from numbergoup.domain.rarity import Rarity
@@ -32,6 +35,7 @@ from numbergoup.vault import ScryptCost
 
 try:
     from numbergoup.ui_qt import hold as hold_module
+    from numbergoup.ui_qt.gallery.board import GalleryBoard
 except ImportError:  # no PySide6
     hold_module = None  # type: ignore[assignment]
 
@@ -40,9 +44,11 @@ CHEAP = ScryptCost(n=2**10)
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class QtWindowTests(unittest.TestCase):
+    app: QApplication
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
 
     def setUp(self) -> None:
         from numbergoup.ui_qt.app import MainWindow
@@ -67,7 +73,7 @@ class QtWindowTests(unittest.TestCase):
             time.sleep(0.005)
 
     def status(self) -> str:
-        return self.window._status.text()
+        return present(self.window._status).text()
 
     def log(self, title: str) -> int:
         task_id = self.book.tasks.find(title)[0].task.id
@@ -79,7 +85,7 @@ class QtWindowTests(unittest.TestCase):
 
     def test_records_lists_today_and_undo_works(self) -> None:
         self.window.open_records()
-        records = self.window.records
+        records = present(self.window.records)
         self.assertIsNotNone(records)
         self.assertEqual(records.undo_buttons(), [])
         task_id = self.log("Make the bed")
@@ -96,7 +102,7 @@ class QtWindowTests(unittest.TestCase):
         self.window.open_records()
         self.window.toggle_theme()
         self.assertIsNotNone(self.window.records)
-        self.window.records.close()
+        present(self.window.records).close()
         self.settle()
         self.assertIsNone(self.window.records)
 
@@ -129,7 +135,7 @@ class QtWindowTests(unittest.TestCase):
         from numbergoup.domain.categories import Category
         from numbergoup.ui_qt.windows import new_task_dialog
 
-        def choose(label: str) -> object:
+        def choose(label: str) -> AbstractContextManager[object]:
             return choosing(new_task_dialog, label)
 
         dialog = self.window.new_task("Juggle three balls")
@@ -146,8 +152,8 @@ class QtWindowTests(unittest.TestCase):
         self.assertIn("Fri", dialog.schedule_note())
 
     def test_board_new_button_opens_the_dialog_with_the_search_text(self) -> None:
-        daily = self.window.boards[0]
-        QTest.keyClicks(daily._search, "kayak")
+        daily = of_type(self.window.boards[0], GalleryBoard)
+        QTest.keyClicks(present(daily._search), "kayak")
         with mock.patch.object(self.window, "new_task") as opened:
             daily._new_task()
         opened.assert_called_once_with("kayak", None)
@@ -157,7 +163,7 @@ class QtWindowTests(unittest.TestCase):
     def test_mini_window_lists_holds_and_adds(self) -> None:
         self.log("Make the bed")
         self.window.open_mini()
-        mini = self.window.mini
+        mini = present(self.window.mini)
         self.assertIsNotNone(mini)
         self.assertFalse(self.window.isVisible(), "the full window steps aside")
         titles = [row.task.title for row in mini.rows()]
@@ -177,7 +183,7 @@ class QtWindowTests(unittest.TestCase):
 
     def test_mini_controls_are_remembered_and_closing_returns(self) -> None:
         self.window.open_mini()
-        mini = self.window.mini
+        mini = present(self.window.mini)
         start = mini.corner
         mini.cycle_corner()
         self.assertEqual(self.book.setting("mini.corner", None), start.next().value)

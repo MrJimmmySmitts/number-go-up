@@ -10,7 +10,10 @@ import unittest
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from typing import Any
 from unittest import mock
+
+from checks import present
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -114,13 +117,14 @@ class VaultTests(unittest.TestCase):
     def test_damaged_or_hostile_key_files_are_rejected(self) -> None:
         keys, _, _ = KeyFile.create("abc", "correct horse", CHEAP)
         raw = json.loads(keys.to_json())
-        for change in [
+        changes: list[dict[str, Any]] = [
             {"kdf": {"name": "scrypt", "n": 2**30, "r": 8, "p": 1}},
             {"kdf": {"name": "scrypt", "n": 1000, "r": 8, "p": 1}},
             {"kdf": {"name": "argon2", "n": 2**10, "r": 8, "p": 1}},
             {"format": 99},
             {"password_key": "not base64!"},
-        ]:
+        ]
+        for change in changes:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 KeyFile.from_json(json.dumps({**raw, **change}))
         with self.assertRaises(ValueError):
@@ -404,7 +408,7 @@ class StartUpTests(TempFolder):
         )
         found = find_unencrypted_data(self.folder, legacy=[])
         self.assertEqual(found, self.folder / DATABASE_NAME)
-        book = Book(Database(found), clock=lambda: TODAY)
+        book = Book(Database(present(found)), clock=lambda: TODAY)
         self.assertEqual([e.text for e in book.journal.entries_on(date(2026, 12, 1))], ["kept"])
         book.close()
 
