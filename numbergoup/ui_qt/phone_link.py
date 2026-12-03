@@ -151,7 +151,11 @@ class PhoneLink(QObject):
         assert server is not None
         self._runner, self._server = runner, server
         responder = Responder(
-            self._replica.profile_id, server.port, host=self._host, port=self._find_port
+            self._replica.profile_id,
+            server.port,
+            host=self._host,
+            port=self._find_port,
+            pairing=lambda: self.seconds_left > 0,
         )
         with contextlib.suppress(OSError):  # phones can still use the address from the QR
             responder.start()

@@ -11,6 +11,7 @@ conversation cut off part way just sends the same changes again next time
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -51,6 +52,51 @@ class Replica(Protocol):
     def confirmed(self, peer: str, name: str, upto: str) -> None:
         """Note that ``peer`` (called ``name``) has merged our changes up to ``upto``."""
         ...
+
+
+Runner = Callable[[Callable[[], Any]], Any]
+"""Runs a piece of work and returns its result (on the right thread, or under a lock)."""
+
+
+class GuardedReplica:
+    """A replica whose database work all goes through a :data:`Runner`.
+
+    The desktop's server runs the work on the UI thread; the phone runs it
+    under the lock that keeps its screens and a sync from using the database
+    at once.
+    """
+
+    def __init__(self, replica: Replica, run: Runner) -> None:
+        """Wrap ``replica``; ``run`` does each piece of database work."""
+        self._replica = replica
+        self._run = run
+
+    @property
+    def profile_id(self) -> str:
+        return self._replica.profile_id
+
+    @property
+    def device(self) -> str:
+        return self._replica.device
+
+    @property
+    def name(self) -> str:
+        return self._replica.name
+
+    def derive_key(self, salt: bytes, info: bytes) -> bytes:
+        return bytes(self._run(lambda: self._replica.derive_key(salt, info)))
+
+    def welcome(self, peer: str) -> bool:
+        return bool(self._run(lambda: self._replica.welcome(peer)))
+
+    def outgoing(self, peer: str) -> tuple[list[Change], str]:
+        return self._run(lambda: self._replica.outgoing(peer))  # type: ignore[no-any-return]
+
+    def incoming(self, changes: list[Change], peer: str) -> MergeResult:
+        return self._run(lambda: self._replica.incoming(changes, peer))  # type: ignore[no-any-return]
+
+    def confirmed(self, peer: str, name: str, upto: str) -> None:
+        self._run(lambda: self._replica.confirmed(peer, name, upto))
 
 
 @dataclass(frozen=True)

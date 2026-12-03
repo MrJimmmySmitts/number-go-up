@@ -2,7 +2,9 @@
 
 The phone broadcasts "who has profile X?"; a desktop with that profile open
 answers with the port it syncs on, and the answer's source is its address.
-Nothing secret is sent: the real check is the handshake that follows.
+To pair, a phone that only has the typed code broadcasts "who's pairing?"; a
+desktop showing a code answers with its profile id and port. Nothing secret is
+sent either way: the real check is the handshake that follows.
 """
 
 from __future__ import annotations
@@ -11,12 +13,15 @@ import json
 import re
 import socket
 import threading
+from collections.abc import Callable
+from typing import TypeVar
 
 DISCOVERY_PORT = 47475
 BROADCAST = "255.255.255.255"
 _VERSION = 1
 _MAX_PACKET = 512
 _ID = re.compile(r"[0-9a-f]{16}")
+_T = TypeVar("_T")
 
 
 def _packet(**fields: object) -> bytes:
@@ -49,10 +54,21 @@ class Responder:
     """The desktop's side: answers broadcasts asking for its open profile."""
 
     def __init__(
-        self, profile_id: str, sync_port: int, *, host: str = "", port: int = DISCOVERY_PORT
+        self,
+        profile_id: str,
+        sync_port: int,
+        *,
+        host: str = "",
+        port: int = DISCOVERY_PORT,
+        pairing: Callable[[], bool] = lambda: False,
     ) -> None:
-        """Answer for ``profile_id``, pointing at ``sync_port``."""
+        """Answer for ``profile_id``, pointing at ``sync_port``.
+
+        ``pairing`` says whether a pairing code is showing; only then does it
+        answer phones looking for a computer to pair with.
+        """
         self._profile = profile_id
+        self._pairing = pairing
         self._sync_port = sync_port
         self._address = (host, port)
         self._sock: socket.socket | None = None
@@ -98,11 +114,59 @@ class Responder:
                 if self._stopping.is_set():
                     return
                 continue  # Windows reports an earlier reply that bounced; carry on
-            if _read(data).get("find") == self._profile:
-                try:
-                    self._sock.sendto(_packet(profile=self._profile, port=self._sync_port), sender)
-                except OSError:
-                    continue
+            question = _read(data)
+            if question.get("find") == self._profile:
+                answer = _packet(profile=self._profile, port=self._sync_port)
+            elif question.get("pair") is True and self._pairing():
+                answer = _packet(pairing=self._profile, port=self._sync_port)
+            else:
+                continue
+            try:
+                self._sock.sendto(answer, sender)
+            except OSError:
+                continue
+
+
+def _ask(
+    question: bytes,
+    accept: Callable[[str, dict[str, object]], _T | None],
+    targets: tuple[str, ...],
+    port: int,
+    timeout: float,
+) -> _T | None:
+    """Broadcast ``question``; return the first answer ``accept`` makes something of."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.settimeout(timeout)
+        for target in targets:
+            sock.sendto(question, (target, port))
+        while True:  # other computers may answer too: wait for one that fits
+            data, (host, _sender_port) = sock.recvfrom(_MAX_PACKET)
+            found = accept(str(host), _read(data))
+            if found is not None:
+                return found
+    except OSError:  # includes the timeout
+        return None
+    finally:
+        sock.close()
+
+
+def find_pairing(
+    *,
+    targets: tuple[str, ...] = (BROADCAST,),
+    port: int = DISCOVERY_PORT,
+    timeout: float = 2.0,
+) -> tuple[str, int, str] | None:
+    """Ask for a computer showing a pairing code; return its address, port and profile id."""
+
+    def accept(host: str, answer: dict[str, object]) -> tuple[str, int, str] | None:
+        profile, sync_port = answer.get("pairing"), answer.get("port")
+        if isinstance(profile, str) and _ID.fullmatch(profile) and isinstance(sync_port, int):
+            return host, sync_port, profile
+        return None
+
+    return _ask(_packet(pair=True), accept, targets, port, timeout)
 
 
 def find(
@@ -115,19 +179,11 @@ def find(
     """Ask the network for a desktop with ``profile_id`` open; return its address and port."""
     if not _ID.fullmatch(profile_id):
         raise ValueError("That isn't a profile id.")
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-        sock.settimeout(timeout)
-        for target in targets:
-            sock.sendto(_packet(find=profile_id), (target, port))
-        while True:
-            data, (host, _sender_port) = sock.recvfrom(_MAX_PACKET)
-            answer = _read(data)
-            sync_port = answer.get("port")
-            if answer.get("profile") == profile_id and isinstance(sync_port, int):
-                return str(host), sync_port
-    except OSError:  # includes the timeout
+
+    def accept(host: str, answer: dict[str, object]) -> tuple[str, int] | None:
+        sync_port = answer.get("port")
+        if answer.get("profile") == profile_id and isinstance(sync_port, int):
+            return host, sync_port
         return None
-    finally:
-        sock.close()
+
+    return _ask(_packet(find=profile_id), accept, targets, port, timeout)

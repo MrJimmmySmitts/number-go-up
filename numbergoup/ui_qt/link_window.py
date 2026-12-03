@@ -83,7 +83,7 @@ class LinkWindow(QWidget):
         card.addWidget(label("Link a phone", "heading"))
         card.addWidget(
             label(
-                "Open Number Go Up on your phone, choose Link to a computer and scan this code."
+                "Open Number Go Up on your phone, choose Link to a computer and type this code."
                 " The phone needs to be on the same Wi-Fi. Then unlock it there with this"
                 " profile's password.",
                 "subtitle",
@@ -98,7 +98,7 @@ class LinkWindow(QWidget):
         pairing.setSpacing(8)
         self.qr = QrCode()
         pairing.addWidget(self.qr, alignment=Qt.AlignmentFlag.AlignHCenter)
-        pairing.addWidget(label("Or type this code:", "small"))
+        pairing.addWidget(label("Code for the phone:", "small"))
         self.code = label(NO_CODE, "recovery")
         self.code.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.code.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)

@@ -1,7 +1,7 @@
 # Android app and sync: design
 
-Status: phases 1 (sync-ready data), 2 (phone build check), 3 (merging), 4 (Wi-Fi transport)
-and 5 (desktop pairing UI) are done; the rest is the agreed plan. Decided on 2026-12-02:
+Status: phases 1 (sync-ready data), 2 (phone build check), 3 (merging), 4 (Wi-Fi transport),
+5 (desktop pairing UI) and 6 (phone companion app) are done; the rest is the agreed plan. Decided on 2026-12-02:
 
 - **Sync:** Wi-Fi pairing. Pair once by scanning a QR code on the desktop. After that,
   phone and desktop sync whenever they're on the same network and the desktop app is open.
@@ -85,6 +85,11 @@ later, on the same Wi-Fi:
   merge, save, show "Synced 12 changes"
 ```
 
+- **Typing the code (phase 6).** Flet has no QR scanner, so the phone pairs by typing the
+  code. It finds the computer by broadcasting "who's pairing?"; only a desktop showing a live
+  code answers, with its profile id and port (`discovery.find_pairing`). If broadcasts are
+  blocked, the phone can type the address shown under the code and asks that computer
+  directly. The QR code stays on the desktop for a scanner later.
 - **Pairing (`sync/pairing.py`).** The desktop shows an invite (`NGU1 <address> <port>
   <profile id> <code>`) as a QR code, with the code under it to type. The code is 10
   characters from a 32-letter alphabet with no I, O, 0 or 1 (50 bits). It works for one attempt,
@@ -130,6 +135,29 @@ later, on the same Wi-Fi:
   one end of a sync through `service/replica.py`.
 
 ## 3. The Android app
+
+### The companion app (phase 6)
+- **Screens (`ui_mobile/views/`):** `login_view` (a welcome screen with no profiles, else
+  the password), `link_view` (type the code; the computer's address if it can't be found),
+  `today_view` (level and XP, today's journal with a line to add to it, quick add, duties and
+  daily tasks to press and hold, and what's done today with Undo), `records_view`, and `app`
+  (the shell: Sync and Lock in the top bar, Today and Records along the bottom). `hold` is the
+  press-and-hold row; its ring fills over the same time as on the desktop. Screens take a
+  small `views.host.ScreenHost`, as on the desktop.
+- **No toolkit below the screens:** `ui_mobile/companion.py` holds the profiles, the open one,
+  pairing and syncing, and runs every use of the open profile under one lock (a sync runs on
+  its own thread). `ui_mobile/today.py` turns a `Book` into what the screens show. Both are
+  tested without Flet.
+- **Finding the computer to sync:** a broadcast first, then the last address that worked (kept
+  in the device-only setting `sync.computer`, first set from pairing).
+- **Not yet:** sounds, syncing by itself (phase 7), notes, boards and challenges.
+- **Tried on the emulator (2026-12-03):** pairing by typing the code (with the address, as an
+  emulator can't hear the computer's broadcasts), unlocking, press and hold, a journal line,
+  and a sync both ways with a desktop on the same computer.
+- **To improve (phase 7):** the first sync after pairing sends the desktop's whole history
+  again (833 changes for a new profile), because the desktop can't know the copy's new device
+  id at pairing. Merging skips them, so it's only slower. The copy could report the stamp it
+  was made at.
 
 - `numbergoup/ui_mobile/` is the Flet UI, at layer 4 beside `ui_qt`. The architecture tests
   keep Flet inside it and Qt inside `ui_qt`.
@@ -178,8 +206,8 @@ Every step passed on both devices:
 7. **Polish:** syncing on open and after changes, a signed release APK, and install notes.
 
 ## Risks to watch
-- Scanning a QR code from Flet may need an add-on package. The fallback is typing a short
-  code shown under the QR.
+- Flet 1.1 has no QR scanner (`flet-camera` takes pictures but doesn't read codes), so the
+  phone types the code. A scanner could come later.
 - Some Wi-Fi networks (guest or office) block devices from seeing each other. Then the
   phone can't sync until a cloud transport is added.
 - scrypt at the desktop's cost (about 128 MB) took 0.34s on a Pixel 7 (phase 2). Older phones

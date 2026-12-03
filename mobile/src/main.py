@@ -1,4 +1,4 @@
-"""Number Go Up on Android (Flet). For now, the phone build check.
+"""Number Go Up on Android (Flet): the companion app.
 
 ``tools/build_android.py`` copies the ``numbergoup`` package in beside this file
 before building. Run from the repository (``flet run mobile/src/main.py``), it uses
@@ -14,6 +14,6 @@ if (_REPOSITORY / "numbergoup" / "__init__.py").is_file():
 
 import flet as ft  # noqa: E402 - after the path is set
 
-from numbergoup.ui_mobile.check_view import main  # noqa: E402
+from numbergoup.ui_mobile.views.app import main  # noqa: E402
 
 ft.run(main)

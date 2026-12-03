@@ -11,9 +11,8 @@ from __future__ import annotations
 import socket
 import threading
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import TypeVar
 
-from numbergoup.sync.changes import Change
 from numbergoup.sync.channel import Channel, ProtocolError
 from numbergoup.sync.handshake import (
     PAIR,
@@ -23,53 +22,16 @@ from numbergoup.sync.handshake import (
     refuse,
     server_handshake,
 )
-from numbergoup.sync.merge import MergeResult
 from numbergoup.sync.pairing import LinkBundle, PairingOffer, pairing_key, send_bundle
-from numbergoup.sync.session import Replica, SyncResult, server_session
+from numbergoup.sync.session import GuardedReplica, Replica, Runner, SyncResult, server_session
 
 DEFAULT_PORT = 47474
 _T = TypeVar("_T")
-Runner = Callable[[Callable[[], Any]], Any]
 
 
 def run_here(work: Callable[[], _T]) -> _T:
     """Run ``work`` on the calling thread (the default runner)."""
     return work()
-
-
-class _Marshalled:
-    """A replica whose database work goes through a runner."""
-
-    def __init__(self, replica: Replica, run: Runner) -> None:
-        self._replica = replica
-        self._run = run
-
-    @property
-    def profile_id(self) -> str:
-        return self._replica.profile_id
-
-    @property
-    def device(self) -> str:
-        return self._replica.device
-
-    @property
-    def name(self) -> str:
-        return self._replica.name
-
-    def derive_key(self, salt: bytes, info: bytes) -> bytes:
-        return self._run(lambda: self._replica.derive_key(salt, info))
-
-    def welcome(self, peer: str) -> bool:
-        return bool(self._run(lambda: self._replica.welcome(peer)))
-
-    def outgoing(self, peer: str) -> tuple[list[Change], str]:
-        return self._run(lambda: self._replica.outgoing(peer))
-
-    def incoming(self, changes: list[Change], peer: str) -> MergeResult:
-        return self._run(lambda: self._replica.incoming(changes, peer))
-
-    def confirmed(self, peer: str, name: str, upto: str) -> None:
-        self._run(lambda: self._replica.confirmed(peer, name, upto))
 
 
 class SyncServer:
@@ -92,7 +54,7 @@ class SyncServer:
         newly paired phone, and ``on_failed`` the reason a connection failed.
         They're called on the server's thread.
         """
-        self._replica = _Marshalled(replica, run)
+        self._replica = GuardedReplica(replica, run)
         self._run = run
         self._address = (host, port)
         self._on_synced = on_synced

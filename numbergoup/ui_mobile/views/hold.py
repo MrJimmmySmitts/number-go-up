@@ -1,0 +1,93 @@
+"""Press and hold a task to complete it: the ring fills while held, as on the desktop."""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from collections.abc import Callable
+
+import flet as ft
+
+from numbergoup.palette import Palette, rarity_colour
+from numbergoup.ui_mobile.today import TodayTask
+
+FRAME_SECONDS = 0.016
+RING_SIZE = 34
+
+
+def subtitle(item: TodayTask) -> str:
+    """Return a task row's second line, such as ``Rare · +40 XP · ▲ 3``."""
+    parts = [item.rarity.label, f"+{item.reward} XP"]
+    if item.streak:
+        parts.append(f"▲ {item.streak}")
+    return "  ·  ".join(parts)
+
+
+def hold_row(
+    page: ft.Page,
+    item: TodayTask,
+    colours: Palette,
+    on_complete: Callable[[TodayTask], None],
+    on_too_soon: Callable[[], None],
+) -> ft.Control:
+    """Return a task row that completes once held until its ring is full."""
+    colour = rarity_colour(item.rarity, colours)
+    ring = ft.ProgressRing(
+        value=0, width=RING_SIZE, height=RING_SIZE, stroke_width=4, color=colour,
+        bgcolor=colours.track,
+    )  # fmt: skip
+    holding = {"press": 0}
+
+    async def charge(press: int) -> None:
+        started = time.monotonic()
+        while holding["press"] == press:
+            fraction = (time.monotonic() - started) * 1000 / item.hold_ms
+            if fraction >= 1:
+                holding["press"] += 1
+                ring.value = 1
+                ring.update()
+                on_complete(item)
+                return
+            ring.value = fraction
+            ring.update()
+            await asyncio.sleep(FRAME_SECONDS)
+
+    def press(_event: object) -> None:
+        holding["press"] += 1
+        page.run_task(charge, holding["press"])
+
+    def let_go(_event: object) -> None:
+        if ring.value is not None and 0 < ring.value < 1:
+            holding["press"] += 1
+            ring.value = 0
+            ring.update()
+            on_too_soon()
+
+    def scrolled(_event: object) -> None:
+        holding["press"] += 1
+        ring.value = 0
+        ring.update()
+
+    row = ft.Container(
+        content=ft.Row(
+            [
+                ring,
+                ft.Column(
+                    [
+                        ft.Text(item.title, size=15, weight=ft.FontWeight.W_600),
+                        ft.Text(subtitle(item), size=12, color=colour),
+                    ],
+                    spacing=2,
+                    expand=True,
+                ),
+            ],
+            spacing=14,
+        ),
+        padding=ft.Padding.symmetric(horizontal=14, vertical=10),
+        border_radius=14,
+        bgcolor=colours.surface,
+        border=ft.Border.all(1, colours.border),
+    )
+    return ft.GestureDetector(
+        content=row, on_tap_down=press, on_tap_up=let_go, on_tap_cancel=scrolled
+    )

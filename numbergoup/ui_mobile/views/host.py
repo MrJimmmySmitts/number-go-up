@@ -1,0 +1,55 @@
+"""What the phone's screens may use from the app (see ``views.app``)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Protocol
+
+if TYPE_CHECKING:
+    import flet as ft
+
+    from numbergoup.palette import Palette
+    from numbergoup.ui_mobile.companion import Companion
+
+
+class ScreenHost(Protocol):
+    """The app, as a screen sees it."""
+
+    @property
+    def page(self) -> ft.Page:
+        """The Flet page."""
+        ...
+
+    @property
+    def companion(self) -> Companion:
+        """The phone's profiles and the open one."""
+        ...
+
+    @property
+    def colours(self) -> Palette:
+        """The palette matching the phone's light or dark mode."""
+        ...
+
+    def toast(self, message: str, *, error: bool = False) -> None:
+        """Show a short message at the bottom of the screen."""
+
+    def attempt(self, work: Callable[[], Any]) -> bool:
+        """Run ``work`` now, showing any problem; return whether it worked."""
+        ...
+
+    def in_background(
+        self,
+        work: Callable[[], Any],
+        done: Callable[[Any], None],
+        failed: Callable[[], None] = lambda: None,
+    ) -> None:
+        """Run slow ``work`` off the UI thread, then ``done`` with its result (or ``failed``)."""
+
+    def show_login(self, message: str = "", profile_id: str = "") -> None:
+        """Go to the profile picker, with ``profile_id`` (if given) chosen."""
+
+    def show_link(self) -> None:
+        """Go to pairing with a computer."""
+
+    def show_main(self) -> None:
+        """Go to the open profile's screens."""
