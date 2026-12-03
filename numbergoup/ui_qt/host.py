@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from numbergoup.domain.tasks import TaskState
     from numbergoup.palette import Palette
     from numbergoup.service.book import Book
+    from numbergoup.sound import SoundPlayer
     from numbergoup.ui_qt.hold import HoldTarget
     from numbergoup.ui_qt.phone_link import PhoneLink
 
@@ -142,3 +143,44 @@ class BoardHost(CardHost, HasBook, NewTasks, Protocol):
 
 class ChallengeHost(CardHost, HasBook, Protocol):
     """What the challenges strip uses (it makes cards)."""
+
+
+class SettingsHost(HasBook, Coloured, Feedback, Protocol):
+    """What the Settings menu uses (sound, volume, theme, phones)."""
+
+    @property
+    def sounds(self) -> SoundPlayer:
+        """The sound effects player."""
+        ...
+
+    @property
+    def can_link(self) -> bool:
+        """Whether this profile can be linked to a phone."""
+        ...
+
+    def toggle_theme(self) -> None:
+        """Switch between light and dark."""
+
+    def open_link(self) -> None:
+        """Show the "Link a phone" window."""
+
+
+class TitleHost(SettingsHost, Protocol):
+    """What the Tavern's title bar uses."""
+
+    @property
+    def unlocked(self) -> bool:
+        """Whether Unlock Mode is on (panels can be moved and resized)."""
+        ...
+
+    def set_unlocked(self, on: bool) -> None:
+        """Turn Unlock Mode on or off (off saves the layout)."""
+
+    def reset_layout(self) -> None:
+        """Put the panels back where a new profile has them."""
+
+    def open_records(self) -> None:
+        """Show the Records window."""
+
+    def open_mini(self) -> None:
+        """Swap to the small always-on-top window."""

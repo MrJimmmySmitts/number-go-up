@@ -120,6 +120,45 @@ def stylesheet(palette: Palette) -> str:
     }}
     QSlider[muted="true"]::sub-page:horizontal {{ background: {p.faint}; }}
     QSlider[muted="true"]::handle:horizontal {{ border: 2px solid {p.faint}; }}
+    {tavern_stylesheet(p)}
+    """
+
+
+def rgba(colour: str, alpha: float) -> str:
+    """Return ``#RRGGBB`` as a stylesheet ``rgba()`` with ``alpha`` (0 to 1)."""
+    red, green, blue = (int(colour[index : index + 2], 16) for index in (1, 3, 5))
+    return f"rgba({red}, {green}, {blue}, {round(alpha * 255)})"
+
+
+def tavern_stylesheet(p: Palette) -> str:
+    """Return the styles for the Tavern's title bar and Unlock Mode."""
+    return f"""
+    QFrame#titleBar {{
+        background: {p.surface}; border: 1px solid {p.border}; border-radius: 22px;
+    }}
+    QLabel#kicker {{ color: {p.primary}; font-size: 9pt; font-weight: 700; }}
+    QLabel#tavernTitle {{ font-family: {SERIF}; font-size: 34pt; color: {p.text}; }}
+    QLabel#titleInfo {{ color: {p.muted}; font-size: 11pt; }}
+    QPushButton[kind="bar"] {{
+        background: {p.bg}; color: {p.text}; border: 1px solid {p.border};
+        padding: 11px 20px; font-size: 11pt;
+    }}
+    QPushButton[kind="bar"]:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
+    QPushButton[kind="bar"][on="true"] {{
+        background: {p.primary_soft}; color: {p.primary}; border: 1px solid {p.primary};
+    }}
+    QPushButton[kind="bar"]::menu-indicator {{ image: none; width: 0; }}
+    QPushButton[kind="bar"][accent="true"] {{
+        background: {p.primary}; color: {p.on_primary}; border: 1px solid {p.primary};
+    }}
+    QPushButton[kind="bar"][accent="true"]:hover {{ background: {p.primary_hover}; }}
+    QMenu QLabel#small {{ padding: 0 0 0 2px; }}
+    QFrame#unlockOverlay {{
+        background: {rgba(p.surface, 0.86)}; border: 2px dashed {p.primary};
+        border-radius: 18px;
+    }}
+    QLabel#unlockHandle {{ color: {p.primary}; font-size: 20pt; }}
+    QLabel#unlockName {{ font-size: 13pt; font-weight: 600; }}
     """
 
 

@@ -45,7 +45,7 @@ class QtSession:
 
     def _open(self, database: Database) -> None:
         self.window = MainWindow(Book(database), functools.partial(self._link, database))
-        self.window.show()
+        self.window.showMaximized()
         self.login.hide()
 
     def _link(self, database: Database, window: MainWindow) -> PhoneLink | None:

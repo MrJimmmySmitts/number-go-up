@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QInputDialog,
     QLabel,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -46,6 +47,8 @@ class CharacterStrip(QFrame):
         self._book = host.book
         palette = host.colours
         self.setObjectName("card")
+        # As tall as it needs and no more, so a banner row stays short.
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
 
         row = QHBoxLayout(self)
         row.setContentsMargins(18, 12, 18, 12)

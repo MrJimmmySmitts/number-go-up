@@ -94,7 +94,7 @@ class QtBoardTests(unittest.TestCase):
         self.hold_until_full(card)
         self.assertTrue(self.book.tasks.find(title)[0].done_today)
         self.assertNotIn(title, self.titles(self.daily))
-        self.assertIn("1 done today", self.window._today.text())
+        self.assertIn("1 done today", self.window.title_bar.info.text())
         done = [c.task.title for c in self.book.tasks.completed_today()]
         self.assertEqual(done, [title])
 

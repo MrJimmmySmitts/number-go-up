@@ -13,6 +13,27 @@ Double-click `NumberGoUp.pyw`, or `pythonw NumberGoUp.pyw`, or `python -m number
 The launcher only imports the `numbergoup` package beside it, so keep the two together.
 If a package is missing, the app says which and how to install it.
 
+## The Tavern
+After you log in, the app opens maximised on **The Tavern**, its home page; **Mini view**
+swaps to a small always-on-top window and back. The title bar has Records, Unlock Mode,
+Settings (sound, volume, light or dark, Link a phone) and Mini view.
+
+The panels (Character, Daily tasks, Weekly duties, Challenges, Bullet journal and Notes) sit
+on a grid of 4 columns by 6 rows. **Unlock Mode** covers them so they can be arranged: drag
+one to move it (onto another to swap them) and pick its size on it. **Lock layout** saves
+the layout to the profile; **Reset layout** goes back to the default. Each panel can take
+only the sizes it fits, in grid cells (columns by rows):
+
+| Size | Cells | | Size | Cells |
+|---|---|---|---|---|
+| Banner | 4 × 1 | | Large | 2 × 3 |
+| Half banner | 2 × 1 | | Column | 1 × 5 |
+| Tile | 1 × 2 | | Half | 2 × 5 |
+| Wide | 2 × 2 | | Full | 4 × 5 |
+
+A row is as tall as its tallest panel needs, and the rest share the height; a change that
+wouldn't fit on the screen is refused.
+
 ## Profiles and encryption
 Several people can use one computer, each with their own profile and password.
 
@@ -57,13 +78,14 @@ another module's private names.
 | 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills`, `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `progress`, `notes`, `corner`, `clock` (change stamps for sync), `settings` (which settings sync) |
 | 1 | `catalogue` | Loads the built-in tasks from `data/catalogue.txt` (edit tasks there, not in code) |
 | 1 | `palette` | Light and dark palettes, rarity and skill colours, shared by the UI and tools |
+| 1 | `tavern` | The Tavern's layout: grid, panel sizes, moving, resizing, saving (no toolkit) |
 | 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v7 and migrations), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings` |
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `discovery` (UDP) |
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
-| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `link_window` ("Link a phone"), `app` (the main window), `main` (start-up) |
+| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `link_window` ("Link a phone"), `tavern/` (`title_bar`, `settings_menu`, `grid`, `slot` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
 | 5 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing and syncing, no Flet), `autosync` (syncing by itself, no Flet), `today` (what the screens show, no Flet), `paths`, `views/` (the Flet screens: `app`, `host`, `login_view`, `link_view`, `today_view`, `records_view`, `hold`, `sound_output`), and `check` and `check_view` (the phone build check) |
 | 6 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 
@@ -91,7 +113,7 @@ An Android companion app syncs with the desktop over Wi-Fi. Installing, linking 
 it: [docs/install-android.md](docs/install-android.md). The design:
 [docs/mobile-and-sync.md](docs/mobile-and-sync.md).
 
-- On the desktop, **Link a phone** (in the header) shows a one-time code (and a QR code) and
+- On the desktop, **Link a phone** (under Settings) shows a one-time code (and a QR code) and
   lists the linked phones.
 - On the phone, **Link to a computer** and type that code; the phone finds the computer on the
   Wi-Fi and copies the profile. Unlock it with the same password.

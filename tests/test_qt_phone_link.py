@@ -197,7 +197,9 @@ class LinkWindowTests(QtTestCase):
         )
 
     def open_link_window(self) -> Any:
-        self.button(self.window, "Link a phone").click()
+        link = self.window.title_bar.settings.link_action
+        self.assertIsNotNone(link, "Settings offers Link a phone")
+        link.trigger()
         self.app.processEvents()
         window = self.window.link_window
         self.assertIsNotNone(window)
@@ -322,8 +324,7 @@ class LinkWindowTests(QtTestCase):
         plain = MainWindow(Book(self.store.unlock(self.profile_id, PASSWORD)))
         self.addCleanup(plain.close)
         plain.show()
-        texts = [b.text() for b in plain.findChildren(QPushButton)]
-        self.assertFalse(any("Link a phone" in t for t in texts), texts)
+        self.assertIsNone(plain.title_bar.settings.link_action)
 
 
 if __name__ == "__main__":

@@ -1,31 +1,24 @@
-"""The main window: header, character strip, the task and journal areas, status line.
+"""The main window, The Tavern: title bar, the panels, status line. Opens maximised.
 
-The header has sound, volume and theme; the task boards (daily tasks, weekly
-duties, challenges) use press-and-hold to complete, with rewards and a task
-menu; beside them are the bullet journal and notes. It also opens the Records
-window, the new-task dialog and Mini view.
+The title bar (:mod:`~numbergoup.ui_qt.tavern.title_bar`) has Records, Unlock
+Mode, Settings (sound, volume, theme, linking a phone) and Mini view. The panels
+(the character strip, daily tasks, weekly duties, challenges, the bullet
+journal and notes) sit in a grid laid out by the profile's saved
+:class:`~numbergoup.tavern.Layout`; Unlock Mode moves and resizes them. The task
+panels use press-and-hold to complete, with rewards and a task menu. It also
+opens the Records window, the new-task dialog and Mini view.
 """
 
 from __future__ import annotations
 
 import contextlib
-import re
 import sqlite3
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QCloseEvent, QGuiApplication, QKeySequence, QShortcut
-from PySide6.QtWidgets import (
-    QApplication,
-    QHBoxLayout,
-    QLabel,
-    QMainWindow,
-    QPushButton,
-    QSlider,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import QEvent, QPoint, Qt, QTimer, Signal
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QVBoxLayout, QWidget
 
 from numbergoup.domain.categories import Category
 from numbergoup.domain.constants import APP_NAME
@@ -35,7 +28,8 @@ from numbergoup.palette import DARK, LIGHT, Palette
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TASKS
 from numbergoup.sync.session import SyncResult
-from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, SoundPlayer, clamp_volume
+from numbergoup.sound import MAX_VOLUME, SoundPlayer
+from numbergoup.tavern import Layout, PanelKind, Size, parse
 from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
@@ -50,11 +44,18 @@ from numbergoup.ui_qt.records import RecordsWindow
 from numbergoup.ui_qt.rewards import celebrate, float_awards
 from numbergoup.ui_qt.task_menu import build_task_menu
 from numbergoup.ui_qt.style import set_kind, stylesheet
+from numbergoup.ui_qt.tavern.arranger import Arranger
+from numbergoup.ui_qt.tavern.grid import TavernGrid
+from numbergoup.ui_qt.tavern.slot import PanelSlot
+from numbergoup.ui_qt.tavern.title_bar import TitleBar
 
 T = TypeVar("T")
 DAY_CHECK_MS = 30_000
-DEFAULT_SIZE = QSize(1440, 900)
-MIN_SIZE = QSize(1100, 680)
+LAYOUT_SETTING = "tavern.layout"
+UNLOCK_HINT = (
+    "Unlock Mode: drag a panel to move it (onto another to swap them), and pick its size"
+    " on it. Lock the layout when you're done."
+)
 
 CELEBRATE_DELAY_MS = 250
 
@@ -99,6 +100,10 @@ class MainWindow(QMainWindow):
         self.records: RecordsWindow | None = None
         self.mini: MiniWindow | None = None
         self.notes: NotesPanel | None = None
+        self.title_bar: TitleBar | None = None
+        self.grid: TavernGrid | None = None
+        self._arranger: Arranger | None = None
+        self._layout: Layout = parse(book.setting(LAYOUT_SETTING, ""))
         self.link_window: LinkWindow | None = None
         self._link = link(self) if link is not None else None
         self._journal_day = book.today()
@@ -106,9 +111,7 @@ class MainWindow(QMainWindow):
         self._status: QLabel | None = None
         self._holds = HoldController(self, self.sounds, self.say, self._complete)
 
-        self.setWindowTitle(APP_NAME)
-        self.setMinimumSize(MIN_SIZE)
-        self._size_window()
+        self.setWindowTitle(f"{APP_NAME} · The Tavern")
         book.subscribe(self._on_change)
         self._build()
         QShortcut(QKeySequence.StandardKey.Save, self, self._save_note)
@@ -136,6 +139,11 @@ class MainWindow(QMainWindow):
         if self._link is None:
             raise UserError("This profile can't be linked to a phone.")
         return self._link
+
+    @property
+    def can_link(self) -> bool:
+        """Return whether this profile can be linked to a phone."""
+        return self._link is not None
 
     def dialog_parent(self) -> QWidget:
         """Return the window dialogs should sit over."""
@@ -170,21 +178,6 @@ class MainWindow(QMainWindow):
 
     # ----- building -----
 
-    def _size_window(self) -> None:
-        """Open at the saved size, or 1440x900, within 95% of the screen."""
-        screen = QGuiApplication.primaryScreen().availableGeometry()
-        saved = self._book.setting("window", None)
-        size = QSize(DEFAULT_SIZE)
-        if isinstance(saved, str) and re.fullmatch(r"\d{3,5}x\d{3,5}", saved):
-            width, height = (int(part) for part in saved.split("x"))
-            size = QSize(width, height)
-        size = size.boundedTo(QSize(int(screen.width() * 0.95), int(screen.height() * 0.95)))
-        self.resize(size)
-        self.move(
-            screen.x() + (screen.width() - size.width()) // 2,
-            screen.y() + max((screen.height() - size.height()) // 3, 0),
-        )
-
     def _build(self) -> None:
         """(Re)build everything in the current palette."""
         palette = self.colours
@@ -193,30 +186,35 @@ class MainWindow(QMainWindow):
         page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         page.setStyleSheet(stylesheet(palette))
         outer = QVBoxLayout(page)
-        outer.setContentsMargins(24, 14, 24, 10)
-        outer.setSpacing(12)
-        outer.addLayout(self._build_header(palette))
-        self.strip = CharacterStrip(self)
-        outer.addWidget(self.strip)
+        outer.setContentsMargins(24, 16, 24, 8)
+        outer.setSpacing(14)
+        self.title_bar = TitleBar(self)
+        outer.addWidget(self.title_bar)
 
-        body = QHBoxLayout()
-        body.setSpacing(18)
-        left, right = QVBoxLayout(), QVBoxLayout()
-        for stack in (left, right):
-            stack.setSpacing(14)
-            body.addLayout(stack, 1)
+        self.strip = CharacterStrip(self)
         self.boards = [
             GalleryBoard(self, GalleryBoard.DAILY),
             GalleryBoard(self, GalleryBoard.DUTIES),
             ChallengeStrip(self),
         ]
-        for board, stretch in zip(self.boards, (5, 4, 4), strict=True):
-            left.addWidget(board, stretch)
         self.journal = JournalPanel(self, self._journal_day)
         self.notes = NotesPanel(self)
-        right.addWidget(self.journal, 1)
-        right.addWidget(self.notes, 1)
-        outer.addLayout(body, 1)
+        panels: dict[PanelKind, QWidget] = {
+            PanelKind.STATS: self.strip,
+            PanelKind.DAILY: self.boards[0],
+            PanelKind.DUTIES: self.boards[1],
+            PanelKind.CHALLENGES: self.boards[2],
+            PanelKind.JOURNAL: self.journal,
+            PanelKind.NOTES: self.notes,
+        }
+        self.grid = TavernGrid(
+            (PanelSlot(kind, panel, self._size_choices) for kind, panel in panels.items()),
+            palette,
+        )
+        self._arranger = Arranger(
+            self.grid, self._layout, save=self._save_layout, refuse=self._refuse_layout
+        )
+        outer.addWidget(self.grid, 1)
 
         self._status = named(QLabel(""), "status")
         outer.addWidget(self._status)
@@ -224,49 +222,46 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(page)
         if old is not None:
             old.deleteLater()
-
-    def _build_header(self, palette: Palette) -> QHBoxLayout:
-        header = QHBoxLayout()
-        header.setSpacing(8)
-        title = named(QLabel(APP_NAME), "appTitle")
-        header.addWidget(title)
-        header.addSpacing(6)
-        self._today = named(QLabel(""), "small")
-        header.addWidget(self._today, alignment=Qt.AlignmentFlag.AlignBottom)
-        header.addStretch(1)
-        header.addWidget(self._button("◆  Records", self.open_records))
-        if self._link is not None:
-            header.addWidget(self._button("Link a phone", self.open_link))
-        self._sound = self._button("", self._toggle_sound)
-        header.addWidget(self._sound)
-        self._volume = QSlider(Qt.Orientation.Horizontal)
-        self._volume.setRange(0, MAX_VOLUME)
-        self._volume.setSingleStep(VOLUME_STEP)
-        self._volume.setPageStep(VOLUME_STEP * 2)
-        self._volume.setFixedWidth(90)
-        self._volume.setValue(self.sounds.volume)
-        self._volume.setToolTip("Volume")
-        self._volume.sliderReleased.connect(lambda: self._set_volume(self._volume.value()))
-        self._volume.valueChanged.connect(self._volume_moved)
-        header.addWidget(self._volume)
-        header.addSpacing(4)
-        dark = palette is DARK
-        header.addWidget(
-            self._button("☀  Light mode" if dark else "☾  Dark mode", self.toggle_theme)
-        )
-        mini = self._button("Mini view", self.open_mini, kind="primary")
-        set_kind(mini, size="small")
-        header.addWidget(mini)
-        self._paint_sound()
         self._render_summary()
-        return header
 
-    def _button(self, text: str, command: Callable[[], object], kind: str = "ghost") -> QPushButton:
-        button = QPushButton(text)
-        button.setCursor(Qt.CursorShape.PointingHandCursor)
-        set_kind(button, kind=kind)
-        button.clicked.connect(lambda _checked=False: command())
-        return button
+    # ----- The Tavern's layout (see ui_qt.tavern) -----
+
+    @property
+    def unlocked(self) -> bool:
+        """Return whether Unlock Mode is on."""
+        return self._arranger is not None and self._arranger.unlocked
+
+    def set_unlocked(self, on: bool) -> None:
+        """Turn Unlock Mode on (panels can be moved and resized) or off (saving the layout)."""
+        if self._arranger is None or on == self.unlocked:
+            return
+        if on:
+            self.save_pending()
+        self._arranger.set_unlocked(on)
+        if self.title_bar is not None:
+            self.title_bar.show_unlocked(on)
+        self.say(UNLOCK_HINT if on else "Layout saved.", seconds=30 if on else 4)
+
+    def reset_layout(self) -> None:
+        """Put the panels back where a new profile has them."""
+        if self._arranger is not None:
+            self._arranger.reset()
+
+    @property
+    def layout_shown(self) -> Layout:
+        """Return the Tavern's current layout."""
+        return self._arranger.layout if self._arranger is not None else self._layout
+
+    def _size_choices(self, kind: PanelKind) -> list[tuple[Size, bool]]:
+        return self._arranger.size_choices(kind) if self._arranger is not None else []
+
+    def _save_layout(self, layout: Layout) -> None:
+        self._layout = layout
+        self.call(self._book.set_setting, LAYOUT_SETTING, layout.to_text())
+
+    def _refuse_layout(self, reason: str) -> None:
+        self.say(reason, error=True)
+        QApplication.beep()
 
     # ----- refreshing -----
 
@@ -333,10 +328,12 @@ class MainWindow(QMainWindow):
             self.mini.refresh()
 
     def _render_summary(self) -> None:
+        if self.title_bar is None:
+            return
         count, xp = self._book.tasks.today_summary()
-        self._today.setText(
-            f"{count} done today  ·  +{xp:,} XP" if count or xp else "Nothing done yet today"
-        )
+        done = f"{count} done today  ·  +{xp:,} XP" if count or xp else "Nothing done yet today"
+        day = self._book.today()
+        self.title_bar.set_info(f"{day:%A} {day.day} {day:%B}  ·  {done}")
 
     def _check_day(self) -> None:
         """Roll over at midnight."""
@@ -406,52 +403,14 @@ class MainWindow(QMainWindow):
         """Switch between light and dark, rebuilding the window."""
         dark = self.colours is DARK
         self.save_pending()
+        self.set_unlocked(False)
         self.call(self._book.set_setting, "theme", "light" if dark else "dark")
+        self._layout = self.layout_shown
         self._build()
         if self.records is not None:
             self.records.rebuild()
         if self.link_window is not None:
             self.link_window.restyle()
-
-    def _toggle_sound(self) -> None:
-        on = self.sounds.enabled and self.sounds.volume > 0
-        self.sounds.enabled = not on
-        self.call(self._book.set_setting, "sound", self.sounds.enabled)
-        if self.sounds.enabled and self.sounds.volume == 0:
-            self.sounds.volume = MAX_VOLUME // 2
-            self.call(self._book.set_setting, "sound.volume", self.sounds.volume)
-            self._volume.setValue(self.sounds.volume)
-        self._paint_sound()
-        if self.sounds.enabled:
-            self.sounds.play("complete")
-
-    def _volume_moved(self, value: int) -> None:
-        if not self._volume.isSliderDown():  # keys, wheel or a click on the track
-            self._set_volume(value)
-
-    def _set_volume(self, value: int) -> None:
-        """Store the slider's volume; moving it also switches sound back on."""
-        volume = clamp_volume(value)
-        if volume != value:
-            self._volume.blockSignals(True)
-            self._volume.setValue(volume)
-            self._volume.blockSignals(False)
-        if volume == self.sounds.volume and self.sounds.enabled:
-            return
-        self.sounds.volume = volume
-        self.call(self._book.set_setting, "sound.volume", volume)
-        if volume > 0 and not self.sounds.enabled:
-            self.sounds.enabled = True
-            self.call(self._book.set_setting, "sound", True)
-        self._paint_sound()
-        self.say(f"Volume {volume}%")
-        self.sounds.play("complete")
-
-    def _paint_sound(self) -> None:
-        on = self.sounds.enabled and self.sounds.volume > 0
-        self._sound.setText("♪  Sound on" if on else "♪  Sound off")
-        set_kind(self._sound, on=on)
-        set_kind(self._volume, muted=not on)
 
     def open_records(self) -> None:
         """Show the Records window."""
@@ -515,6 +474,7 @@ class MainWindow(QMainWindow):
     def open_mini(self) -> None:
         """Swap the full window for the small always-on-top one."""
         self.save_pending()
+        self.set_unlocked(False)
         if self.mini is None:
             self.mini = MiniWindow(self)
         self.hide()
@@ -529,16 +489,29 @@ class MainWindow(QMainWindow):
             self.call(self._book.set_setting, "mini.size", mini.size_text())
             mini.hide()
             mini.deleteLater()
-        self.show()
+        self.showMaximized()
         self.raise_()
         self.refresh(animate=False)
+
+    # ----- the window stays maximised -----
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt's name
+        """Go back to maximised if the window is restored to a smaller size."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.WindowStateChange and self.isVisible():
+            big = (
+                Qt.WindowState.WindowMaximized
+                | Qt.WindowState.WindowMinimized
+                | Qt.WindowState.WindowFullScreen
+            )
+            if not self.windowState() & big:
+                QTimer.singleShot(0, self, self.showMaximized)
 
     # ----- closing -----
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
-        """Remember the window size, then close the profile's database."""
-        if not self.isMaximized():
-            self.call(self._book.set_setting, "window", f"{self.width()}x{self.height()}")
+        """Save the layout if it's unlocked, then close the profile's database."""
+        self.set_unlocked(False)
         self.save_pending()
         if self.link_window is not None:
             self.link_window.close()
@@ -558,6 +531,7 @@ class MainWindow(QMainWindow):
         if page is not None:
             page.deleteLater()
         self.strip, self.journal, self.notes, self.boards = None, None, None, []
+        self.title_bar, self.grid, self._arranger = None, None, None
         self.sounds.stop()
         self._book.close()
         super().closeEvent(event)

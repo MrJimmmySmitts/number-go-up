@@ -4,7 +4,7 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 
 0. ``domain``                     records and rules, no other numbergoup imports
 1. ``catalogue``, ``vault``,      built-in tasks; encryption;
-   ``palette``                    colours shared by every UI
+   ``palette``, ``tavern``        colours shared by every UI; the Tavern's layout
 2. ``storage``                    the database
 3. ``sync``                       merging two copies of a profile
 4. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
@@ -33,6 +33,7 @@ LAYERS = {
     "catalogue": 1,
     "vault": 1,
     "palette": 1,
+    "tavern": 1,
     "storage": 2,
     "sync": 3,
     "profiles": 4,

@@ -45,6 +45,9 @@ class Gallery(QScrollArea):
         if card:
             widget.setFixedWidth(CARD_WIDTH)
         self._row.insertWidget(self._row.count() - 1, widget)  # before the trailing stretch
+        # Never shorter than its cards: a panel too small to show them whole is refused.
+        need = max(widget.minimumHeight(), widget.minimumSizeHint().height())
+        self.setMinimumHeight(max(self.minimumHeight(), need))
 
     def clear(self) -> None:
         """Remove everything from the row."""

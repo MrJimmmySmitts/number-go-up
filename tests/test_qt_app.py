@@ -8,6 +8,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
@@ -61,33 +62,44 @@ class QtMainWindowTests(unittest.TestCase):
         )
 
     def test_logging_a_task_updates_the_strip_and_summary(self) -> None:
-        self.assertIn("Nothing done yet today", self.labels())
+        self.assertTrue(any(t.endswith("Nothing done yet today") for t in self.labels()))
+        self.assertIn("The Tavern", self.labels())
         task = self.book.tasks.find("Organise a community event")[0].task
         self.book.tasks.log(task.id)
         self.app.processEvents()
         labels = self.labels()
-        self.assertTrue(any(t.startswith("1 done today") for t in labels), labels)
+        self.assertTrue(any("1 done today" in t for t in labels), labels)
         self.assertTrue(any("XP earned" in t and t.startswith("Level 2") for t in labels), labels)
         self.assertIn("▲ 1-day streak", labels)
 
+    def settings(self) -> Any:
+        return self.window.title_bar.settings
+
     def test_theme_toggle_rebuilds_and_is_remembered(self) -> None:
-        self.button("Dark mode").click()
+        self.assertIn("Dark mode", self.settings().theme_action.text())
+        self.settings().theme_action.trigger()
         self.app.processEvents()
         self.assertEqual(self.book.setting("theme", None), "dark")
-        self.assertIsNotNone(self.button("Light mode"))
+        self.assertIn("Light mode", self.settings().theme_action.text())
         self.assertIsNotNone(self.window.strip)
 
     def test_volume_slider_and_sound_toggle(self) -> None:
-        window = self.window
-        window._volume.setValue(52)
+        settings = self.settings()
+        settings.volume.setValue(52)
         self.assertEqual(self.book.setting("sound.volume", None), 50, "snapped to steps of 5")
-        self.button("Sound on").click()
+        self.assertIn("Sound on", settings.sound_action.text())
+        settings.sound_action.trigger()
         self.assertFalse(self.book.setting("sound", None))
-        self.assertIn("Sound off", self.button("Sound off").text())
-        window._volume.setValue(0)
-        self.button("Sound off").click()
+        self.assertIn("Sound off", settings.sound_action.text())
+        settings.volume.setValue(0)
+        settings.sound_action.trigger()
         self.assertTrue(self.book.setting("sound", None))
         self.assertEqual(self.book.setting("sound.volume", None), 50, "unmuting at 0 picks 50%")
+
+    def test_the_title_bar_has_the_main_buttons(self) -> None:
+        for text in ("Records", "Unlock Mode", "Settings  ▾", "Mini view"):
+            self.assertIsNotNone(self.button(text), text)
+        self.assertIn("The Tavern", self.window.windowTitle())
 
     def test_call_reports_problems_in_the_status_line(self) -> None:
         def fails() -> None:
@@ -105,13 +117,10 @@ class QtMainWindowTests(unittest.TestCase):
         self.assertEqual(self.book.setting("character.name", None), "Allo Bear")
         self.assertIn("Allo Bear", self.labels())
 
-    def test_closing_saves_size_and_releases_the_profile(self) -> None:
-        self.window.resize(1200, 800)
+    def test_closing_releases_the_profile(self) -> None:
         self.window.close()
         database = self.store.unlock(self.profile_id, "correct horse")  # not locked any more
-        reopened = Book(database)
-        self.assertRegex(reopened.setting("window", ""), r"^\d+x\d+$")
-        reopened.close()
+        Book(database).close()
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")

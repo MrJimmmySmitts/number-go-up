@@ -30,7 +30,7 @@ The computer still has them, so just link the phone again.
 
 ## 2. Link the phone to your computer
 
-1. On the computer, open Number Go Up with your profile and choose **Link a phone**.
+1. On the computer, open Number Go Up with your profile and choose **Settings**, **Link a phone**.
 2. The first time, Windows asks whether to let Number Go Up (or Python, `pythonw.exe` when
    started by double-clicking) through the firewall. Allow it on **private networks**.
    Without that the phone can't find or reach the computer. This only covers a Wi-Fi that
@@ -109,6 +109,6 @@ update must be signed with the same key.
 - **Sound** follows the profile's setting; the speaker button in the top bar turns it on
   or off.
 - **Lock** closes the profile.
-- **Unlinking:** on the computer, **Link a phone** lists the linked phones with an
+- **Unlinking:** on the computer, **Settings**, **Link a phone** lists the linked phones with an
   **Unlink** button. An unlinked phone can't sync again until it's removed (uninstall the
   app) and linked again.
