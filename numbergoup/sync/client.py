@@ -12,11 +12,19 @@ from numbergoup.sync.session import Replica, SyncResult, client_session
 CONNECT_SECONDS = 5.0
 
 
+class UnreachableError(ProtocolError):
+    """Nothing answered at the computer's address (closed, asleep, or another network)."""
+
+    def __init__(self, host: str, reason: OSError) -> None:
+        super().__init__(f"Couldn't reach the computer at {host}: {reason}")
+        self.host = host
+
+
 def _connect(host: str, port: int, timeout: float) -> Channel:
     try:
         sock = socket.create_connection((host, port), timeout=CONNECT_SECONDS)
     except OSError as error:
-        raise ProtocolError(f"Couldn't reach the computer at {host}: {error}") from error
+        raise UnreachableError(host, error) from error
     return Channel(sock, "client", timeout=timeout)
 
 

@@ -24,7 +24,7 @@ from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
 from numbergoup.sound import MAX_VOLUME, clamp_volume
 from numbergoup.sync.channel import ProtocolError
-from numbergoup.sync.client import pair_with, sync_with
+from numbergoup.sync.client import UnreachableError, pair_with, sync_with
 from numbergoup.sync.discovery import BROADCAST, DISCOVERY_PORT, find, find_pairing
 from numbergoup.sync.handshake import RefusedError
 from numbergoup.sync.pairing import Invite, normalise_code
@@ -40,6 +40,10 @@ _ADDRESS = re.compile(r"\s*([0-9A-Za-z.\-]+)\s*(?::\s*(\d{1,5}))?\s*")
 NOT_FOUND = (
     "Couldn't find the computer. Open Number Go Up there with this profile, and check both"
     " are on the same Wi-Fi."
+)
+UNREACHABLE = (
+    "Couldn't reach the computer at {host}. Open Number Go Up there with this profile (the"
+    " app with Link a phone), and check both are on the same Wi-Fi."
 )
 NOT_PAIRING = (
     "Couldn't find a computer showing a code. On the computer, choose Link a phone, then try"
@@ -179,6 +183,8 @@ class Companion:
             result = sync_with(host, port, replica)
         except RefusedError as error:
             raise UserError(str(error)) from error
+        except UnreachableError as error:
+            raise UserError(UNREACHABLE.format(host=error.host)) from error
         except ProtocolError as error:
             raise UserError(f"Sync didn't finish: {error}") from error
         self._with_book(lambda book: book.set_setting(COMPUTER_SETTING, f"{host}:{port}"))

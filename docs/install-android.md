@@ -31,9 +31,12 @@ The computer still has them, so just link the phone again.
 ## 2. Link the phone to your computer
 
 1. On the computer, open Number Go Up with your profile and choose **Link a phone**.
-2. The first time, Windows asks whether to let Number Go Up (or Python) through the
-   firewall. Allow it on **private networks**. Without that the phone can't find or reach
-   the computer.
+2. The first time, Windows asks whether to let Number Go Up (or Python, `pythonw.exe` when
+   started by double-clicking) through the firewall. Allow it on **private networks**.
+   Without that the phone can't find or reach the computer. This only covers a Wi-Fi that
+   Windows calls private: if yours is set to public (Settings, Network & internet, Wi-Fi,
+   your network), either make it private there, if it's your home network, or allow public
+   networks too.
 3. On the phone, open Number Go Up, choose **Link to a computer** and type the code the
    computer shows. Each code works once, for 5 minutes.
 4. Unlock the profile on the phone with the same password as on the computer.

@@ -162,7 +162,9 @@ class CompanionTests(unittest.TestCase):
         self.responder.stop()  # the broadcast goes unanswered now
         self.phone.sync()
         self.server.stop()
-        with self.assertRaisesRegex(UserError, "Sync didn't finish"):
+        with self.assertRaisesRegex(
+            UserError, "Couldn't reach the computer at .+ Open Number Go Up there"
+        ):
             self.phone.sync()
 
     def test_an_unlinked_phone_is_told(self) -> None:
