@@ -205,7 +205,7 @@ class LibraryWindowTests(unittest.TestCase):
         self.window.open_taproom()
         page = present(self.window.taproom_page)
         self.assertIn("1 blueprint from the Library", page.fittings.text())
-        self.assertIn("blueprints", page.upgrades_note.text())
+        self.assertIn("what the games make", page.upgrades_note.text())
         from PySide6.QtWidgets import QLabel
 
         from numbergoup.ui_qt.games.taproom.upgrade_card import price_text

@@ -13,12 +13,14 @@ ROOM_ICONS = {
     Room.FORGE: "\N{HAMMER AND PICK}",
     Room.LIBRARY: "\N{BOOKS}",
     Room.OBSERVATORY: "\N{TELESCOPE}",
+    Room.HEARTH: "\N{FIRE}",
     Room.BOARD: "\N{WORLD MAP}",
 }
 TAVERN_ICON = "\N{BEER MUG}"
 FITTINGS = "\N{NUT AND BOLT}"
 BLUEPRINTS = "\N{SCROLL}"
 TROPHIES = "\N{TROPHY}"
+WARMTH = "\N{FIRE}"
 
 
 def coin_text(amount: int) -> str:
@@ -39,6 +41,11 @@ def blueprints_text(amount: int) -> str:
 def trophies_text(amount: int) -> str:
     """Return a number of trophies, such as ``🏆 4 trophies``."""
     return f"{TROPHIES} {amount:,} troph{'y' if amount == 1 else 'ies'}"
+
+
+def warmth_text(amount: int) -> str:
+    """Return an amount of warmth, such as ``🔥 12 warmth``."""
+    return f"{WARMTH} {amount:,} warmth"
 
 
 def duration_text(span: timedelta) -> str:

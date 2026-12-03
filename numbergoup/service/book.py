@@ -13,6 +13,7 @@ from numbergoup.service.adventurers import AdventurersService
 from numbergoup.service.challenges import ChallengeService
 from numbergoup.service.forge import ForgeService
 from numbergoup.service.garden import GardenService
+from numbergoup.service.hearth import HearthService
 from numbergoup.service.hub import (
     TOPIC_JOURNAL,
     TOPIC_JOURNAL_XP,
@@ -40,8 +41,9 @@ class Book:
 
     Each area has its own service: :attr:`journal`, :attr:`tasks`,
     :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`, :attr:`garden`,
-    :attr:`forge`, :attr:`library`, :attr:`observatory` and :attr:`adventurers`. What they
-    share (today's date, change notifications and preferences) is here too.
+    :attr:`forge`, :attr:`library`, :attr:`observatory`, :attr:`adventurers` and
+    :attr:`hearth`. What they share (today's date, change notifications and preferences) is
+    here too.
     """
 
     def __init__(
@@ -64,6 +66,7 @@ class Book:
         self.library = LibraryService(self._hub, self.progress, self.taproom, now)
         self.observatory = ObservatoryService(self._hub, self.progress, now)
         self.adventurers = AdventurersService(self._hub, self.progress, self.taproom, now)
+        self.hearth = HearthService(self._hub, self.progress, self.taproom, now)
 
     @property
     def notice(self) -> str | None:

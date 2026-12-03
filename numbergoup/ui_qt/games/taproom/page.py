@@ -31,6 +31,7 @@ from numbergoup.ui_qt.games.taproom.look import (
     rate_text,
     tier_text,
     trophies_text,
+    warmth_text,
 )
 from numbergoup.ui_qt.games.taproom.room_card import RoomCard
 from numbergoup.ui_qt.games.taproom.takings import TakingsBox
@@ -168,6 +169,7 @@ class TaproomPage(QWidget):
             f"{fittings_text(state.fittings)} from the Forge"
             f"  ·  {blueprints_text(state.blueprints)} from the Library"
             f"  ·  {trophies_text(state.trophies)} from the board"
+            f"  ·  {warmth_text(state.warmth)} from the hearth"
         )
         self.tier.setText(tier_text(state))
         blessed = blessing_text(state)
@@ -176,7 +178,7 @@ class TaproomPage(QWidget):
             + (f" The stars bless it: {blessed}." if blessed else " Upgrades raise it.")
         )
         self.takings.show_state(state)
-        self.upgrades_note.setText("paid for with coin, fittings, blueprints and trophies")
+        self.upgrades_note.setText("paid for with coin and what the games make")
         self._show_upgrades(state)
 
     def _show_upgrades(self, state: TaproomState) -> None:

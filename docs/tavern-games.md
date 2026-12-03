@@ -2,8 +2,9 @@
 
 Status: phases 1 (the new stats), 2 (coin and the Taproom), 3 (the Garden), 4 (the
 Forge, with the Taproom's first upgrades), 5 (the Library, with upgrades that need
-blueprints), 6 (the Observatory, whose constellations bless the takings) and 7 (the
-Adventurers' board, whose trophies buy upgrades) done. Decided on 2026-12-03:
+blueprints), 6 (the Observatory, whose constellations bless the takings), 7 (the
+Adventurers' board, whose trophies buy upgrades) and 8 (the hearth fire, whose warmth buys
+upgrades) done. Decided on 2026-12-03:
 
 - **The combined Tavern plan.** The Tavern is yours to run. Each stat runs one part of it,
   with its own game and its own meaning for levelling up, and they all feed one slow idle
@@ -83,31 +84,35 @@ the real speed-ups come from the stats and the other games.
 
 - **Rooms** are open from the start (decided 2026-12-04: no building cost; all games open
   at the beginning). Each is the home of a game: the Garden, the Forge, the Library, the
-  Observatory and the Adventurers' board. Older versions sold rooms for coin; those `buy`
+  Observatory, the Adventurers' board and the Hearth. Older versions sold rooms for coin; those `buy`
   rows are ignored now, so the coin paid for them is back. Rooms no longer raise the
   takings: upgrades, the kitchen and the Observatory's blessings do.
 - **Upgrades** are bought with coin plus materials from the games. The first four (phase 4)
   cost coin and the Forge's fittings; the next three (phase 5) also need the Library's
-  blueprints, and the last three (phase 7) the Adventurers' board's trophies:
+  blueprints, the next three (phase 7) the Adventurers' board's trophies, and the last three
+  (phase 8) the hearth fire's warmth:
 
-  | Upgrade | Coin | Fittings | Blueprints | Trophies | Does |
-  |---|---|---|---|---|---|
-  | Oak barrels | 60 | 4 | | | +1 coin an hour |
-  | Deep cellar | 120 | 8 | | | takings pile up for 4 more hours (12 in all) |
-  | Brass taps | 180 | 12 | | | +2 coin an hour |
-  | Iron lanterns | 300 | 24 | | | +3 coin an hour |
-  | Painted sign | 150 | 6 | 3 | | +2 coin an hour |
-  | Fireside snug | 240 | 10 | 6 | | takings pile up for 4 more hours |
-  | Brewhouse | 450 | 30 | 12 | | +5 coin an hour |
-  | Trophy wall | 200 | 8 | | 4 | +3 coin an hour |
-  | Guest rooms | 320 | 12 | 4 | 8 | takings pile up for 4 more hours |
-  | Minstrel's corner | 500 | 20 | 8 | 15 | +6 coin an hour |
+  | Upgrade | Coin | Fittings | Blueprints | Trophies | Warmth | Does |
+  |---|---|---|---|---|---|---|
+  | Oak barrels | 60 | 4 | | | | +1 coin an hour |
+  | Deep cellar | 120 | 8 | | | | takings pile up for 4 more hours (12 in all) |
+  | Brass taps | 180 | 12 | | | | +2 coin an hour |
+  | Iron lanterns | 300 | 24 | | | | +3 coin an hour |
+  | Painted sign | 150 | 6 | 3 | | | +2 coin an hour |
+  | Fireside snug | 240 | 10 | 6 | | | takings pile up for 4 more hours |
+  | Brewhouse | 450 | 30 | 12 | | | +5 coin an hour |
+  | Trophy wall | 200 | 8 | | 4 | | +3 coin an hour |
+  | Guest rooms | 320 | 12 | 4 | 8 | | takings pile up for 4 more hours |
+  | Minstrel's corner | 500 | 20 | 8 | 15 | | +6 coin an hour |
+  | Warm rugs | 120 | 4 | | | 12 | +2 coin an hour |
+  | Great hearth | 260 | 10 | 4 | | 30 | takings pile up for 4 more hours |
+  | Inglenook | 420 | 16 | 6 | 6 | 60 | +5 coin an hour |
 
   They're `upgrade` entries in the Taproom's ledger, with what was paid (an older device's
-  rows have no `blueprints` or `trophies`, which counts as none); a collection records the cap (`hours`)
+  rows have no `blueprints`, `trophies` or `warmth`, which counts as none); a collection records the cap (`hours`)
   it was made under.
 - **Hearth level** used to set how many rooms the Tavern had space for. With every room
-  open, Hearth gets its own game instead: the hearth fire (section 5, phase 8).
+  open, Hearth has its own game instead: the hearth fire (section 5, phase 8).
 - **Character level** sets the Tavern's tier: a roadside shack, then an inn, then a hall,
   following the existing titles (Novice to Legend).
 
@@ -244,13 +249,19 @@ the Taproom (the board's card).
   Trophies are capped at the most the destination can give. The trip itself is played in
   the UI and isn't stored.
 
-### Hearth fire (Hearth) - phase 8
-Decided 2026-12-04: Hearth gets a simple game of its own, replacing its old job of making
-space for rooms. Idle and simple: keep the hearth fire stoked. It burns down over real
-time, making **warmth** while it burns; stoke it now and then to keep it going (nothing is
-lost when it goes out: it just stops making warmth). Warmth is a new resource for the
-Taproom (cosy upgrades, or takings that pile up for longer: to settle in phase 8).
-- **Hearth level:** the fire burns longer between stokes and makes warmth faster.
+### Hearth fire (Hearth) - built (phase 8)
+Idle and simple. Decided 2026-12-04: Hearth gets a game of its own (replacing its old job
+of making space for rooms); stoke any time; warmth buys new Taproom upgrades; it's a sixth
+room card (the Hearth's Enter).
+- **Stoking** tops the fire up to full: it then burns down over real time (4 hours at
+  first), making **warmth** while it's lit. Stoke again any time. When it goes out nothing
+  is lost: it just stops making warmth until the next stoke.
+- **Hearth level:** the fire burns an hour longer every 3 levels (up to 12 hours) and makes
+  more warmth an hour (1, plus 0.1 a level, up to 3).
+- Warmth pays for the cosy Taproom upgrades (section 4).
+- **Stored as:** ledger entries, `stoke` (hours, rate), one per stoke, with the burn time
+  and warmth an hour at that Hearth level. Each stoke's fire burns until its hours run out
+  or the next stoke, in the order every device agrees on, so warmth is never made twice.
 
 ## 6. How it's built
 
@@ -286,7 +297,8 @@ Each phase is its own release, built, tested and committed on its own.
 7. **Adventurers' board** (done): choose-a-path trips, destinations by Kinship, the daily
    limit, trophies and the chronicle; three Taproom upgrades that need trophies; a board
    page entered through the Taproom.
-8. **Hearth fire:** Hearth's own game, making warmth.
+8. **Hearth fire** (done): stoking, burning down, warmth by Hearth level; three cosy
+   Taproom upgrades that need warmth; a Hearth page entered through the Taproom.
 9. **Phone:** coin, the Taproom and the Garden on the phone.
 
 ## 8. Still to decide

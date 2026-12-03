@@ -4,8 +4,9 @@ Coin is earned by finishing tasks (:mod:`numbergoup.games.coin`) and from the
 Taproom's takings (:mod:`numbergoup.games.taproom`), and spent on upgrades
 (:mod:`numbergoup.games.upgrades`), which also cost the Forge's fittings
 (:mod:`numbergoup.games.forge`), the Library's blueprints
-(:mod:`numbergoup.games.library`) and the Adventurers' board's trophies
-(:mod:`numbergoup.games.adventurers`). The Observatory's constellations bless the
+(:mod:`numbergoup.games.library`), the Adventurers' board's trophies
+(:mod:`numbergoup.games.adventurers`) and the hearth fire's warmth
+(:mod:`numbergoup.games.hearth`). The Observatory's constellations bless the
 takings (:mod:`numbergoup.games.observatory`). The balance is never stored: it's
 worked out from the logs and the ledger, so synced devices agree on it.
 """
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from numbergoup.domain.errors import UserError
-from numbergoup.games import adventurers, forge, garden, library, observatory
+from numbergoup.games import adventurers, forge, garden, hearth, library, observatory
 from numbergoup.games.coin import task_coin
 from numbergoup.games.ledger import utc_now
 from numbergoup.games.taproom import (
@@ -64,6 +65,7 @@ class TaproomState:
     fittings: int  # from the Forge, to spend on upgrades
     blueprints: int  # from the Library, to spend on upgrades
     trophies: int  # from the Adventurers' board, to spend on upgrades
+    warmth: int  # from the hearth fire, to spend on upgrades
     upgrades: tuple[UpgradeState, ...]
 
     @property
@@ -114,6 +116,12 @@ class TaproomService:
         made = adventurers.build(self._store.entries(adventurers.GAME)).trophies_made
         return made - taproom.trophies_spent
 
+    def warmth(self, taproom: Taproom | None = None) -> int:
+        """Return the hearth fire's warmth left to spend."""
+        taproom = taproom or self._taproom()
+        made = hearth.build(self._store.entries(hearth.GAME)).warmth_made(self._now())
+        return made - taproom.warmth_spent
+
     def state(self) -> TaproomState:
         """Return everything the Taproom shows now."""
         taproom = self._taproom()
@@ -129,6 +137,7 @@ class TaproomService:
         fittings = self.fittings(taproom)
         blueprints = self.blueprints(taproom)
         trophies = self.trophies(taproom)
+        warmth = self.warmth(taproom)
         full_at = taproom.full_at(stars.hours)
         upgrades = tuple(
             UpgradeState(
@@ -143,6 +152,7 @@ class TaproomService:
                     fittings,
                     blueprints=blueprints,
                     trophies=trophies,
+                    warmth=warmth,
                 ),
             )
             for upgrade in Upgrade
@@ -162,6 +172,7 @@ class TaproomService:
             fittings=fittings,
             blueprints=blueprints,
             trophies=trophies,
+            warmth=warmth,
             upgrades=upgrades,
         )
 
@@ -186,6 +197,7 @@ class TaproomService:
             fittings,
             blueprints=self.blueprints(taproom),
             trophies=self.trophies(taproom),
+            warmth=self.warmth(taproom),
         )
         if reason is not None:
             raise UserError(reason)
@@ -195,6 +207,7 @@ class TaproomService:
             "fittings": upgrade.fittings,
             "blueprints": upgrade.blueprints,
             "trophies": upgrade.trophies,
+            "warmth": upgrade.warmth,
         }
         self._store.add(GAME, UPGRADE, self._now(), data)
         self._hub.notify(TOPIC_TAPROOM)

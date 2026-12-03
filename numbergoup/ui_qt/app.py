@@ -46,6 +46,7 @@ from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
 from numbergoup.ui_qt.games.adventurers.page import AdventurersPage
 from numbergoup.ui_qt.games.forge.page import ForgePage
 from numbergoup.ui_qt.games.garden.page import GardenPage
+from numbergoup.ui_qt.games.hearth.page import HearthPage
 from numbergoup.ui_qt.games.library.page import LibraryPage
 from numbergoup.ui_qt.games.observatory.page import ObservatoryPage
 from numbergoup.ui_qt.games.taproom.page import TaproomPage
@@ -133,6 +134,7 @@ class MainWindow(QMainWindow):
         self.library_page: LibraryPage | None = None
         self.observatory_page: ObservatoryPage | None = None
         self.adventurers_page: AdventurersPage | None = None
+        self.hearth_page: HearthPage | None = None
         self._pages: QStackedWidget | None = None
         self.title_bar: TitleBar | None = None
         self.grid: TavernGrid | None = None
@@ -267,6 +269,8 @@ class MainWindow(QMainWindow):
         self._pages.addWidget(self.observatory_page)
         self.adventurers_page = AdventurersPage(self)
         self._pages.addWidget(self.adventurers_page)
+        self.hearth_page = HearthPage(self)
+        self._pages.addWidget(self.hearth_page)
         outer.addWidget(self._pages, 1)
 
         self._status = named(QLabel(""), "status")
@@ -394,6 +398,8 @@ class MainWindow(QMainWindow):
             self.observatory_page.refresh()
         if self.adventurers_open and self.adventurers_page is not None:
             self.adventurers_page.refresh()
+        if self.hearth_open and self.hearth_page is not None:
+            self.hearth_page.refresh()
 
     def _refresh_windows(self) -> None:
         if self.records is not None:
@@ -555,6 +561,7 @@ class MainWindow(QMainWindow):
             | LibraryPage
             | ObservatoryPage
             | AdventurersPage
+            | HearthPage
             | None
         ),
     ) -> None:
@@ -649,6 +656,20 @@ class MainWindow(QMainWindow):
     def close_adventurers(self) -> None:
         """Go back from the Adventurers' board to the Taproom."""
         if self.adventurers_open:
+            self.open_taproom()
+
+    @property
+    def hearth_open(self) -> bool:
+        """Return whether the hearth fire's page is showing."""
+        return self._showing(self.hearth_page)
+
+    def open_hearth(self) -> None:
+        """Show the hearth fire's page."""
+        self._open_page(self.hearth_page)
+
+    def close_hearth(self) -> None:
+        """Go back from the hearth fire to the Taproom."""
+        if self.hearth_open:
             self.open_taproom()
 
     def open_mini(self) -> None:

@@ -206,6 +206,9 @@ class TaproomHost(HasBook, Coloured, Feedback, Protocol):
     def open_adventurers(self) -> None:
         """Show the Adventurers' board's page."""
 
+    def open_hearth(self) -> None:
+        """Show the hearth fire's page."""
+
 
 class GardenHost(HasBook, Coloured, Feedback, Protocol):
     """What the Garden's page uses."""
@@ -240,3 +243,10 @@ class AdventurersHost(HasBook, Coloured, Feedback, Protocol):
 
     def close_adventurers(self) -> None:
         """Go back from the Adventurers' board to the Taproom."""
+
+
+class HearthHost(HasBook, Coloured, Feedback, Protocol):
+    """What the hearth fire's page uses."""
+
+    def close_hearth(self) -> None:
+        """Go back from the hearth fire to the Taproom."""

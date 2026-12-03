@@ -14,8 +14,8 @@ Its state is worked out from ledger entries (:mod:`numbergoup.games.ledger`):
 * ``buy`` - a room bought, from older versions when rooms cost coin. It's ignored
   now, so the coin paid for rooms is back;
 * ``upgrade`` - an upgrade bought (:mod:`numbergoup.games.upgrades`), with its
-  ``price``, ``fittings``, ``blueprints`` and ``trophies`` (only the first of each
-  counts);
+  ``price``, ``fittings``, ``blueprints``, ``trophies`` and ``warmth`` (only the
+  first of each counts);
 * ``collect`` - takings collected, with the ``rate`` and cap (``hours``) then.
   What each collection brought is worked out from the time since the one
   before it (in the order every device agrees on), so two devices collecting
@@ -53,6 +53,12 @@ class Room(Enum):
         "Observatory",
         Skill.SPIRIT,
         "Join the stars into constellations, at your own pace.",
+    )
+    HEARTH = (
+        "hearth",
+        "Hearth",
+        Skill.HEARTH,
+        "Keep the fire stoked; its warmth buys cosy upgrades.",
     )
     BOARD = (
         "board",
@@ -127,6 +133,7 @@ class Taproom:
     fittings_spent: int = 0
     blueprints_spent: int = 0
     trophies_spent: int = 0
+    warmth_spent: int = 0
 
     @property
     def cap_hours(self) -> int:
@@ -164,6 +171,7 @@ def build(entries: list[Entry]) -> Taproom:
     fittings = 0
     blueprints = 0
     trophies = 0
+    warmth = 0
     collected = 0
     last: datetime | None = None
     for entry in ordered:
@@ -175,10 +183,13 @@ def build(entries: list[Entry]) -> Taproom:
                 fittings += int(_number(entry.data, "fittings"))
                 blueprints += int(_number(entry.data, "blueprints"))
                 trophies += int(_number(entry.data, "trophies"))
+                warmth += int(_number(entry.data, "warmth"))
         elif entry.action == COLLECT:
             since = last or founded
             if since is not None:
                 hours = _number(entry.data, "hours") or CAP_HOURS
                 collected += takings(since, entry.at, _number(entry.data, "rate"), hours)
             last = entry.at
-    return Taproom(founded, spent, collected, last, upgrades, fittings, blueprints, trophies)
+    return Taproom(
+        founded, spent, collected, last, upgrades, fittings, blueprints, trophies, warmth
+    )

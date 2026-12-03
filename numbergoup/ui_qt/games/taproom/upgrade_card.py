@@ -13,6 +13,7 @@ from numbergoup.ui_qt.games.taproom.look import (
     coin_text,
     fittings_text,
     trophies_text,
+    warmth_text,
 )
 from numbergoup.ui_qt.style import set_kind
 
@@ -29,6 +30,8 @@ def price_text(upgrade: Upgrade) -> str:
         parts.append(blueprints_text(upgrade.blueprints))
     if upgrade.trophies:
         parts.append(trophies_text(upgrade.trophies))
+    if upgrade.warmth:
+        parts.append(warmth_text(upgrade.warmth))
     return "  ·  ".join(parts)
 
 

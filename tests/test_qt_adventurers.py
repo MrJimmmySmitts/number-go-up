@@ -189,7 +189,7 @@ class AdventurersWindowTests(unittest.TestCase):
         self.window.open_taproom()
         page = present(self.window.taproom_page)
         self.assertIn("2 trophies from the board", page.fittings.text())
-        self.assertIn("trophies", page.upgrades_note.text())
+        self.assertIn("what the games make", page.upgrades_note.text())
         from numbergoup.ui_qt.games.adventurers.look import destination_text
         from numbergoup.ui_qt.games.taproom.look import trophies_text
         from numbergoup.ui_qt.games.taproom.upgrade_card import price_text

@@ -22,6 +22,7 @@ PLAYABLE = {
     Room.FORGE: "Strike while the band glows; pieces make fittings for upgrades.",
     Room.LIBRARY: "Slide the blocks into order; solves make blueprints for upgrades.",
     Room.OBSERVATORY: "Join the stars to match a sketch; charted ones bless the takings.",
+    Room.HEARTH: "Keep the fire stoked; its warmth buys cosy upgrades.",
     Room.BOARD: "Choose the way on short trips; trophies buy upgrades.",
 }
 
@@ -33,6 +34,7 @@ def opener(host: TaproomHost, room: Room) -> Callable[[], None]:
         Room.FORGE: host.open_forge,
         Room.LIBRARY: host.open_library,
         Room.OBSERVATORY: host.open_observatory,
+        Room.HEARTH: host.open_hearth,
         Room.BOARD: host.open_adventurers,
     }
     return openers[room]
