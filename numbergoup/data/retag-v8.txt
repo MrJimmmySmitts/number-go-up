@@ -1,0 +1,256 @@
+# Catalogue tasks whose stats changed when the six stats were renamed (schema 8).
+# Each line: the stats as straight-renamed > the new stats | the title.
+# A profile's copy is re-tagged only if it still has the straight-renamed stats.
+MGT HRT > MGT | Play a sport for an hour
+MGT HRT > MGT | Kick a ball or shoot hoops for half an hour
+MGT HRT > MGT | Martial arts or boxing session
+MGT HRT > MGT | Climbing or bouldering session
+MGT SPR > MGT | Work out every day this week
+MGT HRT > MGT | Try a new sport
+MGT SPR > MGT | Train consistently for a month
+MGT SPR > MGT | Complete a 12-week training program
+HRT SPR > HRT | Clear the kitchen table
+HRT SPR > HRT | Declutter one drawer
+HRT SPR > HRT | Tidy the linen cupboard
+HRT SPR > HRT | Declutter a whole wardrobe
+HRT SPR > HRT | Sort and donate a box of stuff
+HRT SPR > HRT | Organise the pantry
+HRT SPR > HRT | Sort the paperwork drawer
+HRT SPR > HRT | Declutter the garage or shed
+HRT SPR > HRT | Declutter a whole category: clothes, books or papers
+HRT SPR > HRT | Declutter the entire house
+HRT SPR > HRT | Keep the house tidy every day for a month
+HRT SPR > HRT | Write the shopping list
+HRT SPR > HRT | Plan the week's meals
+HRT SPR > HRT | Cook every dinner at home this week
+HRT SPR > HRT | Cook a new recipe every week for a month
+KIN SPR > KIN HRT | Five minutes of recall practice
+HRT SPR > HRT | Trim the dogs' nails
+KIN SPR > KIN HRT | Training session with the dogs
+HRT SPR > HRT | Restock pet food and supplies
+VIG SPR > VIG HRT | Vet check-up for the pets
+KIN SPR > KIN HRT | Teach the dogs a new trick
+HRT SPR > HRT | Pet-proof a room or the yard
+KIN SPR > KIN HRT | Finish an obedience course
+KIN SPR > KIN HRT | Fix a problem behaviour for good
+KIN SPR > KIN HRT | Train the dogs to reliable off-lead recall
+SPR > WIT | Write today's top three priorities
+SPR > WIT | Tidy the computer desktop and downloads
+KIN SPR > KIN WIT | Send a status update to a client or team
+SPR > WIT | Close all the tabs you don't need
+WIT SPR > WIT | Set a timer and work without distractions
+SPR > WIT | Review yesterday's notes
+SPR > WIT | Plan tomorrow
+WIT SPR > WIT | Inbox zero
+SPR > WIT | Review the week's calendar
+SPR WIT > WIT | Write up meeting notes and actions
+KIN SPR > KIN WIT | Ask for feedback on your work
+SPR > WIT | Organise your project folders
+SPR > WIT | Weekly review and plan
+KIN SPR > KIN WIT | Negotiate a rate or salary
+WIT SPR > WIT | Set quarterly career goals
+KIN SPR > KIN WIT | Land a new client
+WIT SPR > WIT | Learn a skill that gets you paid more
+WIT KIN SPR > WIT KIN | Deliver a paid freelance project end to end
+KIN SPR > KIN WIT | Land a long-term contract
+WIT SPR > WIT | Hit a full year of income goals
+SPR > HRT | Log your hours
+SPR > HRT | Check for unpaid invoices
+SPR > HRT | Log business expenses
+SPR > HRT | Update your project tracker
+SPR > HRT | Send an invoice
+SPR > HRT | Back up work files
+SPR > HRT | Review your rates
+SPR > HRT | Organise receipts for tax
+WIT SPR > WIT HRT | Write a proposal template
+SPR > HRT | Quarterly tax prep
+WIT HRT > WIT | Redesign your portfolio site
+SPR > HRT | Set up a business bank account
+WIT SPR > WIT HRT | Write a services and pricing page
+SPR > HRT | Create a contract template
+KIN SPR > KIN HRT | Sign a retainer client
+SPR > HRT | Register a business name and ABN
+WIT HRT > WIT | Build a template, course or plugin to sell
+KIN SPR > KIN HRT | Double your rate with a new client
+WIT KIN HRT > WIT KIN | Launch a product that makes its first sale
+SPR KIN > HRT KIN | Earn a full month's income from freelancing
+KIN SPR > KIN HRT | Book out a whole month in advance
+WIT SPR > WIT | Review your notes
+WIT SPR > WIT | Write down one thing you learned today
+WIT SPR > WIT | Summarise what you learned today
+WIT HRT > WIT | Follow a hands-on tutorial
+WIT SPR > WIT | Make a mind map of a topic
+WIT SPR > WIT | Write a one-page summary of a book
+WIT SPR > WIT | Read a classic you've always meant to
+WIT SPR > WIT | Finish a book
+WIT SPR > WIT | Read five books in a month
+WIT SPR > WIT | Earn a certification
+WIT SPR > WIT | Read 24 books in a year
+WIT SPR > WIT | Write tests for one function
+WIT SPR > WIT | Write a clear commit history today
+WIT SPR > WIT | Refactor a module
+WIT HRT > WIT | Customise your dev setup
+WIT SPR > WIT | Write a devlog entry
+WIT HRT > WIT | Build a game prototype
+WIT SPR > WIT | Set up CI and automated tests
+WIT HRT > WIT | Build a working UI for a project
+WIT HRT > WIT | Ship an update to a side project
+WIT HRT > WIT | Finish a game jam
+WIT SPR > WIT | Rewrite a project the right way
+WIT KIN HRT > WIT KIN | Launch a finished project publicly
+WIT HRT > WIT | Release a game
+HRT > SPR | Sketch for 10 minutes
+HRT > SPR | Take a photo of something beautiful
+HRT WIT > SPR WIT | Practise an instrument for 15 minutes
+HRT > SPR | Edit one photo
+HRT > SPR | Play music just for fun
+HRT > SPR | Doodle a character or creature
+HRT > SPR | Colour or ink a sketch
+HRT > SPR | Draw something from life
+HRT WIT > SPR WIT | Practise an instrument for an hour
+HRT > SPR | Photo walk with the camera
+HRT > SPR | Paint something
+HRT > SPR | Learn a new song
+HRT WIT > SPR WIT | Design something in a graphics app
+HRT > SPR | Make a craft project
+HRT > SPR | Make a short video
+HRT KIN > SPR KIN | Share your work online
+WIT HRT > WIT SPR | Model something in 3D
+HRT > SPR | Practise lettering or calligraphy
+WIT HRT > WIT SPR | Build a level or map for a game
+HRT > SPR | Finish a drawing or painting
+HRT WIT > SPR WIT | Compose or record a piece of music
+HRT > SPR | Edit a short film or video
+HRT KIN > SPR KIN | Collaborate on a creative project
+HRT WIT > SPR WIT | Design a poster or logo
+HRT > SPR | Finish a woodworking or craft project
+HRT WIT > SPR WIT | Create a pixel-art sprite sheet
+HRT KIN > SPR KIN | Perform in front of an audience
+HRT KIN > SPR KIN | Exhibit or sell a piece of your work
+HRT > SPR | Fill a whole sketchbook
+HRT WIT > SPR WIT | Release a song or EP
+HRT > SPR | Make a short film
+HRT KIN > SPR KIN | Hold an exhibition or gig
+HRT WIT > SPR WIT | Release an album or art book
+KIN HRT > KIN | Write a card or letter by hand
+KIN HRT > KIN | Buy or make a thoughtful gift
+KIN HRT > KIN | Throw a birthday party
+SPR > HRT | Check the budget
+SPR > HRT | Track today's spending
+SPR > HRT | No-spend day
+SPR > HRT | Check the bank accounts for anything odd
+SPR > HRT | Move a little into savings
+SPR > HRT | Skip an impulse purchase
+SPR VIG > HRT VIG | Bring lunch instead of buying it
+SPR > HRT | Note one money win today
+SPR > HRT | Check a price before you buy
+SPR > HRT | Review the week's spending
+SPR > HRT | Pay the bills
+SPR > HRT | Cancel an unused subscription
+SPR > HRT | Sell something you don't use
+SPR WIT > HRT WIT | Read about personal finance
+SPR > HRT | Update the budget spreadsheet
+SPR > HRT | Check your super balance
+SPR > HRT | Plan a big purchase properly
+SPR KIN > HRT KIN | Negotiate a bill down
+SPR > HRT | Review budget and invoices
+SPR > HRT | Switch to a cheaper provider
+SPR > HRT | Full monthly money review
+SPR WIT > HRT WIT | Set up an automatic savings transfer
+SPR > HRT | No-spend week
+SPR > HRT | Lodge your tax return
+SPR WIT > HRT WIT | Make an investment plan
+SPR > HRT | Pay off a debt
+SPR > HRT | Consolidate or close old accounts
+SPR > HRT | Build a one-month emergency fund
+SPR > HRT | Pay off a credit card
+SPR WIT > HRT WIT | Start investing
+SPR > HRT | Save for a big goal and buy it outright
+SPR > HRT | No-spend month on non-essentials
+SPR > HRT | Build a six-month emergency fund
+SPR > HRT | Become debt-free
+SPR > HRT | Save the spare change
+SPR > HRT | Compare prices before a big shop
+SPR > HRT | Use a voucher or gift card before it expires
+SPR > HRT | Write a savings goal plan
+SPR WIT > HRT WIT | Learn how your super is invested
+SPR > HRT | Hit a savings goal
+SPR > HRT | Open and sort the mail
+SPR > HRT | File a document
+SPR > HRT | Book an appointment
+SPR > HRT | Reply to an official letter or email
+SPR > HRT | Update the calendar
+SPR > HRT | Back up your phone photos
+SPR > HRT | Delete old files and screenshots
+SPR > HRT | Charge everything before bed
+SPR > HRT | Write tomorrow's to-do list
+SPR > HRT | Do the grocery shop
+SPR > HRT | Run three errands in one trip
+SPR > HRT | Return something you borrowed
+SPR > HRT | Renew a licence or registration
+SPR > HRT | Back up your computer
+SPR > HRT | Sort out an insurance or warranty claim
+SPR > HRT | Update your passwords
+SPR > HRT | Post or drop off a parcel
+SPR > HRT | Pick up a prescription
+SPR KIN > HRT KIN | Make the phone call you've been avoiding
+SPR > HRT | Unsubscribe from ten mailing lists
+SPR > HRT | Return or exchange a purchase
+SPR > HRT | Clear the admin backlog
+SPR > HRT | Organise all your important documents
+SPR > HRT | Renew a passport
+SPR > HRT | Turn on two-factor for important accounts
+SPR > HRT | Digitise a box of paperwork
+SPR > HRT | Sort out a long-running bill or dispute
+SPR > HRT | Update your address everywhere it matters
+SPR > HRT | Write or update your will
+SPR > HRT | Get every account and password organised
+SPR > HRT | Clear an entire year of paperwork
+SPR > HRT | Get all your life admin up to date
+SPR > HRT | Clear out your wallet or bag
+SPR > HRT | Pay a bill the day it arrives
+SPR > HRT | Book the car registration or service
+SPR > HRT | Sort out your phone or internet plan
+SPR > HRT | Fill in a form you've been putting off
+SPR > HRT | Make a household folder for manuals and warranties
+SPR > HRT | Plan the next month in the calendar
+SPR > HRT | Put every regular bill on automatic payment
+HRT SPR > SPR | Identify a bird you saw today
+HRT > SPR | Listen to an album start to finish
+HRT SPR > SPR | Log a sighting on your bird list
+HRT MGT > SPR MGT | Go birding with the camera
+HRT WIT > SPR WIT | Build part of a LEGO or model kit
+HRT > SPR | Jigsaw puzzle session
+HRT > SPR | Try a new hobby for an hour
+HRT MGT > SPR MGT | Go fishing
+HRT > SPR | Learn a card or magic trick
+HRT > SPR | Clean and maintain your camera gear
+HRT SPR > SPR | Sort and tag a batch of photos
+HRT KIN > SPR KIN | Edit and share a set of bird photos
+HRT MGT > SPR MGT | Birding trip somewhere new
+HRT > SPR | Finish a jigsaw puzzle
+HRT WIT > SPR WIT | Finish a model kit
+HRT > SPR | Learn to juggle three balls
+HRT SPR > SPR | Photograph a bird in flight, sharp
+HRT SPR > SPR | Photograph 50 different bird species
+HRT MGT > SPR MGT | Chase a rare bird reported nearby
+HRT SPR > SPR | Photograph a bird you've never seen before
+HRT SPR > SPR | Reach 300 species on your life list
+HRT > SPR | Practise a hobby skill for ten minutes
+HRT WIT > SPR WIT | Start a new hobby project
+HRT KIN > SPR KIN | Enter a photo competition
+HRT > SPR | Get good at a new hobby
+KIN HRT > KIN SPR | Win a competition or award
+KIN HRT > KIN | Cook a meal for someone who needs it
+KIN HRT > KIN | Fix something for someone for free
+KIN HRT > KIN | Stock a street library with books
+MGT HRT > MGT | Kayak or paddleboard
+SPR HRT > SPR MGT | Watch the sunrise or sunset somewhere special
+MGT HRT > MGT | Try a new adventure sport
+MGT HRT > MGT | Snorkel a reef
+MGT HRT > MGT | Learn to surf
+MGT HRT > MGT | Ride a new bike trail
+MGT HRT > MGT | Go horse riding
+MGT HRT > MGT | Go scuba diving
+HRT SPR > HRT | Test the smoke alarms
+HRT SPR > HRT | Fix something that's been broken for ages

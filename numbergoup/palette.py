@@ -113,10 +113,10 @@ def skill_colour(skill: Skill, palette: Palette) -> str:
     """Return the colour that marks a skill."""
     light = palette is LIGHT
     return {
-        Skill.STRENGTH: palette.red,
-        Skill.DEXTERITY: palette.amber,
-        Skill.CONSTITUTION: palette.green,
-        Skill.INTELLIGENCE: palette.primary,
-        Skill.WISDOM: palette.purple,
-        Skill.CHARISMA: "#DB2777" if light else "#F472B6",
+        Skill.MIGHT: palette.red,
+        Skill.HEARTH: palette.amber,
+        Skill.VIGOUR: palette.green,
+        Skill.WITS: palette.primary,
+        Skill.SPIRIT: palette.purple,
+        Skill.KINSHIP: "#DB2777" if light else "#F472B6",
     }[skill]

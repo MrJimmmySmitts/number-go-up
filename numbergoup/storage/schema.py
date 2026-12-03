@@ -16,12 +16,13 @@ from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.journal import JOURNAL_SKILLS, journal_tier
 from numbergoup.domain.schedule import WEEKDAY_NAMES
-from numbergoup.domain.skills import Skill, skills_to_text, suggest_skills
+from numbergoup.domain.skills import DEFAULT_SKILL, skills_to_text, suggest_skills
 from numbergoup.domain.text import now_text
+from numbergoup.storage.retag import retag_catalogue
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
 
-SCHEMA_VERSION = 7  # 7: uids, change stamps and tombstones, for sync
+SCHEMA_VERSION = 8  # 7: uids, change stamps and tombstones, for sync; 8: the new six stats
 
 
 SCHEMA = """
@@ -132,6 +133,8 @@ def prepare(connection: sqlite3.Connection) -> HybridClock:
             ensure_journal_task(connection)
             if version < 7:
                 assign_ids(connection)
+            if 1 <= version < 8:
+                retag_catalogue(connection)
     connection.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")
     connection.execute("SELECT count(*) FROM tasks").fetchone()
     return clock
@@ -146,7 +149,7 @@ def _upgrade_from_v1(connection: sqlite3.Connection) -> None:
             (
                 row["title"],
                 rarity.get(row["priority"], "common"),
-                skills_to_text(suggest_skills(row["title"]) or (Skill.WISDOM,)),
+                skills_to_text(suggest_skills(row["title"]) or (DEFAULT_SKILL,)),
                 row["created_at"],
             ),
         )

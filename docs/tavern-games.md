@@ -1,0 +1,160 @@
+# The Tavern games: design
+
+Status: phase 1 (the new stats) done. Decided on 2026-12-03:
+
+- **The combined Tavern plan.** The Tavern is yours to run. Each stat runs one part of it,
+  with its own game and its own meaning for levelling up, and they all feed one slow idle
+  core: the **Taproom**.
+- **New stats:** Might, Vigour, Wits, Hearth, Spirit, Kinship. They replace the D&D six,
+  one to one.
+- **Economy:** stat levels unlock content and speed things up; each finished task also
+  gives **coin** to spend in the Tavern. Playing is always free and unlimited.
+- **First game:** the Garden, built together with the Taproom core.
+
+## 1. Ground rules
+
+These hold for every game, now and later.
+
+1. **Play is the reward, not the work.** Games never give XP or stat progress. Only real
+   tasks do. Otherwise the app would reward playing a game instead of doing the dishes.
+2. **No punishment for missed days.** Idle progress fills up to a cap and waits. Nothing
+   decays, dies, spoils or is taken away.
+3. **Short sessions.** An active round takes 1 to 5 minutes. Every game also has an idle
+   side that needs nothing at all.
+4. **Stats only go up the game's dials.** A higher stat makes a game richer or faster. A low
+   stat never locks anyone out of playing; it only limits how far they can go.
+5. **Each game is a Tavern panel.** Its compact form shows the idle state ("3 herbs
+   ready"). Clicking it opens the game full-screen, and Esc goes back.
+
+## 2. The stats
+
+| New | Covers | Was |
+|---|---|---|
+| **Might** | Exercise, movement, sport | Strength |
+| **Vigour** | Sleep, food, water, medication, hygiene | Constitution |
+| **Wits** | Work, study, reading, learning | Intelligence |
+| **Hearth** | Chores, errands, admin, bills | Dexterity |
+| **Spirit** | Rest, mindfulness, journaling, therapy, hobbies | Wisdom |
+| **Kinship** | Friends, family, calls, kindness | Charisma |
+
+**Moving over.** The database keeps storing the first names (`strength`, `dexterity` and
+so on) as fixed keys: each old stat became exactly one new one, so saved tasks, logs, XP and
+levels read the same with no rewriting, and an older phone still syncs with a newer computer.
+Only the names, tags (MGT, VIG, WIT, HRT, SPR, KIN), descriptions and title-guessing changed.
+
+Schema 8 re-tags the built-in tasks that fit a different stat better: admin and money
+moved from Wisdom (now Spirit) to Hearth, crafts and hobbies from Dexterity (now Hearth) to
+Spirit, sports from Dexterity to Might, and so on (`numbergoup/data/retag-v8.txt`). A task
+is changed only if it still has the stats it was given, and past XP stays where it was
+earned. Done in phase 1.
+
+## 3. Coin
+
+Each finished task gives coin: the task's rarity XP (before streak bonuses) divided by
+ten, rounded up, so a Common task gives a little and a Legendary one a lot. The Taproom
+also earns a slow trickle on its own (section 4).
+
+**Sync-safe by construction.** The balance is never stored. It's worked out:
+
+- coin earned = the sum over all logs (each log knows its task's rarity), plus Taproom
+  takings collected;
+- coin spent = the sum of a **ledger** of purchases, one row per purchase, each with a
+  uid like any other synced row.
+
+Logs and ledger rows merge by union in the existing sync, so two devices can never
+disagree about the balance once synced. Undoing a task takes its coin back (the balance
+can't go below zero for spending, but a later undo can leave it negative until the next
+task).
+
+## 4. The Taproom (the idle core)
+
+The Taproom is the heart of the Tavern. It earns **takings** over real time, which pile up
+to a cap (eight hours' worth) and are collected with a click. Takings are slow on purpose:
+the real speed-ups come from the stats and the other games.
+
+- **Rooms** are bought with coin. Each opens a game: the Garden, the Forge, the Library,
+  the Observatory and the Adventurers' board. Rooms also raise the takings.
+- **Upgrades** (better barrels, a bigger hearth, a bard) are bought with coin plus
+  materials from the games: herbs from the Garden, fittings from the Forge, blueprints
+  from the Library.
+- **Hearth level** sets how many rooms and staff the Tavern can hold.
+- **Character level** sets the Tavern's tier: a roadside shack, then an inn, then a hall,
+  following the existing titles (Novice to Legend).
+
+Like coin, the Taproom's state is derived, not stored: rooms and upgrades are ledger rows,
+and takings are worked out from the time since the last collection (also a ledger row).
+
+## 5. The games
+
+Each stat runs one game. The numbers here are first guesses, to be tuned in play.
+
+### Garden (Vigour) - built first
+Pure idle. Plant seeds in plots; they grow in real time and wait, ready, until harvested.
+- **Vigour level:** more plots (2, plus one every two levels, up to 12), faster growth,
+  and rarer seeds (mint, then lavender, then moonpetal).
+- **Harvests** go to the Taproom's kitchen (raising takings for a day) and into potions
+  that help the other games: a steadier hand at the Forge, a hint in the Library.
+- **Stored as:** one row per planting (plot, seed, planted at) and per harvest. Growth is
+  worked out from the time, so there's nothing to tick while the app is closed.
+
+### Forge (Might)
+Active. A timing game: strike while the marker is in the glowing band.
+- **Might level:** a wider band, new metals (iron, steel, mithril) and new recipes.
+- Makes fittings for Taproom upgrades and gear for adventurers.
+
+### Library (Wits)
+Active. Short puzzles: logic grids, sliding blocks, word ladders.
+- **Wits level:** harder puzzle books, and more of them each day.
+- Solved puzzles give blueprints for Taproom upgrades.
+
+### Observatory (Spirit)
+Active, but calm: there's no timer and no way to fail. Join stars into constellations.
+- **Spirit level:** reveals more of the sky; each finished constellation is kept in a star
+  chart.
+- Constellations give the Tavern lasting blessings (a slightly bigger takings cap, for
+  example).
+
+### Adventurers' board (Kinship)
+Idle. Patrons become adventurers; send a party on a timed expedition and they come back
+with loot and a short story for the Tavern's chronicle.
+- **Kinship level:** bigger parties, new kinds of guests and longer expeditions.
+- Forge gear makes expeditions safer and faster.
+
+### Hearth
+Hearth has no separate game: it's the Taproom itself (section 4).
+
+## 6. How it's built
+
+- **Pure models**, one module per game, with no toolkit, in a new `numbergoup/games/`
+  package at layer 1 (beside `tavern`): `coin`, `taproom`, `garden` and later `forge`,
+  `library`, `observatory`, `adventurers`. Each is a function of its ledger rows, the stat
+  levels and the time, so it can be tested with a fixed clock and reused by the phone app.
+- **Storage:** a `ledger` table (uid, stamp, game, kind, data as JSON, at) in schema 8,
+  synced like logs. Games add rows; nothing is updated in place.
+- **Service:** a `games` service turns ledger rows plus levels into what each game shows,
+  and checks each purchase or action against the rules before writing a row.
+- **Qt:** each game is a new `PanelKind` with a compact panel and a full-screen page
+  under `ui_qt/games/`. The main window swaps between the Tavern and a game page.
+- **Phone:** later. The phone can show coin and the Garden first, since they're idle.
+
+## 7. Phases
+
+Each phase is its own release, built, tested and committed on its own.
+
+1. **New stats** (done): renamed, catalogue re-tagged, schema 8 re-tags older profiles.
+2. **Coin and the Taproom:** the ledger, coin from tasks, takings and collecting, buying
+   rooms; a Taproom panel and page.
+3. **Garden:** planting, growing, harvesting, Vigour scaling, harvests feeding the kitchen.
+4. **Forge.**
+5. **Library.**
+6. **Observatory.**
+7. **Adventurers' board.**
+8. **Phone:** coin, the Taproom and the Garden on the phone.
+
+## 8. Still to decide
+
+- The look: drawn scenes (painted rooms and plants) or a cleaner card-and-icon style that
+  matches the rest of the app. Phase 2 needs an answer.
+- Whether the Taproom page replaces the Tavern home page's background, or is one more
+  panel like the others.
+- Exact numbers: coin per task, takings rate and cap, room prices, growth times.

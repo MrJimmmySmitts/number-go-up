@@ -104,14 +104,14 @@ class QtWindowTests(unittest.TestCase):
     def test_adding_a_task_with_the_dialog(self) -> None:
         dialog = self.window.new_task("Juggle three balls")
         dialog.set_rarity(Rarity.RARE)
-        dialog.toggle_skill(Skill.DEXTERITY)
+        dialog.toggle_skill(Skill.HEARTH)
         dialog.toggle_day(1)  # Monday
         self.assertIn("Weekly duty", dialog.schedule_note())
         dialog.add()
         self.settle()
         task = self.book.tasks.find("Juggle three balls")[0].task
         self.assertEqual((task.rarity, task.weekdays), (Rarity.RARE, 1))
-        self.assertIn(Skill.DEXTERITY, task.skills)
+        self.assertIn(Skill.HEARTH, task.skills)
         self.assertFalse(isValid(dialog), "the dialog closes (and deletes itself)")
         self.assertIn("Added", self.status())
 

@@ -17,7 +17,7 @@ from numbergoup.domain.constants import (
     LEGACY_JSON_NAME,
     MAX_LEGACY_IMPORT_BYTES,
 )
-from numbergoup.domain.skills import Skill, skills_to_text, suggest_skills
+from numbergoup.domain.skills import DEFAULT_SKILL, skills_to_text, suggest_skills
 from numbergoup.domain.text import now_text
 from numbergoup.storage.files import platform_data_dir
 from numbergoup.storage.schema import categorise, ensure_journal_task
@@ -93,7 +93,7 @@ def import_legacy_json(database: Database, json_path: Path) -> None:
                     (
                         title,
                         rarity.get(str(item.get("priority")), "common"),
-                        skills_to_text(suggest_skills(title) or (Skill.WISDOM,)),
+                        skills_to_text(suggest_skills(title) or (DEFAULT_SKILL,)),
                         stamp,
                     ),
                 )

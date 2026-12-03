@@ -18,7 +18,7 @@ from typing import TypeVar
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.skills import Skill, suggest_skills
+from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
 from numbergoup.profiles import Profile, ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
@@ -227,7 +227,7 @@ class Companion:
 
     def quick_add(self, title: str) -> None:
         """Add a common task, guessing its skills; it joins today's list."""
-        skills = suggest_skills(title) or (Skill.WISDOM,)
+        skills = suggest_skills(title) or (DEFAULT_SKILL,)
         self._change(lambda book: book.tasks.add(title, Rarity.COMMON, skills))
 
     def add_journal(self, text: str) -> None:

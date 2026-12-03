@@ -1,4 +1,10 @@
-"""The six skills tasks train, and guessing them from a title."""
+"""The six stats tasks train, and guessing them from a title.
+
+Each stat covers one area of daily life. They were once the six D&D
+attributes; the values stored in the database (and sent between synced
+devices) are still those first names, so saved data needs no rewriting and
+older copies of the app keep working with newer ones.
+"""
 
 from __future__ import annotations
 
@@ -8,65 +14,77 @@ from enum import Enum
 
 
 class Skill(str, Enum):
-    """The six attributes that tasks train."""
+    """The six stats that tasks train. Each value is the key stored for it."""
 
-    STRENGTH = "strength"
-    DEXTERITY = "dexterity"
-    CONSTITUTION = "constitution"
-    INTELLIGENCE = "intelligence"
-    WISDOM = "wisdom"
-    CHARISMA = "charisma"
+    MIGHT = "strength"
+    VIGOUR = "constitution"
+    WITS = "intelligence"
+    HEARTH = "dexterity"
+    SPIRIT = "wisdom"
+    KINSHIP = "charisma"
 
     @property
     def label(self) -> str:
-        """Return the full name, such as ``Strength``."""
-        return self.value.capitalize()
+        """Return the full name, such as ``Might``."""
+        return self.name.capitalize()
 
     @property
     def short(self) -> str:
-        """Return the three-letter tag, such as ``STR``."""
-        return self.value[:3].upper()
+        """Return the three-letter tag, such as ``MGT``."""
+        return _SKILL_SHORT[self]
 
     @property
     def blurb(self) -> str:
-        """Return what kind of task trains this skill."""
+        """Return what kind of task trains this stat."""
         return _SKILL_BLURBS[self]
 
 
+DEFAULT_SKILL = Skill.HEARTH
+"""The stat a task gets when nothing in its title suggests one."""
+
+_SKILL_SHORT = {
+    Skill.MIGHT: "MGT",
+    Skill.VIGOUR: "VIG",
+    Skill.WITS: "WIT",
+    Skill.HEARTH: "HRT",
+    Skill.SPIRIT: "SPR",
+    Skill.KINSHIP: "KIN",
+}
+
 _SKILL_BLURBS = {
-    Skill.STRENGTH: "exercise and physical effort",
-    Skill.DEXTERITY: "making, fixing, cooking and hands-on skills",
-    Skill.CONSTITUTION: "health, rest and looking after yourself",
-    Skill.INTELLIGENCE: "learning, coding and focused work",
-    Skill.WISDOM: "planning, money, reflection and journaling",
-    Skill.CHARISMA: "people, networking and socialising",
+    Skill.MIGHT: "exercise, movement and sport",
+    Skill.VIGOUR: "sleep, food, water, medication and hygiene",
+    Skill.WITS: "work, study, reading and learning",
+    Skill.HEARTH: "chores, cooking, errands, admin and bills",
+    Skill.SPIRIT: "rest, mindfulness, journaling and hobbies",
+    Skill.KINSHIP: "friends, family, calls and kindness",
 }
 
 
 _SKILL_KEYWORDS = {
-    Skill.STRENGTH: (
-        "walk run jog gym dog park swim bike cycl ride lift workout exercise hike stretch "
-        "yoga push squat steps train sport marathon"
+    Skill.MIGHT: (
+        "walk run jog gym park swim bike cycl ride lift workout exercise hike stretch "
+        "push squat steps train sport marathon climb surf kayak paddle"
     ),
-    Skill.DEXTERITY: (
-        "cook bake clean tidy fix repair build paint draw photo camera garden craft sew wash "
-        "laundry dish guitar piano bird mow vacuum"
+    Skill.VIGOUR: (
+        "sleep water drink eat meal veg fruit doctor dentist medic vitamin bed health "
+        "breakfast lunch dinner screen shower bath teeth floss skincare pill nap"
     ),
-    Skill.CONSTITUTION: (
-        "sleep water drink eat meal veg fruit doctor dentist medic vitamin rest bed health "
-        "breakfast lunch dinner screen"
-    ),
-    Skill.INTELLIGENCE: (
+    Skill.WITS: (
         "code coding program python java learn study read book course research write project "
-        "debug docs portfolio tutorial ship certif"
+        "debug docs portfolio tutorial ship certif report essay work"
     ),
-    Skill.WISDOM: (
-        "plan budget invoice tax review journal reflect meditat organis organiz schedule admin "
-        "financ bill goal declutter"
+    Skill.HEARTH: (
+        "cook bake clean tidy fix repair build wash laundry dish mow vacuum garden plan budget "
+        "invoice tax admin financ bill declutter organis organiz schedule shop grocer errand pay"
     ),
-    Skill.CHARISMA: (
+    Skill.SPIRIT: (
+        "journal reflect meditat rest relax yoga breath paint draw photo craft sew guitar "
+        "piano music bird hobby nature gratitude grateful therapy"
+    ),
+    Skill.KINSHIP: (
         "call friend family mum dad meet network client email messag social party chat visit "
-        "linkedin apply interview pitch catch host"
+        "linkedin apply interview pitch catch host kind gift"
     ),
 }
 
@@ -82,7 +100,7 @@ def suggest_skills(title: str) -> tuple[Skill, ...]:
 
 
 def skills_to_text(skills: Iterable[Skill]) -> str:
-    """Return skills as stored in the database: ``strength,charisma``."""
+    """Return skills as stored in the database, such as ``strength,charisma`` (Might and Kinship)."""
     chosen = set(skills)
     return ",".join(skill.value for skill in Skill if skill in chosen)
 

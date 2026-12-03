@@ -1,881 +1,882 @@
 # Number Go Up's built-in catalogue of life tasks.
 #
 # A [category] heading starts each section, then one task per line:
-#   a rarity letter (c, u, r, e, l), the skill tags, then the title.
+#   a rarity letter (c, u, r, e, l), the stat tags (MGT, VIG, WIT, HRT, SPR, KIN),
+#   then the title.
 # A leading * marks a task that starts in My tasks on a brand-new profile.
 # Lines starting with # are comments.
 [self_care]
-*c CON Drink two litres of water
-c CON Take your vitamins
-c CON WIS Take a long shower or bath
-c CON Brush and floss before bed
-c CON Moisturise and wear sunscreen
-*c CON In bed before midnight
-c CON Wake up at your planned time
-c CON WIS No screens for the last hour before bed
-c CON Eat a proper breakfast
-*c CON Eat fruit and veg with every meal
-c CON Skip the sugary drinks today
-c CON Caffeine-free afternoon
-c CON WIS Take a 20-minute power nap
-c WIS CON Sit in the sun for 15 minutes
-*c DEX Make the bed
-c CON WIS Get dressed properly, even working from home
-c CON Drink a glass of water first thing
-c CON Eat dinner at the table, not the couch
-c CON Take your medication on time
-c CON WIS Open the windows and let fresh air in
-c CON Have a healthy snack instead of junk
-c CON WIS Listen to calming music to wind down
-c CON Do a skincare routine
-c CON Put the phone in another room overnight
-u CON Get a haircut
-u CON DEX Full grooming session
-u WIS CON Take a proper lunch break away from the desk
-u WIS Say no to something that would overload you
-u CON Alcohol-free day
-u CON CHA Get a massage
-u CON WIS Have a lazy morning with no alarm
-u CON Eat three vegetables you rarely eat
-u CON Drink no coffee today
-u CON WIS Take a full day off without work
-u CON Get eight hours of sleep
-u CON WIS Do something purely for fun
-u CON Cook a nourishing meal for yourself
-u CON WIS Have a long bath with a book
-r CON Go to the dentist
-r CON Full health check-up with your GP
-r CON WIS Complete screen-free evening
-r CON Replace worn-out shoes or pillows
-r WIS CON Take a mental health day and actually rest
-r CON STR Sauna or hot springs session
-r CON Get your eyes tested
-r CON WIS Sort out a health issue you've been putting off
-r CON Skin check
-e CON WIS Eight-hour sleeps every night for a week
-e CON Alcohol-free month
-e CON WIS Spa or wellness day out
-e CON WIS Keep a sleep routine for a fortnight
-e CON Cut sugar for a month
-l CON WIS Keep the sleep routine for a whole month
-l CON Break a bad habit for good (90 days clean)
-l CON WIS Book and take a proper week-long holiday
+*c VIG Drink two litres of water
+c VIG Take your vitamins
+c VIG SPR Take a long shower or bath
+c VIG Brush and floss before bed
+c VIG Moisturise and wear sunscreen
+*c VIG In bed before midnight
+c VIG Wake up at your planned time
+c VIG SPR No screens for the last hour before bed
+c VIG Eat a proper breakfast
+*c VIG Eat fruit and veg with every meal
+c VIG Skip the sugary drinks today
+c VIG Caffeine-free afternoon
+c VIG SPR Take a 20-minute power nap
+c SPR VIG Sit in the sun for 15 minutes
+*c HRT Make the bed
+c VIG SPR Get dressed properly, even working from home
+c VIG Drink a glass of water first thing
+c VIG Eat dinner at the table, not the couch
+c VIG Take your medication on time
+c VIG SPR Open the windows and let fresh air in
+c VIG Have a healthy snack instead of junk
+c VIG SPR Listen to calming music to wind down
+c VIG Do a skincare routine
+c VIG Put the phone in another room overnight
+u VIG Get a haircut
+u VIG HRT Full grooming session
+u SPR VIG Take a proper lunch break away from the desk
+u SPR Say no to something that would overload you
+u VIG Alcohol-free day
+u VIG KIN Get a massage
+u VIG SPR Have a lazy morning with no alarm
+u VIG Eat three vegetables you rarely eat
+u VIG Drink no coffee today
+u VIG SPR Take a full day off without work
+u VIG Get eight hours of sleep
+u VIG SPR Do something purely for fun
+u VIG Cook a nourishing meal for yourself
+u VIG SPR Have a long bath with a book
+r VIG Go to the dentist
+r VIG Full health check-up with your GP
+r VIG SPR Complete screen-free evening
+r VIG Replace worn-out shoes or pillows
+r SPR VIG Take a mental health day and actually rest
+r VIG MGT Sauna or hot springs session
+r VIG Get your eyes tested
+r VIG SPR Sort out a health issue you've been putting off
+r VIG Skin check
+e VIG SPR Eight-hour sleeps every night for a week
+e VIG Alcohol-free month
+e VIG SPR Spa or wellness day out
+e VIG SPR Keep a sleep routine for a fortnight
+e VIG Cut sugar for a month
+l VIG SPR Keep the sleep routine for a whole month
+l VIG Break a bad habit for good (90 days clean)
+l VIG SPR Book and take a proper week-long holiday
 
 [fitness]
-*c STR 10-minute walk
-c STR 20 push-ups
-c STR 50 squats
-c STR CON Plank for two minutes total
-c STR Take the stairs instead of the lift
-c STR CON 10,000 steps
-c STR CON Morning mobility routine
-c STR Stand up and move every hour
-c STR CON 15 minutes of yoga
-*c STR CON Stretch for 10 minutes
-c STR 30 sit-ups or crunches
-c STR CON Walk to the shops instead of driving
-c STR Dance around the house for a song or three
-c STR CON 5-minute cold shower finish
-c STR 100 skips with a rope
-*u STR 30 minutes of exercise
-u STR CON Go for a jog
-u STR Bodyweight circuit workout
-u STR Gym session
-u STR CON Bike ride
-u STR CON Swim laps
-u STR CON Hill or stair repeats
-u STR DEX Play a sport for an hour
-u STR CON Hour-long walk
-u STR CON Foam roll and stretch after a workout
-u STR CHA Group fitness class
-u STR DEX Kick a ball or shoot hoops for half an hour
-u STR CON Pilates session
-u STR Kettlebell workout
-u STR CON 15,000 steps
-u STR DEX Martial arts or boxing session
-r STR CON Run 5 km or an hour-long workout
-r STR New personal best on a lift
-r STR CON Ride 30 km
-r STR DEX Climbing or bouldering session
-r STR CON Swim a kilometre
-r STR CON Ten-kilometre walk
-r STR WIS Work out every day this week
-r STR CON Run 5 km without stopping
-r STR 20,000 steps in a day
-r STR DEX Try a new sport
-e STR CON Run 10 km
-e STR CON Ride 100 km
-e STR 100 push-ups in one session
-e STR Your first unassisted pull-up
-e STR CHA Enter a fun run or community race
-e STR CON Swim 3 km
-e STR WIS Train consistently for a month
-l STR CON Run a half marathon
-l STR CON Run a marathon
-l STR CON Finish a triathlon
-l STR WIS Complete a 12-week training program
-l STR CON Hit your goal weight or fitness test
+*c MGT 10-minute walk
+c MGT 20 push-ups
+c MGT 50 squats
+c MGT VIG Plank for two minutes total
+c MGT Take the stairs instead of the lift
+c MGT VIG 10,000 steps
+c MGT VIG Morning mobility routine
+c MGT Stand up and move every hour
+c MGT VIG 15 minutes of yoga
+*c MGT VIG Stretch for 10 minutes
+c MGT 30 sit-ups or crunches
+c MGT VIG Walk to the shops instead of driving
+c MGT Dance around the house for a song or three
+c MGT VIG 5-minute cold shower finish
+c MGT 100 skips with a rope
+*u MGT 30 minutes of exercise
+u MGT VIG Go for a jog
+u MGT Bodyweight circuit workout
+u MGT Gym session
+u MGT VIG Bike ride
+u MGT VIG Swim laps
+u MGT VIG Hill or stair repeats
+u MGT Play a sport for an hour
+u MGT VIG Hour-long walk
+u MGT VIG Foam roll and stretch after a workout
+u MGT KIN Group fitness class
+u MGT Kick a ball or shoot hoops for half an hour
+u MGT VIG Pilates session
+u MGT Kettlebell workout
+u MGT VIG 15,000 steps
+u MGT Martial arts or boxing session
+r MGT VIG Run 5 km or an hour-long workout
+r MGT New personal best on a lift
+r MGT VIG Ride 30 km
+r MGT Climbing or bouldering session
+r MGT VIG Swim a kilometre
+r MGT VIG Ten-kilometre walk
+r MGT Work out every day this week
+r MGT VIG Run 5 km without stopping
+r MGT 20,000 steps in a day
+r MGT Try a new sport
+e MGT VIG Run 10 km
+e MGT VIG Ride 100 km
+e MGT 100 push-ups in one session
+e MGT Your first unassisted pull-up
+e MGT KIN Enter a fun run or community race
+e MGT VIG Swim 3 km
+e MGT Train consistently for a month
+l MGT VIG Run a half marathon
+l MGT VIG Run a marathon
+l MGT VIG Finish a triathlon
+l MGT Complete a 12-week training program
+l MGT VIG Hit your goal weight or fitness test
 
 [housework]
-*c DEX Do the dishes
-c DEX Wipe down the kitchen benches
-c DEX Take out the bins
-*c DEX Tidy the desk
-c DEX Put away clean laundry
-c DEX Quick 10-minute tidy
-c DEX Empty the dishwasher
-c DEX Sweep the floor
-c DEX Clean the bathroom sink and mirror
-c DEX Water the indoor plants
-c DEX Hang out a load of washing
-c DEX WIS Clear the kitchen table
-c DEX Wipe the stovetop
-c DEX Make the house smell nice (open up, candles, flowers)
-c DEX Clear the couch and coffee table
-c DEX Wipe down light switches and door handles
-c DEX Sort the recycling
-c DEX Put shoes and coats away
-u DEX Laundry, washed to folded
-u DEX STR Vacuum the house
-u DEX STR Mop the floors
-u DEX Clean the bathroom
-u DEX Clean the toilet
-u DEX Change the bed sheets
-u DEX Clean out the fridge
-u DEX Clean the microwave and oven door
-u DEX WIS Declutter one drawer
-u DEX Dust the shelves and surfaces
-u DEX Iron a week of shirts
-u DEX STR Wash the windows
-u DEX Clean the shower screen
-u DEX Wash the bath mats and towels
-u DEX Clean the kitchen sink and drain
-u DEX WIS Tidy the linen cupboard
-u DEX Clean the skirting boards
-u DEX STR Shake out the rugs
-r DEX STR Clean a whole room properly
-r DEX Clean the oven
-r DEX WIS Declutter a whole wardrobe
-r DEX STR Clean behind and under the furniture
-r DEX WIS Sort and donate a box of stuff
-r DEX Defrost and clean the freezer
-r DEX STR Wash the curtains or blinds
-r DEX WIS Organise the pantry
-r DEX Clean the range hood and filters
-r DEX STR Flip and vacuum the mattress
-r DEX WIS Sort the paperwork drawer
-e STR DEX Deep-clean the house
-e DEX WIS Declutter the garage or shed
-e DEX STR Steam-clean the carpets
-e DEX WIS Declutter a whole category: clothes, books or papers
-e DEX STR Spring-clean every room in one weekend
-l DEX WIS Declutter the entire house
-l STR DEX Move house
-l DEX WIS Keep the house tidy every day for a month
+*c HRT Do the dishes
+c HRT Wipe down the kitchen benches
+c HRT Take out the bins
+*c HRT Tidy the desk
+c HRT Put away clean laundry
+c HRT Quick 10-minute tidy
+c HRT Empty the dishwasher
+c HRT Sweep the floor
+c HRT Clean the bathroom sink and mirror
+c HRT Water the indoor plants
+c HRT Hang out a load of washing
+c HRT Clear the kitchen table
+c HRT Wipe the stovetop
+c HRT Make the house smell nice (open up, candles, flowers)
+c HRT Clear the couch and coffee table
+c HRT Wipe down light switches and door handles
+c HRT Sort the recycling
+c HRT Put shoes and coats away
+u HRT Laundry, washed to folded
+u HRT MGT Vacuum the house
+u HRT MGT Mop the floors
+u HRT Clean the bathroom
+u HRT Clean the toilet
+u HRT Change the bed sheets
+u HRT Clean out the fridge
+u HRT Clean the microwave and oven door
+u HRT Declutter one drawer
+u HRT Dust the shelves and surfaces
+u HRT Iron a week of shirts
+u HRT MGT Wash the windows
+u HRT Clean the shower screen
+u HRT Wash the bath mats and towels
+u HRT Clean the kitchen sink and drain
+u HRT Tidy the linen cupboard
+u HRT Clean the skirting boards
+u HRT MGT Shake out the rugs
+r HRT MGT Clean a whole room properly
+r HRT Clean the oven
+r HRT Declutter a whole wardrobe
+r HRT MGT Clean behind and under the furniture
+r HRT Sort and donate a box of stuff
+r HRT Defrost and clean the freezer
+r HRT MGT Wash the curtains or blinds
+r HRT Organise the pantry
+r HRT Clean the range hood and filters
+r HRT MGT Flip and vacuum the mattress
+r HRT Sort the paperwork drawer
+e MGT HRT Deep-clean the house
+e HRT Declutter the garage or shed
+e HRT MGT Steam-clean the carpets
+e HRT Declutter a whole category: clothes, books or papers
+e HRT MGT Spring-clean every room in one weekend
+l HRT Declutter the entire house
+l MGT HRT Move house
+l HRT Keep the house tidy every day for a month
 
 [cooking]
-c DEX CON Pack a healthy lunch
-c DEX CON Make a healthy breakfast
-c CON Eat a home-cooked meal
-c DEX Plan tonight's dinner
-c DEX Make a smoothie
-c DEX CON Make a salad
-c DEX WIS Write the shopping list
-c DEX Use up leftovers
-c DEX Make a proper pot of coffee or tea
-c DEX CON Cut up fruit and veg for snacks
-c DEX Make a sandwich worth bragging about
-c DEX CON Cook eggs three different ways
-c DEX Toast and grind your own spices
-u DEX CON Cook a proper meal
-u DEX Bake bread
-u DEX Bake a cake or biscuits
-u DEX CON Make soup from scratch
-u DEX WIS Plan the week's meals
-u DEX Make pasta sauce from scratch
-u DEX CON Cook a vegetarian dinner
-u DEX CHA Cook dinner for someone
-u DEX Cook with an ingredient you've never used
-u DEX Make homemade pizza
-u DEX CON Make a big batch to freeze
-u DEX Make a stir-fry with whatever's in the fridge
-u DEX Make your own salad dressing
-u DEX CON Make a slow-cooker meal
-u DEX Make pancakes or waffles from scratch
-u DEX Grill or barbecue a meal
-r DEX CON Cook something new
-r DEX CON Meal prep lunches for the week
-r DEX Make fresh pasta by hand
-r DEX Bake sourdough
-r DEX INT Learn a new cooking technique
-r DEX CHA Cook a three-course dinner
-r DEX Make stock or curry paste from scratch
-r DEX WIS Cook every dinner at home this week
-r DEX Make dumplings from scratch
-r DEX Bake a pie or tart from scratch
-r DEX INT Cook a dish from a cuisine you've never tried
-r DEX Make jam, pickles or preserves
-e DEX CHA Host friends for dinner
-e DEX INT Master a signature dish
-e DEX Cook a full roast with all the trimmings
-e DEX CHA Cater a party or big family meal
-e DEX INT Raise your own sourdough starter
-e DEX Make a layered celebration cake
-e DEX WIS Cook a new recipe every week for a month
-l DEX CHA Cook a holiday feast for the family
-l DEX INT Complete a cooking course
-l DEX INT Write your own recipe book
+c HRT VIG Pack a healthy lunch
+c HRT VIG Make a healthy breakfast
+c VIG Eat a home-cooked meal
+c HRT Plan tonight's dinner
+c HRT Make a smoothie
+c HRT VIG Make a salad
+c HRT Write the shopping list
+c HRT Use up leftovers
+c HRT Make a proper pot of coffee or tea
+c HRT VIG Cut up fruit and veg for snacks
+c HRT Make a sandwich worth bragging about
+c HRT VIG Cook eggs three different ways
+c HRT Toast and grind your own spices
+u HRT VIG Cook a proper meal
+u HRT Bake bread
+u HRT Bake a cake or biscuits
+u HRT VIG Make soup from scratch
+u HRT Plan the week's meals
+u HRT Make pasta sauce from scratch
+u HRT VIG Cook a vegetarian dinner
+u HRT KIN Cook dinner for someone
+u HRT Cook with an ingredient you've never used
+u HRT Make homemade pizza
+u HRT VIG Make a big batch to freeze
+u HRT Make a stir-fry with whatever's in the fridge
+u HRT Make your own salad dressing
+u HRT VIG Make a slow-cooker meal
+u HRT Make pancakes or waffles from scratch
+u HRT Grill or barbecue a meal
+r HRT VIG Cook something new
+r HRT VIG Meal prep lunches for the week
+r HRT Make fresh pasta by hand
+r HRT Bake sourdough
+r HRT WIT Learn a new cooking technique
+r HRT KIN Cook a three-course dinner
+r HRT Make stock or curry paste from scratch
+r HRT Cook every dinner at home this week
+r HRT Make dumplings from scratch
+r HRT Bake a pie or tart from scratch
+r HRT WIT Cook a dish from a cuisine you've never tried
+r HRT Make jam, pickles or preserves
+e HRT KIN Host friends for dinner
+e HRT WIT Master a signature dish
+e HRT Cook a full roast with all the trimmings
+e HRT KIN Cater a party or big family meal
+e HRT WIT Raise your own sourdough starter
+e HRT Make a layered celebration cake
+e HRT Cook a new recipe every week for a month
+l HRT KIN Cook a holiday feast for the family
+l HRT WIT Complete a cooking course
+l HRT WIT Write your own recipe book
 
 [garden]
-c DEX Water the garden
-c DEX Pull weeds for 10 minutes
-c DEX Check the veggie patch
-c DEX STR Sweep the paths and deck
-c WIS Spend 15 minutes outdoors
-c DEX Fill the bird bath
-c DEX Pick herbs from the garden
-c DEX STR Rake leaves
-c DEX Deadhead the flowers
-c DEX Empty the kitchen scraps into the compost
-c DEX Check plants for pests
-c DEX Move pot plants into better light
-u DEX STR Mow the lawn
-u DEX Plant something new
-u DEX STR Weed a whole garden bed
-u DEX Prune the shrubs
-u DEX Repot a plant
-u DEX STR Turn the compost
-u DEX Sow seeds
-u DEX Fertilise the garden
-u DEX STR Edge and trim the lawn
-u DEX Harvest from the veggie patch
-u DEX Take cuttings to propagate
-u DEX Clean and oil the garden tools
-u DEX STR Clear out a weedy corner
-u DEX WIS Start a seed tray indoors
-r DEX STR Build a raised garden bed
-r DEX STR Clean the gutters
-r DEX STR Pressure-wash the driveway or deck
-r DEX Plant a fruit tree
-r DEX WIS Plan the next planting season
-r DEX STR Mulch the whole garden
-r DEX Set up drip irrigation
-r DEX WIS Set up a worm farm or compost bay
-r DEX Build a trellis for climbers
-r DEX STR Re-turf a bare patch of lawn
-e DEX WIS Grow something from seed to harvest
-e DEX STR Landscape a section of the garden
-e DEX STR Build a garden shed or pergola
-e DEX WIS Plant a native garden for birds and bees
-e DEX STR Put in a new garden path
-l DEX WIS Grow enough veg to skip buying it for a month
-l DEX STR Transform the whole backyard
+c HRT Water the garden
+c HRT Pull weeds for 10 minutes
+c HRT Check the veggie patch
+c HRT MGT Sweep the paths and deck
+c SPR Spend 15 minutes outdoors
+c HRT Fill the bird bath
+c HRT Pick herbs from the garden
+c HRT MGT Rake leaves
+c HRT Deadhead the flowers
+c HRT Empty the kitchen scraps into the compost
+c HRT Check plants for pests
+c HRT Move pot plants into better light
+u HRT MGT Mow the lawn
+u HRT Plant something new
+u HRT MGT Weed a whole garden bed
+u HRT Prune the shrubs
+u HRT Repot a plant
+u HRT MGT Turn the compost
+u HRT Sow seeds
+u HRT Fertilise the garden
+u HRT MGT Edge and trim the lawn
+u HRT Harvest from the veggie patch
+u HRT Take cuttings to propagate
+u HRT Clean and oil the garden tools
+u HRT MGT Clear out a weedy corner
+u HRT SPR Start a seed tray indoors
+r HRT MGT Build a raised garden bed
+r HRT MGT Clean the gutters
+r HRT MGT Pressure-wash the driveway or deck
+r HRT Plant a fruit tree
+r HRT SPR Plan the next planting season
+r HRT MGT Mulch the whole garden
+r HRT Set up drip irrigation
+r HRT SPR Set up a worm farm or compost bay
+r HRT Build a trellis for climbers
+r HRT MGT Re-turf a bare patch of lawn
+e HRT SPR Grow something from seed to harvest
+e HRT MGT Landscape a section of the garden
+e HRT MGT Build a garden shed or pergola
+e HRT SPR Plant a native garden for birds and bees
+e HRT MGT Put in a new garden path
+l HRT SPR Grow enough veg to skip buying it for a month
+l HRT MGT Transform the whole backyard
 
 [pets]
-c CHA CON Feed the dogs
-c STR CHA Play fetch with the dogs
-c DEX Refill the water bowls
-c DEX Pick up after the dogs in the yard
-c CHA Practise a trick with the dogs
-c DEX Brush the dogs
-c CHA Cuddle time with the pets
-c CHA WIS Five minutes of recall practice
-c DEX Check the dogs for ticks and burrs
-c CHA Give the dogs a puzzle toy or snuffle mat
-*u STR CHA Take the dogs to the park
-u STR Long walk with the dogs
-u DEX Bath the dogs
-u DEX Wash the pet bedding
-u DEX WIS Trim the dogs' nails
-u CHA WIS Training session with the dogs
-u DEX Clean the dog bowls and feeding area
-u STR CHA Take the dogs to the beach
-u DEX WIS Restock pet food and supplies
-u CHA Play date with other dogs
-u DEX Make homemade dog treats
-u STR CHA Run or ride with the dogs
-u DEX Clean the dogs' teeth
-r CON WIS Vet check-up for the pets
-r STR CHA Dog hike on a new trail
-r CHA WIS Teach the dogs a new trick
-r DEX Flea, tick and worming treatment
-r DEX Full groom for the dogs
-r CHA DEX Take great photos of the pets
-r CHA Dog-friendly day out
-r DEX WIS Pet-proof a room or the yard
-r CHA STR Try a dog sport (agility, scent work)
-e CHA WIS Finish an obedience course
-e STR CHA Weekend away with the dogs
-e DEX STR Build a kennel or dog run
-e CHA WIS Fix a problem behaviour for good
-l CHA WIS Train the dogs to reliable off-lead recall
-l CHA Foster or adopt a rescue animal
+c KIN VIG Feed the dogs
+c MGT KIN Play fetch with the dogs
+c HRT Refill the water bowls
+c HRT Pick up after the dogs in the yard
+c KIN Practise a trick with the dogs
+c HRT Brush the dogs
+c KIN Cuddle time with the pets
+c KIN HRT Five minutes of recall practice
+c HRT Check the dogs for ticks and burrs
+c KIN Give the dogs a puzzle toy or snuffle mat
+*u MGT KIN Take the dogs to the park
+u MGT Long walk with the dogs
+u HRT Bath the dogs
+u HRT Wash the pet bedding
+u HRT Trim the dogs' nails
+u KIN HRT Training session with the dogs
+u HRT Clean the dog bowls and feeding area
+u MGT KIN Take the dogs to the beach
+u HRT Restock pet food and supplies
+u KIN Play date with other dogs
+u HRT Make homemade dog treats
+u MGT KIN Run or ride with the dogs
+u HRT Clean the dogs' teeth
+r VIG HRT Vet check-up for the pets
+r MGT KIN Dog hike on a new trail
+r KIN HRT Teach the dogs a new trick
+r HRT Flea, tick and worming treatment
+r HRT Full groom for the dogs
+r KIN HRT Take great photos of the pets
+r KIN Dog-friendly day out
+r HRT Pet-proof a room or the yard
+r KIN MGT Try a dog sport (agility, scent work)
+e KIN HRT Finish an obedience course
+e MGT KIN Weekend away with the dogs
+e HRT MGT Build a kennel or dog run
+e KIN HRT Fix a problem behaviour for good
+l KIN HRT Train the dogs to reliable off-lead recall
+l KIN Foster or adopt a rescue animal
 
-c DEX Rotate the dogs' toys
-u CHA DEX Take the dogs somewhere they've never been
+c HRT Rotate the dogs' toys
+u KIN HRT Take the dogs somewhere they've never been
 
 [work]
-*c CHA Reply to messages and emails
-c WIS Write today's top three priorities
-c INT 25-minute focus session
-c WIS Tidy the computer desktop and downloads
-c CHA WIS Send a status update to a client or team
-c WIS Close all the tabs you don't need
-c INT WIS Set a timer and work without distractions
-c WIS Review yesterday's notes
-c CHA Answer one email you've been avoiding
-c INT Learn a new keyboard shortcut
-*u WIS Plan tomorrow
-u INT Two focus sessions back to back
-u INT WIS Inbox zero
-*u CHA INT Apply for a freelance gig
-u CHA Follow up on a lead
-u WIS Review the week's calendar
-u INT CHA Update your LinkedIn profile
-u INT Polish your CV
-u CHA Reach out to an old colleague
-u INT Write a cover letter
-u WIS INT Write up meeting notes and actions
-u CHA WIS Ask for feedback on your work
-u INT Finish a task you've been putting off
-u WIS Organise your project folders
-u CHA Thank someone for their help at work
-*r INT Two hours of deep work on a project
-r CHA INT Send a proposal or pitch
-r CHA Attend a networking event or meetup
-r INT CHA Do a job or client interview
-*r WIS Weekly review and plan
-r INT Finish a work project milestone
-r CHA WIS Negotiate a rate or salary
-r INT WIS Set quarterly career goals
-r CHA Coffee chat with someone in your field
-r INT Four hours of deep work in a day
-r CHA INT Apply for three jobs or gigs
-e CHA WIS Land a new client
-e INT CHA Get a job offer
-e INT Finish a major project
-e CHA INT Give a talk or presentation
-e INT CHA Publish a portfolio piece or blog post
-e INT WIS Learn a skill that gets you paid more
-l INT CHA WIS Deliver a paid freelance project end to end
-l CHA WIS Land a long-term contract
-l INT WIS Hit a full year of income goals
+*c KIN Reply to messages and emails
+c WIT Write today's top three priorities
+c WIT 25-minute focus session
+c WIT Tidy the computer desktop and downloads
+c KIN WIT Send a status update to a client or team
+c WIT Close all the tabs you don't need
+c WIT Set a timer and work without distractions
+c WIT Review yesterday's notes
+c KIN Answer one email you've been avoiding
+c WIT Learn a new keyboard shortcut
+*u WIT Plan tomorrow
+u WIT Two focus sessions back to back
+u WIT Inbox zero
+*u KIN WIT Apply for a freelance gig
+u KIN Follow up on a lead
+u WIT Review the week's calendar
+u WIT KIN Update your LinkedIn profile
+u WIT Polish your CV
+u KIN Reach out to an old colleague
+u WIT Write a cover letter
+u WIT Write up meeting notes and actions
+u KIN WIT Ask for feedback on your work
+u WIT Finish a task you've been putting off
+u WIT Organise your project folders
+u KIN Thank someone for their help at work
+*r WIT Two hours of deep work on a project
+r KIN WIT Send a proposal or pitch
+r KIN Attend a networking event or meetup
+r WIT KIN Do a job or client interview
+*r WIT Weekly review and plan
+r WIT Finish a work project milestone
+r KIN WIT Negotiate a rate or salary
+r WIT Set quarterly career goals
+r KIN Coffee chat with someone in your field
+r WIT Four hours of deep work in a day
+r KIN WIT Apply for three jobs or gigs
+e KIN WIT Land a new client
+e WIT KIN Get a job offer
+e WIT Finish a major project
+e KIN WIT Give a talk or presentation
+e WIT KIN Publish a portfolio piece or blog post
+e WIT Learn a skill that gets you paid more
+l WIT KIN Deliver a paid freelance project end to end
+l KIN WIT Land a long-term contract
+l WIT Hit a full year of income goals
 
 [business]
-c WIS Log your hours
-c WIS Check for unpaid invoices
-c INT CHA Check the freelance job boards
-c CHA Reply to a client within the hour
-c WIS Log business expenses
-c CHA Comment on a contact's post
-c WIS Update your project tracker
-c CHA Save a promising lead for later
-c INT Bookmark a site you'd love to build for
-u WIS Send an invoice
-u CHA Pitch one potential client
-u WIS Back up work files
-u INT Update your portfolio page
-u CHA Ask a happy client for a testimonial
-u WIS Review your rates
-u CHA INT Write a LinkedIn post
-u WIS Organise receipts for tax
-u INT WIS Write a proposal template
-u CHA Join a freelancer community or forum
-u CHA Chase an overdue invoice politely
-u INT Research a niche you could serve
-u CHA Send a project wrap-up email
-r INT CHA Write a portfolio case study
-r WIS Quarterly tax prep
-r INT DEX Redesign your portfolio site
-r CHA Get a referral from a past client
-r WIS Set up a business bank account
-r INT WIS Write a services and pricing page
-r CHA INT Cold-email ten prospects
-r WIS Create a contract template
-r INT Automate a repetitive business task
-r CHA Finish a client project ahead of schedule
-e CHA WIS Sign a retainer client
-e INT CHA Launch your freelance website
-e WIS Register a business name and ABN
-e CHA INT Get a five-star review
-e INT DEX Build a template, course or plugin to sell
-e CHA WIS Double your rate with a new client
-l INT CHA DEX Launch a product that makes its first sale
-l WIS CHA Earn a full month's income from freelancing
-l CHA WIS Book out a whole month in advance
+c HRT Log your hours
+c HRT Check for unpaid invoices
+c WIT KIN Check the freelance job boards
+c KIN Reply to a client within the hour
+c HRT Log business expenses
+c KIN Comment on a contact's post
+c HRT Update your project tracker
+c KIN Save a promising lead for later
+c WIT Bookmark a site you'd love to build for
+u HRT Send an invoice
+u KIN Pitch one potential client
+u HRT Back up work files
+u WIT Update your portfolio page
+u KIN Ask a happy client for a testimonial
+u HRT Review your rates
+u KIN WIT Write a LinkedIn post
+u HRT Organise receipts for tax
+u WIT HRT Write a proposal template
+u KIN Join a freelancer community or forum
+u KIN Chase an overdue invoice politely
+u WIT Research a niche you could serve
+u KIN Send a project wrap-up email
+r WIT KIN Write a portfolio case study
+r HRT Quarterly tax prep
+r WIT Redesign your portfolio site
+r KIN Get a referral from a past client
+r HRT Set up a business bank account
+r WIT HRT Write a services and pricing page
+r KIN WIT Cold-email ten prospects
+r HRT Create a contract template
+r WIT Automate a repetitive business task
+r KIN Finish a client project ahead of schedule
+e KIN HRT Sign a retainer client
+e WIT KIN Launch your freelance website
+e HRT Register a business name and ABN
+e KIN WIT Get a five-star review
+e WIT Build a template, course or plugin to sell
+e KIN HRT Double your rate with a new client
+l WIT KIN Launch a product that makes its first sale
+l HRT KIN Earn a full month's income from freelancing
+l KIN HRT Book out a whole month in advance
 
 [learning]
-*c INT Read for 15 minutes
-c INT Watch an educational video
-c INT Learn five new words in another language
-c INT Listen to an educational podcast
-c INT WIS Review your notes
-c INT One lesson on a learning app
-c INT Look up something you've wondered about
-c INT Flashcard review session
-c INT Learn one new fact and tell someone
-c INT Read a Wikipedia article end to end
-c INT WIS Write down one thing you learned today
-*u INT Read a chapter of a technical book
-u INT 30 minutes of language practice
-u INT Take notes on an article
-u INT Watch a lecture or talk
-u INT WIS Summarise what you learned today
-u INT Study for an hour
-u INT CHA Explain something you learned to someone
-u INT Crossword or logic puzzle
-u INT Read a long-form article
-u INT DEX Follow a hands-on tutorial
-u INT Practise touch typing for 15 minutes
-u INT WIS Make a mind map of a topic
-*r INT Finish a course module or tutorial
-r INT WIS Write a one-page summary of a book
-r INT Study for three hours
-r INT CHA Hold a conversation in another language
-r INT Pass a quiz or practice exam
-r INT CHA Attend a workshop or class
-r INT Learn the basics of a new subject
-r INT WIS Read a classic you've always meant to
-r INT Memorise something worth knowing by heart
-*e INT WIS Finish a book
-e INT Complete an online course
-e INT Pass an exam
-e INT CHA Teach a class or workshop
-e INT WIS Read five books in a month
-e INT Study every day for a month
-*l INT WIS Earn a certification
-l INT Become conversational in a new language
-l INT WIS Read 24 books in a year
-l INT Finish a degree or diploma
+*c WIT Read for 15 minutes
+c WIT Watch an educational video
+c WIT Learn five new words in another language
+c WIT Listen to an educational podcast
+c WIT Review your notes
+c WIT One lesson on a learning app
+c WIT Look up something you've wondered about
+c WIT Flashcard review session
+c WIT Learn one new fact and tell someone
+c WIT Read a Wikipedia article end to end
+c WIT Write down one thing you learned today
+*u WIT Read a chapter of a technical book
+u WIT 30 minutes of language practice
+u WIT Take notes on an article
+u WIT Watch a lecture or talk
+u WIT Summarise what you learned today
+u WIT Study for an hour
+u WIT KIN Explain something you learned to someone
+u WIT Crossword or logic puzzle
+u WIT Read a long-form article
+u WIT Follow a hands-on tutorial
+u WIT Practise touch typing for 15 minutes
+u WIT Make a mind map of a topic
+*r WIT Finish a course module or tutorial
+r WIT Write a one-page summary of a book
+r WIT Study for three hours
+r WIT KIN Hold a conversation in another language
+r WIT Pass a quiz or practice exam
+r WIT KIN Attend a workshop or class
+r WIT Learn the basics of a new subject
+r WIT Read a classic you've always meant to
+r WIT Memorise something worth knowing by heart
+*e WIT Finish a book
+e WIT Complete an online course
+e WIT Pass an exam
+e WIT KIN Teach a class or workshop
+e WIT Read five books in a month
+e WIT Study every day for a month
+*l WIT Earn a certification
+l WIT Become conversational in a new language
+l WIT Read 24 books in a year
+l WIT Finish a degree or diploma
 
 [coding]
-c INT Commit code today
-c INT Fix a small bug
-c INT Solve a coding kata
-c INT Read some documentation properly
-c INT WIS Write tests for one function
-c INT Tidy up a messy function
-c INT Review a pull request
-c INT Update a project's dependencies
-c INT WIS Write a clear commit history today
-c INT Delete dead code
-c INT Close an old GitHub issue
-*u INT 30 minutes of coding practice
-u INT Solve a medium LeetCode problem
-u INT Learn a new library or API
-u INT WIS Refactor a module
-u INT Write documentation for a project
-u INT CHA Answer a question on a forum or Discord
-u INT Work through a tutorial chapter
-u INT Write a script to automate something
-u INT DEX Customise your dev setup
-u INT Try a new language feature
-u INT WIS Write a devlog entry
-u INT Profile and speed up slow code
-u INT Learn a new Git trick
-r INT Ship a feature
-r INT Build a small tool from scratch
-r INT CHA Contribute to an open-source project
-r INT Learn the basics of a new language
-r INT Finish a side project milestone
-r INT DEX Build a game prototype
-r INT Solve a hard LeetCode problem
-r INT WIS Set up CI and automated tests
-r INT Add a feature to a WoW addon
-r INT Get test coverage over 80% on a project
-r INT DEX Build a working UI for a project
-*e INT DEX Ship an update to a side project
-e INT Build and deploy a web app
-e INT CHA Get a pull request merged into open source
-e INT DEX Finish a game jam
-e INT Publish an addon or plugin for others
-e INT WIS Rewrite a project the right way
-*l INT CHA DEX Launch a finished project publicly
-l INT DEX Release a game
-l INT CHA Get 100 users or stars on something you built
+c WIT Commit code today
+c WIT Fix a small bug
+c WIT Solve a coding kata
+c WIT Read some documentation properly
+c WIT Write tests for one function
+c WIT Tidy up a messy function
+c WIT Review a pull request
+c WIT Update a project's dependencies
+c WIT Write a clear commit history today
+c WIT Delete dead code
+c WIT Close an old GitHub issue
+*u WIT 30 minutes of coding practice
+u WIT Solve a medium LeetCode problem
+u WIT Learn a new library or API
+u WIT Refactor a module
+u WIT Write documentation for a project
+u WIT KIN Answer a question on a forum or Discord
+u WIT Work through a tutorial chapter
+u WIT Write a script to automate something
+u WIT Customise your dev setup
+u WIT Try a new language feature
+u WIT Write a devlog entry
+u WIT Profile and speed up slow code
+u WIT Learn a new Git trick
+r WIT Ship a feature
+r WIT Build a small tool from scratch
+r WIT KIN Contribute to an open-source project
+r WIT Learn the basics of a new language
+r WIT Finish a side project milestone
+r WIT Build a game prototype
+r WIT Solve a hard LeetCode problem
+r WIT Set up CI and automated tests
+r WIT Add a feature to a WoW addon
+r WIT Get test coverage over 80% on a project
+r WIT Build a working UI for a project
+*e WIT Ship an update to a side project
+e WIT Build and deploy a web app
+e WIT KIN Get a pull request merged into open source
+e WIT Finish a game jam
+e WIT Publish an addon or plugin for others
+e WIT Rewrite a project the right way
+*l WIT KIN Launch a finished project publicly
+l WIT Release a game
+l WIT KIN Get 100 users or stars on something you built
 
 [creative]
-c DEX Sketch for 10 minutes
-c DEX Take a photo of something beautiful
-c DEX INT Practise an instrument for 15 minutes
-c WIS Free-write for 10 minutes
-c DEX Edit one photo
-c INT WIS Jot down a creative idea
-c DEX Play music just for fun
-c DEX Doodle a character or creature
-c DEX Colour or ink a sketch
-c INT Write a haiku or short poem
-u DEX Draw something from life
-u DEX INT Practise an instrument for an hour
-u DEX Photo walk with the camera
-u INT WIS Write 500 words
-u DEX Paint something
-u DEX Learn a new song
-u DEX INT Design something in a graphics app
-u DEX Make a craft project
-u DEX Make a short video
-u DEX CHA Share your work online
-u INT DEX Model something in 3D
-u DEX Practise lettering or calligraphy
-u INT DEX Build a level or map for a game
-r DEX Finish a drawing or painting
-r INT WIS Write 2,000 words
-r DEX INT Compose or record a piece of music
-r DEX Edit a short film or video
-r DEX CHA Collaborate on a creative project
-r DEX INT Design a poster or logo
-r DEX Finish a woodworking or craft project
-r INT WIS Finish a short story
-r DEX INT Create a pixel-art sprite sheet
-e DEX CHA Perform in front of an audience
-e INT WIS Finish a long-form draft
-e DEX CHA Exhibit or sell a piece of your work
-e DEX Fill a whole sketchbook
-e DEX INT Release a song or EP
-e DEX Make a short film
-l INT WIS Finish writing a novel
-l DEX CHA Hold an exhibition or gig
-l DEX INT Release an album or art book
+c SPR Sketch for 10 minutes
+c SPR Take a photo of something beautiful
+c SPR WIT Practise an instrument for 15 minutes
+c SPR Free-write for 10 minutes
+c SPR Edit one photo
+c WIT SPR Jot down a creative idea
+c SPR Play music just for fun
+c SPR Doodle a character or creature
+c SPR Colour or ink a sketch
+c WIT Write a haiku or short poem
+u SPR Draw something from life
+u SPR WIT Practise an instrument for an hour
+u SPR Photo walk with the camera
+u WIT SPR Write 500 words
+u SPR Paint something
+u SPR Learn a new song
+u SPR WIT Design something in a graphics app
+u SPR Make a craft project
+u SPR Make a short video
+u SPR KIN Share your work online
+u WIT SPR Model something in 3D
+u SPR Practise lettering or calligraphy
+u WIT SPR Build a level or map for a game
+r SPR Finish a drawing or painting
+r WIT SPR Write 2,000 words
+r SPR WIT Compose or record a piece of music
+r SPR Edit a short film or video
+r SPR KIN Collaborate on a creative project
+r SPR WIT Design a poster or logo
+r SPR Finish a woodworking or craft project
+r WIT SPR Finish a short story
+r SPR WIT Create a pixel-art sprite sheet
+e SPR KIN Perform in front of an audience
+e WIT SPR Finish a long-form draft
+e SPR KIN Exhibit or sell a piece of your work
+e SPR Fill a whole sketchbook
+e SPR WIT Release a song or EP
+e SPR Make a short film
+l WIT SPR Finish writing a novel
+l SPR KIN Hold an exhibition or gig
+l SPR WIT Release an album or art book
 
 [social]
-c CHA Text a friend to check in
-c CHA Share something that made you think of a friend
-c CHA Say thank you to someone properly
-c CHA Compliment someone sincerely
-c CHA Dinner conversation with phones away
-c CHA Message a family member
-c CHA Wish someone a happy birthday
-c CHA Reply to a message you've left too long
-c CHA WIS Really listen without checking your phone
-c CHA Send a voice message instead of a text
-*u CHA Call a friend or family member
-u CHA Catch up with a neighbour
-u CHA DEX Write a card or letter by hand
-u CHA Video call someone far away
-u CHA Plan a get-together
-u CHA STR Go for a walk with a friend
-u CHA Play a board game or video game with others
-u CHA WIS Have a meaningful conversation
-u CHA Help a friend with something
-u CHA Introduce two people who should know each other
-u CHA Join a group chat conversation properly
-*r CHA Catch up with a friend in person
-r CHA Family dinner
-r CHA WIS Reconnect with an old friend
-r CHA Date night
-r CHA Go to a party or social event
-r CHA DEX Buy or make a thoughtful gift
-r CHA Visit grandparents or older relatives
-r CHA Join a club or group
-r CHA Say yes to an invitation you'd usually skip
-e CHA Host a games night
-e CHA Organise a group outing
-e CHA WIS Patch up a strained relationship
-e CHA Make a new friend
-e CHA STR Weekend trip with friends
-l CHA WIS Plan a big surprise for someone you love
-l CHA Organise a reunion
+c KIN Text a friend to check in
+c KIN Share something that made you think of a friend
+c KIN Say thank you to someone properly
+c KIN Compliment someone sincerely
+c KIN Dinner conversation with phones away
+c KIN Message a family member
+c KIN Wish someone a happy birthday
+c KIN Reply to a message you've left too long
+c KIN SPR Really listen without checking your phone
+c KIN Send a voice message instead of a text
+*u KIN Call a friend or family member
+u KIN Catch up with a neighbour
+u KIN Write a card or letter by hand
+u KIN Video call someone far away
+u KIN Plan a get-together
+u KIN MGT Go for a walk with a friend
+u KIN Play a board game or video game with others
+u KIN SPR Have a meaningful conversation
+u KIN Help a friend with something
+u KIN Introduce two people who should know each other
+u KIN Join a group chat conversation properly
+*r KIN Catch up with a friend in person
+r KIN Family dinner
+r KIN SPR Reconnect with an old friend
+r KIN Date night
+r KIN Go to a party or social event
+r KIN Buy or make a thoughtful gift
+r KIN Visit grandparents or older relatives
+r KIN Join a club or group
+r KIN Say yes to an invitation you'd usually skip
+e KIN Host a games night
+e KIN Organise a group outing
+e KIN SPR Patch up a strained relationship
+e KIN Make a new friend
+e KIN MGT Weekend trip with friends
+l KIN SPR Plan a big surprise for someone you love
+l KIN Organise a reunion
 
-u CHA Schedule a call with someone overseas
-r CHA Celebrate a friend's win properly
-e CHA DEX Throw a birthday party
+u KIN Schedule a call with someone overseas
+r KIN Celebrate a friend's win properly
+e KIN Throw a birthday party
 
 [money]
-*c WIS Check the budget
-c WIS Track today's spending
-c WIS No-spend day
-c WIS Check the bank accounts for anything odd
-c WIS Move a little into savings
-c WIS Skip an impulse purchase
-c WIS CON Bring lunch instead of buying it
-c WIS Note one money win today
-c WIS Check a price before you buy
-u WIS Review the week's spending
-u WIS Pay the bills
-u WIS Cancel an unused subscription
-u WIS Sell something you don't use
-u WIS INT Read about personal finance
-u WIS Update the budget spreadsheet
-u WIS Check your super balance
-u WIS Plan a big purchase properly
-u WIS CHA Negotiate a bill down
-*r WIS Review budget and invoices
-r WIS Switch to a cheaper provider
-r WIS Full monthly money review
-r WIS INT Set up an automatic savings transfer
-r WIS No-spend week
-r WIS Lodge your tax return
-r WIS INT Make an investment plan
-r WIS Pay off a debt
-r WIS Consolidate or close old accounts
-e WIS Build a one-month emergency fund
-e WIS Pay off a credit card
-e WIS INT Start investing
-e WIS Save for a big goal and buy it outright
-e WIS No-spend month on non-essentials
-l WIS Build a six-month emergency fund
-l WIS Become debt-free
+*c HRT Check the budget
+c HRT Track today's spending
+c HRT No-spend day
+c HRT Check the bank accounts for anything odd
+c HRT Move a little into savings
+c HRT Skip an impulse purchase
+c HRT VIG Bring lunch instead of buying it
+c HRT Note one money win today
+c HRT Check a price before you buy
+u HRT Review the week's spending
+u HRT Pay the bills
+u HRT Cancel an unused subscription
+u HRT Sell something you don't use
+u HRT WIT Read about personal finance
+u HRT Update the budget spreadsheet
+u HRT Check your super balance
+u HRT Plan a big purchase properly
+u HRT KIN Negotiate a bill down
+*r HRT Review budget and invoices
+r HRT Switch to a cheaper provider
+r HRT Full monthly money review
+r HRT WIT Set up an automatic savings transfer
+r HRT No-spend week
+r HRT Lodge your tax return
+r HRT WIT Make an investment plan
+r HRT Pay off a debt
+r HRT Consolidate or close old accounts
+e HRT Build a one-month emergency fund
+e HRT Pay off a credit card
+e HRT WIT Start investing
+e HRT Save for a big goal and buy it outright
+e HRT No-spend month on non-essentials
+l HRT Build a six-month emergency fund
+l HRT Become debt-free
 
-c WIS Save the spare change
-u WIS Compare prices before a big shop
-u WIS Use a voucher or gift card before it expires
-r WIS Write a savings goal plan
-r WIS INT Learn how your super is invested
-e WIS Hit a savings goal
+c HRT Save the spare change
+u HRT Compare prices before a big shop
+u HRT Use a voucher or gift card before it expires
+r HRT Write a savings goal plan
+r HRT WIT Learn how your super is invested
+e HRT Hit a savings goal
 
 [admin]
-c WIS Open and sort the mail
-c WIS File a document
-c WIS Book an appointment
-c WIS Reply to an official letter or email
-c WIS Update the calendar
-c WIS Back up your phone photos
-c WIS Delete old files and screenshots
-c WIS Charge everything before bed
-c WIS Write tomorrow's to-do list
-u WIS Do the grocery shop
-u WIS Run three errands in one trip
-u WIS Return something you borrowed
-u WIS Renew a licence or registration
-u WIS Back up your computer
-u WIS Sort out an insurance or warranty claim
-u WIS Update your passwords
-u WIS Post or drop off a parcel
-u WIS Pick up a prescription
-u WIS CHA Make the phone call you've been avoiding
-u WIS Unsubscribe from ten mailing lists
-u WIS Return or exchange a purchase
-r WIS Clear the admin backlog
-r WIS Organise all your important documents
-r WIS Renew a passport
-r WIS Turn on two-factor for important accounts
-r WIS Digitise a box of paperwork
-r WIS Sort out a long-running bill or dispute
-r WIS Update your address everywhere it matters
-e WIS Write or update your will
-e WIS Get every account and password organised
-e WIS Clear an entire year of paperwork
-l WIS Get all your life admin up to date
+c HRT Open and sort the mail
+c HRT File a document
+c HRT Book an appointment
+c HRT Reply to an official letter or email
+c HRT Update the calendar
+c HRT Back up your phone photos
+c HRT Delete old files and screenshots
+c HRT Charge everything before bed
+c HRT Write tomorrow's to-do list
+u HRT Do the grocery shop
+u HRT Run three errands in one trip
+u HRT Return something you borrowed
+u HRT Renew a licence or registration
+u HRT Back up your computer
+u HRT Sort out an insurance or warranty claim
+u HRT Update your passwords
+u HRT Post or drop off a parcel
+u HRT Pick up a prescription
+u HRT KIN Make the phone call you've been avoiding
+u HRT Unsubscribe from ten mailing lists
+u HRT Return or exchange a purchase
+r HRT Clear the admin backlog
+r HRT Organise all your important documents
+r HRT Renew a passport
+r HRT Turn on two-factor for important accounts
+r HRT Digitise a box of paperwork
+r HRT Sort out a long-running bill or dispute
+r HRT Update your address everywhere it matters
+e HRT Write or update your will
+e HRT Get every account and password organised
+e HRT Clear an entire year of paperwork
+l HRT Get all your life admin up to date
 
-c WIS Clear out your wallet or bag
-c WIS Pay a bill the day it arrives
-u WIS Book the car registration or service
-u WIS Sort out your phone or internet plan
-u WIS Fill in a form you've been putting off
-r WIS Make a household folder for manuals and warranties
-r WIS Plan the next month in the calendar
-e WIS Put every regular bill on automatic payment
+c HRT Clear out your wallet or bag
+c HRT Pay a bill the day it arrives
+u HRT Book the car registration or service
+u HRT Sort out your phone or internet plan
+u HRT Fill in a form you've been putting off
+r HRT Make a household folder for manuals and warranties
+r HRT Plan the next month in the calendar
+e HRT Put every regular bill on automatic payment
 
 [mindfulness]
-c WIS Meditate for 10 minutes
-c WIS Write three things you're grateful for
-c WIS Five slow, deep breaths when stressed
-c WIS CON Phone-free hour
-c WIS Notice and name how you're feeling
-c WIS CON Mindful walk without headphones
-c WIS Five minutes watching the sky or the sea
-c WIS Body scan before sleep
-c WIS Savour a meal without screens
-c WIS Set an intention for the day
-*u WIS CON No social media before noon
-u WIS Meditate for 20 minutes
-u WIS Reflect on the week
-u WIS CON Digital detox evening
-u WIS Read something philosophical or spiritual
-u WIS Set intentions for the week
-u WIS Write a letter to your future self
-u WIS CON Guided relaxation or yoga nidra
-u WIS CHA Random act of kindness
-u WIS Sit in silence for 15 minutes
-u WIS Do nothing in a park for half an hour
-r WIS Let go of a grudge
-r WIS Meditate every day this week
-r WIS CON Spend a full day offline
-r WIS Deep reflection on your values and goals
-r WIS STR Two hours walking in nature
-r WIS Attend a meditation class or group
-e WIS 30-day meditation streak
-e WIS CON Silent retreat day
-e WIS Write a personal mission statement
-l WIS CON Multi-day retreat
-l WIS 100 days of meditation
+c SPR Meditate for 10 minutes
+c SPR Write three things you're grateful for
+c SPR Five slow, deep breaths when stressed
+c SPR VIG Phone-free hour
+c SPR Notice and name how you're feeling
+c SPR VIG Mindful walk without headphones
+c SPR Five minutes watching the sky or the sea
+c SPR Body scan before sleep
+c SPR Savour a meal without screens
+c SPR Set an intention for the day
+*u SPR VIG No social media before noon
+u SPR Meditate for 20 minutes
+u SPR Reflect on the week
+u SPR VIG Digital detox evening
+u SPR Read something philosophical or spiritual
+u SPR Set intentions for the week
+u SPR Write a letter to your future self
+u SPR VIG Guided relaxation or yoga nidra
+u SPR KIN Random act of kindness
+u SPR Sit in silence for 15 minutes
+u SPR Do nothing in a park for half an hour
+r SPR Let go of a grudge
+r SPR Meditate every day this week
+r SPR VIG Spend a full day offline
+r SPR Deep reflection on your values and goals
+r SPR MGT Two hours walking in nature
+r SPR Attend a meditation class or group
+e SPR 30-day meditation streak
+e SPR VIG Silent retreat day
+e SPR Write a personal mission statement
+l SPR VIG Multi-day retreat
+l SPR 100 days of meditation
 
-c WIS Mindful tea or coffee break
-c WIS Name five things you can see, hear and feel
-u WIS Journal about something that's bothering you
-u WIS List things you're proud of
-u WIS CON Ten minutes of breathing exercises
-r WIS A whole day without complaining
-r WIS Forgive yourself for a mistake and move on
-e WIS Gratitude journal every day for a month
+c SPR Mindful tea or coffee break
+c SPR Name five things you can see, hear and feel
+u SPR Journal about something that's bothering you
+u SPR List things you're proud of
+u SPR VIG Ten minutes of breathing exercises
+r SPR A whole day without complaining
+r SPR Forgive yourself for a mistake and move on
+e SPR Gratitude journal every day for a month
 
 [hobbies]
-c DEX WIS Identify a bird you saw today
-c INT Play a game just for fun
-c DEX Listen to an album start to finish
-c INT Daily crossword or Wordle
-c DEX WIS Log a sighting on your bird list
-c INT WIS Read a chapter of a novel
-c CHA Chat in a hobby community
-*u DEX STR Go birding with the camera
-u INT Gaming session with a goal in mind
-u DEX INT Build part of a LEGO or model kit
-u DEX Jigsaw puzzle session
-u INT CHA Tabletop or board game
-u DEX Try a new hobby for an hour
-u DEX STR Go fishing
-u WIS INT Watch a documentary
-u DEX Learn a card or magic trick
-u DEX Clean and maintain your camera gear
-u DEX WIS Sort and tag a batch of photos
-*r DEX CHA Edit and share a set of bird photos
-r DEX STR Birding trip somewhere new
-r DEX Finish a jigsaw puzzle
-r DEX INT Finish a model kit
-r INT Beat a challenging game or boss
-r CHA INT Trivia night
-r DEX Learn to juggle three balls
-r DEX WIS Photograph a bird in flight, sharp
-e DEX WIS Photograph 50 different bird species
-e INT Complete a game 100%
-e DEX STR Chase a rare bird reported nearby
-e CHA INT Run a tabletop campaign session
-*l DEX WIS Photograph a bird you've never seen before
-l DEX WIS Reach 300 species on your life list
-l INT Reach the top rank or max level in a game
+c SPR Identify a bird you saw today
+c WIT Play a game just for fun
+c SPR Listen to an album start to finish
+c WIT Daily crossword or Wordle
+c SPR Log a sighting on your bird list
+c WIT SPR Read a chapter of a novel
+c KIN Chat in a hobby community
+*u SPR MGT Go birding with the camera
+u WIT Gaming session with a goal in mind
+u SPR WIT Build part of a LEGO or model kit
+u SPR Jigsaw puzzle session
+u WIT KIN Tabletop or board game
+u SPR Try a new hobby for an hour
+u SPR MGT Go fishing
+u SPR WIT Watch a documentary
+u SPR Learn a card or magic trick
+u SPR Clean and maintain your camera gear
+u SPR Sort and tag a batch of photos
+*r SPR KIN Edit and share a set of bird photos
+r SPR MGT Birding trip somewhere new
+r SPR Finish a jigsaw puzzle
+r SPR WIT Finish a model kit
+r WIT Beat a challenging game or boss
+r KIN WIT Trivia night
+r SPR Learn to juggle three balls
+r SPR Photograph a bird in flight, sharp
+e SPR Photograph 50 different bird species
+e WIT Complete a game 100%
+e SPR MGT Chase a rare bird reported nearby
+e KIN WIT Run a tabletop campaign session
+*l SPR Photograph a bird you've never seen before
+l SPR Reach 300 species on your life list
+l WIT Reach the top rank or max level in a game
 
-c DEX Practise a hobby skill for ten minutes
-u INT Read a hobby magazine or blog
-u CHA Go to a hobby meetup
-r DEX INT Start a new hobby project
-r DEX CHA Enter a photo competition
-e DEX Get good at a new hobby
-e CHA DEX Win a competition or award
+c SPR Practise a hobby skill for ten minutes
+u WIT Read a hobby magazine or blog
+u KIN Go to a hobby meetup
+r SPR WIT Start a new hobby project
+r SPR KIN Enter a photo competition
+e SPR Get good at a new hobby
+e KIN SPR Win a competition or award
 
 [community]
-c CHA Leave a kind review for a local business
-c CHA Pick up litter on your walk
-c CHA Check in on a neighbour
-c CHA Share a local fundraiser
-c CHA Buy from a local small business
-c CHA Thank a service worker properly
-c CHA Leave a kind comment for a creator you enjoy
-c CHA Let someone go ahead of you
-u CHA WIS Donate a bag of clothes or goods
-u CHA Volunteer for an hour
-u CHA Donate to a cause you care about
-u CHA INT Help a beginner learn something
-u CHA Help a neighbour with a job
-u CHA Support a friend's project or business
-u CHA DEX Cook a meal for someone who needs it
-u CHA Introduce yourself to a neighbour
-u CHA INT Teach a kid something useful
-r CHA STR Join a clean-up event
-r CHA CON Give blood
-r CHA Volunteer for a full day
-r CHA INT Mentor someone
-r CHA Attend a community meeting
-r CHA Fundraise for a cause
-r CHA DEX Fix something for someone for free
-e CHA INT Run a free workshop for your community
-e CHA Volunteer every week for a month
-e CHA STR Organise a community event
-e CHA CON Donate plasma or join the bone-marrow registry
-l CHA Volunteer regularly for a year
-l CHA WIS Start a community group or initiative
+c KIN Leave a kind review for a local business
+c KIN Pick up litter on your walk
+c KIN Check in on a neighbour
+c KIN Share a local fundraiser
+c KIN Buy from a local small business
+c KIN Thank a service worker properly
+c KIN Leave a kind comment for a creator you enjoy
+c KIN Let someone go ahead of you
+u KIN SPR Donate a bag of clothes or goods
+u KIN Volunteer for an hour
+u KIN Donate to a cause you care about
+u KIN WIT Help a beginner learn something
+u KIN Help a neighbour with a job
+u KIN Support a friend's project or business
+u KIN Cook a meal for someone who needs it
+u KIN Introduce yourself to a neighbour
+u KIN WIT Teach a kid something useful
+r KIN MGT Join a clean-up event
+r KIN VIG Give blood
+r KIN Volunteer for a full day
+r KIN WIT Mentor someone
+r KIN Attend a community meeting
+r KIN Fundraise for a cause
+r KIN Fix something for someone for free
+e KIN WIT Run a free workshop for your community
+e KIN Volunteer every week for a month
+e KIN MGT Organise a community event
+e KIN VIG Donate plasma or join the bone-marrow registry
+l KIN Volunteer regularly for a year
+l KIN SPR Start a community group or initiative
 
-c CHA Hand in a lost item
-c CHA Greet people on your walk
-u CHA Write to your local representative about an issue
-u CHA Offer a skill on a community noticeboard
-u CHA DEX Stock a street library with books
-r CHA Help run a kids' sports session
-r CHA Organise a working bee
-r CHA STR Help someone move house
-e CHA Sponsor a child or animal for a year
-e CHA INT Build a free website or tool for a charity
+c KIN Hand in a lost item
+c KIN Greet people on your walk
+u KIN Write to your local representative about an issue
+u KIN Offer a skill on a community noticeboard
+u KIN Stock a street library with books
+r KIN Help run a kids' sports session
+r KIN Organise a working bee
+r KIN MGT Help someone move house
+e KIN Sponsor a child or animal for a year
+e KIN WIT Build a free website or tool for a charity
 
 [adventure]
-c STR WIS Explore a street you've never walked down
-c WIS Try a café or shop you've never visited
-c CHA Eat something you've never tried
-c WIS Look up a local spot to explore
-c STR WIS Take a different route on your walk
-u STR WIS Day trip somewhere new
-u STR WIS Bushwalk on a new trail
-u CHA WIS Visit a museum or gallery
-u STR Swim at the beach
-u WIS Plan a trip
-u STR DEX Kayak or paddleboard
-u CHA WIS Go to a market or festival
-u WIS DEX Watch the sunrise or sunset somewhere special
-u WIS INT Go stargazing
-r WIS CHA Weekend trip away
-*r STR WIS Long hike somewhere new
-r STR DEX Try a new adventure sport
-r WIS Visit a national park
-r CHA WIS Concert or live show
-r STR DEX Snorkel a reef
-r STR CON Overnight hike or camping trip
-e STR WIS Climb a mountain
-e WIS CHA Travel to another state
-e STR DEX Learn to surf
-e WIS CHA Travel solo somewhere new
-e STR CON Ride a long-distance trail
-l STR CON WIS Multi-day hike
-l WIS CHA Travel overseas
-l STR WIS Complete a famous long-distance walk
+c MGT SPR Explore a street you've never walked down
+c SPR Try a café or shop you've never visited
+c KIN Eat something you've never tried
+c SPR Look up a local spot to explore
+c MGT SPR Take a different route on your walk
+u MGT SPR Day trip somewhere new
+u MGT SPR Bushwalk on a new trail
+u KIN SPR Visit a museum or gallery
+u MGT Swim at the beach
+u SPR Plan a trip
+u MGT Kayak or paddleboard
+u KIN SPR Go to a market or festival
+u SPR MGT Watch the sunrise or sunset somewhere special
+u SPR WIT Go stargazing
+r SPR KIN Weekend trip away
+*r MGT SPR Long hike somewhere new
+r MGT Try a new adventure sport
+r SPR Visit a national park
+r KIN SPR Concert or live show
+r MGT Snorkel a reef
+r MGT VIG Overnight hike or camping trip
+e MGT SPR Climb a mountain
+e SPR KIN Travel to another state
+e MGT Learn to surf
+e SPR KIN Travel solo somewhere new
+e MGT VIG Ride a long-distance trail
+l MGT VIG SPR Multi-day hike
+l SPR KIN Travel overseas
+l MGT SPR Complete a famous long-distance walk
 
-c WIS Visit a new spot to watch birds or clouds
-c STR Walk to a lookout
-u STR DEX Ride a new bike trail
-u CHA Try a one-off class (pottery, dance, climbing)
-u STR Swim in a river, lake or rock pool
-u WIS Visit a nearby town you've never been to
-r STR CON Sunrise hike
-r CHA WIS Road trip with no fixed plan
-r STR DEX Go horse riding
-e STR DEX Go scuba diving
-e WIS CHA See a natural wonder (whales, glow-worms, aurora)
+c SPR Visit a new spot to watch birds or clouds
+c MGT Walk to a lookout
+u MGT Ride a new bike trail
+u KIN Try a one-off class (pottery, dance, climbing)
+u MGT Swim in a river, lake or rock pool
+u SPR Visit a nearby town you've never been to
+r MGT VIG Sunrise hike
+r KIN SPR Road trip with no fixed plan
+r MGT Go horse riding
+e MGT Go scuba diving
+e SPR KIN See a natural wonder (whales, glow-worms, aurora)
 
 [maintenance]
-c DEX Fix a small thing around the house
-c DEX Replace a light bulb
-c DEX Tighten a loose screw or handle
-c DEX Check the tyre pressure
-c DEX Oil a squeaky hinge
-c DEX WIS Test the smoke alarms
-c DEX Top up the windscreen washer
-c DEX Charge or swap batteries in the remotes
-u DEX Wash the car
-u DEX Check the car's oil and water
-u DEX Assemble a piece of furniture
-u DEX Patch a hole in the wall
-u DEX Clean the BBQ
-u DEX Fix a leaky tap
-u DEX Sharpen the kitchen knives
-u DEX STR Clean out the car
-u DEX Change the air-con or vacuum filters
-u DEX Sew on a button or fix a hem
-u DEX Unblock a drain
-r DEX Service the bike
-r DEX INT Fix an electronic gadget
-r DEX Get the car serviced
-r DEX STR Build a shelf or storage
-r DEX Re-seal the shower or bath
-r DEX INT Learn a new DIY skill
-r DEX Replace a tap, handle or fitting
-*e DEX WIS Fix something that's been broken for ages
-e DEX STR Paint a room
-e DEX STR Build a piece of furniture
-e DEX Restore an old piece of furniture
-e DEX INT Build your own PC
-l DEX STR Renovate a room
-l DEX INT Build something big from scratch: deck, shed or cabin
-c DEX Wipe down the car's interior
-u DEX Check the spare tyre
-u DEX Touch up paint scuffs
-r DEX Replace a toilet seat or cistern part
-r DEX STR Pressure-wash the outdoor furniture
-r DEX INT Set up smart lights or plugs
-e DEX STR Tile a splashback
+c HRT Fix a small thing around the house
+c HRT Replace a light bulb
+c HRT Tighten a loose screw or handle
+c HRT Check the tyre pressure
+c HRT Oil a squeaky hinge
+c HRT Test the smoke alarms
+c HRT Top up the windscreen washer
+c HRT Charge or swap batteries in the remotes
+u HRT Wash the car
+u HRT Check the car's oil and water
+u HRT Assemble a piece of furniture
+u HRT Patch a hole in the wall
+u HRT Clean the BBQ
+u HRT Fix a leaky tap
+u HRT Sharpen the kitchen knives
+u HRT MGT Clean out the car
+u HRT Change the air-con or vacuum filters
+u HRT Sew on a button or fix a hem
+u HRT Unblock a drain
+r HRT Service the bike
+r HRT WIT Fix an electronic gadget
+r HRT Get the car serviced
+r HRT MGT Build a shelf or storage
+r HRT Re-seal the shower or bath
+r HRT WIT Learn a new DIY skill
+r HRT Replace a tap, handle or fitting
+*e HRT Fix something that's been broken for ages
+e HRT MGT Paint a room
+e HRT MGT Build a piece of furniture
+e HRT Restore an old piece of furniture
+e HRT WIT Build your own PC
+l HRT MGT Renovate a room
+l HRT WIT Build something big from scratch: deck, shed or cabin
+c HRT Wipe down the car's interior
+u HRT Check the spare tyre
+u HRT Touch up paint scuffs
+r HRT Replace a toilet seat or cistern part
+r HRT MGT Pressure-wash the outdoor furniture
+r HRT WIT Set up smart lights or plugs
+e HRT MGT Tile a splashback

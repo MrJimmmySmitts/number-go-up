@@ -13,7 +13,7 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, weekday_bit
-from numbergoup.domain.skills import Skill, ordered_skills, suggest_skills
+from numbergoup.domain.skills import DEFAULT_SKILL, Skill, ordered_skills, suggest_skills
 from numbergoup.domain.streaks import (
     current_streak,
     longest_streak,
@@ -249,7 +249,7 @@ class TaskService:
         if entry is None:
             raise UserError("That bullet no longer exists.")
         text = entry.text
-        return self.add(text, Rarity.COMMON, suggest_skills(text) or (Skill.WISDOM,))
+        return self.add(text, Rarity.COMMON, suggest_skills(text) or (DEFAULT_SKILL,))
 
     def log(self, task_id: int) -> Outcome:
         """Mark a task done today and award its XP."""

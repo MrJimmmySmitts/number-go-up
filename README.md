@@ -40,6 +40,23 @@ rows left wholly empty close up, and the spare row to drop into appears only whi
 is being dragged. Panels one row tall or one column wide show a compact version (no search
 box, skills or saved-notes list, for example).
 
+## Stats
+Every task trains one or more of six stats, each covering an area of daily life:
+
+| Stat | Covers |
+|---|---|
+| Might (MGT) | Exercise, movement and sport |
+| Vigour (VIG) | Sleep, food, water, medication and hygiene |
+| Wits (WIT) | Work, study, reading and learning |
+| Hearth (HRT) | Chores, cooking, errands, admin and bills |
+| Spirit (SPR) | Rest, mindfulness, journaling and hobbies |
+| Kinship (KIN) | Friends, family, calls and kindness |
+
+They replaced the six D&D attributes (Strength, Constitution, Intelligence, Dexterity, Wisdom
+and Charisma, in that order). The database still stores those first names, so older profiles
+and synced phones need no rewriting. Schema 8 re-tags built-in tasks that fit a different stat
+better (`data/retag-v8.txt`), unless you had changed their stats yourself.
+
 ## Profiles and encryption
 Several people can use one computer, each with their own profile and password.
 
@@ -86,7 +103,7 @@ another module's private names.
 | 1 | `palette` | Light and dark palettes, rarity and skill colours, shared by the UI and tools |
 | 1 | `tavern` | The Tavern's layout: grid, panel sizes, moving, resizing, saving (no toolkit) |
 | 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
-| 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v7 and migrations), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings` |
+| 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v8 and migrations), `retag` (moving built-in tasks onto the new stats), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings` |
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `discovery` (UDP) |
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |

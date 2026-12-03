@@ -23,7 +23,7 @@ from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.corner import Corner
 from numbergoup.domain.progress import character_title
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.skills import Skill, suggest_skills
+from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
 from numbergoup.domain.tasks import TaskState
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_qt.style import set_kind, stylesheet
@@ -275,7 +275,7 @@ class MiniWindow(QWidget):
     def add(self) -> None:
         """Add the quick-add text as a common daily task."""
         text = self.quick_add.text()
-        skills = suggest_skills(text) or (Skill.WISDOM,)
+        skills = suggest_skills(text) or (DEFAULT_SKILL,)
         if self.host.call(self._book.tasks.add, text, Rarity.COMMON, skills) is not None:
             self.quick_add.clear()
             self.say("Added.")

@@ -10,7 +10,7 @@ from numbergoup.domain.skills import Skill
 from numbergoup.domain.streaks import with_bonus
 
 
-JOURNAL_SKILLS = (Skill.WISDOM,)
+JOURNAL_SKILLS = (Skill.SPIRIT,)
 
 
 _JOURNAL_TIERS = (

@@ -191,15 +191,15 @@ class CelebrationTextTests(unittest.TestCase):
     def test_what_the_toast_says(self) -> None:
         from numbergoup.ui_qt.rewards import celebration
 
-        plain = Outcome(awards={Skill.STRENGTH: 10}, bonus_percent=0, skill_level_ups=[],
+        plain = Outcome(awards={Skill.MIGHT: 10}, bonus_percent=0, skill_level_ups=[],
                         character_level_up=None, new_records=[], rarity=Rarity.COMMON, task=None)  # fmt: skip
         self.assertIsNone(celebration(plain, LIGHT))
-        levelled = Outcome(awards={Skill.STRENGTH: 10}, bonus_percent=0,
-                           skill_level_ups=[(Skill.STRENGTH, 2)], character_level_up=3,
+        levelled = Outcome(awards={Skill.MIGHT: 10}, bonus_percent=0,
+                           skill_level_ups=[(Skill.MIGHT, 2)], character_level_up=3,
                            new_records=["Best day yet"], rarity=Rarity.COMMON, task=None)  # fmt: skip
         headings, lines, fill = celebration(levelled, LIGHT)
         self.assertEqual(headings, ["LEVEL UP", "NEW RECORD"])
-        self.assertEqual(lines[1:], ["Strength reached level 2", "Best day yet"])
+        self.assertEqual(lines[1:], ["Might reached level 2", "Best day yet"])
         self.assertEqual(fill, LIGHT.primary)
 
 
