@@ -303,7 +303,10 @@ class NotesPanel(QFrame):
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
-        if self.host.call(self.book.notes.delete, note.id) is not None and note.id == self._note_id:
+        if (
+            self.host.call(self.book.notes.delete, note.id) is not None
+            and note.id == self._note_id
+        ):
             self.load(None)
 
     def mark_dirty(self) -> None:

@@ -7,18 +7,21 @@ import os
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.domain.constants import DATABASE_NAME
+from numbergoup.domain.constants import DATABASE_NAME, LEGACY_JSON_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.profiles import (
     IMPORTED_NOTICE,
     KEY_FILE_NAME,
     LOCK_FILE_NAME,
+    MAX_PASSWORD_LENGTH,
     PROFILES_FOLDER,
     REGISTRY_NAME,
     SEALED_DATABASE_NAME,
@@ -286,7 +289,7 @@ class ProfileTests(TempFolder):
         old.close()
         backups = self.folder / "backups"
         self.assertTrue(list(backups.glob("*.db")))
-        self.assertEqual(self.store.unencrypted_database(), source)
+        self.assertEqual(find_unencrypted_data(self.folder, legacy=[]), source)
 
         database, _ = self.store.create("Jim", "correct horse", import_from=source)
         self.assertEqual(database.notice, IMPORTED_NOTICE)
@@ -295,10 +298,116 @@ class ProfileTests(TempFolder):
         book.close()
         self.assertFalse(source.exists())
         self.assertEqual(list(backups.glob("*.db")), [])
-        self.assertIsNone(self.store.unencrypted_database())
+        self.assertIsNone(find_unencrypted_data(self.folder, legacy=[]))
+
+
+class ProfileProblemTests(TempFolder):
+    """What happens when something's wrong: bad input, damaged files, failures part way."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.store = ProfileStore(self.folder, cost=CHEAP)
+        database, _ = self.store.create("Jim", "correct horse")
+        self.jim = self.store.profiles()[0].id
+        self.bundle = self.store.link_bundle(self.jim, database)
+        database.close()
+        self.elsewhere = ProfileStore(self.folder / "elsewhere", cost=CHEAP)
+
+    def test_a_password_can_be_too_long(self) -> None:
+        with self.assertRaisesRegex(UserError, "too long"):
+            self.store.create("Sam", "x" * (MAX_PASSWORD_LENGTH + 1))
+
+    def test_a_damaged_registry_or_key_file_is_explained(self) -> None:
+        keys = self.folder / PROFILES_FOLDER / self.jim / KEY_FILE_NAME
+        keys.write_text("{not json", encoding="utf-8")
+        with self.assertRaisesRegex(UserError, "can't be opened"):
+            self.store.unlock(self.jim, "correct horse")
+        keys.unlink()
+        with self.assertRaisesRegex(UserError, "no longer exists"):
+            self.store.unlock(self.jim, "correct horse")
+        with self.assertRaisesRegex(UserError, "no longer exists"):
+            self.store.profile("0" * 16)
+        (self.folder / REGISTRY_NAME).write_text("{not json", encoding="utf-8")
+        with self.assertRaisesRegex(UserError, "damaged"):
+            self.store.profiles()
+
+    def test_a_failed_create_leaves_no_folder(self) -> None:
+        with (
+            mock.patch.object(ProfileStore, "_write_registry", side_effect=OSError("disk full")),
+            self.assertRaises(OSError),
+        ):
+            self.store.create("Sam", "correct horse")
+        self.assertEqual(len(list((self.folder / PROFILES_FOLDER).iterdir())), 1)
+
+    def test_a_linked_copy_opens_with_its_own_device_id(self) -> None:
+        profile = self.elsewhere.add_linked(self.bundle)
+        self.assertEqual(profile.name, "Jim")
+        database = self.elsewhere.unlock(profile.id, "correct horse")
+        self.assertEqual(database.clock.device, self.bundle.device)
+        database.close()
+        with self.assertRaisesRegex(UserError, "already on this device"):
+            self.elsewhere.add_linked(self.bundle)
+
+    def test_a_linked_copy_gets_a_new_name_if_the_name_is_taken(self) -> None:
+        for name in ("Jim", "Jim (2)"):
+            self.elsewhere.create(name, "correct horse")[0].close()
+        self.assertEqual(self.elsewhere.add_linked(self.bundle).name, "Jim (3)")
+
+    def test_a_linked_copy_with_bad_or_mismatched_keys_is_refused(self) -> None:
+        with self.assertRaisesRegex(UserError, "can't be used"):
+            self.elsewhere.add_linked(replace(self.bundle, keys_json="{}"))
+        with self.assertRaisesRegex(UserError, "different profile"):
+            self.elsewhere.add_linked(replace(self.bundle, profile_id="0" * 16))
+        self.assertEqual(self.elsewhere.profiles(), [])
+
+    def test_a_failed_link_leaves_no_folder(self) -> None:
+        with (
+            mock.patch.object(ProfileStore, "_write_registry", side_effect=OSError("disk full")),
+            self.assertRaises(OSError),
+        ):
+            self.elsewhere.add_linked(self.bundle)
+        self.assertFalse((self.folder / "elsewhere" / PROFILES_FOLDER / self.jim).exists())
+
+    def test_failures_while_opening_release_the_lock(self) -> None:
+        with (
+            mock.patch("numbergoup.profiles.Database", side_effect=OSError("unreadable")),
+            self.assertRaises(OSError),
+        ):
+            self.store.unlock(self.jim, "correct horse")
+        self.store.unlock(self.jim, "correct horse").close()  # not left locked
+        profile = self.elsewhere.add_linked(self.bundle)
+        with (
+            mock.patch.object(Database, "new_device", side_effect=OSError("disk full")),
+            self.assertRaises(OSError),
+        ):
+            self.elsewhere.unlock(profile.id, "correct horse")
+        database = self.elsewhere.unlock(profile.id, "correct horse")  # tries again
+        self.assertEqual(database.clock.device, self.bundle.device)
+        database.close()
+
+    def test_an_import_that_doesnt_read_back_changes_nothing(self) -> None:
+        source = self.folder / DATABASE_NAME
+        Database(source).close()
+        with (
+            mock.patch.object(Sealer, "unseal", return_value=b"something else"),
+            self.assertRaisesRegex(UserError, "encrypted safely"),
+        ):
+            self.store.create("Sam", "correct horse", import_from=source)
+        self.assertTrue(source.exists(), "the original is kept")
+        self.assertEqual([p.name for p in self.store.profiles()], ["Jim"])
 
 
 class StartUpTests(TempFolder):
+    def test_old_json_data_is_turned_into_a_database_to_import(self) -> None:
+        (self.folder / LEGACY_JSON_NAME).write_text(
+            json.dumps({"entries": [{"day": "2026-12-01", "text": "kept"}]}), encoding="utf-8"
+        )
+        found = find_unencrypted_data(self.folder, legacy=[])
+        self.assertEqual(found, self.folder / DATABASE_NAME)
+        book = Book(Database(found), clock=lambda: TODAY)
+        self.assertEqual([e.text for e in book.journal.entries_on(date(2026, 12, 1))], ["kept"])
+        book.close()
+
     def test_copies_old_daybook_data_for_import(self) -> None:
         daybook = self.folder / "Daybook" / "daybook.db"
         daybook.parent.mkdir()
@@ -312,7 +421,9 @@ class StartUpTests(TempFolder):
 
     def test_finds_the_unencrypted_database(self) -> None:
         Database(self.folder / DATABASE_NAME).close()
-        self.assertEqual(find_unencrypted_data(self.folder, legacy=[]), self.folder / DATABASE_NAME)
+        self.assertEqual(
+            find_unencrypted_data(self.folder, legacy=[]), self.folder / DATABASE_NAME
+        )
 
 
 if __name__ == "__main__":

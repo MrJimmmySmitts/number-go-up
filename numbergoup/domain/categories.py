@@ -68,9 +68,15 @@ _CATEGORY_LABELS = {
 
 
 CATEGORY_KEYWORDS = {
-    Category.SELF_CARE: "sleep bed shower bath skincare vitamin water haircut nap rest massage dentist",
-    Category.FITNESS: "run jog gym workout exercise push squat yoga swim ride cycl steps stretch plank lift",
-    Category.HOUSEWORK: "clean tidy dish laundry vacuum mop dust declutter wash sheets bins fridge",
+    Category.SELF_CARE: (
+        "sleep bed shower bath skincare vitamin water haircut nap rest massage dentist"
+    ),
+    Category.FITNESS: (
+        "run jog gym workout exercise push squat yoga swim ride cycl steps stretch plank lift"
+    ),
+    Category.HOUSEWORK: (
+        "clean tidy dish laundry vacuum mop dust declutter wash sheets bins fridge"
+    ),
     Category.COOKING: "cook bake meal recipe dinner lunch breakfast soup bread pasta kitchen",
     Category.GARDEN: "garden plant weed mow lawn compost seed prune mulch tree",
     Category.PETS: "dog dogs pet vet cat puppy walkies",

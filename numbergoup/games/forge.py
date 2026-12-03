@@ -50,6 +50,7 @@ class Metal(Enum):
     MITHRIL = ("mithril", "Mithril", 10, 1.1, 4)
 
     def __init__(self, key: str, label: str, might: int, speed: float, worth: int) -> None:
+        """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
         self.might = might
@@ -70,6 +71,7 @@ class Quality(Enum):
     MASTERWORK = ("masterwork", "Masterwork", 9, 3)
 
     def __init__(self, key: str, label: str, score: int, multiplier: int) -> None:
+        """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
         self.score = score

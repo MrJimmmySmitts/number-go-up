@@ -37,7 +37,7 @@ def show_plain_error(text: str) -> None:
         with contextlib.suppress(AttributeError, OSError):
             ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, 0x10)  # MB_ICONERROR
             return
-    print(text, file=sys.stderr)
+    print(text, file=sys.stderr)  # noqa: T201 - no window to show it in
 
 
 def run_qt(folder: Path) -> int:

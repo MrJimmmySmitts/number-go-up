@@ -22,8 +22,8 @@ from PySide6.QtWidgets import (
 
 from numbergoup.games.forge import STRIKES, Metal, Round
 from numbergoup.service.forge import ForgeState
-from numbergoup.ui_qt.forge.anvil import Anvil
-from numbergoup.ui_qt.forge.look import (
+from numbergoup.ui_qt.games.forge.anvil import Anvil
+from numbergoup.ui_qt.games.forge.look import (
     FORGE_ICON,
     METAL_ICONS,
     STRIKE_STATES,
@@ -31,8 +31,8 @@ from numbergoup.ui_qt.forge.look import (
     metal_text,
     piece_text,
 )
+from numbergoup.ui_qt.games.taproom.look import fittings_text
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.taproom.look import fittings_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import ForgeHost
@@ -230,6 +230,11 @@ class ForgePage(QWidget):
         self.host.call(self.host.book.set_setting, METAL_SETTING, metal.key)
         self.refresh()
 
+    def opened(self) -> None:
+        """Show the latest, now the page is in view (it takes the focus, so Space strikes)."""
+        self.refresh()
+        self.setFocus()
+
     def refresh(self) -> None:
         """Show the latest Might, pieces and fittings (a round going on is left alone)."""
         state = self.host.call(self.host.book.forge.state)
@@ -255,7 +260,8 @@ class ForgePage(QWidget):
     def _today_text(state: ForgeState) -> str:
         if state.practice:
             return (
-                f"Today's {state.daily_pieces} pieces are made: rounds are practice until tomorrow."
+                f"Today's {state.daily_pieces} pieces are made: "
+                "rounds are practice until tomorrow."
             )
         return f"Pieces kept today: {state.made_today} of {state.daily_pieces}."
 

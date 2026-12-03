@@ -165,6 +165,17 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertFalse(self.window.taproom_open)
         self.assertIsNotNone(self.window.taproom)
 
+    def test_old_pages_stop_ticking_on_a_new_theme_and_on_closing(self) -> None:
+        from PySide6.QtCore import QTimer
+
+        old = self.window.centralWidget()
+        self.window.toggle_theme()
+        self.assertFalse(any(timer.isActive() for timer in old.findChildren(QTimer)))
+        current = self.window.centralWidget()
+        self.assertTrue(any(timer.isActive() for timer in current.findChildren(QTimer)))
+        self.window.close()
+        self.assertFalse(any(timer.isActive() for timer in current.findChildren(QTimer)))
+
 
 if __name__ == "__main__":
     unittest.main()

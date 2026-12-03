@@ -12,7 +12,7 @@ from enum import Enum
 
 
 class Upgrade(Enum):
-    """An upgrade: (key, name, coin, fittings, coin an hour more, hours more to fill, what it does)."""
+    """An upgrade: (key, name, coin, fittings, extra coin an hour, extra hours to fill, blurb)."""
 
     BARRELS = ("barrels", "Oak barrels", 60, 4, 1.0, 0, "+1 coin an hour.")
     CELLAR = ("cellar", "Deep cellar", 120, 8, 0.0, 4, "Takings pile up for 4 more hours.")
@@ -29,6 +29,7 @@ class Upgrade(Enum):
         hours: int,
         blurb: str,
     ) -> None:
+        """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
         self.price = price

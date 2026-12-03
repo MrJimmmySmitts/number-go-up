@@ -128,7 +128,9 @@ class UpgradeRuleTests(unittest.TestCase):
         self.assertIn("4 fittings", why_not_upgrade(Upgrade.BARRELS, [], 999, 3) or "")
         self.assertIn("60 coin", why_not_upgrade(Upgrade.BARRELS, [], 59, 4) or "")
         self.assertIsNone(why_not_upgrade(Upgrade.BARRELS, [], 60, 4))
-        self.assertIn("Already", why_not_upgrade(Upgrade.BARRELS, [Upgrade.BARRELS], 999, 99) or "")
+        self.assertIn(
+            "Already", why_not_upgrade(Upgrade.BARRELS, [Upgrade.BARRELS], 999, 99) or ""
+        )
 
     def test_the_taproom_counts_upgrades_once_and_their_cap(self) -> None:
         def entry(action: str, when: float, **data: object) -> Entry:

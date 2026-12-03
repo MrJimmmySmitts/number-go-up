@@ -99,12 +99,15 @@ class RecordsWindow(QWidget):
         self._heading("PERSONAL BESTS")
         ongoing = records.longest_streak and records.current_streak == records.longest_streak
         cards = [
-            ("CURRENT STREAK", str(records.current_streak), "days", f"best {records.longest_streak}"),
+            ("CURRENT STREAK", str(records.current_streak), "days",
+             f"best {records.longest_streak}"),
             ("LONGEST STREAK", str(records.longest_streak), "days",
              "still going" if ongoing else f"ended {when(records.longest_streak_end)}"),
             ("BEST DAY", f"{records.best_day_xp:,}", "XP", when(records.best_day_xp_date)),
-            ("BUSIEST DAY", str(records.best_day_tasks), "tasks", when(records.best_day_tasks_date)),
-            ("JOURNAL BEST", str(records.best_journal), "bullets", when(records.best_journal_date)),
+            ("BUSIEST DAY", str(records.best_day_tasks), "tasks",
+             when(records.best_day_tasks_date)),
+            ("JOURNAL BEST", str(records.best_journal), "bullets",
+             when(records.best_journal_date)),
             ("TASKS LOGGED", f"{records.total_logged:,}", "all time",
              f"{records.by_rarity[Rarity.LEGENDARY]} legendary"),
         ]  # fmt: skip

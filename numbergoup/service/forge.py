@@ -114,7 +114,7 @@ class ForgeService:
         return Round(metal, rules.band_width(might), rng)
 
     def keep(self, metal: Metal, quality: Quality) -> int:
-        """Keep a finished piece; return the fittings it made (``UserError`` if it can't be kept)."""
+        """Keep a finished piece; return its fittings (``UserError`` if it can't be kept)."""
         if not self.built():
             raise UserError(NOT_BUILT)
         reason = rules.why_not_keep(self.forge(), metal, self._might(), self._today().date())

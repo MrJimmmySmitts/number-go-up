@@ -271,6 +271,47 @@ class MergeTests(unittest.TestCase):
         self.assertTrue(here[0].stamp.endswith(self.phone.id))
         del note
 
+    def test_a_deleted_bullet_goes_and_its_day_is_rescored(self) -> None:
+        for text in ("one", "two", "three"):
+            self.desktop.book.journal.add(TODAY, text)
+        self.sync(self.desktop, self.phone)
+        first = self.desktop.book.journal.entries_on(TODAY)[0]
+        self.desktop.book.journal.delete(first.id)
+        result = self.phone.book.merge(self.desktop.changes(), source=self.desktop.id)
+        self.assertEqual(result.journal_days, {TODAY})
+        self.assert_same(self.desktop, self.phone)
+        texts = [entry.text for entry in self.phone.book.journal.entries_on(TODAY)]
+        self.assertEqual(len(texts), 2)
+        self.assertNotIn(first.text, texts)
+        self.assertEqual(
+            self.desktop.book.journal.state(TODAY), self.phone.book.journal.state(TODAY)
+        )
+
+    def test_a_tombstone_for_a_task_archives_it(self) -> None:
+        self.phone.book.tasks.log(self.phone.task_id(DISHES))
+        uid = catalogue_uid(DISHES)
+        assert uid is not None
+        older = Change("deleted", uid, "0", {"of": "task"})
+        self.assertEqual(self.phone.book.merge([older]).applied, 0, "the task is newer")
+        tombstone = Change("deleted", uid, self.desktop.database.clock.next(), {"of": "task"})
+        self.assertEqual(self.phone.book.merge([tombstone]).applied, 1)
+        self.assertEqual(self.phone.book.tasks.find(DISHES), [])
+        self.assertEqual(len(self.phone.book.tasks.completed_today()), 1, "its XP stays")
+
+    def test_logs_must_match_their_task_and_day(self) -> None:
+        uid = catalogue_uid(DISHES)
+        stamp = self.desktop.database.clock.next()
+        day = str(TODAY)
+        bad = [
+            Change("log", f"{uid}@never", stamp, {"task": uid, "day": "never", "awards": {}}),
+            Change("log", f"{uid}@2026-01-01", stamp, {"task": uid, "day": day, "awards": {}}),
+            Change("log", f"{uid}@{day}", stamp, {"task": uid, "day": day, "awards": []}),
+            Change("mystery", "m", stamp, {}),
+        ]  # fmt: skip
+        result = self.phone.book.merge(bad)
+        self.assertEqual((result.applied, result.rejected), (0, len(bad)))
+        self.assertEqual(self.phone.book.tasks.completed_today(), [])
+
     def test_bad_changes_are_rejected_and_the_rest_merge(self) -> None:
         good = Change(
             "setting", CHARACTER_NAME, self.phone.database.clock.next(), {"value": '"Allo"'}
@@ -278,7 +319,10 @@ class MergeTests(unittest.TestCase):
         stamp = self.phone.database.clock.next()
         bad = [
             Change(
-                "log", f"nobody@{TODAY}", stamp, {"task": "nobody", "day": str(TODAY), "awards": {}}
+                "log",
+                f"nobody@{TODAY}",
+                stamp,
+                {"task": "nobody", "day": str(TODAY), "awards": {}},
             ),
             Change("setting", "theme", stamp, {"value": '"dark"'}),
             Change("journal", "x", stamp, {"text": "no date"}),

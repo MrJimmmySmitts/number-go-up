@@ -4,12 +4,13 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 
 0. ``domain``                     records and rules, no other numbergoup imports
 1. ``catalogue``, ``vault``,      built-in tasks; encryption;
-   ``palette``, ``tavern``        colours shared by every UI; the Tavern's layout
+   ``palette``, ``tavern``,       colours shared by every UI; the Tavern's layout;
+   ``games``                      the Tavern's games' rules
 2. ``storage``                    the database
 3. ``sync``                       merging two copies of a profile
 4. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
    ``sound``                      sound effects
-5. ``ui_qt``, ``ui_mobile``      the Qt (PySide6) UI; the Android (Flet) UI
+5. ``ui_qt``, ``ui_mobile``       the Qt (PySide6) UI; the Android (Flet) UI
 6. ``main``                       start-up, wires everything together
 7. ``__main__``                   ``python -m numbergoup``, just runs ``main``
 
@@ -21,6 +22,7 @@ type hints only and don't count.
 from __future__ import annotations
 
 import ast
+import importlib
 import os
 import unittest
 from pathlib import Path
@@ -100,6 +102,15 @@ def all_modules() -> dict[str, Path]:
     return {module_name(path): path for path in sorted(PACKAGE.rglob("*.py"))}
 
 
+# The phone's logic that the desktop tests run, so it can't need Flet.
+FLET_FREE = {
+    "numbergoup.ui_mobile.autosync",
+    "numbergoup.ui_mobile.companion",
+    "numbergoup.ui_mobile.paths",
+    "numbergoup.ui_mobile.today",
+}
+
+
 class ArchitectureTests(unittest.TestCase):
     def test_every_module_belongs_to_a_layer(self) -> None:
         for name in all_modules():
@@ -165,7 +176,7 @@ class ArchitectureTests(unittest.TestCase):
             flet_used = any(i.split(".")[0] in ("flet", "flet_audio") for i in imported)
             if flet_used and not name.startswith("numbergoup.ui_mobile"):
                 problems.append(f"{name} uses Flet")
-            if flet_used and name == "numbergoup.ui_mobile.check":
+            if flet_used and name in FLET_FREE:
                 problems.append(f"{name} must run without Flet, in the tests")
         self.assertEqual(problems, [])
 
@@ -198,6 +209,20 @@ class ArchitectureTests(unittest.TestCase):
                         if alias.name.startswith("_")
                     ]
         self.assertEqual(problems, [], "make shared names public instead")
+
+    def test_every_module_imports(self) -> None:
+        """Each module loads on its own, even ones only the type checker or a phone reads."""
+        toolkits = ("PySide6", "shiboken6", "flet", "flet_audio")
+        for name in all_modules():
+            if name == "numbergoup.__main__":
+                continue  # importing it starts the app
+            with self.subTest(name):
+                try:
+                    importlib.import_module(name)
+                except ImportError as error:
+                    if (error.name or "").split(".")[0] not in toolkits:
+                        raise
+                    self.skipTest(f"{error.name} isn't installed")
 
 
 if __name__ == "__main__":

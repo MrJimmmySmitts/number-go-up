@@ -21,9 +21,11 @@ CHANGE_DELAY = 5.0  # seconds after the last change
 class Timer(Protocol):
     """What :class:`AutoSync` needs from :class:`threading.Timer`."""
 
-    def start(self) -> None: ...
+    def start(self) -> None:
+        """Start counting down."""
 
-    def cancel(self) -> None: ...
+    def cancel(self) -> None:
+        """Stop counting down, if it hasn't gone off."""
 
 
 TimerFactory = Callable[[float, Callable[[], None]], Timer]

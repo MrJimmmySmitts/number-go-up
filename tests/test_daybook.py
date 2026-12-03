@@ -5,20 +5,20 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import json
-import sqlite3
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
-from unittest import mock
 import wave
 from datetime import date, timedelta
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, REGULAR_MINIMUM
+from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, REGULAR_MINIMUM, catalogue_uid
 from numbergoup.domain.categories import Category
 from numbergoup.domain.constants import BACKUPS_KEPT, DATABASE_NAME, LEGACY_JSON_NAME
 from numbergoup.domain.errors import UserError
@@ -37,9 +37,8 @@ from numbergoup.sound import (
     volume_gain,
 )
 from numbergoup.storage.database import Database
-from numbergoup.catalogue import catalogue_uid
-from numbergoup.storage.tasks import TaskStore
 from numbergoup.storage.legacy import adopt_legacy_database
+from numbergoup.storage.tasks import TaskStore
 
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -515,7 +514,7 @@ class StorageTests(ServiceTestCase):
             INSERT INTO xp_awards VALUES (1, 1, 'strength', 10), (2, 1, 'charisma', 10),
                 (3, 2, 'strength', 11), (4, 2, 'charisma', 11), (5, 3, 'wisdom', 35), (6, 4, 'wisdom', 15);
             PRAGMA user_version = 2;
-        """)  # fmt: skip
+        """)  # fmt: skip  # noqa: E501 - an old schema, verbatim
         connection.close()
 
     def test_upgrade_from_quests_keeps_history_and_xp(self) -> None:
@@ -635,7 +634,7 @@ class StorageTests(ServiceTestCase):
             INSERT INTO tasks VALUES (1, 'Email the client', 'high', 'blocked', NULL, '2026-11-26T09:00:00');
             INSERT INTO tasks VALUES (2, 'Finished thing', 'low', 'done', NULL, '2026-11-26T09:00:00');
             PRAGMA user_version = 1;
-        """)  # fmt: skip
+        """)  # fmt: skip  # noqa: E501 - an old schema, verbatim
         connection.close()
         self.book = self.open()
         email = self.state("Email the client")
@@ -648,7 +647,8 @@ class StorageTests(ServiceTestCase):
         self.path.unlink()
         legacy = {
             "settings": {"theme": "dark"},
-            "entries": [{"id": 1, "day": "2026-11-30", "kind": "task", "text": "kept", "status": "open"}],
+            "entries": [{"id": 1, "day": "2026-11-30", "kind": "task", "text": "kept",
+                         "status": "open"}],
             "tasks": [{"id": 4, "title": "Task A", "priority": "high", "status": "blocked",
                        "due": None, "created": "2026-11-26T10:00:00"}],
         }  # fmt: skip

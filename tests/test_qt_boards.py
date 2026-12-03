@@ -1,4 +1,4 @@
-"""Tests for the Qt task boards: cards, press-and-hold, pages, filters, challenges, the task menu."""
+"""Tests for the Qt task boards: cards, press-and-hold, pages, filters, challenges, task menu."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from unittest import mock
@@ -17,9 +18,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     from PySide6.QtCore import QPoint, QPointF, Qt
-    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtGui import QContextMenuEvent, QEnterEvent, QWheelEvent
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QLabel
+    from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+    from qt_fakes import choosing
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -116,8 +118,12 @@ class QtBoardTests(unittest.TestCase):
         back, forward = gallery.arrows
         self.assertFalse(back.isVisibleTo(gallery), "nothing before the first page")
         self.assertTrue(forward.isVisibleTo(gallery))
-        self.assertEqual(len(gallery.dots.dots), gallery.pages)
-        self.assertEqual(gallery.dots.dots[0].property("current"), True)
+        # Dots or a count, depending on how many pages fit (fonts change that).
+        dots = gallery.dots
+        if dots.dots:
+            self.assertEqual(len(dots.dots), gallery.pages)
+        else:
+            self.assertEqual(dots.count.text(), f"1 / {gallery.pages}")
 
         forward.click()
         self.assertEqual(gallery.current, 1)
@@ -127,7 +133,7 @@ class QtBoardTests(unittest.TestCase):
         place = first.mapTo(gallery.rail.viewport(), QPoint(0, 0)).x()
         self.assertEqual(place, gallery.paging.margin, "the page's first card sits in focus")
 
-        gallery.dots.dots[0].click()
+        gallery.dots.chosen.emit(0)  # a dot clicked
         self.assertEqual(gallery.current, 0)
         gallery.fades[1].setVisible(True)
         QTest.mouseClick(gallery.fades[1], Qt.MouseButton.LeftButton)
@@ -191,6 +197,76 @@ class QtBoardTests(unittest.TestCase):
         self.assertTrue(all(c.task.rarity is Rarity.LEGENDARY for c in self.daily.cards()))
         self.assertEqual(self.book.setting("daily.filters", {})["rarity"], "legendary")
 
+    def messages(self, board: object) -> list[str]:
+        return [label.text() for label in board.findChildren(QLabel) if label.isVisible()]
+
+    def test_empty_searches_explain_themselves_and_offer_to_add(self) -> None:
+        self.daily._search.setText("zzqx juggling")
+        self.daily._search_now()
+        self.settle()
+        self.assertTrue(any("Nothing matches" in t for t in self.messages(self.daily)))
+        add = next(b for b in self.daily.findChildren(QPushButton) if "Add" in b.text())
+        with mock.patch.object(self.window, "new_task") as new_task:
+            add.click()
+        self.assertEqual(new_task.call_args.args[0], "zzqx juggling")
+        title = "Water the garden"
+        self.book.tasks.log(self.book.tasks.find(title)[0].task.id)
+        self.daily._search.setText(title)
+        self.daily._search_now()
+        self.settle()
+        self.assertTrue(any("is done today" in t for t in self.messages(self.daily)))
+
+    def test_empty_boards_without_a_search(self) -> None:
+        from numbergoup.ui_qt.gallery import board
+
+        everything = self.book.tasks.daily("", None, None)
+        finished = [replace(state, done_today=True) for state in everything]
+        for found, expected in ((finished, board.ALL_DONE_DAILY), ([], "these filters")):
+            with mock.patch.object(self.book.tasks, "daily", return_value=found):
+                self.daily.refresh()
+            self.settle()
+            self.assertTrue(any(expected in t for t in self.messages(self.daily)), expected)
+        with mock.patch.object(self.book.tasks, "weekly_duties", return_value=[]):
+            self.duties.refresh()
+        self.settle()
+        self.assertTrue(any(board.NO_DUTIES in t for t in self.messages(self.duties)))
+        done = [replace(duty, done=True) for duty in self.book.tasks.weekly_duties()]
+        with mock.patch.object(self.book.tasks, "weekly_duties", return_value=done):
+            self.duties.refresh()
+        self.settle()
+        self.assertTrue(any(board.ALL_DONE_DUTIES in t for t in self.messages(self.duties)))
+
+    def test_a_long_search_shows_how_many_more(self) -> None:
+        from numbergoup.ui_qt.gallery import board
+
+        self.daily._search.setText("e")
+        with mock.patch.object(board, "SEARCH_LIMIT", 2):
+            self.daily._search_now()
+        self.settle()
+        self.assertEqual(len(self.daily.cards()), 2)
+        self.assertTrue(any("more." in t for t in self.messages(self.daily)))
+
+    def test_the_category_and_rarity_menus(self) -> None:
+        from numbergoup.domain.categories import Category
+        from numbergoup.ui_qt.gallery import board
+
+        def choose(label: str) -> object:
+            return choosing(board, label)
+
+        with choose(Category.GARDEN.label):
+            self.daily._choose_category()
+        self.assertTrue(all(c.task.category is Category.GARDEN for c in self.daily.cards()))
+        with choose("Rare"):
+            self.daily._choose_rarity()
+        self.assertTrue(all(c.task.rarity is Rarity.RARE for c in self.daily.cards()))
+        with choose("All categories"):
+            self.daily._choose_category()
+        with choose("Any rarity"):
+            self.daily._choose_rarity()
+        self.assertEqual(
+            self.book.setting("daily.filters", {}), {"category": None, "rarity": None}
+        )
+
     def test_challenges_leave_when_done(self) -> None:
         cards = self.challenges.cards()
         self.assertEqual(len(cards), 4)
@@ -229,6 +305,65 @@ class QtBoardTests(unittest.TestCase):
         next(a for a in schedule.actions() if a.text() == "Every day").trigger()
         self.assertTrue(self.book.tasks.find("Water the garden")[0].task.is_every_day)
 
+    def test_task_menu_renames_deletes_and_undoes(self) -> None:
+        from numbergoup.ui_qt import task_menu
+        from numbergoup.ui_qt.task_menu import build_task_menu
+
+        state = self.book.tasks.find("Water the garden")[0]
+        menu = build_task_menu(self.window, state)
+        rename = next(a for a in menu.actions() if a.text() == "Rename…")
+        with mock.patch.object(task_menu, "QInputDialog") as ask:
+            ask.getText.return_value = ("Water the veg patch", False)
+            rename.trigger()
+            self.assertTrue(self.book.tasks.find("Water the garden"), "cancelled")
+            ask.getText.return_value = ("Water the veg patch", True)
+            rename.trigger()
+        self.assertTrue(self.book.tasks.find("Water the veg patch"))
+        state = self.book.tasks.find("Water the veg patch")[0]
+        menu = build_task_menu(self.window, state)
+        remove = next(a for a in menu.actions() if a.text() == "Delete from catalogue")
+        with mock.patch.object(task_menu.QMessageBox, "question") as question:
+            question.return_value = task_menu.QMessageBox.StandardButton.No
+            remove.trigger()
+            self.assertTrue(self.book.tasks.find("Water the veg patch"), "kept")
+            question.return_value = task_menu.QMessageBox.StandardButton.Yes
+            remove.trigger()
+        self.assertEqual(self.book.tasks.find("Water the veg patch"), [])
+        done = self.book.tasks.find("Do the dishes")[0]
+        self.book.tasks.log(done.task.id)
+        menu = build_task_menu(self.window, self.book.tasks.find("Do the dishes")[0])
+        menu.actions()[0].trigger()
+        self.assertEqual(menu.actions()[0].text(), "Undo today's completion")
+        self.assertFalse(self.book.tasks.find("Do the dishes")[0].done_today)
+
+    def test_a_card_hints_shows_its_streak_and_opens_its_menu(self) -> None:
+        from numbergoup.ui_qt.gallery.task_card import TaskCard
+
+        state = self.book.tasks.find("Do the dishes")[0]
+        card = TaskCard(self.window, replace(state, streak=3))
+        self.addCleanup(card.deleteLater)
+        labels = [label.text() for label in card.findChildren(QLabel)]
+        self.assertIn("▲3", labels)
+        card.enterEvent(QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))
+        self.assertIn("press and hold to complete", self.status())
+        card.leaveEvent(None)
+        card.locked = "due Friday"
+        card.enterEvent(QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))
+        self.assertIn("due Friday", self.status())
+        card.locked = None
+        card.orb.set_done()
+        card.enterEvent(QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))
+        self.assertIn("done today", self.status())
+        with mock.patch.object(self.window, "task_menu") as task_menu:
+            card.contextMenuEvent(
+                QContextMenuEvent(QContextMenuEvent.Reason.Mouse, QPoint(5, 5), QPoint(50, 50))
+            )
+        self.assertEqual(task_menu.call_args.args[1], card.state)
+        with mock.patch.object(self.window, "begin_hold") as begin:
+            QTest.mousePress(card, Qt.MouseButton.RightButton, pos=QPoint(5, 5))
+            QTest.mouseRelease(card, Qt.MouseButton.RightButton, pos=QPoint(5, 5))
+        begin.assert_not_called()
+
     def test_new_opens_the_dialog_prefilled(self) -> None:
         dialog = self.window.new_task("Juggle")
         self.assertEqual(dialog.title_box.text(), "Juggle")
@@ -240,11 +375,13 @@ class CelebrationTextTests(unittest.TestCase):
         from numbergoup.ui_qt.rewards import celebration
 
         plain = Outcome(awards={Skill.MIGHT: 10}, bonus_percent=0, skill_level_ups=[],
-                        character_level_up=None, new_records=[], rarity=Rarity.COMMON, task=None)  # fmt: skip
+                        character_level_up=None, new_records=[], rarity=Rarity.COMMON,
+                        task=None)  # fmt: skip
         self.assertIsNone(celebration(plain, LIGHT))
         levelled = Outcome(awards={Skill.MIGHT: 10}, bonus_percent=0,
                            skill_level_ups=[(Skill.MIGHT, 2)], character_level_up=3,
-                           new_records=["Best day yet"], rarity=Rarity.COMMON, task=None)  # fmt: skip
+                           new_records=["Best day yet"], rarity=Rarity.COMMON,
+                           task=None)  # fmt: skip
         headings, lines, fill = celebration(levelled, LIGHT)
         self.assertEqual(headings, ["LEVEL UP", "NEW RECORD"])
         self.assertEqual(lines[1:], ["Might reached level 2", "Best day yet"])

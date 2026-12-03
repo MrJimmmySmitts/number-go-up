@@ -48,7 +48,9 @@ def toggle_style(on: bool, colour: str, palette: Palette) -> str:
 class NewTaskDialog(QDialog):
     """A small window for adding your own task: title, category, rarity, skills, schedule."""
 
-    def __init__(self, host: DialogHost, title: str = "", category: Category | None = None) -> None:
+    def __init__(
+        self, host: DialogHost, title: str = "", category: Category | None = None
+    ) -> None:
         """Build the dialog, pre-filled with ``title`` and ``category`` if given."""
         super().__init__(host.dialog_parent())
         self.host = host
@@ -218,7 +220,9 @@ class NewTaskDialog(QDialog):
         menu = QMenu(self)
         for rarity in Rarity:
             action = QAction(
-                dot_icon(rarity_colour(rarity, palette)), f"{rarity.label}  (+{rarity.xp} XP)", menu
+                dot_icon(rarity_colour(rarity, palette)),
+                f"{rarity.label}  (+{rarity.xp} XP)",
+                menu,
             )
             action.setCheckable(True)
             action.setChecked(rarity is self.rarity)

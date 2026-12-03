@@ -44,6 +44,7 @@ class Seed(Enum):
     def __init__(  # noqa: PLR0917 - an Enum member's value arrives as positional arguments
         self, key: str, label: str, vigour: int, hours: float, boost: float, boost_hours: float
     ) -> None:
+        """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
         self.vigour = vigour

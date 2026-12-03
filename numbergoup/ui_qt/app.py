@@ -33,33 +33,35 @@ from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.tasks import TaskState
 from numbergoup.palette import DARK, LIGHT, Palette
+from numbergoup.service import forge as forge_service
+from numbergoup.service import garden as garden_service
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TAPROOM, TOPIC_TASKS
-from numbergoup.sync.session import SyncResult
 from numbergoup.sound import MAX_VOLUME, SoundPlayer
+from numbergoup.sync.session import SyncResult
 from numbergoup.tavern import Layout, PanelKind, Size, parse
 from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
-from numbergoup.ui_qt.forge.page import ForgePage
-from numbergoup.ui_qt.garden.page import GardenPage
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.board import GalleryBoard
 from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
+from numbergoup.ui_qt.games.forge.page import ForgePage
+from numbergoup.ui_qt.games.garden.page import GardenPage
+from numbergoup.ui_qt.games.taproom.page import TaproomPage
+from numbergoup.ui_qt.games.taproom.panel import TaproomPanel
 from numbergoup.ui_qt.hold import HoldController, HoldTarget
-from numbergoup.ui_qt.link_window import LinkWindow
-from numbergoup.ui_qt.mini import MiniWindow
-from numbergoup.ui_qt.new_task_dialog import NewTaskDialog
 from numbergoup.ui_qt.phone_link import PhoneLink
-from numbergoup.ui_qt.records import RecordsWindow
 from numbergoup.ui_qt.rewards import celebrate, float_awards
-from numbergoup.ui_qt.task_menu import build_task_menu
 from numbergoup.ui_qt.style import set_kind, stylesheet
-from numbergoup.ui_qt.taproom.page import TaproomPage
-from numbergoup.ui_qt.taproom.panel import TaproomPanel
+from numbergoup.ui_qt.task_menu import build_task_menu
 from numbergoup.ui_qt.tavern.arranger import Arranger
 from numbergoup.ui_qt.tavern.grid import TavernGrid, TavernView
 from numbergoup.ui_qt.tavern.slot import PanelSlot
 from numbergoup.ui_qt.tavern.title_bar import TitleBar
+from numbergoup.ui_qt.windows.link_window import LinkWindow
+from numbergoup.ui_qt.windows.mini import MiniWindow
+from numbergoup.ui_qt.windows.new_task_dialog import NewTaskDialog
+from numbergoup.ui_qt.windows.records import RecordsWindow
 
 T = TypeVar("T")
 DAY_CHECK_MS = 30_000
@@ -76,6 +78,17 @@ def named(widget: QLabel, name: str) -> QLabel:
     """Give ``widget`` an object name for the stylesheet."""
     widget.setObjectName(name)
     return widget
+
+
+def _retire(page: QWidget) -> None:
+    """Delete a page that's been taken down, stopping its timers first.
+
+    Deleting waits for the event loop, and until then a timer could still fire
+    and reach for a closed database or a rebuilt window.
+    """
+    for timer in page.findChildren(QTimer):
+        timer.stop()
+    page.deleteLater()
 
 
 class MainWindow(QMainWindow):
@@ -227,7 +240,10 @@ class MainWindow(QMainWindow):
             PanelKind.NOTES: self.notes,
         }
         self.grid = TavernGrid(
-            (PanelSlot(kind, panel, self._size_choices, palette) for kind, panel in panels.items()),
+            (
+                PanelSlot(kind, panel, self._size_choices, palette)
+                for kind, panel in panels.items()
+            ),
             palette,
         )
         self._arranger = Arranger(
@@ -245,10 +261,10 @@ class MainWindow(QMainWindow):
 
         self._status = named(QLabel(""), "status")
         outer.addWidget(self._status)
-        old = self.centralWidget()
+        old = self.takeCentralWidget()
         self.setCentralWidget(page)
         if old is not None:
-            old.deleteLater()
+            _retire(old)
         self._render_summary()
 
     # ----- The Tavern's layout (see ui_qt.tavern) -----
@@ -509,22 +525,36 @@ class MainWindow(QMainWindow):
         if window is not None:
             window.deleteLater()
 
-    # ----- the Taproom's page (see ui_qt.taproom) -----
+    # ----- the Taproom and its games, each a page in the panels' place (see ui_qt.games) -----
+
+    def _showing(self, page: QWidget | None) -> bool:
+        return self._pages is not None and page is not None and self._pages.currentWidget() is page
+
+    def _open_page(
+        self,
+        page: TaproomPage | GardenPage | ForgePage | None,
+        built: Callable[[], bool] | None = None,
+        not_built: str = "",
+    ) -> None:
+        """Show ``page`` in place of the panels (if ``built`` says its room is there)."""
+        if self._pages is None or page is None:
+            return
+        if built is not None and not self.call(built):
+            self.say(not_built, error=True)
+            return
+        self.save_pending()
+        self.set_unlocked(False)
+        self._pages.setCurrentWidget(page)
+        page.opened()
 
     @property
     def taproom_open(self) -> bool:
         """Return whether the Taproom's page is showing in place of the panels."""
-        return self._pages is not None and self._pages.currentWidget() is self.taproom_page
+        return self._showing(self.taproom_page)
 
     def open_taproom(self) -> None:
         """Show the full Taproom page in place of the Tavern's panels."""
-        if self._pages is None or self.taproom_page is None:
-            return
-        self.save_pending()
-        self.set_unlocked(False)
-        self.taproom_page.refresh()
-        self._pages.setCurrentWidget(self.taproom_page)
-        self.taproom_page.back.setFocus()
+        self._open_page(self.taproom_page)
 
     def close_taproom(self) -> None:
         """Go back from the Taproom (or one of its games) to the Tavern's panels."""
@@ -535,21 +565,11 @@ class MainWindow(QMainWindow):
     @property
     def garden_open(self) -> bool:
         """Return whether the Garden's page is showing."""
-        return self._pages is not None and self._pages.currentWidget() is self.garden_page
+        return self._showing(self.garden_page)
 
     def open_garden(self) -> None:
         """Show the Garden's page (once its room is built)."""
-        if self._pages is None or self.garden_page is None:
-            return
-        built = self.call(self._book.garden.built)
-        if not built:
-            self.say("Build the Garden in the Taproom first.", error=True)
-            return
-        self.save_pending()
-        self.set_unlocked(False)
-        self.garden_page.refresh(force=True)
-        self._pages.setCurrentWidget(self.garden_page)
-        self.garden_page.back.setFocus()
+        self._open_page(self.garden_page, self._book.garden.built, garden_service.NOT_BUILT)
 
     def close_garden(self) -> None:
         """Go back from the Garden to the Taproom."""
@@ -559,21 +579,11 @@ class MainWindow(QMainWindow):
     @property
     def forge_open(self) -> bool:
         """Return whether the Forge's page is showing."""
-        return self._pages is not None and self._pages.currentWidget() is self.forge_page
+        return self._showing(self.forge_page)
 
     def open_forge(self) -> None:
         """Show the Forge's page (once its room is built)."""
-        if self._pages is None or self.forge_page is None:
-            return
-        built = self.call(self._book.forge.built)
-        if not built:
-            self.say("Build the Forge in the Taproom first.", error=True)
-            return
-        self.save_pending()
-        self.set_unlocked(False)
-        self.forge_page.refresh()
-        self._pages.setCurrentWidget(self.forge_page)
-        self.forge_page.setFocus()
+        self._open_page(self.forge_page, self._book.forge.built, forge_service.NOT_BUILT)
 
     def close_forge(self) -> None:
         """Go back from the Forge to the Taproom."""
@@ -638,7 +648,7 @@ class MainWindow(QMainWindow):
         # database, so nothing can fire later and read a closed database.
         page = self.takeCentralWidget()
         if page is not None:
-            page.deleteLater()
+            _retire(page)
         self.strip, self.journal, self.notes, self.boards = None, None, None, []
         self.title_bar, self.grid, self._arranger = None, None, None
         self.sounds.stop()

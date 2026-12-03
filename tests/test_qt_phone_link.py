@@ -193,7 +193,9 @@ class LinkWindowTests(QtTestCase):
 
     def button(self, parent: Any, text: str) -> QPushButton:
         return next(
-            b for b in parent.findChildren(QPushButton) if b.isVisible() and b.text().endswith(text)
+            b
+            for b in parent.findChildren(QPushButton)
+            if b.isVisible() and b.text().endswith(text)
         )
 
     def open_link_window(self) -> Any:

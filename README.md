@@ -123,9 +123,12 @@ sounds/                       generated sound effects, shared
 python -m unittest discover -s tests -v
 ruff check . && ruff format --check .
 mypy numbergoup NumberGoUp.pyw
+python -m coverage run -m unittest discover -s tests && python -m coverage report
 python tools/qt_preview.py --seed --shots shots   # screenshots of every screen, light and dark
 ```
-`tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them.
+The code follows PEP 8 strictly, through ruff (lines and docstrings up to 99 characters, Google-style docstrings on everything public); `pyproject.toml` has the rules. Coverage counts branches too.
+
+`tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them. `tests/qt_fakes.py` and `tests/phone_fakes.py` are shared helpers for the Qt and phone tests, not tests themselves.
 
 ## Layout of the `numbergoup` package
 One module per concern, in layers. A module imports only from lower layers (or from its own
@@ -145,8 +148,8 @@ another module's private names.
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, `taproom` (coin, takings, rooms, upgrades), `garden`, `forge`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
-| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `link_window` ("Link a phone"), `taproom/` (`look`, `takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`look`, `plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
-| 5 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing and syncing, no Flet), `autosync` (syncing by itself, no Flet), `today` (what the screens show, no Flet), `paths`, `views/` (the Flet screens: `app`, `host`, `login_view`, `link_view`, `today_view`, `records_view`, `hold`, `sound_output`), and `check` and `check_view` (the phone build check) |
+| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`look`, `takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`look`, `plot_card`, `page`), `forge/` (`look`, `anvil`, `page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
+| 5 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing and syncing, no Flet), `autosync` (syncing by itself, no Flet), `today` (what the screens show, no Flet), `paths`, and `views/` (the Flet screens: `app`, `host`, `login_view`, `link_view`, `today_view`, `records_view`, `hold`, `sound_output`) |
 | 6 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 
 ## Adding a feature

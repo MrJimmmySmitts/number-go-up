@@ -39,12 +39,12 @@ class MergeResult:
     """What a merge did."""
 
     applied: int = 0
-    skipped: int = 0  # this device already had it, or something newer
     rejected: int = 0  # malformed, or its task isn't here
     journal_days: set[date] = field(default_factory=set)  # days whose bullets changed
     earliest: str = ""  # the oldest stamp applied
 
     def note_applied(self, stamp: str) -> None:
+        """Count one more change applied, stamped ``stamp``."""
         self.applied += 1
         self.earliest = min(self.earliest, stamp) if self.earliest else stamp
 
@@ -215,10 +215,8 @@ def merge(
                 connection.execute("ROLLBACK TO change")
                 result.rejected += 1
             else:
-                if applied:
+                if applied:  # otherwise this device already had it, or something newer
                     result.note_applied(change.stamp)
-                else:
-                    result.skipped += 1
             connection.execute("RELEASE change")
         if source is not None and result.earliest:
             rewind_others(connection, source, result.earliest)

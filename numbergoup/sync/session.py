@@ -25,13 +25,16 @@ class Replica(Protocol):
     """One device's copy of a profile, as a sync conversation sees it."""
 
     @property
-    def profile_id(self) -> str: ...
+    def profile_id(self) -> str:
+        """The profile being synced."""
 
     @property
-    def device(self) -> str: ...
+    def device(self) -> str:
+        """This device's id."""
 
     @property
-    def name(self) -> str: ...
+    def name(self) -> str:
+        """This device's name, as other devices show it."""
 
     def derive_key(self, salt: bytes, info: bytes) -> bytes:
         """Return a key derived from the profile's data key."""
@@ -73,29 +76,37 @@ class GuardedReplica:
 
     @property
     def profile_id(self) -> str:
+        """The profile being synced."""
         return self._replica.profile_id
 
     @property
     def device(self) -> str:
+        """This device's id."""
         return self._replica.device
 
     @property
     def name(self) -> str:
+        """This device's name, as other devices show it."""
         return self._replica.name
 
     def derive_key(self, salt: bytes, info: bytes) -> bytes:
+        """Derive a key from the profile's secret, for ``salt`` and ``info``."""
         return bytes(self._run(lambda: self._replica.derive_key(salt, info)))
 
     def welcome(self, peer: str) -> bool:
+        """Return whether ``peer`` may sync (it hasn't been unlinked)."""
         return bool(self._run(lambda: self._replica.welcome(peer)))
 
     def outgoing(self, peer: str) -> tuple[list[Change], str]:
+        """Return the changes to send ``peer``, and the newest stamp looked at."""
         return self._run(lambda: self._replica.outgoing(peer))  # type: ignore[no-any-return]
 
     def incoming(self, changes: list[Change], peer: str) -> MergeResult:
+        """Merge ``changes`` from ``peer``."""
         return self._run(lambda: self._replica.incoming(changes, peer))  # type: ignore[no-any-return]
 
     def confirmed(self, peer: str, name: str, upto: str) -> None:
+        """Note that ``peer`` (called ``name``) now has everything up to ``upto``."""
         self._run(lambda: self._replica.confirmed(peer, name, upto))
 
 

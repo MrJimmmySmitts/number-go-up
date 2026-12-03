@@ -9,8 +9,6 @@ bullet and a few finished tasks), to show the first-run import and some XP.
 ``--data`` uses (and keeps) a folder of your choosing. ``--shots`` walks through
 the login screens and the main window in light and dark, saves a PNG of each,
 and exits.
-
-Only some of the app is in Qt so far; the rest shows placeholders.
 """
 
 import argparse

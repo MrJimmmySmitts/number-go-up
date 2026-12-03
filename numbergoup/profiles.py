@@ -158,11 +158,6 @@ class ProfileStore:
                 return profile
         raise UserError("That profile no longer exists.")
 
-    def unencrypted_database(self) -> Path | None:
-        """Return the pre-profiles database, if it's still here waiting to be imported."""
-        path = self.folder / DATABASE_NAME
-        return path if path.is_file() else None
-
     # ----- creating and opening -----
 
     def create(

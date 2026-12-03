@@ -16,6 +16,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QPushButton
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
@@ -38,6 +40,7 @@ class QtMainWindowTests(unittest.TestCase):
         from numbergoup.ui_qt.app import MainWindow
 
         self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)  # last: after every window has closed
         self.store = ProfileStore(Path(self._dir.name), cost=CHEAP)
         database, _ = self.store.create("Jim", "correct horse")
         self.profile_id = self.store.profiles()[0].id
@@ -49,7 +52,6 @@ class QtMainWindowTests(unittest.TestCase):
     def tearDown(self) -> None:
         if self.window.isVisible():
             self.window.close()
-        self._dir.cleanup()
 
     def labels(self) -> list[str]:
         return [w.text() for w in self.window.findChildren(QLabel) if w.isVisible()]
@@ -109,9 +111,101 @@ class QtMainWindowTests(unittest.TestCase):
         self.assertIn("That can't be done.", self.labels())
         self.assertTrue(self.window.call(lambda: None))
 
+    def test_call_reports_disk_trouble_too(self) -> None:
+        def fails() -> None:
+            raise OSError("disk full")
+
+        with mock.patch("numbergoup.ui_qt.app.QApplication.beep") as beep:
+            self.assertIsNone(self.window.call(fails))
+        beep.assert_called_once()
+        self.assertIn("Couldn't save that: disk full", self.labels())
+
+    def test_a_failed_completion_puts_the_card_back(self) -> None:
+        card = self.window.boards[0].cards()[0]
+        with (
+            mock.patch.object(self.book.tasks, "log", side_effect=UserError("Locked.")),
+            mock.patch.object(self.window, "refresh") as refresh,
+            mock.patch("numbergoup.ui_qt.app.QApplication.beep"),
+        ):
+            self.window._complete(card)
+        refresh.assert_called_once_with()
+        self.assertIn("Locked.", self.labels())
+
+    def test_midnight_rolls_the_journal_over(self) -> None:
+        from datetime import timedelta
+
+        today = self.book.today()
+        tomorrow = today + timedelta(days=1)
+        self.window._check_day()  # the same day: nothing happens
+        self.assertEqual(self.window.journal.day, today)
+        with (
+            mock.patch.object(self.book, "today", return_value=tomorrow),
+            mock.patch.object(self.book, "back_up", side_effect=OSError("disk full")),
+        ):
+            self.window._check_day()
+            self.assertEqual(self.window.journal.day, tomorrow)
+
+    def test_sync_messages_from_phones(self) -> None:
+        from numbergoup.sync.session import SyncResult
+
+        self.window._on_synced(SyncResult("x", "", 0, 0, 0))
+        self.assertIn("Synced with your phone: nothing new.", self.labels())
+        self.window._on_synced(SyncResult("x", "Pixel", 1, 4, 2))
+        self.assertIn("Synced with Pixel: 4 in, 1 out. 2 couldn't be used.", self.labels())
+        self.window._on_sync_failed("wrong key")
+        self.assertIn("A phone couldn't sync: wrong key", self.labels())
+
+    def test_a_phone_link_that_cant_listen_is_reported(self) -> None:
+        from numbergoup.ui_qt.app import MainWindow
+
+        self.window.close()
+        link = mock.Mock()
+        link.devices.return_value = ["a phone"]
+        link.start.side_effect = OSError("port in use")
+        book = Book(self.store.unlock(self.profile_id, "correct horse"))
+        window = MainWindow(book, link=lambda _window: link)
+        self.addCleanup(window.close)
+        self.assertIs(window.phone_link, link)
+        self.assertIn("couldn't listen", window._status.text())
+
+    def test_without_a_phone_link(self) -> None:
+        from numbergoup.ui_qt.app import MainWindow
+
+        self.window.close()
+        book = Book(self.store.unlock(self.profile_id, "correct horse"))
+        window = MainWindow(book, link=None)
+        self.addCleanup(window.close)
+        with self.assertRaisesRegex(UserError, "can't be linked"):
+            _ = window.phone_link
+        window.open_link()  # nothing to open
+        self.assertIsNone(window.link_window)
+
+    def test_ctrl_s_saves_the_note_and_a_notice_is_shown(self) -> None:
+        from numbergoup.ui_qt.app import MainWindow
+
+        QTest.keyClicks(self.window.notes._title, "Shopping")
+        self.window._save_note()
+        self.assertEqual([n.title for n in self.book.notes.all()], ["Shopping"])
+        self.window.close()
+        database = self.store.unlock(self.profile_id, "correct horse")
+        database.notice = "Your earlier data was imported."
+        window = MainWindow(Book(database))
+        self.addCleanup(window.close)
+        self.assertEqual(window._status.text(), "Your earlier data was imported.")
+
+    def test_a_restored_window_goes_back_to_maximised(self) -> None:
+        with mock.patch.object(self.window, "showMaximized") as maximise:
+            self.window.setWindowState(Qt.WindowState.WindowMinimized)
+            QTest.qWait(20)
+            maximise.assert_not_called()  # minimised is fine
+            self.window.setWindowState(Qt.WindowState.WindowNoState)
+            QTest.qWait(20)
+        maximise.assert_called()
+
     def test_renaming_the_character(self) -> None:
         with mock.patch(
-            "numbergoup.ui_qt.character.QInputDialog.getText", return_value=("  Allo   Bear ", True)
+            "numbergoup.ui_qt.character.QInputDialog.getText",
+            return_value=("  Allo   Bear ", True),
         ):
             self.window.strip.rename()
         self.assertEqual(self.book.setting("character.name", None), "Allo Bear")

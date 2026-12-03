@@ -20,7 +20,7 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from numbergoup.domain.constants import DATABASE_NAME
-from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore
+from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore, find_unencrypted_data
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.vault import ScryptCost
@@ -35,7 +35,7 @@ class QtLoginTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self) -> None:
-        from numbergoup.ui_qt.login import LoginWindow
+        from numbergoup.ui_qt.windows.login import LoginWindow
 
         self._dir = tempfile.TemporaryDirectory()
         self.folder = Path(self._dir.name)
@@ -100,7 +100,7 @@ class QtLoginTests(unittest.TestCase):
         old = Book(Database(self.folder / DATABASE_NAME))
         old.journal.add(old.today(), "from before")
         old.close()
-        self.start(import_from=self.store.unencrypted_database())
+        self.start(import_from=find_unencrypted_data(self.folder, legacy=[]))
         self.assertIn("Create your profile", self.visible_texts())
         self.fill("Jim", "correct horse", "correct horsf")
         self.press("Create profile")
@@ -176,14 +176,16 @@ class QtLoginTests(unittest.TestCase):
         password = self.fields()[1]
         self.assertEqual(password.echoMode(), QLineEdit.EchoMode.Password)
         show = next(
-            b for b in self.window.findChildren(QPushButton) if b.isVisible() and b.text() == "Show"
+            b
+            for b in self.window.findChildren(QPushButton)
+            if b.isVisible() and b.text() == "Show"
         )
         show.click()
         self.assertEqual(password.echoMode(), QLineEdit.EchoMode.Normal)
         self.assertEqual(show.text(), "Hide")
 
     def test_copied_recovery_key_is_cleared_from_the_clipboard(self) -> None:
-        from numbergoup.ui_qt.login import clear_if_unchanged
+        from numbergoup.ui_qt.windows.login import clear_if_unchanged
 
         clipboard = QGuiApplication.clipboard()
         clipboard.setText("ABCD-EFGH")

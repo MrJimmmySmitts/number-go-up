@@ -1,0 +1,106 @@
+"""Stand-ins the phone screens' tests share: a host with no page, and reading text off controls.
+
+Not a test module itself (no ``test_`` prefix); the phone tests import it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+from unittest import mock
+
+import flet as ft
+
+from numbergoup.domain.errors import UserError
+from numbergoup.palette import LIGHT
+from numbergoup.ui_mobile.companion import Companion
+
+
+class FakeHost:
+    """What the screens need from :class:`~numbergoup.ui_mobile.views.app.PhoneApp`.
+
+    The page and the sounds are mocks; toasts and the screens asked for are recorded.
+    Background work runs at once, on the caller's thread.
+    """
+
+    colours = LIGHT
+
+    def __init__(self, companion: Companion) -> None:
+        self.companion = companion
+        self.page = mock.MagicMock()
+        self.sounds = mock.MagicMock()
+        self.toasts: list[str] = []
+        self.shown: list[tuple[str, ...]] = []
+
+    def toast(self, message: str, *, error: bool = False) -> None:
+        del error
+        self.toasts.append(message)
+
+    def attempt(self, work: Callable[[], Any]) -> bool:
+        try:
+            work()
+        except UserError as error:
+            self.toasts.append(str(error))
+            return False
+        return True
+
+    def in_background(
+        self,
+        work: Callable[[], Any],
+        done: Callable[[Any], None],
+        failed: Callable[[], None] = lambda: None,
+    ) -> None:
+        try:
+            result = work()
+        except UserError as error:
+            self.toasts.append(str(error))
+            failed()
+            return
+        done(result)
+
+    def show_login(self, message: str = "", profile_id: str = "") -> None:
+        self.shown.append(("login", message, profile_id))
+
+    def show_link(self) -> None:
+        self.shown.append(("link",))
+
+    def show_main(self) -> None:
+        self.shown.append(("main",))
+
+
+def children(node: object) -> list[object]:
+    """Return a control's child controls."""
+    found: list[object] = []
+    for name in ("content", "controls", "title", "trailing", "actions"):
+        child = getattr(node, name, None)
+        for item in child if isinstance(child, list) else [child]:
+            if item is not None and not isinstance(item, str):
+                found.append(item)
+    return found
+
+
+def walk(control: object) -> list[object]:
+    """Return ``control`` and everything inside it, depth first."""
+    found = [control]
+    for child in children(control):
+        found += walk(child)
+    return found
+
+
+def texts(control: object) -> list[str]:
+    """Return every piece of text shown in ``control``."""
+    return [
+        node.value
+        for node in walk(control)
+        if isinstance(node, ft.Text) and isinstance(node.value, str)
+    ]
+
+
+def find(control: object, kind: type, **attributes: object) -> Any:
+    """Return the first control of ``kind`` inside ``control`` with the given attributes."""
+    for node in walk(control):
+        if isinstance(node, kind) and all(
+            getattr(node, name, None) == value for name, value in attributes.items()
+        ):
+            return node
+    raise AssertionError(f"No {kind.__name__} with {attributes}")

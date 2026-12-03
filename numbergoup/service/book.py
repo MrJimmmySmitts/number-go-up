@@ -139,7 +139,13 @@ class Book:
             self.journal.rescore(result.journal_days)
         if result.applied:
             self._hub.reload_settings()
-            for topic in (TOPIC_TASKS, TOPIC_JOURNAL, TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TAPROOM):
+            for topic in (
+                TOPIC_TASKS,
+                TOPIC_JOURNAL,
+                TOPIC_JOURNAL_XP,
+                TOPIC_NOTES,
+                TOPIC_TAPROOM,
+            ):
                 self._hub.notify(topic)
         return result
 

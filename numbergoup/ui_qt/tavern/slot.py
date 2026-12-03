@@ -73,16 +73,19 @@ class ResizeGrip(QLabel):
         painter.end()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Start resizing."""
         if event.button() == Qt.MouseButton.LeftButton:
             self._held = True
             self.started.emit()
         event.accept()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Report where the grip has been dragged to."""
         if self._held:
             self.moved.emit(event.globalPosition().toPoint())
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Finish resizing."""
         if self._held:
             self._held = False
             self.ended.emit(event.globalPosition().toPoint())
@@ -137,6 +140,7 @@ class UnlockCover(QFrame):
         self._current = size
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep the grip in the bottom right corner."""
         super().resizeEvent(event)
         self.grip.move(self.width() - GRIP_SIZE - 4, self.height() - GRIP_SIZE - 4)
         self.grip.raise_()
@@ -154,12 +158,14 @@ class UnlockCover(QFrame):
     # ----- dragging -----
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Note where a drag might start."""
         if event.button() == Qt.MouseButton.LeftButton:
             self._pressed = event.globalPosition().toPoint()
             self._dragging = False
         event.accept()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Report where the mouse is once a drag is under way."""
         if self._pressed is None:
             return
         point = event.globalPosition().toPoint()
@@ -172,6 +178,7 @@ class UnlockCover(QFrame):
         self.drag_moved.emit(point)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Finish the drag, if there was one."""
         dragging, self._dragging, self._pressed = self._dragging, False, None
         self.setCursor(Qt.CursorShape.OpenHandCursor)
         if dragging:
@@ -207,5 +214,6 @@ class PanelSlot(QWidget):
             self.cover.raise_()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep the cover over the whole slot."""
         super().resizeEvent(event)
         self.cover.setGeometry(self.rect())

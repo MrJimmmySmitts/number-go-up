@@ -17,8 +17,8 @@ from numbergoup.profiles import ProfileStore, find_unencrypted_data
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.ui_qt.app import MainWindow
-from numbergoup.ui_qt.login import LoginWindow
 from numbergoup.ui_qt.phone_link import PhoneLink
+from numbergoup.ui_qt.windows.login import LoginWindow
 
 
 class QtSession:

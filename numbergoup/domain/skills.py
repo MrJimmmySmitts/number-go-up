@@ -100,7 +100,7 @@ def suggest_skills(title: str) -> tuple[Skill, ...]:
 
 
 def skills_to_text(skills: Iterable[Skill]) -> str:
-    """Return skills as stored in the database, such as ``strength,charisma`` (Might and Kinship)."""
+    """Return skills as stored, such as ``strength,charisma`` (Might and Kinship)."""
     chosen = set(skills)
     return ",".join(skill.value for skill in Skill if skill in chosen)
 

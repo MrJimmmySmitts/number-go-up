@@ -82,7 +82,8 @@ class TaskStore:
         """Store a new task."""
         with self._db.transaction() as connection:
             cursor = connection.execute(
-                "INSERT INTO tasks (title, rarity, skills, created_at, category, starred, weekdays)"
+                "INSERT INTO tasks"
+                " (title, rarity, skills, created_at, category, starred, weekdays)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
                     title,

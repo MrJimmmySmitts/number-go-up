@@ -9,7 +9,6 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.streaks import with_bonus
 
-
 JOURNAL_SKILLS = (Skill.SPIRIT,)
 
 

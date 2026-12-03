@@ -1,4 +1,4 @@
-"""The right-click menu for a task (Qt): undo, pin, schedule, rarity, category, skills, rename, delete."""
+"""A task's right-click menu: undo, pin, schedule, rarity, category, skills, rename, delete."""
 
 from __future__ import annotations
 

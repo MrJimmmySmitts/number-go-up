@@ -106,6 +106,6 @@ JOURNAL_TASK_UID = uuid.uuid5(_UID_NAMESPACE, "journal-task").hex
 
 
 def catalogue_uid(title: str) -> str | None:
-    """Return the fixed uid of the built-in task called ``title``, or ``None`` if there isn't one."""
+    """Return the fixed uid of the built-in task called ``title`` (``None`` if there isn't one)."""
     item = _CATALOGUE_BY_TITLE.get(title.casefold())
     return None if item is None else uuid.uuid5(_UID_NAMESPACE, item.title.casefold()).hex

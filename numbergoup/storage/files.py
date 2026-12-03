@@ -20,6 +20,7 @@ def default_data_dir() -> Path:
 
 
 def platform_data_dir(folder: str) -> Path:
+    """Return this platform's usual per-user data folder named ``folder``."""
     if sys.platform == "win32":
         return Path(os.environ.get("APPDATA") or Path.home()) / folder
     if sys.platform == "darwin":

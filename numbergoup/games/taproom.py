@@ -66,6 +66,7 @@ class Room(Enum):
     )
 
     def __init__(self, key: str, label: str, stat: Skill, price: int, blurb: str) -> None:
+        """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
         self.stat = stat
@@ -86,6 +87,7 @@ class Tier(Enum):
     HALL = ("Great hall", 12, 2.0)
 
     def __init__(self, label: str, level: int, multiplier: float) -> None:
+        """Unpack the member's value into named attributes."""
         self.label = label
         self.level = level
         self.multiplier = multiplier

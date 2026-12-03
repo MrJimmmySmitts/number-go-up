@@ -60,7 +60,6 @@ class TaskService:
                     best_streak=longest_streak(logged)[0],
                     times_logged=len(logged),
                     bonus_percent=streak_bonus(run_ending(logged, today - timedelta(days=1))),
-                    last_logged=max(logged, default=None),
                     recent_count=sum(
                         1
                         for day in logged

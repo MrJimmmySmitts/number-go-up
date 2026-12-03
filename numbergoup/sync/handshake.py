@@ -48,6 +48,7 @@ class Hello:
     nonce: bytes
 
     def as_dict(self) -> dict[str, Any]:
+        """Return the hello as JSON-ready data."""
         return {
             "ngu": PROTOCOL_VERSION,
             "mode": self.mode,
@@ -59,7 +60,7 @@ class Hello:
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> Hello:
-        """Read a hello; raise :class:`ProtocolError` (or :class:`RefusedError`) if it isn't one."""
+        """Read a hello; raise :class:`ProtocolError` (or :class:`RefusedError`) if it isn't."""
         if raw.get("ngu") != PROTOCOL_VERSION:
             raise ProtocolError("The other device runs a different version of the app.")
         if isinstance(raw.get("error"), str):

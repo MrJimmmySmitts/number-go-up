@@ -55,7 +55,6 @@ class TaskState:
     best_streak: int
     times_logged: int
     bonus_percent: int
-    last_logged: date | None = None
     recent_count: int = 0
 
     @property

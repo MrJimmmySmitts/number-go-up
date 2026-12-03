@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     import flet as ft
+    from phone_fakes import FakeHost, texts
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -244,63 +245,12 @@ class ScreenTests(unittest.TestCase):
     """The screens build from a profile without a phone (the page is a stand-in)."""
 
     def setUp(self) -> None:
-        from numbergoup.palette import LIGHT
-
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.companion = Companion(Path(self._dir.name), cost=QUICK, clock=lambda: TODAY)
         self.addCleanup(self.companion.lock)
-        self.toasts: list[str] = []
-        companion, toasts = self.companion, self.toasts
-
-        class Host:
-            page = mock.MagicMock()
-            colours = LIGHT
-            sounds = mock.MagicMock()
-
-            def __init__(self) -> None:
-                self.companion = companion
-                self.shown: list[str] = []
-
-            def toast(self, message: str, *, error: bool = False) -> None:
-                toasts.append(message)
-
-            def attempt(self, work):  # type: ignore[no-untyped-def]
-                try:
-                    work()
-                except UserError as error:
-                    toasts.append(str(error))
-                    return False
-                return True
-
-            def in_background(self, work, done, failed=lambda: None):  # type: ignore[no-untyped-def]
-                done(work())
-
-            def show_login(self, message: str = "", profile_id: str = "") -> None:
-                self.shown.append("login")
-
-            def show_link(self) -> None:
-                self.shown.append("link")
-
-            def show_main(self) -> None:
-                self.shown.append("main")
-
-        self.host = Host()
-
-    def texts(self, control: object) -> list[str]:
-        found: list[str] = []
-
-        def walk(node: object) -> None:
-            if isinstance(node, ft.Text) and isinstance(node.value, str):
-                found.append(node.value)
-            for name in ("content", "controls", "title", "trailing"):
-                child = getattr(node, name, None)
-                for item in child if isinstance(child, list) else [child]:
-                    if item is not None and not isinstance(item, str):
-                        walk(item)
-
-        walk(control)
-        return found
+        self.host = FakeHost(self.companion)
+        self.toasts = self.host.toasts
 
     def test_welcome_then_login_then_today_and_records(self) -> None:
         from numbergoup.ui_mobile.views.link_view import link_screen
@@ -308,14 +258,14 @@ class ScreenTests(unittest.TestCase):
         from numbergoup.ui_mobile.views.records_view import RecordsScreen
         from numbergoup.ui_mobile.views.today_view import TodayScreen
 
-        welcome = self.texts(login_screen(self.host))
+        welcome = texts(login_screen(self.host))
         self.assertTrue(any("works alongside" in t for t in welcome), welcome)
-        self.assertIn("Link to a computer", self.texts(link_screen(self.host)))
+        self.assertIn("Link to a computer", texts(link_screen(self.host)))
 
         database, _code = self.companion.store.create("Allo", PASSWORD)
         database.close()
         login = login_screen(self.host)
-        self.assertIn("Allo", self.texts(login))
+        self.assertIn("Allo", texts(login))
 
         # The profile just linked (or locked) is chosen, not always the first.
         second, _code = self.companion.store.create("Zed", PASSWORD)
@@ -334,7 +284,7 @@ class ScreenTests(unittest.TestCase):
 
         today = TodayScreen(self.host)
         today.refresh()
-        shown = self.texts(today.control)
+        shown = texts(today.control)
         self.assertTrue(any(t.startswith("Level 1") for t in shown), shown)
         self.assertIn("DAILY", shown)
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
@@ -347,14 +297,14 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(self.companion.sound_settings(), (True, 100))
         self.companion.set_sound(False)
         self.assertEqual(self.companion.sound_settings(), (False, 100))
-        self.assertIn("DONE TODAY", self.texts(today.control))
+        self.assertIn("DONE TODAY", texts(today.control))
         today.add_field.value = ""
         today._quick_add()
         self.assertIn("A task", self.toasts[-1], "an empty task is explained")
 
         records = RecordsScreen(self.host)
         records.refresh()
-        self.assertIn("Tasks logged", self.texts(records.control))
+        self.assertIn("Tasks logged", texts(records.control))
 
     def test_messages(self) -> None:
         from numbergoup.domain.progress import Outcome

@@ -25,8 +25,8 @@ from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_qt.gallery.carousel import Carousel
 from numbergoup.ui_qt.gallery.task_card import TaskCard
-from numbergoup.ui_qt.widgets.icons import dot_icon
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.icons import dot_icon
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BoardHost
@@ -276,7 +276,9 @@ class GalleryBoard(QFrame):
         menu.addSeparator()
         for rarity in Rarity:
             action = QAction(
-                dot_icon(rarity_colour(rarity, palette)), f"{rarity.label}  (+{rarity.xp} XP)", menu
+                dot_icon(rarity_colour(rarity, palette)),
+                f"{rarity.label}  (+{rarity.xp} XP)",
+                menu,
             )
             action.setCheckable(True)
             action.setChecked(rarity is self._rarity)

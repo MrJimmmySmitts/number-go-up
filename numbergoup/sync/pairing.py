@@ -99,6 +99,7 @@ class LinkBundle:
     upto: str = ""  # the newest stamp in the copy
 
     def as_dict(self) -> dict[str, Any]:
+        """Return the pairing details as JSON-ready data."""
         return {
             "profile": self.profile_id,
             "name": self.name,

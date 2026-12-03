@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from numbergoup.ui_qt.garden.look import GARDEN_ICON
+from numbergoup.ui_qt.games.garden.look import GARDEN_ICON
+from numbergoup.ui_qt.games.taproom.look import TAVERN_ICON, coin_text, rate_text
+from numbergoup.ui_qt.games.taproom.takings import TakingsBox
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.taproom.look import TAVERN_ICON, coin_text, rate_text
-from numbergoup.ui_qt.taproom.takings import TakingsBox
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost

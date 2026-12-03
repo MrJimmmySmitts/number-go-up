@@ -18,6 +18,7 @@ try:
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
+    from qt_fakes import choosing
     from shiboken6 import isValid
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
@@ -123,6 +124,26 @@ class QtWindowTests(unittest.TestCase):
         dialog.toggle_every_day()
         self.assertIn("Every day", dialog.schedule_note())
         dialog.reject()
+
+    def test_the_dialog_menus_and_days_after_every_day(self) -> None:
+        from numbergoup.domain.categories import Category
+        from numbergoup.ui_qt.windows import new_task_dialog
+
+        def choose(label: str) -> object:
+            return choosing(new_task_dialog, label)
+
+        dialog = self.window.new_task("Juggle three balls")
+        self.addCleanup(dialog.reject)
+        with choose(Category.HOBBIES.label):
+            dialog._choose_category()
+        self.assertIs(dialog.category(), Category.HOBBIES)
+        with choose(Rarity.EPIC.label):
+            dialog._choose_rarity()
+        self.assertIs(dialog.rarity, Rarity.EPIC)
+        dialog.toggle_every_day()
+        dialog.toggle_day(1 << 4)  # from every day, picking a day means just that day
+        self.assertEqual(dialog.weekdays, 1 << 4)
+        self.assertIn("Fri", dialog.schedule_note())
 
     def test_board_new_button_opens_the_dialog_with_the_search_text(self) -> None:
         daily = self.window.boards[0]

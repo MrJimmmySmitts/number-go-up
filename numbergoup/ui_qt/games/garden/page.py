@@ -24,8 +24,8 @@ from PySide6.QtWidgets import (
 
 from numbergoup.games.garden import MAX_PLOTS, Seed
 from numbergoup.service.garden import GardenState
-from numbergoup.ui_qt.garden.look import GARDEN_ICON, SEED_ICONS, harvest_text, seed_text
-from numbergoup.ui_qt.garden.plot_card import PlotCard
+from numbergoup.ui_qt.games.garden.look import GARDEN_ICON, SEED_ICONS, harvest_text, seed_text
+from numbergoup.ui_qt.games.garden.plot_card import PlotCard
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
@@ -125,6 +125,11 @@ class GardenPage(QWidget):
         self.seed = seed
         self.host.call(self.host.book.set_setting, SEED_SETTING, seed.key)
         self.refresh(force=True)
+
+    def opened(self) -> None:
+        """Show the latest (plots rebuilt), now the page is in view."""
+        self.refresh(force=True)
+        self.back.setFocus()
 
     def refresh(self, *, force: bool = False) -> None:
         """Show the latest plots, seeds and kitchen."""

@@ -1,0 +1,357 @@
+"""Tests for the phone's screens in use: linking, unlocking, holding a task, Today, the app shell.
+
+The page is a stand-in (see ``phone_fakes``); nothing here needs a phone.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+try:
+    import flet as ft
+    from phone_fakes import FakeHost, find, texts
+except ImportError:  # the phone UI is optional on the desktop
+    ft = None  # type: ignore[assignment]
+
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.rarity import Rarity
+from numbergoup.profiles import Profile
+from numbergoup.sync.session import SyncResult
+from numbergoup.ui_mobile.companion import Companion
+from numbergoup.ui_mobile.today import TodayTask
+from numbergoup.vault import ScryptCost
+
+TODAY = date(2026, 12, 3)
+PASSWORD = "correct horse battery"  # a test profile's password
+QUICK = ScryptCost(n=2**10)
+DISHES = "Do the dishes"
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class PhoneTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.companion = Companion(Path(self._dir.name), cost=QUICK, clock=lambda: TODAY)
+        self.addCleanup(self.companion.lock)
+        self.host = FakeHost(self.companion)
+
+    def make_profile(self, name: str = "Allo") -> str:
+        database, _code = self.companion.store.create(name, PASSWORD)
+        database.close()
+        return next(p.id for p in self.companion.profiles() if p.name == name)
+
+
+class LinkAndLoginTests(PhoneTestCase):
+    def test_linking_then_being_sent_to_unlock(self) -> None:
+        from numbergoup.ui_mobile.views.link_view import link_screen
+
+        screen = link_screen(self.host)
+        code = find(screen, ft.TextField, label="Code from the computer")
+        button = find(screen, ft.FilledButton)
+        code.value = "WRONG"
+        button.on_click(None)
+        self.assertFalse(button.disabled, "a failed link can be tried again")
+        self.assertTrue(self.host.toasts, "the problem is shown")
+        linked = Profile("0123456789abcdef", "Desk", "2026-12-03T09:00:00")
+        with mock.patch.object(self.companion, "pair", return_value=linked) as pair:
+            code.value = "ABCDE-FGHJK"
+            code.on_submit(None)
+        pair.assert_called_once_with("ABCDE-FGHJK", "")
+        kind, message, profile_id = self.host.shown[-1]
+        self.assertEqual((kind, profile_id), ("login", linked.id))
+        self.assertIn("Desk is on this phone now", message)
+
+    def test_unlocking_the_chosen_profile(self) -> None:
+        from numbergoup.ui_mobile.views.login_view import login_screen
+
+        self.make_profile("Allo")
+        zed = self.make_profile("Zed")
+        screen = login_screen(self.host, "Welcome back")
+        self.assertIn("Welcome back", texts(screen))
+        picker = find(screen, ft.Dropdown)
+        picker.on_select(SimpleNamespace(control=SimpleNamespace(value=zed)))
+        password = find(screen, ft.TextField, label="Password")
+        button = find(screen, ft.FilledButton)
+        password.value = "not the password"
+        button.on_click(None)
+        self.assertFalse(button.disabled)
+        self.assertIsNone(self.companion.profile)
+        password.value = PASSWORD
+        password.on_submit(None)
+        self.assertEqual(self.host.shown[-1], ("main",))
+        self.assertEqual(self.companion.profile.id, zed)
+
+
+class HoldRowTests(PhoneTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        from numbergoup.ui_mobile.views.hold import hold_row
+
+        self.item = TodayTask(1, "Run", Rarity.COMMON, 10, 0, False)
+        self.events: list[str] = []
+        self.row = hold_row(
+            self.host.page,
+            self.item,
+            self.host.colours,
+            lambda item: self.events.append(f"done {item.title}"),
+            lambda: self.events.append("too soon"),
+            on_press=lambda item: self.events.append(f"press {item.title}"),
+            on_let_go=lambda: self.events.append("let go"),
+        )
+        self.ring = find(self.row, ft.ProgressRing)
+        self.ring.update = mock.Mock()  # not on a real page
+
+    def charge(self, *clock: float) -> None:
+        """Run the charge the last press started, with ``time.monotonic`` reading ``clock``."""
+        from numbergoup.ui_mobile.views import hold
+
+        coroutine, press = self.host.page.run_task.call_args.args
+        frozen = mock.Mock(monotonic=mock.Mock(side_effect=list(clock)))
+        with (
+            mock.patch.object(hold, "time", frozen),
+            mock.patch.object(hold, "FRAME_SECONDS", 0),
+        ):
+            asyncio.run(coroutine(press))
+
+    def test_holding_until_full_completes(self) -> None:
+        self.row.on_tap_down(None)
+        self.charge(0.0, 0.1, 100.0)
+        self.assertEqual(self.ring.value, 1)
+        self.assertEqual(self.events, ["press Run", "done Run"])
+        self.row.on_tap_up(None)  # letting go after it's done changes nothing
+        self.assertEqual(self.events, ["press Run", "done Run"])
+
+    def test_letting_go_early_or_scrolling_away(self) -> None:
+        self.row.on_tap_down(None)
+        self.ring.value = 0.4
+        self.row.on_tap_up(None)
+        self.assertEqual(self.ring.value, 0)
+        self.assertEqual(self.events, ["press Run", "let go", "too soon"])
+        self.charge(0.0)  # the old charge sees it was let go, and stops
+        self.assertEqual(self.ring.value, 0)
+        self.row.on_tap_up(None)  # a tap up with an empty ring says nothing
+        self.assertEqual(self.events[-1], "let go")
+        self.row.on_tap_down(None)
+        self.row.on_tap_cancel(None)
+        self.assertEqual(self.events[-1], "let go")
+        self.assertEqual(self.ring.value, 0)
+
+
+class TodayScreenTests(PhoneTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        from numbergoup.ui_mobile.views.today_view import TodayScreen
+
+        self.companion.unlock(self.make_profile(), PASSWORD)
+        self.today = TodayScreen(self.host)
+        self.today.refresh()
+
+    def test_journal_quick_add_and_undo(self) -> None:
+        self.today.journal_field.value = "Walked the dogs"
+        self.today._add_journal()
+        self.assertIn("•  Walked the dogs", texts(self.today.control))
+        self.assertEqual(self.today.journal_field.value, "")
+        self.today.add_field.value = "Juggle three balls"
+        self.today._quick_add()
+        self.assertEqual(self.host.toasts[-1], "Added.")
+        self.assertIn("Juggle three balls", texts(self.today.control))
+        dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
+        self.today._complete(dishes)
+        undo = find(self.today.control, ft.TextButton)
+        undo.on_click(None)
+        self.assertEqual(self.host.toasts[-1], f"Undone: {DISHES}")
+        self.host.sounds.play.assert_called_with("undo")
+
+    def test_a_skill_level_up_and_a_failed_completion(self) -> None:
+        from numbergoup.domain.progress import Outcome
+        from numbergoup.domain.skills import Skill
+        from numbergoup.ui_mobile.views.today_view import outcome_text
+
+        item = TodayTask(1, "Run", Rarity.RARE, 40, 0, False)
+        levelled = Outcome({Skill.MIGHT: 40}, 0, [(Skill.MIGHT, 3)], None, [])
+        self.assertEqual(outcome_text(item, levelled), "Run: +40 XP  ·  Might 3!")
+        with mock.patch.object(self.companion, "complete", side_effect=UserError("Gone.")):
+            self.today._complete(item)
+        self.assertEqual(self.host.toasts[-1], "Gone.")
+        self.host.sounds.stop.assert_called()
+        self.today._too_soon()
+        self.assertIn("Keep holding", self.host.toasts[-1])
+
+    def test_everything_done_says_so(self) -> None:
+        empty = replace(self.companion.today(), daily=[], duties=[])
+        with mock.patch.object(self.companion, "today", return_value=empty):
+            self.today.refresh()
+        self.assertIn("Everything's done for today.", texts(self.today.control))
+
+
+class SoundOutputTests(PhoneTestCase):
+    def test_plays_loaded_sounds_at_the_set_volume(self) -> None:
+        from numbergoup.sound import SoundPlayer
+        from numbergoup.ui_mobile.views.sound_output import FletOutput
+
+        files = SoundPlayer(Path(self._dir.name) / "sounds", output=mock.Mock()).files()
+        page = mock.MagicMock()
+        output = FletOutput(page, [*files, Path(self._dir.name) / "missing.wav"])
+        output.set_gain(3.0)
+        self.assertEqual(output._gain, 1.0, "never louder than generated")
+        output.set_gain(0.25)
+        output.play(Path("not loaded.wav"))
+        page.run_task.assert_not_called()
+        with mock.patch("flet_audio.Audio.update"):
+            output.play(files[0])
+        self.assertEqual(output._playing.volume, 0.25)
+        self.assertEqual(page.run_task.call_args.args[0], output._playing.play)
+        playing = output._playing
+        output.stop()
+        self.assertEqual(page.run_task.call_args.args[0], playing.pause)
+        output.stop()  # nothing playing: fine
+        self.assertIsNone(output._playing)
+
+
+class PhoneAppTests(PhoneTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        from numbergoup.ui_mobile.views import app
+
+        patcher = mock.patch.object(app, "AutoSync")
+        self.auto_sync = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.page = mock.MagicMock()
+        self.page.navigation_bar = None
+        self.app = app.PhoneApp(self.page, self.companion)
+        self.shown = lambda: texts(self.app._body.content)
+
+    def test_starts_at_login_then_main_then_locks(self) -> None:
+        profile_id = self.make_profile()
+        self.app.start()
+        self.assertIn("Allo", self.shown())
+        self.companion.unlock(profile_id, PASSWORD)
+        self.app.start()
+        self.assertIsNotNone(self.page.appbar)
+        self.assertTrue(any(t.startswith("Level 1") for t in self.shown()))
+        self.auto_sync.return_value.now.assert_called_once_with()
+        self.app._tab(1)
+        self.assertIn("Tasks logged", self.shown())
+        self.page.navigation_bar.on_change(
+            SimpleNamespace(control=SimpleNamespace(selected_index=0))
+        )
+        self.assertTrue(any(t.startswith("Level 1") for t in self.shown()))
+        self.app.lock()
+        self.assertIsNone(self.companion.profile)
+        self.assertIsNone(self.page.appbar)
+        self.auto_sync.return_value.stop.assert_called_once()
+        self.app.show_link()
+        self.assertIn("Link to a computer", self.shown())
+
+    def test_sync_messages_and_the_app_going_away_and_back(self) -> None:
+        self.app.sync()  # no profile open: nothing to do
+        self.companion.unlock(self.make_profile(), PASSWORD)
+        self.app.show_main()
+        auto = self.auto_sync.return_value
+        self.app.sync()
+        auto.now.assert_called_with(asked=True)
+        with mock.patch.object(self.app, "toast") as toast:
+            self.app._synced(SyncResult("x", "Desk", 0, 0, 0), False)
+            toast.assert_not_called()
+            self.app._synced(SyncResult("x", "Desk", 0, 2, 0), False)
+            self.assertEqual(toast.call_args.args[0], "Synced with Desk: 2 in, 0 out.")
+            self.app._sync_failed(OSError("No route"), False)
+            self.assertEqual(toast.call_count, 1, "quiet when it synced by itself")
+            self.app._sync_failed(OSError("No route"), True)
+            self.assertEqual(toast.call_args.args[0], "No route")
+        for state, expected in (
+            (ft.AppLifecycleState.RESUME, "now"),
+            (ft.AppLifecycleState.PAUSE, "flush"),
+            (ft.AppLifecycleState.HIDE, "flush"),
+        ):
+            auto.reset_mock()
+            self.app._lifecycle(SimpleNamespace(state=state))
+            getattr(auto, expected).assert_called_once()
+        self.app.stop_syncing()
+        self.app._lifecycle(SimpleNamespace(state=ft.AppLifecycleState.RESUME))
+        auto.now.assert_not_called()
+
+    def test_the_sound_button(self) -> None:
+        self.companion.unlock(self.make_profile(), PASSWORD)
+        self.app.show_main()
+        button = self.page.appbar.actions[0]
+        self.assertEqual(button.tooltip, "Sound on")
+        button.on_click(SimpleNamespace(control=button))
+        self.assertEqual(
+            (button.tooltip, self.companion.sound_settings()[0]), ("Sound off", False)
+        )
+        with mock.patch.object(self.app._sounds, "play") as play:
+            button.on_click(SimpleNamespace(control=button))
+        play.assert_called_once_with("complete")
+        with mock.patch.object(self.companion, "set_sound", side_effect=UserError("Locked.")):
+            button.on_click(SimpleNamespace(control=button))
+        self.assertEqual(button.tooltip, "Sound on", "unchanged when it couldn't be saved")
+        with mock.patch.object(self.companion, "sound_settings", side_effect=OSError("disk")):
+            self.app._start_sounds()
+        self.assertFalse(self.app._sounds.enabled)
+
+    def test_attempts_toasts_and_background_work(self) -> None:
+        from numbergoup.ui_mobile.views.app import problem_text
+
+        self.assertTrue(self.app.attempt(lambda: None))
+        self.assertFalse(self.app.attempt(self.raise_user_error))
+        snack = self.page.show_dialog.call_args.args[0]
+        self.assertEqual(snack.content.value, "Nope.")
+        self.assertEqual(snack.bgcolor, self.app.colours.red)
+        self.assertEqual(problem_text(KeyError("x")), "Something went wrong: 'x'")
+        finished = threading.Event()
+        results: list[object] = []
+        self.app.in_background(lambda: 7, lambda r: (results.append(r), finished.set()))
+        self.assertTrue(finished.wait(5))
+        finished.clear()
+        self.app.in_background(
+            self.raise_user_error,
+            results.append,
+            lambda: (results.append("failed"), finished.set()),
+        )
+        self.assertTrue(finished.wait(5))
+        self.assertEqual(results, [7, "failed"])
+        self.page.platform_brightness = ft.Brightness.DARK
+        from numbergoup.palette import DARK
+
+        self.assertIs(self.app.colours, DARK)
+
+    @staticmethod
+    def raise_user_error() -> None:
+        raise UserError("Nope.")
+
+    def test_main_keeps_one_companion_for_the_process(self) -> None:
+        from numbergoup.ui_mobile.views import app
+
+        self.addCleanup(app._shared.clear)
+        self.addCleanup(app._apps.clear)
+        self.addCleanup(lambda: [c.lock() for c in app._shared])
+        first = mock.MagicMock()
+        first.get_device_info = mock.AsyncMock(side_effect=RuntimeError("no info"))
+        with mock.patch.object(app, "phone_data_dir", return_value=Path(self._dir.name) / "p"):
+            asyncio.run(app.main(first))
+            self.assertEqual(app._shared[0].name, "Phone")
+            old = app._apps[0]
+            second = mock.MagicMock()
+            asyncio.run(app.main(second))
+        self.assertEqual(len(app._shared), 1)
+        self.assertIsNot(app._apps[0], old)
+        second.get_device_info.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

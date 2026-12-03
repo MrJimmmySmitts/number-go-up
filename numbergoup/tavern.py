@@ -44,6 +44,7 @@ class Size(Enum):
     SQUARE = ("Square", 2, 2)
 
     def __init__(self, label: str, columns: int, rows: int) -> None:
+        """Unpack the member's value into named attributes."""
         self.label = label
         self.columns = columns
         self.rows = rows
@@ -81,6 +82,7 @@ class PanelKind(Enum):
     TAPROOM = ("taproom", "Taproom")
 
     def __init__(self, key: str, label: str) -> None:
+        """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
 
@@ -145,6 +147,7 @@ class Layout:
     placements: tuple[Placement, ...]
 
     def __iter__(self) -> Iterator[Placement]:
+        """Go through the placements in order."""
         return iter(self.placements)
 
     def get(self, kind: PanelKind) -> Placement | None:
@@ -228,7 +231,7 @@ def with_every_panel(layout: Layout) -> Layout:
 
 
 def parse(text: object) -> Layout:
-    """Read a stored layout; anything missing, broken or from an older format gives :data:`DEFAULT`.
+    """Read a stored layout; anything missing, broken or of an older format gives :data:`DEFAULT`.
 
     A panel added since the layout was saved is put in (see :func:`with_every_panel`).
     """
@@ -261,7 +264,7 @@ def _placed(layout: Layout, kind: PanelKind) -> Placement:
 
 
 def _inside(placement: Placement, column: int, row: int, size: Size | None = None) -> Placement:
-    """Return ``placement`` at (``column``, ``row``) with ``size``, kept inside the grid's sides."""
+    """Return ``placement`` at (``column``, ``row``) with ``size``, kept inside the grid."""
     size = size or placement.size
     column = min(max(column, 0), COLUMNS - size.columns)
     row = min(max(row, 0), MAX_ROWS - size.rows)
@@ -285,7 +288,8 @@ def _close_gaps(placements: list[Placement]) -> list[Placement]:
     """Close up rows no panel covers, while the panels reach below the screen."""
     row = 0
     while (
-        row < max(p.bottom for p in placements) and max(p.bottom for p in placements) > VISIBLE_ROWS
+        row < max(p.bottom for p in placements)
+        and max(p.bottom for p in placements) > VISIBLE_ROWS
     ):
         if any(p.row <= row < p.bottom for p in placements):
             row += 1

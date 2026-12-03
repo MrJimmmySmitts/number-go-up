@@ -25,7 +25,6 @@ if sys.platform == "win32":
 
 from numbergoup.domain.rarity import Rarity
 
-
 SAMPLE_RATE = 22050
 SOUND_VERSION = 2
 SILENT_ENV = "NUMBERGOUP_SILENT"
@@ -203,6 +202,7 @@ class DesktopOutput:
         self._process: subprocess.Popen[bytes] | None = None
 
     def play(self, path: Path) -> None:
+        """Play the sound file at ``path``, stopping anything already playing."""
         self.stop()
         with contextlib.suppress(OSError, RuntimeError):
             if sys.platform == "win32":
@@ -220,6 +220,7 @@ class DesktopOutput:
                 )
 
     def stop(self) -> None:
+        """Stop whatever is playing."""
         with contextlib.suppress(OSError, RuntimeError):
             if sys.platform == "win32":
                 winsound.PlaySound(None, 0)

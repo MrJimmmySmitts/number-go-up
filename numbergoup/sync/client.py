@@ -16,6 +16,7 @@ class UnreachableError(ProtocolError):
     """Nothing answered at the computer's address (closed, asleep, or another network)."""
 
     def __init__(self, host: str, reason: OSError) -> None:
+        """Say that ``host`` couldn't be reached, and why."""
         super().__init__(f"Couldn't reach the computer at {host}: {reason}")
         self.host = host
 

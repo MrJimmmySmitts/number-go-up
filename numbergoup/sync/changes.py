@@ -139,7 +139,7 @@ def changes_since(connection: sqlite3.Connection, since: str = "") -> list[Chang
 
 
 def changes_for(connection: sqlite3.Connection, peer: str, since: str) -> tuple[list[Change], str]:
-    """Return what to send ``peer`` that it has had since ``since``, and the newest stamp looked at.
+    """Return what to send ``peer`` since ``since``, and the newest stamp looked at.
 
     Rows whose latest stamp is the peer's own are left out: it made that
     version (or something newer) itself. The second value is what to record

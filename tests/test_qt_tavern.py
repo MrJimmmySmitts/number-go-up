@@ -20,12 +20,16 @@ except ImportError:  # the Qt UI is optional
 
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.tavern import DEFAULT, PanelKind, Size, parse
+from numbergoup.tavern import DEFAULT, LayoutError, PanelKind, Size, parse
 from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 PASSWORD = "correct horse"
 K = PanelKind
+
+
+def _no_room(*_args: object) -> None:
+    raise LayoutError("There's no room left for that.")
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
@@ -67,7 +71,9 @@ class TavernTests(unittest.TestCase):
             self.assertFalse(self.slot(kind).cover.isVisible(), "covers only in Unlock Mode")
         grid = self.window.grid
         daily, journal = self.slot(K.DAILY).geometry(), self.slot(K.JOURNAL).geometry()
-        self.assertLess(daily.right(), journal.left(), "Daily tasks on the left, the journal right")
+        self.assertLess(
+            daily.right(), journal.left(), "Daily tasks on the left, the journal right"
+        )
         stats, taproom = self.slot(K.STATS).geometry(), self.slot(K.TAPROOM).geometry()
         self.assertEqual((stats.top(), stats.left()), (0, 0), "the character, top left")
         self.assertEqual(taproom.top(), 0)
@@ -148,7 +154,9 @@ class TavernTests(unittest.TestCase):
         self.assertEqual((layout.get(K.DAILY).column, layout.get(K.DAILY).row), (2, 1))
         self.assertGreater(layout.rows, 4, "something was pushed below the screen")
         for placement in layout:  # and every panel is drawn where it is
-            self.assertEqual(self.window.grid.area(placement), self.slot(placement.kind).geometry())
+            self.assertEqual(
+                self.window.grid.area(placement), self.slot(placement.kind).geometry()
+            )
 
     def test_the_drop_outline_shows_where_it_lands(self) -> None:
         self.window.set_unlocked(True)
@@ -178,6 +186,61 @@ class TavernTests(unittest.TestCase):
         grip.ended.emit(grid.mapToGlobal(grid.cell_rect(0, 1).center()))
         self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.LONG)
         self.assertEqual(grid.rows, self.window.layout_shown.rows, "no spare row once let go")
+
+    def test_a_real_mouse_drag_moves_a_panel_and_a_click_doesnt(self) -> None:
+        from PySide6.QtCore import QPoint, Qt
+        from PySide6.QtTest import QTest
+
+        self.window.set_unlocked(True)
+        grid, cover = self.window.grid, self.slot(K.NOTES).cover
+        before = self.window.layout_shown.get(K.NOTES)
+        QTest.mouseClick(cover, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
+        QTest.mouseClick(cover, Qt.MouseButton.RightButton, pos=QPoint(20, 20))
+        self.assertEqual(self.window.layout_shown.get(K.NOTES), before, "a click isn't a drag")
+        drop = cover.mapFromGlobal(grid.mapToGlobal(grid.cell_rect(0, 4).center()))
+        QTest.mousePress(cover, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
+        QTest.mouseMove(cover, QPoint(22, 21))  # under the threshold: not yet a drag
+        self.assertEqual(grid.rows, 4)
+        QTest.mouseMove(cover, drop)
+        self.assertEqual(grid.rows, 5, "dragging: a spare row to drop into")
+        QTest.mouseRelease(cover, Qt.MouseButton.LeftButton, pos=drop)
+        self.assertEqual(self.window.layout_shown.get(K.NOTES).row, 4)
+
+    def test_a_real_mouse_drag_on_the_corner_resizes(self) -> None:
+        from PySide6.QtCore import QPoint, Qt
+        from PySide6.QtTest import QTest
+
+        self.window.set_unlocked(True)
+        grid, grip = self.window.grid, self.slot(K.STATS).cover.grip
+        target = grip.mapFromGlobal(grid.mapToGlobal(grid.cell_rect(1, 0).center()))
+        QTest.mouseMove(grip, target)  # not pressed: nothing happens
+        QTest.mousePress(grip, Qt.MouseButton.LeftButton, pos=QPoint(4, 4))
+        QTest.mouseMove(grip, target)
+        QTest.mouseRelease(grip, Qt.MouseButton.LeftButton, pos=target)
+        QTest.mouseRelease(grip, Qt.MouseButton.LeftButton, pos=target)  # a stray release
+        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.WIDE)
+
+    def test_places_that_dont_fit_are_outlined_and_refused(self) -> None:
+        self.window.set_unlocked(True)
+        grid, cover = self.window.grid, self.slot(K.DAILY).cover
+        daily = self.window.layout_shown
+        start = grid.mapToGlobal(grid.area(daily.get(K.DAILY)).center())
+        far_right = grid.mapToGlobal(grid.cell_rect(3, 1).center())
+        cover.drag_moved.emit(far_right)  # not dragging yet: ignored
+        cover.drag_started.emit(start)
+        with mock.patch("numbergoup.ui_qt.tavern.arranger.move", side_effect=_no_room):
+            cover.drag_moved.emit(far_right)
+            self.assertTrue(grid._mark.isVisible())
+            self.assertFalse(grid._mark.fits)
+            with mock.patch("numbergoup.ui_qt.app.QApplication.beep"):
+                cover.drag_ended.emit(far_right)
+        self.assertIn("no room", self.window._status.text())
+        self.assertEqual(self.window.layout_shown, daily)
+        grip = self.slot(K.STATS).cover.grip
+        grip.started.emit()
+        with mock.patch("numbergoup.ui_qt.tavern.arranger.resize", side_effect=_no_room):
+            grip.moved.emit(grid.mapToGlobal(grid.cell_rect(3, 3).center()))
+            self.assertFalse(grid._mark.fits)
 
     def test_no_room_left_is_refused_with_a_reason(self) -> None:
         self.window.set_unlocked(True)

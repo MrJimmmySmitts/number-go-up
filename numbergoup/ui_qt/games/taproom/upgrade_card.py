@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.service.taproom import UpgradeState
+from numbergoup.ui_qt.games.taproom.look import coin_text, fittings_text
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.taproom.look import coin_text, fittings_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost

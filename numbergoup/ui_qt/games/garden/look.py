@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from numbergoup.games.garden import Seed
-from numbergoup.ui_qt.taproom.look import duration_text
+from numbergoup.ui_qt.games.taproom.look import duration_text
 
 GARDEN_ICON = "\N{HERB}"
 SPROUT = "\N{SEEDLING}"

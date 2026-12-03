@@ -76,21 +76,26 @@ class PhoneApp:
 
     @property
     def page(self) -> ft.Page:
+        """The Flet page everything is shown on."""
         return self._page
 
     @property
     def companion(self) -> Companion:
+        """The phone's profiles, open book and syncing."""
         return self._companion
 
     @property
     def sounds(self) -> SoundPlayer:
+        """Plays the sound effects."""
         return self._sounds
 
     @property
     def colours(self) -> Palette:
+        """The palette for the phone's light or dark mode."""
         return DARK if self._page.platform_brightness == ft.Brightness.DARK else LIGHT
 
     def toast(self, message: str, *, error: bool = False) -> None:
+        """Show ``message`` for a few seconds (in red if it's an ``error``)."""
         colours = self.colours
         # Inverse colours (dark on light in dark mode), or white on red for a problem.
         self._page.show_dialog(
@@ -103,6 +108,7 @@ class PhoneApp:
         )
 
     def attempt(self, work: Callable[[], Any]) -> bool:
+        """Run ``work``; show a problem as a toast. Return whether it worked."""
         try:
             work()
         except PROBLEMS as error:
@@ -116,6 +122,11 @@ class PhoneApp:
         done: Callable[[Any], None],
         failed: Callable[[], None] = lambda: None,
     ) -> None:
+        """Run ``work`` on its own thread, then ``done`` with its result.
+
+        A problem is shown as a toast and ``failed`` is called instead.
+        """
+
         def run() -> None:
             try:
                 result = work()
@@ -143,17 +154,20 @@ class PhoneApp:
         self._page.update()
 
     def show_login(self, message: str = "", profile_id: str = "") -> None:
+        """Show the login screen with ``message``, ``profile_id`` chosen."""
         self._page.appbar = None
         self._page.navigation_bar = None
         self._today = self._records = None
         self._show(login_screen(self, message, profile_id))
 
     def show_link(self) -> None:
+        """Show the screen that links the phone to a computer."""
         self._page.appbar = None
         self._page.navigation_bar = None
         self._show(link_screen(self))
 
     def show_main(self) -> None:
+        """Show the main screens for the open profile."""
         profile = self._companion.profile
         self._start_sounds()
         self._start_syncing()
@@ -223,7 +237,9 @@ class PhoneApp:
     def _start_syncing(self) -> None:
         """Sync now, then by itself while the profile is open."""
         if self._auto is None:
-            self._auto = AutoSync(self._companion.sync, done=self._synced, failed=self._sync_failed)
+            self._auto = AutoSync(
+                self._companion.sync, done=self._synced, failed=self._sync_failed
+            )
             self._companion.changed = self._auto.soon
         self._auto.now()
 

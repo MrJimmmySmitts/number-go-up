@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import date
 
-
 WEEKDAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 

@@ -20,7 +20,9 @@ class StartUpTests(unittest.TestCase):
     def setUp(self) -> None:
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
-        patcher = mock.patch.object(start_up, "default_data_dir", return_value=Path(self._dir.name))
+        patcher = mock.patch.object(
+            start_up, "default_data_dir", return_value=Path(self._dir.name)
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -48,6 +50,41 @@ class StartUpTests(unittest.TestCase):
         text = shown.call_args.args[0]
         self.assertIn("python -m pip install cryptography PySide6-Essentials", text)
         self.assertIn("'cryptography' and 'PySide6-Essentials'", text)
+
+    def test_a_plain_error_is_a_message_box_on_windows_else_stderr(self) -> None:
+        user32 = mock.Mock()
+        with (
+            mock.patch.object(start_up.sys, "platform", "win32"),
+            mock.patch.object(start_up.ctypes, "windll", mock.Mock(user32=user32), create=True),
+            mock.patch.object(start_up.sys, "stderr") as stderr,
+        ):
+            start_up.show_plain_error("No cryptography")
+        self.assertEqual(
+            user32.MessageBoxW.call_args.args[1:3], ("No cryptography", "Number Go Up")
+        )
+        stderr.write.assert_not_called()
+        with (
+            mock.patch.object(start_up.sys, "platform", "linux"),
+            mock.patch.object(start_up.sys, "stderr") as stderr,
+        ):
+            start_up.show_plain_error("No cryptography")
+        self.assertIn("No cryptography", "".join(c.args[0] for c in stderr.write.call_args_list))
+
+    def test_without_a_message_box_windows_falls_back_to_stderr(self) -> None:
+        user32 = mock.Mock()
+        user32.MessageBoxW.side_effect = OSError("no desktop")
+        with (
+            mock.patch.object(start_up.sys, "platform", "win32"),
+            mock.patch.object(start_up.ctypes, "windll", mock.Mock(user32=user32), create=True),
+            mock.patch.object(start_up.sys, "stderr") as stderr,
+        ):
+            start_up.show_plain_error("No cryptography")
+        stderr.write.assert_called()
+
+    def test_with_everything_installed_the_qt_ui_runs(self) -> None:
+        with mock.patch("numbergoup.ui_qt.main.run", return_value=0) as run:
+            self.assertEqual(start_up.run_qt(Path(self._dir.name)), 0)
+        run.assert_called_once_with(Path(self._dir.name))
 
     def test_nothing_missing_here(self) -> None:
         self.assertEqual(start_up.missing_packages(start_up.PACKAGES), [])

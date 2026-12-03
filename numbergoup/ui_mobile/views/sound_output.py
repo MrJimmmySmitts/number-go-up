@@ -36,6 +36,7 @@ class FletOutput:
         self._gain = min(max(gain, 0.0), 1.0)
 
     def play(self, path: Path) -> None:
+        """Play the loaded sound from ``path``, stopping anything already playing."""
         self.stop()
         audio = self._audio.get(path)
         if audio is None:
@@ -48,6 +49,7 @@ class FletOutput:
             self._page.run_task(audio.play)
 
     def stop(self) -> None:
+        """Stop whatever is playing."""
         audio, self._playing = self._playing, None
         if audio is not None:
             with contextlib.suppress(RuntimeError):

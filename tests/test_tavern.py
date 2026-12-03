@@ -86,7 +86,8 @@ class LayoutTests(unittest.TestCase):
         for text in (None, "", "not json", "[]", old,
                      json.dumps({"format": 2, "panels": [{"panel": "nope"}]}),
                      json.dumps({"format": 2, "panels": [
-                         {"panel": "daily", "column": 0, "row": 0, "size": "tall"}]})):  # fmt: skip
+                         {"panel": "daily", "column": 0, "row": 0, "size": "tall"}]}),
+                     ):  # fmt: skip
             self.assertEqual(parse(text), DEFAULT, text)
 
     def test_panels_added_since_a_layout_was_saved_are_put_in(self) -> None:

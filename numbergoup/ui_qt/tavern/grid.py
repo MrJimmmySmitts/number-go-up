@@ -114,6 +114,7 @@ class TavernGrid(QWidget):
         self.update()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Place the slots again for the new size."""
         super().resizeEvent(event)
         self._place()
 
@@ -174,6 +175,7 @@ class TavernGrid(QWidget):
         self._mark.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
+        """Outline the empty cells while the layout is unlocked."""
         super().paintEvent(event)
         if not self._unlocked or self._layout is None:
             return
@@ -204,5 +206,6 @@ class TavernView(QScrollArea):
         grid.setAutoFillBackground(False)  # setWidget turns it on; the page shows through
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Tell the grid how much of it the viewport shows."""
         super().resizeEvent(event)
         self.grid.set_visible_height(self.viewport().height())

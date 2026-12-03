@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.service.taproom import TaproomState
+from numbergoup.ui_qt.games.taproom.look import coin_text, takings_text
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.taproom.look import coin_text, takings_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost

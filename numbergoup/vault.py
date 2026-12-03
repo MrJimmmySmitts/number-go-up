@@ -164,12 +164,16 @@ class KeyFile:
     recovery_sealed: bytes
 
     @classmethod
-    def create(cls, profile_id: str, password: str, cost: ScryptCost) -> tuple[KeyFile, bytes, str]:
+    def create(
+        cls, profile_id: str, password: str, cost: ScryptCost
+    ) -> tuple[KeyFile, bytes, str]:
         """Make a new data key. Returns the key file, the data key and the recovery code."""
         data_key = secrets.token_bytes(KEY_SIZE)
         code = new_recovery_code()
         recovery_salt = secrets.token_bytes(SALT_SIZE)
-        sealed = seal(recovery_key(code, recovery_salt), data_key, _context("recovery", profile_id))
+        sealed = seal(
+            recovery_key(code, recovery_salt), data_key, _context("recovery", profile_id)
+        )
         base = cls(profile_id, cost, b"", b"", recovery_salt, sealed)
         return base.with_password(data_key, password), data_key, code
 
@@ -177,7 +181,9 @@ class KeyFile:
         """Return a copy where ``password`` (with a fresh salt) unlocks ``data_key``."""
         salt = secrets.token_bytes(SALT_SIZE)
         sealed = seal(
-            password_key(password, salt, self.cost), data_key, _context("password", self.profile_id)
+            password_key(password, salt, self.cost),
+            data_key,
+            _context("password", self.profile_id),
         )
         return KeyFile(
             self.profile_id, self.cost, salt, sealed, self.recovery_salt, self.recovery_sealed

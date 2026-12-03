@@ -22,17 +22,17 @@ from PySide6.QtWidgets import (
 
 from numbergoup.games.taproom import HEARTH_LEVELS_PER_ROOM
 from numbergoup.service.taproom import TaproomState
-from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.taproom.look import (
+from numbergoup.ui_qt.games.taproom.look import (
     TAVERN_ICON,
     coin_text,
     fittings_text,
     rate_text,
     tier_text,
 )
-from numbergoup.ui_qt.taproom.room_card import RoomCard
-from numbergoup.ui_qt.taproom.takings import TakingsBox
-from numbergoup.ui_qt.taproom.upgrade_card import UpgradeCard
+from numbergoup.ui_qt.games.taproom.room_card import RoomCard
+from numbergoup.ui_qt.games.taproom.takings import TakingsBox
+from numbergoup.ui_qt.games.taproom.upgrade_card import UpgradeCard
+from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost
@@ -148,6 +148,11 @@ class TaproomPage(QWidget):
         for column in range(columns):
             grid.setColumnStretch(column, 1)
         return grid
+
+    def opened(self) -> None:
+        """Show the latest, now the page is in view."""
+        self.refresh()
+        self.back.setFocus()
 
     def refresh(self) -> None:
         """Show the latest coin, takings, rooms and upgrades."""

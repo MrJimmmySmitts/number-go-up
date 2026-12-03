@@ -42,7 +42,9 @@ class NoteStore:
 
     def note(self, note_id: int) -> Note | None:
         """Return one note, or ``None``."""
-        row = self._db.connection.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
+        row = self._db.connection.execute(
+            "SELECT * FROM notes WHERE id = ?", (note_id,)
+        ).fetchone()
         return None if row is None else self._note_from_row(row)
 
     def insert_note(self, title: str, bullets: tuple[str, ...], colour: NoteColour) -> Note:

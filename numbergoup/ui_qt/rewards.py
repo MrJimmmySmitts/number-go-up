@@ -85,7 +85,9 @@ def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | 
     box.setSpacing(2)
     heading = QLabel("  ·  ".join(headings))
     heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    heading.setStyleSheet(f"color: {mix(fill, '#FFFFFF', 0.75)}; font-size: 8pt; font-weight: 700;")
+    heading.setStyleSheet(
+        f"color: {mix(fill, '#FFFFFF', 0.75)}; font-size: 8pt; font-weight: 700;"
+    )
     box.addWidget(heading)
     for line in lines:
         label = QLabel(line)

@@ -9,7 +9,7 @@ import sqlite3
 from collections.abc import Iterable
 from datetime import date
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from numbergoup.domain.constants import (
     LEGACY_DATABASE_NAME,
@@ -57,6 +57,14 @@ def adopt_legacy_database(path: Path, candidates: Iterable[Path]) -> Path | None
     return None
 
 
+def _records(raw: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    """Return the records listed under ``key``, skipping anything that isn't one."""
+    listed = raw.get(key)
+    if not isinstance(listed, list):
+        return []
+    return [item for item in listed if isinstance(item, dict)]
+
+
 def import_legacy_json(database: Database, json_path: Path) -> None:
     """Bring in data saved by the JSON-based version of Daybook."""
     if not json_path.is_file() or json_path.stat().st_size > MAX_LEGACY_IMPORT_BYTES:
@@ -65,11 +73,14 @@ def import_legacy_json(database: Database, json_path: Path) -> None:
         raw = json.loads(json_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return
+    if not isinstance(raw, dict):
+        return
     stamp = now_text()
     positions: dict[str, float] = {}
     rarity = {"high": "rare", "medium": "uncommon", "low": "common"}
+    settings = raw.get("settings")
     with database.transaction() as connection:
-        for item in raw.get("entries", []):
+        for item in _records(raw, "entries"):
             text = " ".join(str(item.get("text", "")).split())
             if not text or item.get("status") == "migrated":
                 continue
@@ -83,11 +94,9 @@ def import_legacy_json(database: Database, json_path: Path) -> None:
                     " VALUES (?, ?, ?, ?, ?)",
                     (day, positions[day], text, stamp, stamp),
                 )
-        for item in raw.get("tasks", []):
-            with contextlib.suppress(KeyError, TypeError):
-                if item.get("status") == "done":
-                    continue
-                title = " ".join(str(item["title"]).split())
+        for item in _records(raw, "tasks"):
+            title = " ".join(str(item.get("title", "")).split())
+            if title and item.get("status") != "done":
                 connection.execute(
                     "INSERT INTO tasks (title, rarity, skills, created_at) VALUES (?, ?, ?, ?)",
                     (
@@ -97,7 +106,7 @@ def import_legacy_json(database: Database, json_path: Path) -> None:
                         stamp,
                     ),
                 )
-        for key, value in dict(raw.get("settings", {})).items():
+        for key, value in (settings if isinstance(settings, dict) else {}).items():
             connection.execute(
                 "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
                 (str(key), json.dumps(value)),

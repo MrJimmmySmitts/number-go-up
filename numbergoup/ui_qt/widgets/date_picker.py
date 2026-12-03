@@ -50,7 +50,9 @@ class DatePicker(QDialog):
             box.addWidget(label)
         self.calendar = QCalendarWidget()
         self.calendar.setGridVisible(False)
-        self.calendar.setVerticalHeaderFormat(QCalendarWidget.VerticalHeaderFormat.NoVerticalHeader)
+        self.calendar.setVerticalHeaderFormat(
+            QCalendarWidget.VerticalHeaderFormat.NoVerticalHeader
+        )
         self.calendar.setFirstDayOfWeek(Qt.DayOfWeek.Monday)
         self.calendar.setSelectedDate(to_qdate(selected or today))
         for day, colour in (highlights or {}).items():

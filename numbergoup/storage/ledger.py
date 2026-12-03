@@ -21,7 +21,9 @@ class LedgerStore:
         """Work with ``database``."""
         self._db = database
 
-    def add(self, game: str, action: str, at: datetime, data: dict[str, Any] | None = None) -> None:
+    def add(
+        self, game: str, action: str, at: datetime, data: dict[str, Any] | None = None
+    ) -> None:
         """Add an entry."""
         with self._db.transaction() as connection:
             connection.execute(

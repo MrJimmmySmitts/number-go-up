@@ -113,7 +113,9 @@ class LoginWindow(QWidget):
         """List the profiles to choose from."""
         body = self._reset("Who's using it?", "Pick your profile to unlock it.")
         for profile in self.store.profiles():
-            self._button(body, profile.name, functools.partial(self.show_unlock, profile), "choice")
+            self._button(
+                body, profile.name, functools.partial(self.show_unlock, profile), "choice"
+            )
         body.addSpacing(6)
         self._button(body, "+ New profile", self.show_create, "secondary")
         self._finish(body, message)

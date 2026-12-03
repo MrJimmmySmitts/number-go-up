@@ -21,27 +21,35 @@ class BookReplica:
 
     @property
     def profile_id(self) -> str:
+        """The profile being synced."""
         return self._profile_id
 
     @property
     def device(self) -> str:
+        """This device's id."""
         return self._book.device
 
     @property
     def name(self) -> str:
+        """This device's name, as other devices show it."""
         return self._name
 
     def derive_key(self, salt: bytes, info: bytes) -> bytes:
+        """Derive a key from the profile's secret, for ``salt`` and ``info``."""
         return self._book.derive_key(salt, info)
 
     def welcome(self, peer: str) -> bool:
+        """Return whether ``peer`` may sync (it hasn't been unlinked)."""
         return peer not in self._book.unlinked_devices()
 
     def outgoing(self, peer: str) -> tuple[list[Change], str]:
+        """Return the changes to send ``peer``, and the newest stamp looked at."""
         return self._book.changes_for(peer)
 
     def incoming(self, changes: list[Change], peer: str) -> MergeResult:
+        """Merge ``changes`` from ``peer``."""
         return self._book.merge(changes, source=peer)
 
     def confirmed(self, peer: str, name: str, upto: str) -> None:
+        """Note that ``peer`` (called ``name``) now has everything up to ``upto``."""
         self._book.record_sent(peer, name, upto)

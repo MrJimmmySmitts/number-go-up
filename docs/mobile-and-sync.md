@@ -200,7 +200,8 @@ later, on the same Wi-Fi:
   rest of the core is standard library. This is the main thing the first phone build proves.
 
 ### Phone build check results (phase 2, 2026-12-03)
-`ui_mobile/check.py` runs the real core and times each step; `tools/build_android.py` builds it.
+A throwaway check app (`ui_mobile/check.py`, since removed: the companion app replaced it)
+ran the real core and timed each step; `tools/build_android.py` built it.
 Every step passed on both devices:
 
 | Step | Emulator (x86_64, API 37) | Pixel 7 (arm64) | Desktop |

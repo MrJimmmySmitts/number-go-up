@@ -16,9 +16,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtGui import QContextMenuEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QMessageBox
+    from qt_fakes import choosing
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -142,6 +144,49 @@ class QtEditorTests(unittest.TestCase):
         self.journal.go_today()
         self.assertEqual(self.journal.day, self.today)
 
+    def test_the_bullet_menu_and_the_calendar(self) -> None:
+        from numbergoup.ui_qt.editors import journal_panel
+
+        self.book.journal.add(self.today, "Buy birdseed")
+        self.book.journal.add(self.today, "Clean the feeder")
+        self.journal.show_entries()
+        first = self.journal.editor.rows[0]
+        with choosing(journal_panel, "Add to the task catalogue"):
+            self.journal.editor.row_menu(QPoint(0, 0), first)
+        self.assertTrue(self.book.tasks.find(first.value()))
+        yesterday = self.today - timedelta(days=1)
+        ask = "numbergoup.ui_qt.widgets.date_picker.DatePicker.ask"
+        with choosing(journal_panel, "Move to another day"), mock.patch(ask, return_value=None):
+            self.journal.editor.row_menu(QPoint(0, 0), first)
+        self.assertEqual(len(self.saved()), 2, "no day picked: it stays")
+        with (
+            choosing(journal_panel, "Move to another day"),
+            mock.patch(ask, return_value=yesterday),
+        ):
+            self.journal.editor.row_menu(QPoint(0, 0), first)
+        self.assertEqual(len(self.saved(yesterday)), 1)
+        with choosing(journal_panel, "Delete bullet"):
+            self.journal.editor.row_menu(QPoint(0, 0), self.journal.editor.rows[0])
+        self.assertEqual(self.saved(), [])
+        self.journal.editor.add_at_end()
+        unsaved = self.journal.editor.rows[-1]
+        self.journal.move_to(unsaved, yesterday)  # never saved: nothing to move
+        self.assertEqual(len(self.saved(yesterday)), 1)
+        with mock.patch(ask, return_value=None):
+            self.journal._pick_day()
+        self.assertEqual(self.journal.day, self.today)
+        with mock.patch(ask, return_value=yesterday):
+            self.journal._pick_day()
+        self.assertEqual(self.journal.day, yesterday)
+
+    def test_the_top_tier_says_so(self) -> None:
+        for number in range(40):
+            self.book.journal.add(self.today, f"bullet {number}")
+            if self.book.journal.state(self.today).next_tier is None:
+                break
+        self.journal.show_entries()
+        self.assertEqual(self.journal._next_tier.text(), "Top tier!")
+
     def test_reaching_a_tier_is_announced(self) -> None:
         for text in ("a", "b", "c"):
             self.book.journal.add(self.today, text)
@@ -180,6 +225,59 @@ class QtEditorTests(unittest.TestCase):
         self.assertEqual(notes.title_text(), "")
         notes.open_note(self.book.notes.all()[0])
         self.assertEqual(notes.title_text(), "Ideas")
+
+    def test_saved_note_cards_and_their_menu(self) -> None:
+        from numbergoup.ui_qt.editors import notes_panel
+
+        self.book.notes.save(None, "Shopping", ["milk"], NoteColour.BLUE)
+        self.book.notes.save(None, "Ideas", ["kayak"], NoteColour.BLUE)
+        self.settle()
+        notes = self.notes
+        card = next(c for c in notes.saved_cards() if c.note.title == "Shopping")
+        QTest.mouseClick(card, Qt.MouseButton.RightButton)
+        self.assertEqual(notes.title_text(), "", "only a left click opens")
+        QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+        self.assertEqual(notes.title_text(), "Shopping")
+        card = next(c for c in notes.saved_cards() if c.note.title == "Ideas")
+        event = QContextMenuEvent(QContextMenuEvent.Reason.Mouse, QPoint(1, 1), QPoint(1, 1))
+        with choosing(notes_panel, "Open"):
+            card.contextMenuEvent(event)
+        self.assertEqual(notes.title_text(), "Ideas")
+        with (
+            choosing(notes_panel, "Delete note"),
+            mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No),
+        ):
+            card.contextMenuEvent(event)
+        self.assertEqual(len(self.book.notes.all()), 2, "kept when the answer is no")
+
+    def test_bullets_in_a_note(self) -> None:
+        from numbergoup.ui_qt.editors import notes_panel
+
+        notes = self.notes
+        QTest.keyClicks(notes._title, "Packing")
+        notes.editor.add_at_end()
+        self.type_into(notes.editor.rows[-1], "Tent")
+        notes.editor.add_at_end()
+        empty = notes.editor.rows[-1]
+        notes.editor.commit(empty, finishing=True)
+        self.assertEqual(notes.editor.values(), ["Tent"], "an empty bullet is dropped")
+        notes.save()
+        with choosing(notes_panel, "Delete bullet"):
+            notes.editor.row_menu(QPoint(0, 0), notes.editor.rows[0])
+        self.assertEqual(notes.editor.values(), [])
+        self.assertTrue(notes.dirty)
+
+    def test_an_empty_note_isnt_saved_and_a_bad_colour_is_forgotten(self) -> None:
+        from numbergoup.ui_qt.editors.notes_panel import NotesPanel
+
+        notes = self.notes
+        notes.mark_dirty()
+        notes.save_if_needed()
+        self.assertEqual(self.book.notes.all(), [])
+        self.book.set_setting("notes.colour", "plaid")
+        panel = NotesPanel(self.window)
+        self.addCleanup(panel.deleteLater)
+        self.assertIs(panel._colour, NoteColour.BLUE)
 
     def test_colour_and_delete(self) -> None:
         self.book.notes.save(None, "Old", ["x"], NoteColour.BLUE)

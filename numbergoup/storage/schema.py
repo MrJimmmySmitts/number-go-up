@@ -21,7 +21,6 @@ from numbergoup.domain.text import now_text
 from numbergoup.storage.retag import retag_catalogue
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-
 SCHEMA_VERSION = 9  # 7: uids, stamps and tombstones, for sync; 8: the new stats; 9: the ledger
 
 
@@ -98,7 +97,8 @@ CREATE TABLE IF NOT EXISTS settings (
 def prepare(connection: sqlite3.Connection) -> HybridClock:
     """Configure a fresh connection and bring its schema up to date.
 
-    Returns the clock that stamps this connection's changes (see :mod:`~numbergoup.storage.stamps`).
+    Returns the clock that stamps this connection's changes
+    (see :mod:`~numbergoup.storage.stamps`).
     """
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
