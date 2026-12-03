@@ -1,0 +1,10 @@
+# One line-ending style everywhere: LF in the repository and in checkouts.
+* text=auto eol=lf
+
+# Images and other binaries are left untouched.
+*.png binary
+*.jpg binary
+*.ico binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
