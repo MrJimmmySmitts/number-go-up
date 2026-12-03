@@ -21,6 +21,7 @@ from numbergoup.tavern import (
     Size,
     make,
     move,
+    nearest_size,
     parse,
     resize,
     sizes_that_fit,
@@ -98,6 +99,14 @@ class MoveAndResizeTests(unittest.TestCase):
             resize(DEFAULT, K.JOURNAL, Size.BANNER)
         self.assertEqual(sizes_that_fit(DEFAULT, K.DUTIES), [Size.HALF_BANNER])
         self.assertEqual(sizes_that_fit(DEFAULT, K.STATS), [Size.HALF_BANNER, Size.BANNER])
+
+    def test_a_dragged_corner_snaps_to_the_nearest_allowed_size(self) -> None:
+        self.assertIs(nearest_size(K.JOURNAL, 2, 2), Size.WIDE, "exact")
+        self.assertIs(nearest_size(K.JOURNAL, 2, 4), Size.LARGE, "ties go to the smaller")
+        self.assertIs(nearest_size(K.JOURNAL, 1, 6), Size.COLUMN)
+        self.assertIs(nearest_size(K.DAILY, 1, 1), Size.WIDE, "never smaller than allowed")
+        self.assertIs(nearest_size(K.STATS, 3, 1), Size.HALF_BANNER)
+        self.assertIs(nearest_size(K.STATS, 4, 3), Size.BANNER)
 
     def test_growing_near_the_edge_slides_back_into_the_grid(self) -> None:
         layout = make([Placement(K.JOURNAL, 3, 3, Size.TILE)])

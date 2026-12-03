@@ -53,8 +53,8 @@ T = TypeVar("T")
 DAY_CHECK_MS = 30_000
 LAYOUT_SETTING = "tavern.layout"
 UNLOCK_HINT = (
-    "Unlock Mode: drag a panel to move it (onto another to swap them), and pick its size"
-    " on it. Lock the layout when you're done."
+    "Unlock Mode: drag a panel to move it (onto another to swap them); drag its corner or"
+    " pick a size to resize it. Lock the layout when you're done."
 )
 
 CELEBRATE_DELAY_MS = 250

@@ -258,3 +258,18 @@ def sizes_that_fit(layout: Layout, kind: PanelKind) -> list[Size]:
             continue
         fitting.append(size)
     return fitting
+
+
+def nearest_size(kind: PanelKind, columns: int, rows: int) -> Size:
+    """Return the size ``kind`` may take that's closest to ``columns`` by ``rows`` cells.
+
+    Used when a panel's corner is dragged: it snaps to an allowed size. Ties go
+    to the smaller size.
+    """
+    return min(
+        kind.sizes,
+        key=lambda size: (
+            abs(size.columns - columns) + abs(size.rows - rows),
+            size.columns * size.rows,
+        ),
+    )

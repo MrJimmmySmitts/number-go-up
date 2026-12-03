@@ -3,7 +3,9 @@
 The :class:`Arranger` keeps the layout being edited. A drag or a size pick is
 tried on the layout model (:mod:`numbergoup.tavern`) and then on the screen: a
 change that would leave a panel without the room it needs at this screen size
-is undone, with the reason shown. Locking saves the layout.
+is undone, with the reason shown. Dragging a panel's corner snaps it to the
+nearest size it may take (:func:`~numbergoup.tavern.nearest_size`). Locking
+saves the layout.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from numbergoup.tavern import (
     PanelKind,
     Size,
     move,
+    nearest_size,
     resize,
     sizes_that_fit,
 )
@@ -56,6 +59,9 @@ class Arranger:
             cover.drag_started.connect(lambda point, kind=kind: self._start(kind, point))
             cover.drag_moved.connect(self._moved)
             cover.drag_ended.connect(self._dropped)
+            cover.grip.started.connect(self._resize_started)
+            cover.grip.moved.connect(functools.partial(self._resize_moved, kind))
+            cover.grip.ended.connect(functools.partial(self._resize_ended, kind))
 
     @property
     def unlocked(self) -> bool:
@@ -125,6 +131,42 @@ class Arranger:
             self._try(move(self.layout, kind, *self._destination(point)))
         except LayoutError as error:
             self._refuse(str(error))
+
+    # ----- dragging a corner -----
+
+    def _resize_started(self) -> None:
+        self._dragging = None  # a corner drag is never also a move
+
+    def size_at(self, kind: PanelKind, point: QPoint) -> Size | None:
+        """Return the size ``kind`` snaps to with its corner at the screen point ``point``."""
+        placement = self.layout.get(kind)
+        if placement is None:
+            return None
+        column, row = self._grid.cell_at(point)
+        return nearest_size(kind, column - placement.column + 1, row - placement.row + 1)
+
+    def _resize_moved(self, kind: PanelKind, point: QPoint) -> None:
+        size = self.size_at(kind, point)
+        placement = self.layout.get(kind)
+        if size is None or placement is None:
+            return
+        try:
+            resized = resize(self.layout, kind, size).get(kind)
+        except LayoutError:
+            column = min(placement.column, COLUMNS - size.columns)
+            row = min(placement.row, ROWS - size.rows)
+            self._grid.show_target(
+                replace(placement, column=column, row=row, size=size), fits=False
+            )
+            return
+        self._grid.show_target(resized)
+
+    def _resize_ended(self, kind: PanelKind, point: QPoint) -> None:
+        self._grid.show_target(None)
+        size = self.size_at(kind, point)
+        placement = self.layout.get(kind)
+        if size is not None and placement is not None and size is not placement.size:
+            self.choose_size(kind, size)
 
     # ----- applying -----
 

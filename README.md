@@ -20,7 +20,8 @@ Settings (sound, volume, light or dark, Link a phone) and Mini view.
 
 The panels (Character, Daily tasks, Weekly duties, Challenges, Bullet journal and Notes) sit
 on a grid of 4 columns by 6 rows. **Unlock Mode** covers them so they can be arranged: drag
-one to move it (onto another to swap them) and pick its size on it. **Lock layout** saves
+one to move it (onto another to swap them), and drag its bottom-right corner or pick a size
+on it to resize it; the corner snaps to the nearest size the panel can take. **Lock layout** saves
 the layout to the profile; **Reset layout** goes back to the default. Each panel can take
 only the sizes it fits, in grid cells (columns by rows):
 

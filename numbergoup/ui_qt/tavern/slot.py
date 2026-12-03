@@ -1,7 +1,8 @@
 """One panel in the Tavern's grid, with the cover Unlock Mode puts over it.
 
 In Unlock Mode the cover hides the panel's own controls (so nothing is done by
-accident) and offers a drag handle and a size picker. The slot only reports
+accident) and offers a drag handle, a size picker, and a grip in the
+bottom-right corner to drag the panel bigger or smaller. The slot only reports
 what the user does; :class:`~numbergoup.ui_qt.tavern.arranger.Arranger`
 decides what happens.
 """
@@ -10,17 +11,67 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QPoint, Qt, Signal
-from PySide6.QtGui import QMouseEvent, QResizeEvent
+from PySide6.QtCore import QPoint, QPointF, Qt, Signal
+from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen, QPolygonF, QResizeEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.tavern import PanelKind, Size
 from numbergoup.ui_qt.style import set_kind
 
 DRAG_THRESHOLD = 6
+GRIP_SIZE = 28
 
 SizeChoices = Callable[[PanelKind], list[tuple[Size, bool]]]
 """The sizes a panel may take now: each with whether there's room for it."""
+
+
+class ResizeGrip(QLabel):
+    """The corner a panel is dragged by to resize it; reports where the mouse is."""
+
+    started = Signal()
+    moved = Signal(QPoint)
+    ended = Signal(QPoint)
+
+    def __init__(self, parent: QWidget) -> None:
+        """Make the grip; its parent places it in the corner."""
+        super().__init__(parent)
+        self.setObjectName("resizeGrip")  # its colour comes from the stylesheet
+        self.setFixedSize(GRIP_SIZE, GRIP_SIZE)
+        self.setCursor(Qt.CursorShape.SizeFDiagCursor)
+        self.setToolTip("Drag to resize")
+        self._held = False
+
+    def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
+        """Draw a corner triangle with three grip lines across it."""
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        colour = self.palette().color(self.foregroundRole())
+        size = float(GRIP_SIZE)
+        corner = QPolygonF([QPointF(size, 4), QPointF(size, size), QPointF(4, size)])
+        fill = QColor(colour)
+        fill.setAlpha(45)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(fill)
+        painter.drawPolygon(corner)
+        painter.setPen(QPen(colour, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        for inset in (9.0, 15.0, 21.0):
+            painter.drawLine(QPointF(size - 3, inset), QPointF(inset, size - 3))
+        painter.end()
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._held = True
+            self.started.emit()
+        event.accept()
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        if self._held:
+            self.moved.emit(event.globalPosition().toPoint())
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        if self._held:
+            self._held = False
+            self.ended.emit(event.globalPosition().toPoint())
 
 
 class UnlockCover(QFrame):
@@ -58,6 +109,7 @@ class UnlockCover(QFrame):
         self.size_button.setMenu(self.size_menu)
         box.addWidget(self.size_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         box.addStretch(1)
+        self.grip = ResizeGrip(self)
         self.on_size: Callable[[Size], None] = lambda _size: None
         self.hide()
 
@@ -65,6 +117,11 @@ class UnlockCover(QFrame):
         """Label the picker with the panel's current size."""
         self.size_button.setText(f"Size: {size.label}")
         self._current = size
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        super().resizeEvent(event)
+        self.grip.move(self.width() - GRIP_SIZE - 4, self.height() - GRIP_SIZE - 4)
+        self.grip.raise_()
 
     def _fill_menu(self) -> None:
         self.size_menu.clear()

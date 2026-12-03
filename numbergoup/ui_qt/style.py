@@ -159,6 +159,7 @@ def tavern_stylesheet(p: Palette) -> str:
     }}
     QLabel#unlockHandle {{ color: {p.primary}; font-size: 20pt; }}
     QLabel#unlockName {{ font-size: 13pt; font-weight: 600; }}
+    QLabel#resizeGrip {{ color: {p.primary}; }}
     """
 
 

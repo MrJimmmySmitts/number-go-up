@@ -103,6 +103,30 @@ class TavernTests(unittest.TestCase):
         self.assertEqual((layout.get(K.DAILY).column, layout.get(K.DAILY).row), (2, 4))
         self.assertEqual((layout.get(K.NOTES).column, layout.get(K.NOTES).row), (0, 1))
 
+    def test_dragging_the_corner_snaps_to_an_allowed_size(self) -> None:
+        self.window.set_unlocked(True)
+        grid, grip = self.window.grid, self.slot(K.STATS).cover.grip
+        self.assertTrue(grip.isVisible())
+        half = grid.area(DEFAULT.get(K.DAILY))  # columns 0 and 1
+        grip.started.emit()
+        grip.moved.emit(grid.mapToGlobal(half.topRight()))
+        grip.ended.emit(grid.mapToGlobal(half.topRight()))
+        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.HALF_BANNER)
+
+        grip.started.emit()
+        far = grid.mapToGlobal(grid.rect().bottomRight())  # 4 x 6: Banner is nearest
+        grip.ended.emit(far)
+        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.BANNER)
+
+    def test_a_corner_dragged_where_there_is_no_room_is_refused(self) -> None:
+        self.window.set_unlocked(True)
+        grid, grip = self.window.grid, self.slot(K.DAILY).cover.grip
+        grip.started.emit()
+        with mock.patch("numbergoup.ui_qt.app.QApplication.beep"):
+            grip.ended.emit(grid.mapToGlobal(grid.rect().bottomRight()))
+        self.assertIn("no room", self.window._status.text())
+        self.assertEqual(self.window.layout_shown, DEFAULT)
+
     def test_no_room_is_refused_with_a_reason(self) -> None:
         self.window.set_unlocked(True)
         with mock.patch("numbergoup.ui_qt.app.QApplication.beep"):
