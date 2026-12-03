@@ -3,9 +3,9 @@
 Coin is earned by finishing tasks (:mod:`numbergoup.games.coin`) and from the
 Taproom's takings, and spent on rooms (:mod:`numbergoup.games.taproom`) and
 upgrades (:mod:`numbergoup.games.upgrades`), which also cost the Forge's
-fittings (:mod:`numbergoup.games.forge`). The
-balance is never stored: it's worked out from the logs and the ledger, so
-synced devices agree on it.
+fittings (:mod:`numbergoup.games.forge`) and the Library's blueprints
+(:mod:`numbergoup.games.library`). The balance is never stored: it's worked out
+from the logs and the ledger, so synced devices agree on it.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.skills import Skill
-from numbergoup.games import forge, garden
+from numbergoup.games import forge, garden, library
 from numbergoup.games.coin import task_coin
 from numbergoup.games.ledger import utc_now
 from numbergoup.games.taproom import (
@@ -75,6 +75,7 @@ class TaproomState:
     space: int  # rooms the Tavern has space for
     hearth_level: int
     fittings: int  # from the Forge, to spend on upgrades
+    blueprints: int  # from the Library, to spend on upgrades
     upgrades: tuple[UpgradeState, ...]
 
     @property
@@ -122,6 +123,12 @@ class TaproomService:
         made = forge.build(self._store.entries(forge.GAME)).fittings_made
         return made - taproom.fittings_spent
 
+    def blueprints(self, taproom: Taproom | None = None) -> int:
+        """Return the Library's blueprints left to spend."""
+        taproom = taproom or self._taproom()
+        made = library.build(self._store.entries(library.GAME)).blueprints_made
+        return made - taproom.blueprints_spent
+
     def state(self) -> TaproomState:
         """Return everything the Taproom shows now."""
         taproom = self._taproom()
@@ -132,6 +139,7 @@ class TaproomService:
         rate = takings_rate(len(taproom.rooms), tier, tuple(taproom.upgrades)) * (1 + kitchen)
         coin = self.coin(taproom)
         fittings = self.fittings(taproom)
+        blueprints = self.blueprints(taproom)
         full_at = taproom.full_at()
         rooms = tuple(
             RoomState(
@@ -147,7 +155,7 @@ class TaproomService:
                 upgrade in taproom.upgrades,
                 None
                 if upgrade in taproom.upgrades
-                else why_not_upgrade(upgrade, taproom.upgrades, coin, fittings),
+                else why_not_upgrade(upgrade, taproom.upgrades, coin, fittings, blueprints),
             )
             for upgrade in Upgrade
         )
@@ -165,6 +173,7 @@ class TaproomService:
             space=room_space(hearth_level),
             hearth_level=hearth_level,
             fittings=fittings,
+            blueprints=blueprints,
             upgrades=upgrades,
         )
 
@@ -188,12 +197,19 @@ class TaproomService:
         self._hub.notify(TOPIC_TAPROOM)
 
     def upgrade(self, upgrade: Upgrade) -> None:
-        """Buy ``upgrade`` with coin and fittings (``UserError`` if it can't be bought now)."""
+        """Buy ``upgrade`` with coin, fittings and blueprints (``UserError`` if it can't be)."""
         taproom = self._taproom()
         coin, fittings = self.coin(taproom), self.fittings(taproom)
-        reason = why_not_upgrade(upgrade, taproom.upgrades, coin, fittings)
+        reason = why_not_upgrade(
+            upgrade, taproom.upgrades, coin, fittings, self.blueprints(taproom)
+        )
         if reason is not None:
             raise UserError(reason)
-        data = {"upgrade": upgrade.key, "price": upgrade.price, "fittings": upgrade.fittings}
+        data = {
+            "upgrade": upgrade.key,
+            "price": upgrade.price,
+            "fittings": upgrade.fittings,
+            "blueprints": upgrade.blueprints,
+        }
         self._store.add(GAME, UPGRADE, self._now(), data)
         self._hub.notify(TOPIC_TAPROOM)

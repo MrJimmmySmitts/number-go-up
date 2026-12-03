@@ -23,12 +23,18 @@ GAME_COMING = "Its game opens in a later update; until then it adds to the takin
 PLAYABLE = {
     Room.GARDEN: "Plant seeds; harvests stock the kitchen.",
     Room.FORGE: "Strike while the band glows; pieces make fittings for upgrades.",
+    Room.LIBRARY: "Slide the blocks into order; solves make blueprints for upgrades.",
 }
 
 
 def opener(host: TaproomHost, room: Room) -> Callable[[], None]:
     """Return what opens ``room``'s game (only for rooms in :data:`PLAYABLE`)."""
-    return {Room.GARDEN: host.open_garden, Room.FORGE: host.open_forge}[room]
+    openers = {
+        Room.GARDEN: host.open_garden,
+        Room.FORGE: host.open_forge,
+        Room.LIBRARY: host.open_library,
+    }
+    return openers[room]
 
 
 class RoomCard(QFrame):

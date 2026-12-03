@@ -1,4 +1,4 @@
-"""An upgrade in the Taproom: what it does, its price in coin and fittings, and fitting it."""
+"""An upgrade in the Taproom: what it does, what it costs, and fitting it."""
 
 from __future__ import annotations
 
@@ -6,14 +6,23 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from numbergoup.games.upgrades import Upgrade
 from numbergoup.service.taproom import UpgradeState
-from numbergoup.ui_qt.games.taproom.look import coin_text, fittings_text
+from numbergoup.ui_qt.games.taproom.look import blueprints_text, coin_text, fittings_text
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost
 
 FITTED = "Fitted ✓"
+
+
+def price_text(upgrade: Upgrade) -> str:
+    """Return what ``upgrade`` costs, such as ``🪙 150  ·  🔩 6 fittings  ·  📜 3 blueprints``."""
+    parts = [coin_text(upgrade.price), fittings_text(upgrade.fittings)]
+    if upgrade.blueprints:
+        parts.append(blueprints_text(upgrade.blueprints))
+    return "  ·  ".join(parts)
 
 
 class UpgradeCard(QFrame):
@@ -48,9 +57,7 @@ class UpgradeCard(QFrame):
             bottom.addWidget(fitted)
             bottom.addStretch(1)
         else:
-            price = QLabel(
-                f"{coin_text(state.upgrade.price)}  ·  {fittings_text(state.upgrade.fittings)}"
-            )
+            price = QLabel(price_text(state.upgrade))
             price.setObjectName("small")
             bottom.addWidget(price)
             bottom.addStretch(1)

@@ -67,8 +67,15 @@ tasks do.
   better pieces (and harder metals: iron, steel at Might 5, mithril at Might 10) make more
   **fittings**. Play as much as you like, but only a few pieces a day are kept (3, plus one
   every 3 Might levels, up to 10); after that rounds are practice. Might also widens the band.
+- **The Library** (Wits' game) opens once its room is built. Slide the numbered blocks into
+  order, with the gap last: click a block in line with the gap (a whole run slides at once)
+  or use the arrow keys, and Space starts the next puzzle. Each solve makes **blueprints**:
+  1 from the Primer (3×3), 2 from the Treatise (4×4, Wits 5), 4 from the Codex (5×5,
+  Wits 10). Only a few solves a day are kept (2, plus one every 4 Wits levels, up to 6);
+  after that puzzles are practice. Every puzzle is mixed by legal moves, so it can be solved.
 - **Upgrades.** Coin and fittings fit out the Taproom: oak barrels and brass taps raise the
-  takings an hour, and a deep cellar lets them pile up for 4 more hours.
+  takings an hour, and a deep cellar lets them pile up for 4 more hours. Later upgrades also
+  need blueprints: a painted sign, a fireside snug and a brewhouse.
 - **Tiers.** Character level makes the Tavern grander: a roadside shack, an inn at level 5
   and a great hall at level 12, multiplying the takings.
 
@@ -141,14 +148,14 @@ another module's private names.
 | 1 | `catalogue` | Loads the built-in tasks from `data/catalogue.txt` (edit tasks there, not in code) |
 | 1 | `palette` | Light and dark palettes, rarity and skill colours, shared by the UI and tools |
 | 1 | `tavern` | The Tavern's layout: grid, panel sizes, moving, resizing, saving (no toolkit) |
-| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, rooms, tiers), `upgrades`, `garden` (plots, seeds, the kitchen), `forge` (rounds, metals, pieces) |
+| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, rooms, tiers), `upgrades`, `garden` (plots, seeds, the kitchen), `forge` (rounds, metals, pieces), `library` (puzzles, tomes, solves) |
 | 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v9 and migrations), `retag` (moving built-in tasks onto the new stats), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings`, `ledger` (the games) |
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `discovery` (UDP) |
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
-| 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, `taproom` (coin, takings, rooms, upgrades), `garden`, `forge`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
+| 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, `taproom` (coin, takings, rooms, upgrades), `garden`, `forge`, `library`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
-| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`look`, `takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`look`, `plot_card`, `page`), `forge/` (`look`, `anvil`, `page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
+| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`look`, `takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`look`, `plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `library/` (`look`, `board`, `page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
 | 5 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing and syncing, no Flet), `autosync` (syncing by itself, no Flet), `today` (what the screens show, no Flet), `paths`, and `views/` (the Flet screens: `app`, `host`, `login_view`, `link_view`, `today_view`, `records_view`, `hold`, `sound_output`) |
 | 6 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 

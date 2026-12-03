@@ -35,6 +35,7 @@ from numbergoup.domain.tasks import TaskState
 from numbergoup.palette import DARK, LIGHT, Palette
 from numbergoup.service import forge as forge_service
 from numbergoup.service import garden as garden_service
+from numbergoup.service import library as library_service
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TAPROOM, TOPIC_TASKS
 from numbergoup.sound import MAX_VOLUME, SoundPlayer
@@ -47,6 +48,7 @@ from numbergoup.ui_qt.gallery.board import GalleryBoard
 from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
 from numbergoup.ui_qt.games.forge.page import ForgePage
 from numbergoup.ui_qt.games.garden.page import GardenPage
+from numbergoup.ui_qt.games.library.page import LibraryPage
 from numbergoup.ui_qt.games.taproom.page import TaproomPage
 from numbergoup.ui_qt.games.taproom.panel import TaproomPanel
 from numbergoup.ui_qt.hold import HoldController, HoldTarget
@@ -129,6 +131,7 @@ class MainWindow(QMainWindow):
         self.taproom_page: TaproomPage | None = None
         self.garden_page: GardenPage | None = None
         self.forge_page: ForgePage | None = None
+        self.library_page: LibraryPage | None = None
         self._pages: QStackedWidget | None = None
         self.title_bar: TitleBar | None = None
         self.grid: TavernGrid | None = None
@@ -257,6 +260,8 @@ class MainWindow(QMainWindow):
         self._pages.addWidget(self.garden_page)
         self.forge_page = ForgePage(self)
         self._pages.addWidget(self.forge_page)
+        self.library_page = LibraryPage(self)
+        self._pages.addWidget(self.library_page)
         outer.addWidget(self._pages, 1)
 
         self._status = named(QLabel(""), "status")
@@ -378,6 +383,8 @@ class MainWindow(QMainWindow):
             self.garden_page.refresh()
         if self.forge_open and self.forge_page is not None:
             self.forge_page.refresh()
+        if self.library_open and self.library_page is not None:
+            self.library_page.refresh()
 
     def _refresh_windows(self) -> None:
         if self.records is not None:
@@ -532,7 +539,7 @@ class MainWindow(QMainWindow):
 
     def _open_page(
         self,
-        page: TaproomPage | GardenPage | ForgePage | None,
+        page: TaproomPage | GardenPage | ForgePage | LibraryPage | None,
         built: Callable[[], bool] | None = None,
         not_built: str = "",
     ) -> None:
@@ -588,6 +595,20 @@ class MainWindow(QMainWindow):
     def close_forge(self) -> None:
         """Go back from the Forge to the Taproom."""
         if self.forge_open:
+            self.open_taproom()
+
+    @property
+    def library_open(self) -> bool:
+        """Return whether the Library's page is showing."""
+        return self._showing(self.library_page)
+
+    def open_library(self) -> None:
+        """Show the Library's page (once its room is built)."""
+        self._open_page(self.library_page, self._book.library.built, library_service.NOT_BUILT)
+
+    def close_library(self) -> None:
+        """Go back from the Library to the Taproom."""
+        if self.library_open:
             self.open_taproom()
 
     def open_mini(self) -> None:

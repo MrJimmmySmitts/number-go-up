@@ -22,6 +22,7 @@ from numbergoup.service.hub import (
     Listener,
 )
 from numbergoup.service.journal import JournalService
+from numbergoup.service.library import LibraryService
 from numbergoup.service.notes import NoteService
 from numbergoup.service.progress import ProgressService
 from numbergoup.service.taproom import TaproomService
@@ -36,8 +37,8 @@ class Book:
     """One open profile's services. Every change is saved immediately.
 
     Each area has its own service: :attr:`journal`, :attr:`tasks`,
-    :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`, :attr:`garden`
-    and :attr:`forge`. What they share (today's date, change notifications and
+    :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`, :attr:`garden`,
+    :attr:`forge` and :attr:`library`. What they share (today's date, change notifications and
     preferences) is here too.
     """
 
@@ -58,6 +59,7 @@ class Book:
         self.taproom = TaproomService(self._hub, self.progress, now)
         self.garden = GardenService(self._hub, self.progress, now)
         self.forge = ForgeService(self._hub, self.progress, self.taproom, now)
+        self.library = LibraryService(self._hub, self.progress, self.taproom, now)
 
     @property
     def notice(self) -> str | None:

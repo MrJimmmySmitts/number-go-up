@@ -24,6 +24,7 @@ from numbergoup.games.taproom import HEARTH_LEVELS_PER_ROOM
 from numbergoup.service.taproom import TaproomState
 from numbergoup.ui_qt.games.taproom.look import (
     TAVERN_ICON,
+    blueprints_text,
     coin_text,
     fittings_text,
     rate_text,
@@ -160,7 +161,10 @@ class TaproomPage(QWidget):
         if state is None:
             return
         self.coin.setText(coin_text(state.coin))
-        self.fittings.setText(f"{fittings_text(state.fittings)} from the Forge")
+        self.fittings.setText(
+            f"{fittings_text(state.fittings)} from the Forge"
+            f"  ·  {blueprints_text(state.blueprints)} from the Library"
+        )
         self.tier.setText(tier_text(state))
         self.rate.setText(
             f"Takings: {rate_text(state)}, up to {coin_text(state.cap)} while you're away."
@@ -168,7 +172,7 @@ class TaproomPage(QWidget):
         )
         self.takings.show_state(state)
         self.space.setText(self._space_text(state))
-        self.upgrades_note.setText("paid for with coin and the Forge's fittings")
+        self.upgrades_note.setText("paid for with coin, fittings and blueprints")
         self._show_rooms(state)
         self._show_upgrades(state)
 

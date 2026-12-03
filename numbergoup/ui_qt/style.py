@@ -180,6 +180,14 @@ def taproom_stylesheet(p: Palette) -> str:
     QLabel#strikePip[score="miss"] {{ background: {p.red}; }}
     QLabel#strikePip[score="hit"] {{ background: {p.amber}; }}
     QLabel#strikePip[score="sweet"] {{ background: {p.green}; }}
+    QPushButton#slideTile {{
+        background: {p.raised}; color: {p.text}; border: 1px solid {p.border};
+        border-radius: 12px; font-family: {SERIF}; font-size: 18pt;
+    }}
+    QPushButton#slideTile:enabled:hover {{ border: 2px solid {p.primary}; }}
+    QPushButton#slideTile:disabled {{ color: {p.text}; }}
+    QPushButton#slideTile[home="true"] {{ border: 2px solid {p.green}; }}
+    QPushButton#slideTile[gap="true"] {{ background: {p.track}; border: none; }}
     """
 
 

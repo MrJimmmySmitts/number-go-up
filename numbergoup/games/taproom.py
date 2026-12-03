@@ -14,7 +14,7 @@ Its state is worked out from ledger entries (:mod:`numbergoup.games.ledger`):
 * ``found`` - the Taproom opened (the earliest one counts);
 * ``buy`` - a room bought, with its ``price`` (only the first buy of a room counts);
 * ``upgrade`` - an upgrade bought (:mod:`numbergoup.games.upgrades`), with its
-  ``price`` and ``fittings`` (only the first of each counts);
+  ``price``, ``fittings`` and ``blueprints`` (only the first of each counts);
 * ``collect`` - takings collected, with the ``rate`` and cap (``hours``) then.
   What each collection brought is worked out from the time since the one
   before it (in the order every device agrees on), so two devices collecting
@@ -137,6 +137,7 @@ class Taproom:
     last_collected: datetime | None
     upgrades: dict[Upgrade, datetime] = field(default_factory=dict)  # each bought, and when
     fittings_spent: int = 0
+    blueprints_spent: int = 0
 
     @property
     def cap_hours(self) -> int:
@@ -172,6 +173,7 @@ def build(entries: list[Entry]) -> Taproom:
     upgrades: dict[Upgrade, datetime] = {}
     spent = 0
     fittings = 0
+    blueprints = 0
     collected = 0
     last: datetime | None = None
     for entry in ordered:
@@ -186,13 +188,14 @@ def build(entries: list[Entry]) -> Taproom:
                 upgrades[upgrade] = entry.at
                 spent += int(_number(entry.data, "price"))
                 fittings += int(_number(entry.data, "fittings"))
+                blueprints += int(_number(entry.data, "blueprints"))
         elif entry.action == COLLECT:
             since = last or founded
             if since is not None:
                 hours = _number(entry.data, "hours") or CAP_HOURS
                 collected += takings(since, entry.at, _number(entry.data, "rate"), hours)
             last = entry.at
-    return Taproom(founded, rooms, spent, collected, last, upgrades, fittings)
+    return Taproom(founded, rooms, spent, collected, last, upgrades, fittings, blueprints)
 
 
 def why_not_buy(taproom: Taproom, room: Room, coin: int, hearth_level: int) -> str | None:
