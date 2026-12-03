@@ -81,7 +81,7 @@ class HoldController(QObject):
             self._say("Keep holding until the ring fills to complete it.", seconds=3)
 
     def cancel(self, target: HoldTarget) -> bool:
-        """Stop charging ``target`` (a press that turned into a drag). Returns whether it was."""
+        """Stop charging ``target`` (let go too soon). Returns whether it was charging."""
         if self._target is None or self._target is not target:
             return False
         self._stop()

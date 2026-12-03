@@ -1,4 +1,4 @@
-"""Tests for the Qt task boards: cards, press-and-hold, drag, filters, challenges, the task menu."""
+"""Tests for the Qt task boards: cards, press-and-hold, pages, filters, challenges, the task menu."""
 
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QLabel
 except ImportError:  # the Qt UI is optional
@@ -109,16 +110,63 @@ class QtBoardTests(unittest.TestCase):
         self.assertIn("Keep holding", self.status())
         self.assertEqual(card.orb.progress, 0)
 
-    def test_dragging_scrolls_instead_of_completing(self) -> None:
+    def test_the_cards_turn_a_page_at_a_time(self) -> None:
+        gallery = self.daily.gallery
+        self.assertGreater(gallery.pages, 1)
+        back, forward = gallery.arrows
+        self.assertFalse(back.isVisibleTo(gallery), "nothing before the first page")
+        self.assertTrue(forward.isVisibleTo(gallery))
+        self.assertEqual(len(gallery.dots.dots), gallery.pages)
+        self.assertEqual(gallery.dots.dots[0].property("current"), True)
+
+        forward.click()
+        self.assertEqual(gallery.current, 1)
+        self.assertTrue(back.isVisibleTo(gallery))
+        self.settle(0.4)  # the glide
+        first = self.daily.cards()[gallery.paging.per_page]
+        place = first.mapTo(gallery.rail.viewport(), QPoint(0, 0)).x()
+        self.assertEqual(place, gallery.paging.margin, "the page's first card sits in focus")
+
+        gallery.dots.dots[0].click()
+        self.assertEqual(gallery.current, 0)
+        gallery.fades[1].setVisible(True)
+        QTest.mouseClick(gallery.fades[1], Qt.MouseButton.LeftButton)
+        self.assertEqual(gallery.current, 1, "clicking the faded next page turns to it")
+
+    def test_the_wheel_turns_pages_and_refreshing_keeps_the_page(self) -> None:
+        gallery = self.daily.gallery
+
+        def wheel(notches: int) -> None:
+            event = QWheelEvent(
+                QPointF(10, 10),
+                QPointF(10, 10),
+                QPoint(0, 0),
+                QPoint(0, -120 * notches),
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+                Qt.ScrollPhase.NoScrollPhase,
+                False,
+            )
+            gallery.rail.wheelEvent(event)
+
+        wheel(1)
+        self.assertEqual(gallery.current, 1)
+        wheel(-1)
+        self.assertEqual(gallery.current, 0)
+        wheel(2)
+        self.assertEqual(gallery.current, 2)
+        self.daily.refresh()
+        self.assertEqual(gallery.current, 2)
+
+    def test_moving_while_holding_still_completes(self) -> None:
         card = self.daily.cards()[0]
         QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=QPoint(100, 20))
         QTest.mouseMove(card, QPoint(40, 20))
         self.settle()
-        self.assertTrue(self.daily.gallery.dragging)
+        self.assertGreater(card.orb.progress, 0, "no dragging to cancel the hold")
         QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(40, 20))
         self.settle()
-        self.assertFalse(self.book.tasks.find(card.task.title)[0].done_today)
-        self.assertNotIn("Keep holding", self.status())
+        self.assertIn("Keep holding", self.status())
 
     def test_future_duties_are_locked(self) -> None:
         task = self.book.tasks.find("Sweep the floor")[0].task

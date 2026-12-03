@@ -20,7 +20,10 @@ Settings (sound, volume, light or dark, Link a phone) and Mini view.
 
 The panels (Character, Taproom, Daily tasks, Weekly duties, Challenges, Bullet journal and Notes) sit
 on a grid 4 columns wide; 4 rows fill the screen, and the Tavern scrolls when panels reach
-further down. **Unlock Mode** covers them so they can be arranged: drag one to move it, and
+further down. Daily tasks, Weekly duties and Challenges show their cards a page at a time:
+the page in focus sits in the middle with faded glimpses of the pages either side, and the
+round arrows, the dots underneath, a click on a faded glimpse or the mouse wheel turn the
+page (press and hold a card to complete it). **Unlock Mode** covers them so they can be arranged: drag one to move it, and
 drag its bottom-right corner or pick a size on it to resize it (the corner snaps to the
 nearest size). **Lock layout** saves the layout to the profile; **Reset layout** goes back to
 the default. Every panel can take every size, in grid cells (columns by rows), each shown
@@ -142,7 +145,7 @@ another module's private names.
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, `taproom` (coin, takings, rooms, upgrades), `garden`, `forge`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
-| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `link_window` ("Link a phone"), `taproom/` (`look`, `takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`look`, `plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
+| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `link_window` ("Link a phone"), `taproom/` (`look`, `takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`look`, `plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
 | 5 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing and syncing, no Flet), `autosync` (syncing by itself, no Flet), `today` (what the screens show, no Flet), `paths`, `views/` (the Flet screens: `app`, `host`, `login_view`, `link_view`, `today_view`, `records_view`, `hold`, `sound_output`), and `check` and `check_view` (the phone build check) |
 | 6 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 

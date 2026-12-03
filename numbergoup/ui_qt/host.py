@@ -72,10 +72,6 @@ class Holds(Protocol):
     def end_hold(self, target: HoldTarget, *, quiet: bool = False) -> None:
         """Let go of ``target``: cancel the charge if it was too soon."""
 
-    def cancel_hold(self, target: HoldTarget) -> bool:
-        """Stop charging ``target`` (a press that turned into a drag)."""
-        ...
-
 
 class NewTasks(Protocol):
     """Adding your own task."""

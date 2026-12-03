@@ -1,4 +1,4 @@
-"""One task tile (Qt): press and hold to complete it, drag to scroll its gallery."""
+"""One task tile (Qt): press and hold to complete it."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import describe_schedule
 from numbergoup.domain.tasks import TaskState
 from numbergoup.palette import mix, rarity_colour, skill_colour, tint
-from numbergoup.ui_qt.gallery.scroller import Gallery
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 from numbergoup.ui_qt.widgets.pill import Pill
 
@@ -21,14 +20,13 @@ if TYPE_CHECKING:
 
 
 class TaskCard(QFrame):
-    """One task tile. Press and hold it to complete the task; drag to scroll its gallery."""
+    """One task tile. Press and hold it to complete the task."""
 
     def __init__(
         self,
         host: CardHost,
         state: TaskState,
         *,
-        gallery: Gallery | None = None,
         badge: tuple[str, str] | None = None,
         locked: str | None = None,
         parent: QWidget | None = None,
@@ -38,7 +36,6 @@ class TaskCard(QFrame):
         Args:
             host: What the card may use from the window.
             state: The task and how it stands today.
-            gallery: The gallery the card scrolls with, if any.
             badge: Text and colour for a small tag, such as ``("TODAY", blue)``.
             locked: If set, holding the card shows this message instead of completing it.
             parent: The widget the card belongs to.
@@ -49,7 +46,6 @@ class TaskCard(QFrame):
         self.state = state
         self.task = state.task
         self.locked = locked
-        self._gallery = gallery
         finished = state.done_today
         colour = rarity_colour(self.task.rarity, palette)
         rest = palette.raised if finished or locked else palette.surface
@@ -118,22 +114,14 @@ class TaskCard(QFrame):
         """Return whether this card shows as done."""
         return self.state.done_today or self.orb.done
 
-    # ----- mouse: hold to complete, drag to scroll, right-click for the menu -----
+    # ----- mouse: hold to complete, right-click for the menu -----
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Start a possible hold (and a possible drag)."""
+        """Start a hold."""
         if event.button() != Qt.MouseButton.LeftButton:
             super().mousePressEvent(event)
             return
-        if self._gallery is not None:
-            self._gallery.press(event.globalPosition().x())
         self.host.begin_hold(self)
-        event.accept()
-
-    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Turn the press into a drag once the pointer moves far enough."""
-        if self._gallery is not None and self._gallery.drag(event.globalPosition().x()):
-            self.host.cancel_hold(self)
         event.accept()
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
@@ -141,8 +129,7 @@ class TaskCard(QFrame):
         if event.button() != Qt.MouseButton.LeftButton:
             super().mouseReleaseEvent(event)
             return
-        dragged = self._gallery.release() if self._gallery is not None else False
-        self.host.end_hold(self, quiet=dragged)
+        self.host.end_hold(self)
         event.accept()
 
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:  # noqa: N802 - Qt's name

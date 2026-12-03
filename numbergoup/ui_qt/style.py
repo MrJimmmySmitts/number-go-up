@@ -93,6 +93,16 @@ def stylesheet(palette: Palette) -> str:
     QPushButton[kind="arrow"]:hover {{ background: {p.hover}; }}
     QPushButton[kind="secondary"][size="small"] {{ padding: 5px 10px; font-size: 9pt; }}
     QScrollArea, QWidget#galleryInner {{ background: transparent; }}
+    QWidget#galleryFade {{ background: {rgba(p.surface, 0.62)}; }}
+    QPushButton#carouselArrow {{
+        background: {p.surface}; color: {p.primary}; border: 1px solid {p.border};
+        border-radius: 8px; padding: 0; font-size: 15pt; font-weight: 600;
+    }}
+    QPushButton#carouselArrow:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
+    QPushButton#pageDot {{ background: {p.border}; border: none; border-radius: 4px; padding: 0; }}
+    QPushButton#pageDot:hover {{ background: {p.faint}; }}
+    QPushButton#pageDot[current="true"] {{ background: {p.primary}; }}
+    QLabel#pageCount {{ color: {p.faint}; font-size: 8pt; }}
     QPushButton[kind="date"] {{
         background: transparent; color: {p.text}; font-family: {SERIF}; font-size: 13pt;
         font-weight: 400; padding: 2px 12px;

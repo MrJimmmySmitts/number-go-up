@@ -399,10 +399,6 @@ class MainWindow(QMainWindow):
         """Cancel the charge if the task was let go of too soon."""
         self._holds.end(target, quiet=quiet)
 
-    def cancel_hold(self, target: HoldTarget) -> bool:
-        """Stop charging ``target`` (a press that turned into a drag)."""
-        return self._holds.cancel(target)
-
     def _complete(self, target: HoldTarget) -> None:
         """Log the held task and show what it earned."""
         page = self.centralWidget()

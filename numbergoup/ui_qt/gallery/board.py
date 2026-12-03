@@ -23,7 +23,7 @@ from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.palette import rarity_colour
-from numbergoup.ui_qt.gallery.scroller import Gallery
+from numbergoup.ui_qt.gallery.carousel import Carousel
 from numbergoup.ui_qt.gallery.task_card import TaskCard
 from numbergoup.ui_qt.widgets.icons import dot_icon
 from numbergoup.ui_qt.style import set_kind
@@ -39,7 +39,7 @@ SEARCH_LIMIT = 60
 
 
 class GalleryBoard(QFrame):
-    """A titled, sideways-scrolling row of task cards: daily tasks or weekly duties."""
+    """A titled carousel of task cards, a page at a time: daily tasks or weekly duties."""
 
     DAILY = "daily"
     DUTIES = "duties"
@@ -60,7 +60,7 @@ class GalleryBoard(QFrame):
                 self._category = Category(stored["category"]) if stored.get("category") else None
                 self._rarity = Rarity(stored["rarity"]) if stored.get("rarity") else None
 
-        self.gallery = Gallery()  # made first: the arrow buttons scroll it
+        self.gallery = Carousel()
         box = QVBoxLayout(self)
         box.setContentsMargins(18, 12, 18, 12)
         box.setSpacing(8)
@@ -77,8 +77,6 @@ class GalleryBoard(QFrame):
             add = self._button("＋ New", self._new_task, "secondary")
             set_kind(add, size="small")
             top.addWidget(add)
-        top.addWidget(self._button("‹", lambda: self.gallery.page(-1), "arrow"))
-        top.addWidget(self._button("›", lambda: self.gallery.page(1), "arrow"))
         box.addLayout(top)
         self._filters: QWidget | None = None
         if kind == self.DAILY:
@@ -125,14 +123,14 @@ class GalleryBoard(QFrame):
     # ----- drawing -----
 
     def refresh(self) -> None:
-        """Rebuild the cards, keeping the scroll position."""
-        position = self.gallery.left
+        """Rebuild the cards, staying on the same page."""
+        page = self.gallery.current
         self.gallery.clear()
         if self.kind == self.DAILY:
             self._fill_daily()
         else:
             self._fill_duties()
-        QTimer.singleShot(0, self.gallery, lambda: self.gallery.set_left(position))
+        self.gallery.show_page(page, glide=False)
 
     def cards(self) -> list[TaskCard]:
         """Return the cards showing now."""
@@ -165,7 +163,7 @@ class GalleryBoard(QFrame):
                 )
             return
         for state in states[:SEARCH_LIMIT]:
-            self.gallery.add(TaskCard(self.host, state, gallery=self.gallery))
+            self.gallery.add(TaskCard(self.host, state))
         hidden = len(states) - SEARCH_LIMIT
         if hidden > 0:
             self._message(f"+ {hidden} more.\nNarrow the search to see them.")
@@ -200,9 +198,7 @@ class GalleryBoard(QFrame):
             else:
                 badge = (f"MISSED {name}", palette.red)
                 locked = f"was due {duty.day:%A}"
-            self.gallery.add(
-                TaskCard(self.host, duty.state, gallery=self.gallery, badge=badge, locked=locked)
-            )
+            self.gallery.add(TaskCard(self.host, duty.state, badge=badge, locked=locked))
 
     def _message(self, text: str, *, add_text: str = "") -> None:
         holder = QWidget()
@@ -237,7 +233,7 @@ class GalleryBoard(QFrame):
 
     def _search_now(self) -> None:
         self._search_timer.stop()
-        self.gallery.set_left(0)
+        self.gallery.show_page(0, glide=False)
         self.refresh()
 
     def _save_filters(self) -> None:
