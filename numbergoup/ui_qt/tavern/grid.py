@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QGridLayout, QSizePolicy, QSpacerItem, QWidget
 
 from numbergoup.palette import Palette
 from numbergoup.tavern import COLUMNS, ROWS, Layout, PanelKind, Placement
+from numbergoup.ui_qt.tavern.cells import Span, index_at, spans
 from numbergoup.ui_qt.tavern.slot import PanelSlot
 
 SPACING = 14
@@ -63,6 +64,7 @@ class TavernGrid(QWidget):
             grid.setColumnStretch(column, 1)
         self._grid = grid
         self._spacers: list[QSpacerItem] = []
+        self._cells_of_spacers: list[tuple[int, int]] = []
 
     @property
     def layout_shown(self) -> Layout | None:
@@ -77,8 +79,9 @@ class TavernGrid(QWidget):
             self._grid.removeItem(spacer)
         # Empty cells keep their share of the space.
         expanding = QSizePolicy.Policy.Expanding
-        self._spacers = [QSpacerItem(0, 0, expanding, expanding) for _ in self._empty(layout)]
-        for spacer, (column, row) in zip(self._spacers, self._empty(layout), strict=True):
+        self._cells_of_spacers = self._empty(layout)
+        self._spacers = [QSpacerItem(0, 0, expanding, expanding) for _ in self._cells_of_spacers]
+        for spacer, (column, row) in zip(self._spacers, self._cells_of_spacers, strict=True):
             self._grid.addItem(spacer, row, column)
         for kind, slot in self.slots.items():
             placement = layout.get(kind)
@@ -124,18 +127,34 @@ class TavernGrid(QWidget):
             slot.set_unlocked(on and placement is not None, placement.size if placement else None)
         self.update()
 
+    def _edges(self) -> tuple[list[Span], list[Span]]:
+        """Return each column's and each row's (first, last) pixel, as laid out now."""
+        self._grid.activate()
+        columns: list[list[int | None]] = [[None] * COLUMNS, [None] * COLUMNS]
+        rows: list[list[int | None]] = [[None] * ROWS, [None] * ROWS]
+        boxes: list[tuple[QRect, int, int, int, int]] = []
+        if self._layout is not None:
+            for placement in self._layout:
+                size = placement.size
+                box = self.slots[placement.kind].geometry()
+                boxes.append((box, placement.column, placement.row, size.columns, size.rows))
+        for spacer, (column, row) in zip(self._spacers, self._cells_of_spacers, strict=True):
+            boxes.append((spacer.geometry(), column, row, 1, 1))
+        for box, column, row, wide, tall in boxes:
+            if box.isEmpty():
+                continue
+            columns[0][column], columns[1][column + wide - 1] = box.left(), box.right()
+            rows[0][row], rows[1][row + tall - 1] = box.top(), box.bottom()
+        return (
+            spans(COLUMNS, columns[0], columns[1], self.width(), SPACING),
+            spans(ROWS, rows[0], rows[1], self.height(), SPACING),
+        )
+
     def cell_at(self, point: QPoint) -> tuple[int, int]:
         """Return the (column, row) under the screen point ``point`` (clamped to the grid)."""
         local = self.mapFromGlobal(point)
-        column = next(
-            (c for c in range(COLUMNS) if local.x() < self._grid.cellRect(0, c).right() + SPACING),
-            COLUMNS - 1,
-        )
-        row = next(
-            (r for r in range(ROWS) if local.y() < self._grid.cellRect(r, 0).bottom() + SPACING),
-            ROWS - 1,
-        )
-        return column, row
+        columns, rows = self._edges()
+        return index_at(local.x(), columns, SPACING), index_at(local.y(), rows, SPACING)
 
     def show_target(self, placement: Placement | None, *, fits: bool = True) -> None:
         """Outline where a dragged panel would land (red if it can't), or nothing."""
@@ -150,12 +169,12 @@ class TavernGrid(QWidget):
 
     def area(self, placement: Placement) -> QRect:
         """Return the rectangle ``placement``'s cells cover."""
-        first = self._grid.cellRect(placement.row, placement.column)
-        last = self._grid.cellRect(
-            placement.row + placement.size.rows - 1,
-            placement.column + placement.size.columns - 1,
-        )
-        return first.united(last)
+        columns, rows = self._edges()
+        left = columns[placement.column][0]
+        right = columns[placement.column + placement.size.columns - 1][1]
+        top = rows[placement.row][0]
+        bottom = rows[placement.row + placement.size.rows - 1][1]
+        return QRect(QPoint(left, top), QPoint(right, bottom))
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         super().paintEvent(event)
@@ -167,6 +186,9 @@ class TavernGrid(QWidget):
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         empty = self._empty(self._layout) if self._layout is not None else []
+        columns, rows = self._edges()
         for column, row in empty:
-            painter.drawRoundedRect(self._grid.cellRect(row, column).adjusted(2, 2, -2, -2), 14, 14)
+            (left, right), (top, bottom) = columns[column], rows[row]
+            box = QRect(QPoint(left, top), QPoint(right, bottom))
+            painter.drawRoundedRect(box.adjusted(2, 2, -2, -2), 14, 14)
         painter.end()

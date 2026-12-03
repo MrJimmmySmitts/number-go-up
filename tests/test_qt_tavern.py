@@ -20,7 +20,7 @@ except ImportError:  # the Qt UI is optional
 
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.tavern import DEFAULT, PanelKind, Size, parse
+from numbergoup.tavern import DEFAULT, PanelKind, Size, move, parse
 from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
@@ -102,6 +102,30 @@ class TavernTests(unittest.TestCase):
         layout = self.window.layout_shown
         self.assertEqual((layout.get(K.DAILY).column, layout.get(K.DAILY).row), (2, 4))
         self.assertEqual((layout.get(K.NOTES).column, layout.get(K.NOTES).row), (0, 1))
+
+    def test_the_drop_outline_matches_the_panels_after_a_swap(self) -> None:
+        self.window.set_unlocked(True)
+        self.window._arranger._try(move(DEFAULT, K.DAILY, 2, 4))  # Daily and Notes swap
+        self.app.processEvents()
+        grid = self.window.grid
+        for placement in self.window.layout_shown:
+            self.assertEqual(
+                grid.area(placement), self.slot(placement.kind).geometry(), placement.kind
+            )
+            middle = grid.mapToGlobal(grid.area(placement).center())
+            column, row = grid.cell_at(middle)
+            self.assertIs(self.window.layout_shown.at(column, row), placement, placement.kind)
+
+        # Notes now sits where Daily was; drag it back onto Daily.
+        cover = self.slot(K.NOTES).cover
+        start = grid.mapToGlobal(grid.area(self.window.layout_shown.get(K.NOTES)).center())
+        target = grid.mapToGlobal(grid.area(self.window.layout_shown.get(K.DAILY)).center())
+        cover.drag_started.emit(start)
+        cover.drag_moved.emit(target)
+        self.assertTrue(grid._mark.isVisible() and grid._mark.fits)
+        self.assertEqual(grid._mark.geometry(), self.slot(K.DAILY).geometry())
+        cover.drag_ended.emit(target)
+        self.assertEqual(self.window.layout_shown, DEFAULT)
 
     def test_dragging_the_corner_snaps_to_an_allowed_size(self) -> None:
         self.window.set_unlocked(True)
