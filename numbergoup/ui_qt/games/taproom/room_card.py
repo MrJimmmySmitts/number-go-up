@@ -17,28 +17,29 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost
 
 ICON_SIZE = 56
-GAME_COMING = "Its game opens in a later update."
 PLAYABLE = {
     Room.GARDEN: "Plant seeds; harvests stock the kitchen.",
     Room.FORGE: "Strike while the band glows; pieces make fittings for upgrades.",
     Room.LIBRARY: "Slide the blocks into order; solves make blueprints for upgrades.",
     Room.OBSERVATORY: "Join the stars to match a sketch; charted ones bless the takings.",
+    Room.BOARD: "Choose the way on short trips; trophies buy upgrades.",
 }
 
 
 def opener(host: TaproomHost, room: Room) -> Callable[[], None]:
-    """Return what opens ``room``'s game (only for rooms in :data:`PLAYABLE`)."""
+    """Return what opens ``room``'s game."""
     openers = {
         Room.GARDEN: host.open_garden,
         Room.FORGE: host.open_forge,
         Room.LIBRARY: host.open_library,
         Room.OBSERVATORY: host.open_observatory,
+        Room.BOARD: host.open_adventurers,
     }
     return openers[room]
 
 
 class RoomCard(QFrame):
-    """One room: what it's for, and Enter for its game (or word that it's coming)."""
+    """One room: what it's for, and Enter for its game."""
 
     def __init__(self, host: TaproomHost, room: Room, parent: QWidget | None = None) -> None:
         """Show ``room``."""
@@ -79,15 +80,13 @@ class RoomCard(QFrame):
 
         bottom = QHBoxLayout()
         bottom.setSpacing(8)
-        self.enter: QPushButton | None = None
-        self.note = QLabel(PLAYABLE.get(room, GAME_COMING))
+        self.note = QLabel(PLAYABLE[room])
         self.note.setObjectName("faint")
         self.note.setWordWrap(True)
         bottom.addWidget(self.note, 1)
-        if room in PLAYABLE:
-            self.enter = QPushButton("Enter ›")
-            set_kind(self.enter, kind="primary", size="small")
-            enter = opener(host, room)
-            self.enter.clicked.connect(lambda _checked=False: enter())
-            bottom.addWidget(self.enter, 0, Qt.AlignmentFlag.AlignBottom)
+        self.enter = QPushButton("Enter ›")
+        set_kind(self.enter, kind="primary", size="small")
+        enter = opener(host, room)
+        self.enter.clicked.connect(lambda _checked=False: enter())
+        bottom.addWidget(self.enter, 0, Qt.AlignmentFlag.AlignBottom)
         box.addLayout(bottom)

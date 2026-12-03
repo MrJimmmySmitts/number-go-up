@@ -43,6 +43,7 @@ from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.board import GalleryBoard
 from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
+from numbergoup.ui_qt.games.adventurers.page import AdventurersPage
 from numbergoup.ui_qt.games.forge.page import ForgePage
 from numbergoup.ui_qt.games.garden.page import GardenPage
 from numbergoup.ui_qt.games.library.page import LibraryPage
@@ -131,6 +132,7 @@ class MainWindow(QMainWindow):
         self.forge_page: ForgePage | None = None
         self.library_page: LibraryPage | None = None
         self.observatory_page: ObservatoryPage | None = None
+        self.adventurers_page: AdventurersPage | None = None
         self._pages: QStackedWidget | None = None
         self.title_bar: TitleBar | None = None
         self.grid: TavernGrid | None = None
@@ -263,6 +265,8 @@ class MainWindow(QMainWindow):
         self._pages.addWidget(self.library_page)
         self.observatory_page = ObservatoryPage(self)
         self._pages.addWidget(self.observatory_page)
+        self.adventurers_page = AdventurersPage(self)
+        self._pages.addWidget(self.adventurers_page)
         outer.addWidget(self._pages, 1)
 
         self._status = named(QLabel(""), "status")
@@ -388,6 +392,8 @@ class MainWindow(QMainWindow):
             self.library_page.refresh()
         if self.observatory_open and self.observatory_page is not None:
             self.observatory_page.refresh()
+        if self.adventurers_open and self.adventurers_page is not None:
+            self.adventurers_page.refresh()
 
     def _refresh_windows(self) -> None:
         if self.records is not None:
@@ -542,7 +548,15 @@ class MainWindow(QMainWindow):
 
     def _open_page(
         self,
-        page: TaproomPage | GardenPage | ForgePage | LibraryPage | ObservatoryPage | None,
+        page: (
+            TaproomPage
+            | GardenPage
+            | ForgePage
+            | LibraryPage
+            | ObservatoryPage
+            | AdventurersPage
+            | None
+        ),
     ) -> None:
         """Show ``page`` in place of the panels."""
         if self._pages is None or page is None:
@@ -621,6 +635,20 @@ class MainWindow(QMainWindow):
     def close_observatory(self) -> None:
         """Go back from the Observatory to the Taproom."""
         if self.observatory_open:
+            self.open_taproom()
+
+    @property
+    def adventurers_open(self) -> bool:
+        """Return whether the Adventurers' board's page is showing."""
+        return self._showing(self.adventurers_page)
+
+    def open_adventurers(self) -> None:
+        """Show the Adventurers' board's page."""
+        self._open_page(self.adventurers_page)
+
+    def close_adventurers(self) -> None:
+        """Go back from the Adventurers' board to the Taproom."""
+        if self.adventurers_open:
             self.open_taproom()
 
     def open_mini(self) -> None:

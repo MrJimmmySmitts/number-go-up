@@ -14,7 +14,8 @@ Its state is worked out from ledger entries (:mod:`numbergoup.games.ledger`):
 * ``buy`` - a room bought, from older versions when rooms cost coin. It's ignored
   now, so the coin paid for rooms is back;
 * ``upgrade`` - an upgrade bought (:mod:`numbergoup.games.upgrades`), with its
-  ``price``, ``fittings`` and ``blueprints`` (only the first of each counts);
+  ``price``, ``fittings``, ``blueprints`` and ``trophies`` (only the first of each
+  counts);
 * ``collect`` - takings collected, with the ``rate`` and cap (``hours``) then.
   What each collection brought is worked out from the time since the one
   before it (in the order every device agrees on), so two devices collecting
@@ -125,6 +126,7 @@ class Taproom:
     upgrades: dict[Upgrade, datetime] = field(default_factory=dict)  # each bought, and when
     fittings_spent: int = 0
     blueprints_spent: int = 0
+    trophies_spent: int = 0
 
     @property
     def cap_hours(self) -> int:
@@ -161,6 +163,7 @@ def build(entries: list[Entry]) -> Taproom:
     spent = 0
     fittings = 0
     blueprints = 0
+    trophies = 0
     collected = 0
     last: datetime | None = None
     for entry in ordered:
@@ -171,10 +174,11 @@ def build(entries: list[Entry]) -> Taproom:
                 spent += int(_number(entry.data, "price"))
                 fittings += int(_number(entry.data, "fittings"))
                 blueprints += int(_number(entry.data, "blueprints"))
+                trophies += int(_number(entry.data, "trophies"))
         elif entry.action == COLLECT:
             since = last or founded
             if since is not None:
                 hours = _number(entry.data, "hours") or CAP_HOURS
                 collected += takings(since, entry.at, _number(entry.data, "rate"), hours)
             last = entry.at
-    return Taproom(founded, spent, collected, last, upgrades, fittings, blueprints)
+    return Taproom(founded, spent, collected, last, upgrades, fittings, blueprints, trophies)

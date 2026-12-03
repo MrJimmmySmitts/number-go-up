@@ -18,6 +18,7 @@ ROOM_ICONS = {
 TAVERN_ICON = "\N{BEER MUG}"
 FITTINGS = "\N{NUT AND BOLT}"
 BLUEPRINTS = "\N{SCROLL}"
+TROPHIES = "\N{TROPHY}"
 
 
 def coin_text(amount: int) -> str:
@@ -33,6 +34,11 @@ def fittings_text(amount: int) -> str:
 def blueprints_text(amount: int) -> str:
     """Return a number of blueprints, such as ``📜 3 blueprints``."""
     return f"{BLUEPRINTS} {amount:,} blueprint{'' if amount == 1 else 's'}"
+
+
+def trophies_text(amount: int) -> str:
+    """Return a number of trophies, such as ``🏆 4 trophies``."""
+    return f"{TROPHIES} {amount:,} troph{'y' if amount == 1 else 'ies'}"
 
 
 def duration_text(span: timedelta) -> str:

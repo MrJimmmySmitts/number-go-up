@@ -2,8 +2,8 @@
 
 Status: phases 1 (the new stats), 2 (coin and the Taproom), 3 (the Garden), 4 (the
 Forge, with the Taproom's first upgrades), 5 (the Library, with upgrades that need
-blueprints) and 6 (the Observatory, whose constellations bless the takings) done. Decided
-on 2026-12-03:
+blueprints), 6 (the Observatory, whose constellations bless the takings) and 7 (the
+Adventurers' board, whose trophies buy upgrades) done. Decided on 2026-12-03:
 
 - **The combined Tavern plan.** The Tavern is yours to run. Each stat runs one part of it,
   with its own game and its own meaning for levelling up, and they all feed one slow idle
@@ -13,6 +13,12 @@ on 2026-12-03:
 - **Economy:** stat levels unlock content and speed things up; each finished task also
   gives **coin** to spend in the Tavern. Playing is always free and unlimited.
 - **First game:** the Garden, built together with the Taproom core.
+
+> **These games are scaffolding.** For now the aim is the structure: one game per stat,
+> each feeding the Taproom through the ledger, each with its own page. Almost every game
+> here is likely to change, or be replaced, once the whole set is in place and played
+> (noted 2026-12-04). Tuning the numbers is a long way off: until then they're only
+> placeholders that keep each game working.
 
 ## 1. Ground rules
 
@@ -82,23 +88,26 @@ the real speed-ups come from the stats and the other games.
   takings: upgrades, the kitchen and the Observatory's blessings do.
 - **Upgrades** are bought with coin plus materials from the games. The first four (phase 4)
   cost coin and the Forge's fittings; the next three (phase 5) also need the Library's
-  blueprints:
+  blueprints, and the last three (phase 7) the Adventurers' board's trophies:
 
-  | Upgrade | Coin | Fittings | Blueprints | Does |
-  |---|---|---|---|---|
-  | Oak barrels | 60 | 4 | | +1 coin an hour |
-  | Deep cellar | 120 | 8 | | takings pile up for 4 more hours (12 in all) |
-  | Brass taps | 180 | 12 | | +2 coin an hour |
-  | Iron lanterns | 300 | 24 | | +3 coin an hour |
-  | Painted sign | 150 | 6 | 3 | +2 coin an hour |
-  | Fireside snug | 240 | 10 | 6 | takings pile up for 4 more hours |
-  | Brewhouse | 450 | 30 | 12 | +5 coin an hour |
+  | Upgrade | Coin | Fittings | Blueprints | Trophies | Does |
+  |---|---|---|---|---|---|
+  | Oak barrels | 60 | 4 | | | +1 coin an hour |
+  | Deep cellar | 120 | 8 | | | takings pile up for 4 more hours (12 in all) |
+  | Brass taps | 180 | 12 | | | +2 coin an hour |
+  | Iron lanterns | 300 | 24 | | | +3 coin an hour |
+  | Painted sign | 150 | 6 | 3 | | +2 coin an hour |
+  | Fireside snug | 240 | 10 | 6 | | takings pile up for 4 more hours |
+  | Brewhouse | 450 | 30 | 12 | | +5 coin an hour |
+  | Trophy wall | 200 | 8 | | 4 | +3 coin an hour |
+  | Guest rooms | 320 | 12 | 4 | 8 | takings pile up for 4 more hours |
+  | Minstrel's corner | 500 | 20 | 8 | 15 | +6 coin an hour |
 
   They're `upgrade` entries in the Taproom's ledger, with what was paid (an older device's
-  rows have no `blueprints`, which counts as none); a collection records the cap (`hours`)
+  rows have no `blueprints` or `trophies`, which counts as none); a collection records the cap (`hours`)
   it was made under.
 - **Hearth level** used to set how many rooms the Tavern had space for. With every room
-  open, it has no part in the Taproom for now (still to decide, section 8).
+  open, Hearth gets its own game instead: the hearth fire (section 5, phase 8).
 - **Character level** sets the Tavern's tier: a roadside shack, then an inn, then a hall,
   following the existing titles (Novice to Legend).
 
@@ -107,7 +116,8 @@ and takings are worked out from the time since the last collection (also a ledge
 
 ## 5. The games
 
-Each stat runs one game. The numbers here are first guesses, to be tuned in play.
+Each stat runs one game. The numbers here are placeholders, not tuning (see the note at
+the top): they only keep each game working while the structure takes shape.
 
 ### Garden (Vigour) - built (phase 3)
 Pure idle. Plant seeds in plots; they grow in real time and wait, ready, until harvested.
@@ -209,14 +219,38 @@ Taproom; Spirit reveals the sky, and one constellation is charted a night.
 - **Stored as:** ledger entries, `chart` (constellation), one per constellation charted;
   the first of each counts. The tracing itself happens in the UI and isn't stored.
 
-### Adventurers' board (Kinship)
-Idle. Patrons become adventurers; send a party on a timed expedition and they come back
-with loot and a short story for the Tavern's chronicle.
-- **Kinship level:** bigger parties, new kinds of guests and longer expeditions.
-- Forge gear makes expeditions safer and faster.
+### Adventurers' board (Kinship) - built (phase 7)
+Active and short. Decided 2026-12-04: choose-a-path trips rather than timed idle
+expeditions; trophies buy new Taproom upgrades; Forge gear comes later. Entered through
+the Taproom (the board's card).
+- **A trip** goes to a destination and passes a few stops, each a scene drawn from a shared
+  pool (a fork in the road, a locked chest, a rope bridge...). At each, choose the sure way
+  (1 trophy) or the bold way (2 trophies if it comes off, none if not). Getting there adds
+  a bonus. Each stop's outcome is a line of the trip's story, kept in the board's
+  **chronicle** (the latest five). Turning back mid-trip costs nothing.
 
-### Hearth
-Hearth has no separate game: it's the Taproom itself (section 4).
+  | Destination | Kinship | Stops | Bonus |
+  |---|---|---|---|
+  | The old mill | 1 | 2 | 0 |
+  | Whispering wood | 4 | 3 | 1 |
+  | Sunken crypt | 8 | 3 | 2 |
+  | Dragon's peak | 12 | 4 | 4 |
+
+- **Kinship level:** further destinations; more luck (bold ways come off 50% of the time,
+  3% more a level, up to 80%); more trips kept a day (2, plus one every 4 levels, up to 6),
+  like the Forge's daily limit. Trips after that are practice.
+- **Later:** Forge gear for the party (safer or richer trips), more scenes per destination.
+- **Stored as:** ledger entries, `trip` (destination, trophies, story), one per trip kept.
+  Trophies are capped at the most the destination can give. The trip itself is played in
+  the UI and isn't stored.
+
+### Hearth fire (Hearth) - phase 8
+Decided 2026-12-04: Hearth gets a simple game of its own, replacing its old job of making
+space for rooms. Idle and simple: keep the hearth fire stoked. It burns down over real
+time, making **warmth** while it burns; stoke it now and then to keep it going (nothing is
+lost when it goes out: it just stops making warmth). Warmth is a new resource for the
+Taproom (cosy upgrades, or takings that pile up for longer: to settle in phase 8).
+- **Hearth level:** the fire burns longer between stokes and makes warmth faster.
 
 ## 6. How it's built
 
@@ -249,12 +283,16 @@ Each phase is its own release, built, tested and committed on its own.
 6. **Observatory** (done): constellations traced against a faint sketch, Spirit revealing
    the sky, one charted a night, blessings on the Taproom's takings and cap; an Observatory
    page entered through the Taproom.
-7. **Adventurers' board.**
-8. **Phone:** coin, the Taproom and the Garden on the phone.
+7. **Adventurers' board** (done): choose-a-path trips, destinations by Kinship, the daily
+   limit, trophies and the chronicle; three Taproom upgrades that need trophies; a board
+   page entered through the Taproom.
+8. **Hearth fire:** Hearth's own game, making warmth.
+9. **Phone:** coin, the Taproom and the Garden on the phone.
 
 ## 8. Still to decide
 
 - ~~The look~~: cards and icons, matching the rest of the app (decided 2026-12-03).
 - ~~Where the Taproom lives~~: a Tavern panel that opens a full page (decided 2026-12-03).
-- Exact numbers: coin per task, takings rate and cap, growth times.
-- What Hearth level does, now that it no longer makes space for rooms.
+- ~~What Hearth level does~~: its own game, the hearth fire (decided 2026-12-04).
+- Exact numbers: coin per task, takings rate and cap, growth times. Not for a long while
+  (2026-12-04): the games come first, and most are likely to change.

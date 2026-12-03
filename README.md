@@ -54,8 +54,8 @@ tasks do.
   then waits to be collected (nothing is lost). Its panel shows the coin, what's waiting and
   a Collect button; **Open** shows the full Taproom page (Esc goes back).
 - **Rooms.** The Garden, Forge, Library, Observatory and Adventurers' board are open from the
-  start, each the home of one stat's game (the board's arrives in a later update). There's
-  nothing to build: Enter on a room's card plays its game.
+  start, each the home of one stat's game. There's nothing to build: Enter on a room's card
+  plays its game. (The games are early scaffolding and likely to change.)
 - **The Garden** (Vigour's game): Enter on its card, or the Garden line on the Taproom panel. Pick a seed, plant it in an empty plot, and harvest it
   when it has grown; nothing wilts. Each harvest stocks the kitchen, raising the takings for
   a while (mint +10% for 12h, lavender +25% for 24h, moonpetal +50% for 48h, up to double).
@@ -77,9 +77,16 @@ tasks do.
   rest fade, and there's no timer. Spirit reveals more of the sky (nine constellations, up
   to Spirit 15), and one can be charted a night. Each charted constellation blesses the
   Taproom for good: a little more coin an hour, or takings that pile up for longer.
+- **The Adventurers' board** (Kinship's game): send a party on a short trip. At each stop,
+  choose the sure way (1 trophy, press 1) or the bold way (2 trophies or none, press 2);
+  Space sets out. Each trip's story goes in the board's chronicle. Kinship opens further
+  destinations (the old mill up to Dragon's peak at Kinship 12), brings more luck and keeps
+  more trips a day (2, plus one every 4 Kinship levels, up to 6); after that trips are
+  practice. **Trophies** pay for later upgrades.
 - **Upgrades.** Coin and fittings fit out the Taproom: oak barrels and brass taps raise the
   takings an hour, and a deep cellar lets them pile up for 4 more hours. Later upgrades also
-  need blueprints: a painted sign, a fireside snug and a brewhouse.
+  need blueprints (a painted sign, a fireside snug and a brewhouse) or trophies (a trophy
+  wall, guest rooms and a minstrel's corner).
 - **Tiers.** Character level makes the Tavern grander: a roadside shack, an inn at level 5
   and a great hall at level 12, multiplying the takings.
 
@@ -152,14 +159,14 @@ another module's private names.
 | 1 | `catalogue` | Loads the built-in tasks from `data/catalogue.txt` (edit tasks there, not in code) |
 | 1 | `palette` | Light and dark palettes, rarity and skill colours, shared by the UI and tools |
 | 1 | `tavern` | The Tavern's layout: grid, panel sizes, moving, resizing, saving (no toolkit) |
-| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, rooms, tiers), `upgrades`, `garden` (plots, seeds, the kitchen), `forge` (rounds, metals, pieces), `library` (puzzles, tomes, solves), `observatory` (constellations, tracing, blessings) |
+| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, rooms, tiers), `upgrades`, `garden` (plots, seeds, the kitchen), `forge` (rounds, metals, pieces), `library` (puzzles, tomes, solves), `observatory` (constellations, tracing, blessings), `adventurers` (destinations, trips, the chronicle) |
 | 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v9 and migrations), `retag` (moving built-in tasks onto the new stats), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings`, `ledger` (the games) |
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `discovery` (UDP) |
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
-| 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, `taproom` (coin, takings, upgrades), `garden`, `forge`, `library`, `observatory`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
+| 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, `taproom` (coin, takings, upgrades), `garden`, `forge`, `library`, `observatory`, `adventurers`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
-| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`look`, `takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`look`, `plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `library/` (`look`, `board`, `page`), `observatory/` (`look`, `sky`, `page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
+| 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`look`, `takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`look`, `plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `library/` (`look`, `board`, `page`), `observatory/` (`look`, `sky`, `page`), `adventurers/` (`look`, `page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
 | 5 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing and syncing, no Flet), `autosync` (syncing by itself, no Flet), `today` (what the screens show, no Flet), `paths`, and `views/` (the Flet screens: `app`, `host`, `login_view`, `link_view`, `today_view`, `records_view`, `hold`, `sound_output`) |
 | 6 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 

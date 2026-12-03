@@ -203,6 +203,9 @@ class TaproomHost(HasBook, Coloured, Feedback, Protocol):
     def open_observatory(self) -> None:
         """Show the Observatory's page."""
 
+    def open_adventurers(self) -> None:
+        """Show the Adventurers' board's page."""
+
 
 class GardenHost(HasBook, Coloured, Feedback, Protocol):
     """What the Garden's page uses."""
@@ -230,3 +233,10 @@ class ObservatoryHost(HasBook, Coloured, Feedback, Protocol):
 
     def close_observatory(self) -> None:
         """Go back from the Observatory to the Taproom."""
+
+
+class AdventurersHost(HasBook, Coloured, Feedback, Protocol):
+    """What the Adventurers' board's page uses."""
+
+    def close_adventurers(self) -> None:
+        """Go back from the Adventurers' board to the Taproom."""

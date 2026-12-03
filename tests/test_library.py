@@ -183,9 +183,9 @@ class UpgradeRuleTests(unittest.TestCase):
     def test_new_upgrades_need_blueprints(self) -> None:
         self.assertEqual([u.blueprints for u in Upgrade][:4], [0, 0, 0, 0], "old ones don't")
         sign = Upgrade.SIGN
-        self.assertIn("3 blueprints", why_not_upgrade(sign, [], 999, 99, 2) or "")
-        self.assertIn("fittings", why_not_upgrade(sign, [], 999, 0, 99) or "")
-        self.assertIsNone(why_not_upgrade(sign, [], 150, 6, 3))
+        self.assertIn("3 blueprints", why_not_upgrade(sign, [], 999, 99, blueprints=2) or "")
+        self.assertIn("fittings", why_not_upgrade(sign, [], 999, 0, blueprints=99) or "")
+        self.assertIsNone(why_not_upgrade(sign, [], 150, 6, blueprints=3))
         self.assertIsNone(why_not_upgrade(Upgrade.BARRELS, [], 60, 4), "no blueprints needed")
 
     def test_the_taproom_counts_blueprints_spent(self) -> None:

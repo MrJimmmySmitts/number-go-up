@@ -8,7 +8,12 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLay
 
 from numbergoup.games.upgrades import Upgrade
 from numbergoup.service.taproom import UpgradeState
-from numbergoup.ui_qt.games.taproom.look import blueprints_text, coin_text, fittings_text
+from numbergoup.ui_qt.games.taproom.look import (
+    blueprints_text,
+    coin_text,
+    fittings_text,
+    trophies_text,
+)
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
@@ -22,6 +27,8 @@ def price_text(upgrade: Upgrade) -> str:
     parts = [coin_text(upgrade.price), fittings_text(upgrade.fittings)]
     if upgrade.blueprints:
         parts.append(blueprints_text(upgrade.blueprints))
+    if upgrade.trophies:
+        parts.append(trophies_text(upgrade.trophies))
     return "  ·  ".join(parts)
 
 

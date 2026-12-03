@@ -81,7 +81,7 @@ class ForgeWindowTests(unittest.TestCase):
         self.window.open_taproom()
         card = present(self.window.taproom_page).cards[1]
         self.assertIs(card.room, Room.FORGE)
-        present(card.enter).click()
+        card.enter.click()
         self.assertTrue(self.window.forge_open)
         page = present(self.window.forge_page)
         self.assertTrue(page.metal_buttons[Metal.IRON].isChecked())

@@ -90,7 +90,7 @@ class ObservatoryWindowTests(unittest.TestCase):
         self.window.open_taproom()
         cards = present(self.window.taproom_page).cards
         card = next(c for c in cards if c.room is Room.OBSERVATORY)
-        present(card.enter).click()
+        card.enter.click()
         self.assertTrue(self.window.observatory_open)
         page = present(self.window.observatory_page)
         QTest.keyClick(page, Qt.Key.Key_Escape)

@@ -3,8 +3,9 @@
 Coin is earned by finishing tasks (:mod:`numbergoup.games.coin`) and from the
 Taproom's takings (:mod:`numbergoup.games.taproom`), and spent on upgrades
 (:mod:`numbergoup.games.upgrades`), which also cost the Forge's fittings
-(:mod:`numbergoup.games.forge`) and the Library's blueprints
-(:mod:`numbergoup.games.library`). The Observatory's constellations bless the
+(:mod:`numbergoup.games.forge`), the Library's blueprints
+(:mod:`numbergoup.games.library`) and the Adventurers' board's trophies
+(:mod:`numbergoup.games.adventurers`). The Observatory's constellations bless the
 takings (:mod:`numbergoup.games.observatory`). The balance is never stored: it's
 worked out from the logs and the ledger, so synced devices agree on it.
 """
@@ -16,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from numbergoup.domain.errors import UserError
-from numbergoup.games import forge, garden, library, observatory
+from numbergoup.games import adventurers, forge, garden, library, observatory
 from numbergoup.games.coin import task_coin
 from numbergoup.games.ledger import utc_now
 from numbergoup.games.taproom import (
@@ -62,6 +63,7 @@ class TaproomState:
     full_in: timedelta  # until the takings stop filling (zero when full)
     fittings: int  # from the Forge, to spend on upgrades
     blueprints: int  # from the Library, to spend on upgrades
+    trophies: int  # from the Adventurers' board, to spend on upgrades
     upgrades: tuple[UpgradeState, ...]
 
     @property
@@ -106,6 +108,12 @@ class TaproomService:
         made = library.build(self._store.entries(library.GAME)).blueprints_made
         return made - taproom.blueprints_spent
 
+    def trophies(self, taproom: Taproom | None = None) -> int:
+        """Return the Adventurers' board's trophies left to spend."""
+        taproom = taproom or self._taproom()
+        made = adventurers.build(self._store.entries(adventurers.GAME)).trophies_made
+        return made - taproom.trophies_spent
+
     def state(self) -> TaproomState:
         """Return everything the Taproom shows now."""
         taproom = self._taproom()
@@ -120,6 +128,7 @@ class TaproomService:
         coin = self.coin(taproom)
         fittings = self.fittings(taproom)
         blueprints = self.blueprints(taproom)
+        trophies = self.trophies(taproom)
         full_at = taproom.full_at(stars.hours)
         upgrades = tuple(
             UpgradeState(
@@ -127,7 +136,14 @@ class TaproomService:
                 upgrade in taproom.upgrades,
                 None
                 if upgrade in taproom.upgrades
-                else why_not_upgrade(upgrade, taproom.upgrades, coin, fittings, blueprints),
+                else why_not_upgrade(
+                    upgrade,
+                    taproom.upgrades,
+                    coin,
+                    fittings,
+                    blueprints=blueprints,
+                    trophies=trophies,
+                ),
             )
             for upgrade in Upgrade
         )
@@ -145,6 +161,7 @@ class TaproomService:
             full_in=max(full_at - now, timedelta(0)) if full_at else timedelta(0),
             fittings=fittings,
             blueprints=blueprints,
+            trophies=trophies,
             upgrades=upgrades,
         )
 
@@ -159,11 +176,16 @@ class TaproomService:
         return state.waiting
 
     def upgrade(self, upgrade: Upgrade) -> None:
-        """Buy ``upgrade`` with coin, fittings and blueprints (``UserError`` if it can't be)."""
+        """Buy ``upgrade`` with coin and materials (``UserError`` if it can't be)."""
         taproom = self._taproom()
         coin, fittings = self.coin(taproom), self.fittings(taproom)
         reason = why_not_upgrade(
-            upgrade, taproom.upgrades, coin, fittings, self.blueprints(taproom)
+            upgrade,
+            taproom.upgrades,
+            coin,
+            fittings,
+            blueprints=self.blueprints(taproom),
+            trophies=self.trophies(taproom),
         )
         if reason is not None:
             raise UserError(reason)
@@ -172,6 +194,7 @@ class TaproomService:
             "price": upgrade.price,
             "fittings": upgrade.fittings,
             "blueprints": upgrade.blueprints,
+            "trophies": upgrade.trophies,
         }
         self._store.add(GAME, UPGRADE, self._now(), data)
         self._hub.notify(TOPIC_TAPROOM)

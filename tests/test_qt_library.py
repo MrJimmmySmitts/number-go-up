@@ -89,7 +89,7 @@ class LibraryWindowTests(unittest.TestCase):
     def test_the_library_opens_from_its_room_card_and_esc_goes_back(self) -> None:
         self.window.open_taproom()
         card = next(c for c in present(self.window.taproom_page).cards if c.room is Room.LIBRARY)
-        present(card.enter).click()
+        card.enter.click()
         self.assertTrue(self.window.library_open)
         page = present(self.window.library_page)
         QTest.keyClick(page, Qt.Key.Key_Escape)

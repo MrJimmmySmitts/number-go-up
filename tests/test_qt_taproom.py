@@ -90,16 +90,14 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertFalse(present(self.window.grid).isVisible(), "the page takes the panels' place")
         self.assertEqual([card.room for card in page.cards], list(Room))
         for card in page.cards:
-            self.assertEqual(card.enter is None, card.room is Room.BOARD, "the board comes later")
-        board = page.cards[-1]
-        self.assertIn("later update", board.note.text())
+            self.assertEqual(card.enter.text(), "Enter ›", "every room has a game")
+            self.assertTrue(card.note.text())
         self.assertIn("Upgrades raise it", page.rate.text())
 
     def test_the_garden_opens_from_the_taproom(self) -> None:
         self.window.open_taproom()
         card = present(self.window.taproom_page).cards[0]
-        self.assertIsNotNone(card.enter)
-        present(card.enter).click()
+        card.enter.click()
         self.assertTrue(self.window.garden_open)
         present(self.window.garden_page).back.click()
         self.assertTrue(self.window.taproom_open, "back to the Taproom")
