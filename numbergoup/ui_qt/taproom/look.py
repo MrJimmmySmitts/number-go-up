@@ -16,11 +16,17 @@ ROOM_ICONS = {
     Room.BOARD: "\N{WORLD MAP}",
 }
 TAVERN_ICON = "\N{BEER MUG}"
+FITTINGS = "\N{NUT AND BOLT}"
 
 
 def coin_text(amount: int) -> str:
     """Return an amount of coin, such as ``🪙 1,250``."""
     return f"{COIN} {amount:,}"
+
+
+def fittings_text(amount: int) -> str:
+    """Return a number of fittings, such as ``🔩 12 fittings``."""
+    return f"{FITTINGS} {amount:,} fitting{'' if amount == 1 else 's'}"
 
 
 def duration_text(span: timedelta) -> str:

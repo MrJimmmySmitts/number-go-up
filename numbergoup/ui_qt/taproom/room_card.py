@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
@@ -19,7 +20,15 @@ if TYPE_CHECKING:
 ICON_SIZE = 56
 BUILT = "Built ✓"
 GAME_COMING = "Its game opens in a later update; until then it adds to the takings."
-PLAYABLE = {Room.GARDEN: "Plant seeds; harvests stock the kitchen."}
+PLAYABLE = {
+    Room.GARDEN: "Plant seeds; harvests stock the kitchen.",
+    Room.FORGE: "Strike while the band glows; pieces make fittings for upgrades.",
+}
+
+
+def opener(host: TaproomHost, room: Room) -> Callable[[], None]:
+    """Return what opens ``room``'s game (only for rooms in :data:`PLAYABLE`)."""
+    return {Room.GARDEN: host.open_garden, Room.FORGE: host.open_forge}[room]
 
 
 class RoomCard(QFrame):
@@ -74,7 +83,8 @@ class RoomCard(QFrame):
             if state.room in PLAYABLE:
                 self.enter = QPushButton("Enter ›")
                 set_kind(self.enter, kind="primary", size="small")
-                self.enter.clicked.connect(lambda _checked=False: host.open_garden())
+                enter = opener(host, state.room)
+                self.enter.clicked.connect(lambda _checked=False: enter())
                 bottom.addWidget(self.enter)
         else:
             price = QLabel(coin_text(state.room.price))

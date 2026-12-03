@@ -1,0 +1,66 @@
+"""The Taproom's upgrades: bought once each, with coin and the Forge's fittings (no toolkit).
+
+Each raises the takings an hour or lets them pile up for longer. They're
+stored as ``upgrade`` entries in the Taproom's ledger
+(:mod:`numbergoup.games.taproom`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from enum import Enum
+
+
+class Upgrade(Enum):
+    """An upgrade: (key, name, coin, fittings, coin an hour more, hours more to fill, what it does)."""
+
+    BARRELS = ("barrels", "Oak barrels", 60, 4, 1.0, 0, "+1 coin an hour.")
+    CELLAR = ("cellar", "Deep cellar", 120, 8, 0.0, 4, "Takings pile up for 4 more hours.")
+    TAPS = ("taps", "Brass taps", 180, 12, 2.0, 0, "+2 coin an hour.")
+    LANTERNS = ("lanterns", "Iron lanterns", 300, 24, 3.0, 0, "+3 coin an hour.")
+
+    def __init__(  # noqa: PLR0917 - an Enum member's value arrives as positional arguments
+        self,
+        key: str,
+        label: str,
+        price: int,
+        fittings: int,
+        rate: float,
+        hours: int,
+        blurb: str,
+    ) -> None:
+        self.key = key
+        self.label = label
+        self.price = price
+        self.fittings = fittings
+        self.rate = rate
+        self.hours = hours
+        self.blurb = blurb
+
+    @classmethod
+    def from_key(cls, key: object) -> Upgrade | None:
+        """Return the upgrade stored as ``key``, or ``None``."""
+        return next((upgrade for upgrade in cls if upgrade.key == key), None)
+
+
+def extra_rate(upgrades: Iterable[Upgrade]) -> float:
+    """Return the coin an hour ``upgrades`` add (before the tier's multiplier)."""
+    return sum(upgrade.rate for upgrade in upgrades)
+
+
+def extra_hours(upgrades: Iterable[Upgrade]) -> int:
+    """Return the hours ``upgrades`` add to the takings' cap."""
+    return sum(upgrade.hours for upgrade in upgrades)
+
+
+def why_not_upgrade(
+    upgrade: Upgrade, bought: Iterable[Upgrade], coin: int, fittings: int
+) -> str | None:
+    """Return why ``upgrade`` can't be bought now, or ``None`` if it can."""
+    if upgrade in set(bought):
+        return "Already fitted."
+    if fittings < upgrade.fittings:
+        return f"Needs {upgrade.fittings} fittings from the Forge; you have {max(fittings, 0)}."
+    if coin < upgrade.price:
+        return f"Costs {upgrade.price} coin; you have {max(coin, 0)}."
+    return None

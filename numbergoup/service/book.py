@@ -10,6 +10,7 @@ from typing import Any
 from numbergoup.domain.settings import UNLINKED_DEVICES
 from numbergoup.games.ledger import utc_now
 from numbergoup.service.challenges import ChallengeService
+from numbergoup.service.forge import ForgeService
 from numbergoup.service.garden import GardenService
 from numbergoup.service.hub import (
     TOPIC_JOURNAL,
@@ -35,8 +36,9 @@ class Book:
     """One open profile's services. Every change is saved immediately.
 
     Each area has its own service: :attr:`journal`, :attr:`tasks`,
-    :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom` and :attr:`garden`. What they share
-    (today's date, change notifications and preferences) is here too.
+    :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`, :attr:`garden`
+    and :attr:`forge`. What they share (today's date, change notifications and
+    preferences) is here too.
     """
 
     def __init__(
@@ -55,6 +57,7 @@ class Book:
         self.notes = NoteService(self._hub)
         self.taproom = TaproomService(self._hub, self.progress, now)
         self.garden = GardenService(self._hub, self.progress, now)
+        self.forge = ForgeService(self._hub, self.progress, self.taproom, now)
 
     @property
     def notice(self) -> str | None:

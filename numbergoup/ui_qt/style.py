@@ -44,6 +44,7 @@ def stylesheet(palette: Palette) -> str:
     QPushButton:focus {{ border: 1px solid {mix(p.primary, p.surface, 0.4)}; }}
     QPushButton[kind="primary"] {{ background: {p.primary}; color: {p.on_primary}; }}
     QPushButton[kind="primary"]:hover {{ background: {p.primary_hover}; }}
+    QPushButton[kind="primary"]:disabled {{ background: {p.track}; color: {p.faint}; }}
     QPushButton[kind="secondary"] {{ background: {p.primary_soft}; color: {p.primary}; }}
     QPushButton[kind="secondary"]:hover {{ background: {mix(p.primary_soft, p.primary, 0.12)}; }}
     QPushButton[kind="choice"] {{
@@ -132,7 +133,7 @@ def rgba(colour: str, alpha: float) -> str:
 
 
 def taproom_stylesheet(p: Palette) -> str:
-    """Return the styles for the Taproom: coin, takings and room cards."""
+    """Return the styles for the Taproom and its games: coin, takings, cards and choices."""
     return f"""
     QLabel#coinCount {{ font-family: {SERIF}; font-size: 26pt; color: {p.amber}; }}
     QLabel#pageTitle {{ font-family: {SERIF}; font-size: 26pt; color: {p.text}; }}
@@ -156,15 +157,19 @@ def taproom_stylesheet(p: Palette) -> str:
     QFrame#plotCard[ready="true"] {{ border: 2px solid {p.green}; }}
     QFrame#plotCard[locked="true"] {{ background: transparent; border: 1px dashed {p.border}; }}
     QLabel#plotIcon {{ font-size: 26pt; }}
-    QPushButton[kind="seed"] {{
+    QPushButton[kind="choice"] {{
         background: {p.field}; color: {p.text}; border: 1px solid {p.border}; padding: 7px 14px;
     }}
-    QPushButton[kind="seed"]:hover {{ border: 1px solid {p.primary}; }}
-    QPushButton[kind="seed"]:checked {{
+    QPushButton[kind="choice"]:hover {{ border: 1px solid {p.primary}; }}
+    QPushButton[kind="choice"]:checked {{
         background: {p.primary_soft}; color: {p.primary}; border: 2px solid {p.primary};
         font-weight: 600;
     }}
-    QPushButton[kind="seed"]:disabled {{ color: {p.faint}; border: 1px dashed {p.border}; }}
+    QPushButton[kind="choice"]:disabled {{ color: {p.faint}; border: 1px dashed {p.border}; }}
+    QLabel#strikePip {{ border-radius: 9px; background: {p.track}; }}
+    QLabel#strikePip[score="miss"] {{ background: {p.red}; }}
+    QLabel#strikePip[score="hit"] {{ background: {p.amber}; }}
+    QLabel#strikePip[score="sweet"] {{ background: {p.green}; }}
     """
 
 

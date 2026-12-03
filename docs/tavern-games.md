@@ -1,6 +1,7 @@
 # The Tavern games: design
 
-Status: phases 1 (the new stats), 2 (coin and the Taproom) and 3 (the Garden) done. Decided on 2026-12-03:
+Status: phases 1 (the new stats), 2 (coin and the Taproom), 3 (the Garden) and 4 (the
+Forge, with the Taproom's first upgrades) done. Decided on 2026-12-03:
 
 - **The combined Tavern plan.** The Tavern is yours to run. Each stat runs one part of it,
   with its own game and its own meaning for levelling up, and they all feed one slow idle
@@ -74,9 +75,18 @@ the real speed-ups come from the stats and the other games.
 
 - **Rooms** are bought with coin. Each opens a game: the Garden, the Forge, the Library,
   the Observatory and the Adventurers' board. Rooms also raise the takings.
-- **Upgrades** (better barrels, a bigger hearth, a bard) are bought with coin plus
-  materials from the games: herbs from the Garden, fittings from the Forge, blueprints
-  from the Library.
+- **Upgrades** are bought with coin plus materials from the games. The first four (phase 4)
+  cost coin and the Forge's fittings:
+
+  | Upgrade | Coin | Fittings | Does |
+  |---|---|---|---|
+  | Oak barrels | 60 | 4 | +1 coin an hour |
+  | Deep cellar | 120 | 8 | takings pile up for 4 more hours (12 in all) |
+  | Brass taps | 180 | 12 | +2 coin an hour |
+  | Iron lanterns | 300 | 24 | +3 coin an hour |
+
+  Later ones can also need blueprints from the Library. They're `upgrade` entries in the
+  Taproom's ledger; a collection records the cap (`hours`) it was made under.
 - **Hearth level** sets how many rooms and staff the Tavern can hold.
 - **Character level** sets the Tavern's tier: a roadside shack, then an inn, then a hall,
   following the existing titles (Novice to Legend).
@@ -107,10 +117,30 @@ not a panel of its own, so the Tavern's grid stays tidy as games arrive.
   worked out from the time and the current Vigour level, so there's nothing to tick while
   the app is closed, and levelling Vigour speeds up what's already growing.
 
-### Forge (Might)
-Active. A timing game: strike while the marker is in the glowing band.
-- **Might level:** a wider band, new metals (iron, steel, mithril) and new recipes.
-- Makes fittings for Taproom upgrades and gear for adventurers.
+### Forge (Might) - built (phase 4)
+Active. A timing game: a marker sweeps along the anvil; strike (Space or a click) while it's
+in the glowing band. Entered through the Taproom (the Forge card's Enter).
+- **A piece** takes five strikes. A strike in the band scores 1, in its bright centre (a
+  third of the band) 2, and the band moves after each strike. The total makes the piece:
+  3 or more Rough, 6 Fine, 9 Masterwork; under 3 it's spoiled and nothing is kept.
+- **Fittings** per piece: the metal's worth times the quality (Rough 1, Fine 2,
+  Masterwork 3).
+
+  | Metal | Might | Marker | Worth |
+  |---|---|---|---|
+  | Iron | 1 | 0.6 sweeps a second | 1 |
+  | Steel | 5 | 0.85 | 2 |
+  | Mithril | 10 | 1.1 | 4 |
+
+- **A daily limit, not a playing limit** (decided 2026-12-03): play as much as you like,
+  but only 3 pieces a day are kept, plus one every 3 Might levels (up to 10). Rounds after
+  that are practice. The day is local time.
+- **Might level:** a wider band (12% of the anvil, +1% a level, up to 30%), more pieces a
+  day and the harder metals.
+- Fittings pay for Taproom upgrades (section 4); gear for adventurers can come with the
+  Adventurers' board.
+- **Stored as:** ledger entries, `forge` (metal, quality), one per piece kept. The round
+  itself is played in the UI and isn't stored.
 
 ### Library (Wits)
 Active. Short puzzles: logic grids, sliding blocks, word ladders.
@@ -137,7 +167,7 @@ Hearth has no separate game: it's the Taproom itself (section 4).
 
 - **Pure models**, one module per game, with no toolkit, in a new `numbergoup/games/`
   package at layer 1 (beside `tavern`): `coin`, `taproom`, `garden` and later `forge`,
-  `library`, `observatory`, `adventurers`. Each is a function of its ledger rows, the stat
+  `library`, `observatory`, `adventurers` (and `upgrades`, the Taproom's). Each is a function of its ledger rows, the stat
   levels and the time, so it can be tested with a fixed clock and reused by the phone app.
 - **Storage:** a `ledger` table (game, action, data as JSON, at, plus uid and stamp) in schema 9,
   synced like logs. Games add rows; nothing is updated in place.
@@ -157,7 +187,8 @@ Each phase is its own release, built, tested and committed on its own.
    Rooms raise the takings now; their games come in the phases below.
 3. **Garden** (done): planting, growing, harvesting, Vigour scaling, harvests stocking the
    kitchen; a Garden page entered through the Taproom.
-4. **Forge.**
+4. **Forge** (done): the timing game, metals, qualities, the daily limit and fittings; the
+   Taproom's first upgrades (coin and fittings); a Forge page entered through the Taproom.
 5. **Library.**
 6. **Observatory.**
 7. **Adventurers' board.**

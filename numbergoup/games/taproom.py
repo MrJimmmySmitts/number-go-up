@@ -13,26 +13,30 @@ Its state is worked out from ledger entries (:mod:`numbergoup.games.ledger`):
 
 * ``found`` - the Taproom opened (the earliest one counts);
 * ``buy`` - a room bought, with its ``price`` (only the first buy of a room counts);
-* ``collect`` - takings collected, with the ``rate`` then. What each collection
-  brought is worked out from the time since the one before it (in the order
-  every device agrees on), so two devices collecting the same hours before
-  they sync are paid once.
+* ``upgrade`` - an upgrade bought (:mod:`numbergoup.games.upgrades`), with its
+  ``price`` and ``fittings`` (only the first of each counts);
+* ``collect`` - takings collected, with the ``rate`` and cap (``hours``) then.
+  What each collection brought is worked out from the time since the one
+  before it (in the order every device agrees on), so two devices collecting
+  the same hours before they sync are paid once.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any
 
 from numbergoup.domain.skills import Skill
 from numbergoup.games.ledger import Entry
+from numbergoup.games.upgrades import Upgrade, extra_hours, extra_rate
 
 GAME = "taproom"
 FOUND = "found"
 BUY = "buy"
 COLLECT = "collect"
+UPGRADE = "upgrade"
 
 CAP_HOURS = 8
 BASE_RATE = 2.0  # coin an hour from the Taproom itself
@@ -109,15 +113,15 @@ def hearth_level_for_space(rooms: int) -> int:
     return max(0, (rooms - 1) * HEARTH_LEVELS_PER_ROOM)
 
 
-def takings_rate(rooms: int, tier: Tier) -> float:
-    """Return the coin an hour the Taproom earns with ``rooms`` rooms at ``tier``."""
-    return (BASE_RATE + ROOM_RATE * rooms) * tier.multiplier
+def takings_rate(rooms: int, tier: Tier, upgrades: tuple[Upgrade, ...] = ()) -> float:
+    """Return the coin an hour earned with ``rooms`` rooms and ``upgrades`` at ``tier``."""
+    return (BASE_RATE + ROOM_RATE * rooms + extra_rate(upgrades)) * tier.multiplier
 
 
-def takings(since: datetime, until: datetime, rate: float) -> int:
-    """Return the takings earned between two moments at ``rate``, up to the cap."""
+def takings(since: datetime, until: datetime, rate: float, cap_hours: float = CAP_HOURS) -> int:
+    """Return the takings earned between two moments at ``rate``, up to ``cap_hours``' worth."""
     hours = (until - since) / timedelta(hours=1)
-    return int(min(max(hours, 0.0), CAP_HOURS) * rate)
+    return int(min(max(hours, 0.0), cap_hours) * rate)
 
 
 @dataclass(frozen=True)
@@ -126,9 +130,16 @@ class Taproom:
 
     founded: datetime | None
     rooms: dict[Room, datetime]  # each room built, and when
-    spent: int  # coin spent on rooms
+    spent: int  # coin spent on rooms and upgrades
     collected: int  # coin collected as takings
     last_collected: datetime | None
+    upgrades: dict[Upgrade, datetime] = field(default_factory=dict)  # each bought, and when
+    fittings_spent: int = 0
+
+    @property
+    def cap_hours(self) -> int:
+        """Return how many hours' takings can pile up."""
+        return CAP_HOURS + extra_hours(self.upgrades)
 
     @property
     def filling_since(self) -> datetime | None:
@@ -138,12 +149,12 @@ class Taproom:
     def waiting(self, now: datetime, rate: float) -> int:
         """Return the takings waiting to be collected at ``now``."""
         since = self.filling_since
-        return 0 if since is None else takings(since, now, rate)
+        return 0 if since is None else takings(since, now, rate, self.cap_hours)
 
     def full_at(self) -> datetime | None:
         """Return when the takings reach the cap (and stop filling)."""
         since = self.filling_since
-        return None if since is None else since + timedelta(hours=CAP_HOURS)
+        return None if since is None else since + timedelta(hours=self.cap_hours)
 
 
 def _number(data: dict[str, Any], key: str) -> float:
@@ -156,7 +167,9 @@ def build(entries: list[Entry]) -> Taproom:
     ordered = sorted((e for e in entries if e.game == GAME), key=lambda e: e.order)
     founded = next((e.at for e in ordered if e.action == FOUND), None)
     rooms: dict[Room, datetime] = {}
+    upgrades: dict[Upgrade, datetime] = {}
     spent = 0
+    fittings = 0
     collected = 0
     last: datetime | None = None
     for entry in ordered:
@@ -165,12 +178,19 @@ def build(entries: list[Entry]) -> Taproom:
             if room is not None and room not in rooms:
                 rooms[room] = entry.at
                 spent += int(_number(entry.data, "price"))
+        elif entry.action == UPGRADE:
+            upgrade = Upgrade.from_key(entry.data.get("upgrade"))
+            if upgrade is not None and upgrade not in upgrades:
+                upgrades[upgrade] = entry.at
+                spent += int(_number(entry.data, "price"))
+                fittings += int(_number(entry.data, "fittings"))
         elif entry.action == COLLECT:
             since = last or founded
             if since is not None:
-                collected += takings(since, entry.at, _number(entry.data, "rate"))
+                hours = _number(entry.data, "hours") or CAP_HOURS
+                collected += takings(since, entry.at, _number(entry.data, "rate"), hours)
             last = entry.at
-    return Taproom(founded, rooms, spent, collected, last)
+    return Taproom(founded, rooms, spent, collected, last, upgrades, fittings)
 
 
 def why_not_buy(taproom: Taproom, room: Room, coin: int, hearth_level: int) -> str | None:

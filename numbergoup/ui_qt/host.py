@@ -198,9 +198,19 @@ class TaproomHost(HasBook, Coloured, Feedback, Protocol):
     def open_garden(self) -> None:
         """Show the Garden's page."""
 
+    def open_forge(self) -> None:
+        """Show the Forge's page."""
+
 
 class GardenHost(HasBook, Coloured, Feedback, Protocol):
     """What the Garden's page uses."""
 
     def close_garden(self) -> None:
         """Go back from the Garden to the Taproom."""
+
+
+class ForgeHost(HasBook, Coloured, Feedback, Protocol):
+    """What the Forge's page uses."""
+
+    def close_forge(self) -> None:
+        """Go back from the Forge to the Taproom."""

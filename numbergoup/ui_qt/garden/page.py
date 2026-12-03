@@ -92,7 +92,7 @@ class GardenPage(QWidget):
         for seed in Seed:
             button = QPushButton(f"{SEED_ICONS[seed]} {seed.label}")
             button.setCheckable(True)
-            set_kind(button, kind="seed")
+            set_kind(button, kind="choice")
             button.clicked.connect(lambda _checked=False, seed=seed: self.choose(seed))
             self._seed_group.addButton(button)
             self.seed_buttons[seed] = button

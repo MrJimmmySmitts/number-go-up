@@ -40,6 +40,7 @@ from numbergoup.sound import MAX_VOLUME, SoundPlayer
 from numbergoup.tavern import Layout, PanelKind, Size, parse
 from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
+from numbergoup.ui_qt.forge.page import ForgePage
 from numbergoup.ui_qt.garden.page import GardenPage
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.board import GalleryBoard
@@ -114,6 +115,7 @@ class MainWindow(QMainWindow):
         self.taproom: TaproomPanel | None = None
         self.taproom_page: TaproomPage | None = None
         self.garden_page: GardenPage | None = None
+        self.forge_page: ForgePage | None = None
         self._pages: QStackedWidget | None = None
         self.title_bar: TitleBar | None = None
         self.grid: TavernGrid | None = None
@@ -237,6 +239,8 @@ class MainWindow(QMainWindow):
         self._pages.addWidget(self.taproom_page)
         self.garden_page = GardenPage(self)
         self._pages.addWidget(self.garden_page)
+        self.forge_page = ForgePage(self)
+        self._pages.addWidget(self.forge_page)
         outer.addWidget(self._pages, 1)
 
         self._status = named(QLabel(""), "status")
@@ -356,6 +360,8 @@ class MainWindow(QMainWindow):
             self.taproom_page.refresh()
         if self.garden_open and self.garden_page is not None:
             self.garden_page.refresh()
+        if self.forge_open and self.forge_page is not None:
+            self.forge_page.refresh()
 
     def _refresh_windows(self) -> None:
         if self.records is not None:
@@ -525,8 +531,8 @@ class MainWindow(QMainWindow):
         self.taproom_page.back.setFocus()
 
     def close_taproom(self) -> None:
-        """Go back from the Taproom (or the Garden) to the Tavern's panels."""
-        if self._pages is not None and (self.taproom_open or self.garden_open):
+        """Go back from the Taproom (or one of its games) to the Tavern's panels."""
+        if self._pages is not None and self._pages.currentIndex() != 0:
             self._pages.setCurrentIndex(0)
             self._refresh_taproom()
 
@@ -552,6 +558,30 @@ class MainWindow(QMainWindow):
     def close_garden(self) -> None:
         """Go back from the Garden to the Taproom."""
         if self.garden_open:
+            self.open_taproom()
+
+    @property
+    def forge_open(self) -> bool:
+        """Return whether the Forge's page is showing."""
+        return self._pages is not None and self._pages.currentWidget() is self.forge_page
+
+    def open_forge(self) -> None:
+        """Show the Forge's page (once its room is built)."""
+        if self._pages is None or self.forge_page is None:
+            return
+        built = self.call(self._book.forge.built)
+        if not built:
+            self.say("Build the Forge in the Taproom first.", error=True)
+            return
+        self.save_pending()
+        self.set_unlocked(False)
+        self.forge_page.refresh()
+        self._pages.setCurrentWidget(self.forge_page)
+        self.forge_page.setFocus()
+
+    def close_forge(self) -> None:
+        """Go back from the Forge to the Taproom."""
+        if self.forge_open:
             self.open_taproom()
 
     def open_mini(self) -> None:

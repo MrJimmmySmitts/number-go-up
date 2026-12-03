@@ -1,4 +1,4 @@
-"""The full Taproom page: coin, takings, the Tavern's tier and its rooms.
+"""The full Taproom page: coin, takings, the Tavern's tier, its rooms and upgrades.
 
 It takes the place of the Tavern's panels (below the title bar) until Back or Esc.
 """
@@ -23,14 +23,22 @@ from PySide6.QtWidgets import (
 from numbergoup.games.taproom import HEARTH_LEVELS_PER_ROOM
 from numbergoup.service.taproom import TaproomState
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.taproom.look import TAVERN_ICON, coin_text, rate_text, tier_text
+from numbergoup.ui_qt.taproom.look import (
+    TAVERN_ICON,
+    coin_text,
+    fittings_text,
+    rate_text,
+    tier_text,
+)
 from numbergoup.ui_qt.taproom.room_card import RoomCard
 from numbergoup.ui_qt.taproom.takings import TakingsBox
+from numbergoup.ui_qt.taproom.upgrade_card import UpgradeCard
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost
 
 ROOM_COLUMNS = 3
+UPGRADE_COLUMNS = 4
 TICK_MS = 30_000
 
 
@@ -42,7 +50,9 @@ class TaproomPage(QWidget):
         super().__init__(parent)
         self.host = host
         self.cards: list[RoomCard] = []
+        self.upgrade_cards: list[UpgradeCard] = []
         self._rooms_shown: tuple[object, ...] = ()
+        self._upgrades_shown: tuple[object, ...] = ()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(14)
@@ -73,6 +83,9 @@ class TaproomPage(QWidget):
         earned = QLabel("coin · finished tasks and takings earn it")
         earned.setObjectName("faint")
         coin_box.addWidget(earned)
+        self.fittings = QLabel("")
+        self.fittings.setObjectName("small")
+        coin_box.addWidget(self.fittings)
         row.addLayout(coin_box)
         tier_box = QVBoxLayout()
         tier_box.setSpacing(2)
@@ -89,28 +102,25 @@ class TaproomPage(QWidget):
         row.addWidget(self.takings)
         outer.addWidget(summary)
 
-        rooms_head = QHBoxLayout()
-        heading = QLabel("Rooms")
-        heading.setObjectName("heading")
-        rooms_head.addWidget(heading)
-        self.space = QLabel("")
-        self.space.setObjectName("faint")
-        rooms_head.addWidget(self.space)
-        rooms_head.addStretch(1)
-        outer.addLayout(rooms_head)
-
         scroll = QScrollArea()
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         inner = QWidget()
         inner.setObjectName("galleryInner")
-        self._grid = QGridLayout(inner)
-        self._grid.setContentsMargins(0, 0, 0, 0)
-        self._grid.setSpacing(14)
-        self._grid.setAlignment(Qt.AlignmentFlag.AlignTop)  # cards keep their height
-        for column in range(ROOM_COLUMNS):
-            self._grid.setColumnStretch(column, 1)
+        content = QVBoxLayout(inner)
+        content.setContentsMargins(0, 0, 0, 0)
+        content.setSpacing(12)
+        self.space = QLabel("")
+        content.addLayout(self._heading("Rooms", self.space))
+        self._grid = self._card_grid(ROOM_COLUMNS)
+        content.addLayout(self._grid)
+        self.upgrades_note = QLabel("")
+        content.addSpacing(8)
+        content.addLayout(self._heading("Upgrades", self.upgrades_note))
+        self._upgrade_grid = self._card_grid(UPGRADE_COLUMNS)
+        content.addLayout(self._upgrade_grid)
+        content.addStretch(1)
         scroll.setWidget(inner)
         outer.addWidget(scroll, 1)
 
@@ -119,12 +129,33 @@ class TaproomPage(QWidget):
         self._timer.timeout.connect(self.refresh)
         self._timer.start(TICK_MS)
 
+    @staticmethod
+    def _heading(text: str, note: QLabel) -> QHBoxLayout:
+        row = QHBoxLayout()
+        heading = QLabel(text)
+        heading.setObjectName("heading")
+        row.addWidget(heading)
+        note.setObjectName("faint")
+        row.addWidget(note)
+        row.addStretch(1)
+        return row
+
+    @staticmethod
+    def _card_grid(columns: int) -> QGridLayout:
+        grid = QGridLayout()
+        grid.setSpacing(14)
+        grid.setAlignment(Qt.AlignmentFlag.AlignTop)  # cards keep their height
+        for column in range(columns):
+            grid.setColumnStretch(column, 1)
+        return grid
+
     def refresh(self) -> None:
-        """Show the latest coin, takings and rooms."""
+        """Show the latest coin, takings, rooms and upgrades."""
         state = self.host.call(self.host.book.taproom.state)
         if state is None:
             return
         self.coin.setText(coin_text(state.coin))
+        self.fittings.setText(f"{fittings_text(state.fittings)} from the Forge")
         self.tier.setText(tier_text(state))
         self.rate.setText(
             f"Takings: {rate_text(state)}, up to {coin_text(state.cap)} while you're away."
@@ -132,7 +163,9 @@ class TaproomPage(QWidget):
         )
         self.takings.show_state(state)
         self.space.setText(self._space_text(state))
+        self.upgrades_note.setText("paid for with coin and the Forge's fittings")
         self._show_rooms(state)
+        self._show_upgrades(state)
 
     @staticmethod
     def _space_text(state: TaproomState) -> str:
@@ -153,3 +186,13 @@ class TaproomPage(QWidget):
         self.cards = [RoomCard(self.host, room) for room in state.rooms]
         for index, card in enumerate(self.cards):
             self._grid.addWidget(card, index // ROOM_COLUMNS, index % ROOM_COLUMNS)
+
+    def _show_upgrades(self, state: TaproomState) -> None:
+        if state.upgrades == self._upgrades_shown:
+            return
+        self._upgrades_shown = state.upgrades
+        for card in self.upgrade_cards:
+            card.deleteLater()
+        self.upgrade_cards = [UpgradeCard(self.host, upgrade) for upgrade in state.upgrades]
+        for index, card in enumerate(self.upgrade_cards):
+            self._upgrade_grid.addWidget(card, index // UPGRADE_COLUMNS, index % UPGRADE_COLUMNS)
