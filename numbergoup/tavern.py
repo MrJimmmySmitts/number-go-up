@@ -1,10 +1,16 @@
 """The Tavern's layout: which panels show, where, and how big (no toolkit).
 
-The Tavern is the full-screen home page. Below its title bar is a grid of
-:data:`COLUMNS` by :data:`ROWS` cells; each panel covers a block of cells given
-by one of the named :class:`Size` values, and panels never overlap. A panel may
-only take the sizes its :class:`PanelKind` allows (a gallery of task cards
-needs more room than the journal does). Empty cells are allowed.
+The Tavern is the full-screen home page. Below its title bar is a grid
+:data:`COLUMNS` cells wide; :data:`VISIBLE_ROWS` rows fill the screen and the
+grid can grow downwards (the Tavern then scrolls) up to :data:`MAX_ROWS`. Each
+panel covers a block of cells given by its :class:`Size`; every panel can take
+every size, and panels never overlap. Empty cells are allowed.
+
+Moving a panel puts it where it's dropped, keeping its size. The panel it was
+dropped on (if any) goes to where the moved one was, and anything still in the
+way is pushed down until it fits. Resizing pushes things down the same way.
+Once panels reach below the screen, rows left wholly empty are closed up, so
+the Tavern never scrolls past nothing.
 
 A :class:`Layout` is a value: :func:`move` and :func:`resize` return a new one,
 or raise :class:`LayoutError` saying why it can't be done. Layouts are stored
@@ -19,8 +25,9 @@ from dataclasses import dataclass, replace
 from enum import Enum
 
 COLUMNS = 4
-ROWS = 6
-FORMAT = 1
+VISIBLE_ROWS = 4
+MAX_ROWS = 12
+FORMAT = 2  # 1 was the 4 x 6 grid with eight sizes; such layouts read as the default
 
 
 class LayoutError(ValueError):
@@ -28,16 +35,13 @@ class LayoutError(ValueError):
 
 
 class Size(Enum):
-    """A panel's size, in grid cells: (label, columns, rows)."""
+    """A panel's size, in grid cells: (name, columns, rows)."""
 
+    SMALL = ("Small", 1, 1)
+    WIDE = ("Wide", 2, 1)
+    LONG = ("Long", 1, 2)
     BANNER = ("Banner", 4, 1)
-    HALF_BANNER = ("Half banner", 2, 1)
-    TILE = ("Tile", 1, 2)
-    WIDE = ("Wide", 2, 2)
-    LARGE = ("Large", 2, 3)
-    COLUMN = ("Column", 1, 5)
-    HALF = ("Half", 2, 5)
-    FULL = ("Full", 4, 5)
+    SQUARE = ("Square", 2, 2)
 
     def __init__(self, label: str, columns: int, rows: int) -> None:
         self.label = label
@@ -49,33 +53,40 @@ class Size(Enum):
         """Return the name stored for this size."""
         return self.name.lower()
 
+    @property
+    def dimensions(self) -> str:
+        """Return the size as columns by rows, such as 2 by 1 (written with a times sign)."""
+        return f"{self.columns}×{self.rows}"
+
+    @property
+    def short(self) -> bool:
+        """Return whether it's one row tall (panels show a compact version)."""
+        return self.rows == 1
+
+    @property
+    def narrow(self) -> bool:
+        """Return whether it's one column wide (panels show a compact version)."""
+        return self.columns == 1
+
 
 class PanelKind(Enum):
-    """A kind of panel, with the sizes it can take (smallest first)."""
+    """A kind of panel the Tavern can show."""
 
-    STATS = ("stats", "Character", (Size.HALF_BANNER, Size.BANNER))
-    DAILY = ("daily", "Daily tasks", (Size.WIDE, Size.LARGE, Size.HALF, Size.FULL))
-    DUTIES = (
-        "duties",
-        "Weekly duties",
-        (Size.HALF_BANNER, Size.TILE, Size.WIDE, Size.BANNER, Size.LARGE),
-    )
-    CHALLENGES = (
-        "challenges",
-        "Challenges",
-        (Size.HALF_BANNER, Size.WIDE, Size.BANNER, Size.LARGE),
-    )
-    JOURNAL = (
-        "journal",
-        "Bullet journal",
-        (Size.TILE, Size.WIDE, Size.LARGE, Size.COLUMN, Size.HALF, Size.FULL),
-    )
-    NOTES = ("notes", "Notes", (Size.WIDE, Size.LARGE, Size.HALF, Size.FULL))
+    STATS = ("stats", "Character")
+    DAILY = ("daily", "Daily tasks")
+    DUTIES = ("duties", "Weekly duties")
+    CHALLENGES = ("challenges", "Challenges")
+    JOURNAL = ("journal", "Bullet journal")
+    NOTES = ("notes", "Notes")
 
-    def __init__(self, key: str, label: str, sizes: tuple[Size, ...]) -> None:
+    def __init__(self, key: str, label: str) -> None:
         self.key = key
         self.label = label
-        self.sizes = sizes
+
+    @property
+    def sizes(self) -> tuple[Size, ...]:
+        """Return the sizes it can take (all of them), smallest first."""
+        return tuple(Size)
 
     @classmethod
     def from_key(cls, key: str) -> PanelKind:
@@ -102,13 +113,27 @@ class Placement:
                 yield column, row
 
     @property
+    def bottom(self) -> int:
+        """Return the row just below it."""
+        return self.row + self.size.rows
+
+    def overlaps(self, other: Placement) -> bool:
+        """Return whether it shares a cell with ``other``."""
+        return (
+            self.column < other.column + other.size.columns
+            and other.column < self.column + self.size.columns
+            and self.row < other.bottom
+            and other.row < self.bottom
+        )
+
+    @property
     def fits_grid(self) -> bool:
         """Return whether it lies inside the grid."""
         return (
             self.column >= 0
             and self.row >= 0
             and self.column + self.size.columns <= COLUMNS
-            and self.row + self.size.rows <= ROWS
+            and self.bottom <= MAX_ROWS
         )
 
 
@@ -129,6 +154,11 @@ class Layout:
         """Return the panel covering a cell, if any."""
         return next((p for p in self.placements if (column, row) in set(p.cells())), None)
 
+    @property
+    def rows(self) -> int:
+        """Return how many rows the panels reach down to (at least :data:`VISIBLE_ROWS`)."""
+        return max([VISIBLE_ROWS, *(p.bottom for p in self.placements)])
+
     def to_text(self) -> str:
         """Return the layout as JSON, for the profile's settings."""
         panels = [
@@ -141,39 +171,35 @@ class Layout:
 def make(placements: Iterable[Placement]) -> Layout:
     """Return a layout of ``placements``, or raise :class:`LayoutError` if it's not valid."""
     placements = tuple(placements)
-    taken: dict[tuple[int, int], PanelKind] = {}
     seen: set[PanelKind] = set()
-    for placement in placements:
+    for index, placement in enumerate(placements):
         kind = placement.kind
         if kind in seen:
             raise LayoutError(f"{kind.label} is shown twice.")
         seen.add(kind)
-        if placement.size not in kind.sizes:
-            raise LayoutError(f"{kind.label} can't be {placement.size.label}.")
         if not placement.fits_grid:
             raise LayoutError(f"{kind.label} doesn't fit there.")
-        for cell in placement.cells():
-            if cell in taken:
-                raise LayoutError(f"{kind.label} would cover {taken[cell].label}.")
-            taken[cell] = kind
+        for other in placements[:index]:
+            if placement.overlaps(other):
+                raise LayoutError(f"{kind.label} would cover {other.kind.label}.")
     return Layout(placements)
 
 
 DEFAULT = make(
     (
         Placement(PanelKind.STATS, 0, 0, Size.BANNER),
-        Placement(PanelKind.DAILY, 0, 1, Size.WIDE),
-        Placement(PanelKind.DUTIES, 0, 3, Size.HALF_BANNER),
-        Placement(PanelKind.CHALLENGES, 0, 4, Size.WIDE),
-        Placement(PanelKind.JOURNAL, 2, 1, Size.LARGE),
-        Placement(PanelKind.NOTES, 2, 4, Size.WIDE),
+        Placement(PanelKind.DAILY, 0, 1, Size.SQUARE),
+        Placement(PanelKind.JOURNAL, 2, 1, Size.WIDE),
+        Placement(PanelKind.NOTES, 2, 2, Size.WIDE),
+        Placement(PanelKind.DUTIES, 0, 3, Size.WIDE),
+        Placement(PanelKind.CHALLENGES, 2, 3, Size.WIDE),
     )
 )
-"""The layout a new profile starts with (as the window looked before the Tavern)."""
+"""The layout a new profile starts with: everything on one screen."""
 
 
 def parse(text: object) -> Layout:
-    """Read a stored layout; anything missing or broken gives :data:`DEFAULT`."""
+    """Read a stored layout; anything missing, broken or from an older format gives :data:`DEFAULT`."""
     if not isinstance(text, str) or not text:
         return DEFAULT
     try:
@@ -200,56 +226,78 @@ def _placed(layout: Layout, kind: PanelKind) -> Placement:
     return placement
 
 
-def _swap(layout: Layout, changed: dict[PanelKind, Placement]) -> Layout:
-    return make(changed.get(p.kind, p) for p in layout)
+def _inside(placement: Placement, column: int, row: int, size: Size | None = None) -> Placement:
+    """Return ``placement`` at (``column``, ``row``) with ``size``, kept inside the grid's sides."""
+    size = size or placement.size
+    column = min(max(column, 0), COLUMNS - size.columns)
+    row = min(max(row, 0), MAX_ROWS - size.rows)
+    return replace(placement, column=column, row=row, size=size)
+
+
+def _settle(fixed: list[Placement], rest: Iterable[Placement]) -> Layout:
+    """Keep ``fixed`` where they are; push each of ``rest`` down until it overlaps nothing."""
+    placed = list(fixed)
+    for placement in rest:
+        current = placement
+        while any(current.overlaps(other) for other in placed):
+            current = replace(current, row=current.row + 1)
+        if not current.fits_grid:
+            raise LayoutError(f"There's no room left in the Tavern for {placement.kind.label}.")
+        placed.append(current)
+    return make(_close_gaps(placed))
+
+
+def _close_gaps(placements: list[Placement]) -> list[Placement]:
+    """Close up rows no panel covers, while the panels reach below the screen."""
+    row = 0
+    while (
+        row < max(p.bottom for p in placements) and max(p.bottom for p in placements) > VISIBLE_ROWS
+    ):
+        if any(p.row <= row < p.bottom for p in placements):
+            row += 1
+        else:
+            placements = [replace(p, row=p.row - 1) if p.row > row else p for p in placements]
+    return placements
+
+
+def _in_order(placements: Iterable[Placement]) -> list[Placement]:
+    return sorted(placements, key=lambda p: (p.row, p.column))
 
 
 def move(layout: Layout, kind: PanelKind, column: int, row: int) -> Layout:
-    """Move ``kind`` so its top-left is at (``column``, ``row``).
+    """Move ``kind`` so its top-left is at (``column``, ``row``), keeping its size.
 
-    It's kept inside the grid. If it lands on one other panel, the two swap
-    places when each fits where the other was.
+    The panel covering that cell, if any, takes the moved one's old place
+    (keeping its own size); anything else in the way is pushed down.
     """
     moving = _placed(layout, kind)
-    column = min(max(column, 0), COLUMNS - moving.size.columns)
-    row = min(max(row, 0), ROWS - moving.size.rows)
-    moved = replace(moving, column=column, row=row)
+    moved = _inside(moving, column, row)
     if moved == moving:
         return layout
-    covered = {layout.at(*cell) for cell in moved.cells()} - {None, moving}
-    if not covered:
-        return _swap(layout, {kind: moved})
-    if len(covered) == 1:
-        other = covered.pop()
-        assert other is not None
-        try:
-            return _swap(
-                layout,
-                {
-                    kind: replace(moving, column=other.column, row=other.row),
-                    other.kind: replace(other, column=moving.column, row=moving.row),
-                },
-            )
-        except LayoutError:
-            pass
-    raise LayoutError(f"There's no room for {kind.label} there.")
+    swapped = layout.at(moved.column, moved.row)
+    first: list[Placement] = []
+    if swapped is not None and swapped is not moving:
+        first = [_inside(swapped, moving.column, moving.row)]
+    rest = [p for p in layout if p.kind is not kind and (not first or p is not swapped)]
+    return _settle([moved], first + _in_order(rest))
 
 
 def resize(layout: Layout, kind: PanelKind, size: Size) -> Layout:
-    """Give ``kind`` a new size, kept inside the grid from the same top-left if it can be."""
+    """Give ``kind`` a new size from the same top-left (kept inside the grid's sides).
+
+    Anything it now covers is pushed down.
+    """
     current = _placed(layout, kind)
     if size not in kind.sizes:
         raise LayoutError(f"{kind.label} can't be {size.label}.")
-    column = min(current.column, COLUMNS - size.columns)
-    row = min(current.row, ROWS - size.rows)
-    try:
-        return _swap(layout, {kind: replace(current, column=column, row=row, size=size)})
-    except LayoutError:
-        raise LayoutError(f"There's no room to make {kind.label} {size.label}.") from None
+    resized = _inside(current, current.column, current.row, size)
+    if resized == current:
+        return layout
+    return _settle([resized], _in_order(p for p in layout if p.kind is not kind))
 
 
 def sizes_that_fit(layout: Layout, kind: PanelKind) -> list[Size]:
-    """Return the sizes ``kind`` could be changed to without moving anything else."""
+    """Return the sizes ``kind`` could be changed to (pushing others down if need be)."""
     fitting = []
     for size in kind.sizes:
         try:
@@ -263,8 +311,8 @@ def sizes_that_fit(layout: Layout, kind: PanelKind) -> list[Size]:
 def nearest_size(kind: PanelKind, columns: int, rows: int) -> Size:
     """Return the size ``kind`` may take that's closest to ``columns`` by ``rows`` cells.
 
-    Used when a panel's corner is dragged: it snaps to an allowed size. Ties go
-    to the smaller size.
+    Used when a panel's corner is dragged: it snaps to a size. Ties go to the
+    smaller size.
     """
     return min(
         kind.sizes,

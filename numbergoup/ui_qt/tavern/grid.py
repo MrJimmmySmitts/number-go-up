@@ -1,10 +1,12 @@
 """The Tavern's grid: panels placed by a :class:`~numbergoup.tavern.Layout`.
 
-The grid has :data:`~numbergoup.tavern.COLUMNS` equal columns and
-:data:`~numbergoup.tavern.ROWS` rows that share the height, except that a row
-grows when a panel in it needs more room (so the stat bar's row can be as short
-as a banner while a gallery's rows are tall enough for its cards). In Unlock
-Mode it draws the cells, and where a dragged panel would land.
+The grid has :data:`~numbergoup.tavern.COLUMNS` equal columns, and rows each a
+quarter of the visible height (:data:`~numbergoup.tavern.VISIBLE_ROWS` fill the
+screen), never shorter than :data:`MIN_ROW_HEIGHT`. It places its panels itself,
+so a cell's rectangle is plain arithmetic. When the panels reach below the
+visible rows the grid grows taller and :class:`TavernView` scrolls it. In
+Unlock Mode it outlines the empty cells; while a panel is dragged it adds one
+spare row (to drop it into) and shows where it would land.
 """
 
 from __future__ import annotations
@@ -12,15 +14,15 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from PySide6.QtCore import QPoint, QRect, Qt
-from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
-from PySide6.QtWidgets import QGridLayout, QSizePolicy, QSpacerItem, QWidget
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QResizeEvent
+from PySide6.QtWidgets import QFrame, QScrollArea, QWidget
 
 from numbergoup.palette import Palette
-from numbergoup.tavern import COLUMNS, ROWS, Layout, PanelKind, Placement
-from numbergoup.ui_qt.tavern.cells import Span, index_at, spans
+from numbergoup.tavern import COLUMNS, MAX_ROWS, VISIBLE_ROWS, Layout, PanelKind, Placement
 from numbergoup.ui_qt.tavern.slot import PanelSlot
 
 SPACING = 14
+MIN_ROW_HEIGHT = 190  # a one-row panel's compact form fits in this
 
 
 class _DropMark(QWidget):
@@ -45,26 +47,20 @@ class _DropMark(QWidget):
 
 
 class TavernGrid(QWidget):
-    """Lays out :class:`PanelSlot` widgets; draws the cells in Unlock Mode."""
+    """Places :class:`PanelSlot` widgets on the grid; draws the cells in Unlock Mode."""
 
     def __init__(self, slots: Iterable[PanelSlot], palette: Palette) -> None:
         """Hold ``slots`` (one per panel kind); call :meth:`apply` to place them."""
         super().__init__()
         self.slots: dict[PanelKind, PanelSlot] = {slot.kind: slot for slot in slots}
+        for slot in self.slots.values():
+            slot.setParent(self)
         self._palette = palette
         self._layout: Layout | None = None
         self._unlocked = False
+        self._spare_row = False
+        self._visible_height = MIN_ROW_HEIGHT * VISIBLE_ROWS
         self._mark = _DropMark(palette, self)
-        grid = QGridLayout(self)
-        grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(SPACING)
-        for row in range(ROWS):
-            grid.setRowStretch(row, 1)
-        for column in range(COLUMNS):
-            grid.setColumnStretch(column, 1)
-        self._grid = grid
-        self._spacers: list[QSpacerItem] = []
-        self._cells_of_spacers: list[tuple[int, int]] = []
 
     @property
     def layout_shown(self) -> Layout | None:
@@ -73,43 +69,75 @@ class TavernGrid(QWidget):
 
     def apply(self, layout: Layout) -> None:
         """Place the panels as ``layout`` says; the ones it leaves out are hidden."""
-        for slot in self.slots.values():
-            self._grid.removeWidget(slot)
-        for spacer in self._spacers:
-            self._grid.removeItem(spacer)
-        # Empty cells keep their share of the space.
-        expanding = QSizePolicy.Policy.Expanding
-        self._cells_of_spacers = self._empty(layout)
-        self._spacers = [QSpacerItem(0, 0, expanding, expanding) for _ in self._cells_of_spacers]
-        for spacer, (column, row) in zip(self._spacers, self._cells_of_spacers, strict=True):
-            self._grid.addItem(spacer, row, column)
+        self._layout = layout
         for kind, slot in self.slots.items():
             placement = layout.get(kind)
             if placement is None:
                 slot.hide()
                 continue
-            self._grid.addWidget(
-                slot, placement.row, placement.column, placement.size.rows, placement.size.columns
-            )
+            slot.set_size(placement.size)
             slot.set_unlocked(self._unlocked, placement.size)
             slot.show()
-        self._layout = layout
-        self._grid.activate()
+        self._place()
+
+    # ----- geometry -----
+
+    @property
+    def rows(self) -> int:
+        """Return how many rows the grid has now (one spare while a panel is dragged)."""
+        rows = self._layout.rows if self._layout is not None else VISIBLE_ROWS
+        return min(rows + (1 if self._spare_row else 0), MAX_ROWS)
+
+    @property
+    def row_height(self) -> int:
+        """Return one row's height: a quarter of what's visible, at least the minimum."""
+        free = self._visible_height - SPACING * (VISIBLE_ROWS - 1)
+        return max(MIN_ROW_HEIGHT, free // VISIBLE_ROWS)
+
+    @property
+    def column_width(self) -> float:
+        """Return one column's width."""
+        return max(self.width() - SPACING * (COLUMNS - 1), COLUMNS) / COLUMNS
+
+    def set_visible_height(self, height: int) -> None:
+        """Size the rows so :data:`VISIBLE_ROWS` of them fill ``height``."""
+        if height != self._visible_height:
+            self._visible_height = height
+            self._place()
+
+    def _place(self) -> None:
+        rows = self.rows
+        self.setFixedHeight(rows * self.row_height + (rows - 1) * SPACING)
+        if self._layout is not None:
+            for placement in self._layout:
+                self.slots[placement.kind].setGeometry(self.area(placement))
         self.update()
 
-    @staticmethod
-    def _empty(layout: Layout) -> list[tuple[int, int]]:
-        return [
-            (column, row)
-            for row in range(ROWS)
-            for column in range(COLUMNS)
-            if layout.at(column, row) is None
-        ]
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        super().resizeEvent(event)
+        self._place()
 
-    def needs_height(self) -> int:
-        """Return the least height the shown panels fit in."""
-        self._grid.invalidate()
-        return self._grid.minimumSize().height()
+    def cell_rect(self, column: int, row: int, columns: int = 1, rows: int = 1) -> QRect:
+        """Return the rectangle of a block of cells."""
+        step_x = self.column_width + SPACING
+        step_y = self.row_height + SPACING
+        left = round(column * step_x)
+        right = round((column + columns) * step_x - SPACING)
+        top = row * step_y
+        bottom = (row + rows) * step_y - SPACING
+        return QRect(left, top, right - left, bottom - top)
+
+    def area(self, placement: Placement) -> QRect:
+        """Return the rectangle ``placement``'s cells cover."""
+        size = placement.size
+        return self.cell_rect(placement.column, placement.row, size.columns, size.rows)
+
+    def cell_at(self, point: QPoint) -> tuple[int, int]:
+        """Return the (column, row) under the screen point ``point`` (clamped to the grid)."""
+        local = self.mapFromGlobal(point)
+        column = int(local.x() // (self.column_width + SPACING))
+        row = int(local.y() // (self.row_height + SPACING))
+        return min(max(column, 0), COLUMNS - 1), min(max(row, 0), self.rows - 1)
 
     # ----- Unlock Mode -----
 
@@ -121,40 +149,18 @@ class TavernGrid(QWidget):
     def set_unlocked(self, on: bool) -> None:
         """Cover the panels (and draw the cells) while Unlock Mode is on."""
         self._unlocked = on
+        self._spare_row = False
         self._mark.hide()
         for kind, slot in self.slots.items():
             placement = self._layout.get(kind) if self._layout is not None else None
             slot.set_unlocked(on and placement is not None, placement.size if placement else None)
-        self.update()
+        self._place()
 
-    def _edges(self) -> tuple[list[Span], list[Span]]:
-        """Return each column's and each row's (first, last) pixel, as laid out now."""
-        self._grid.activate()
-        columns: list[list[int | None]] = [[None] * COLUMNS, [None] * COLUMNS]
-        rows: list[list[int | None]] = [[None] * ROWS, [None] * ROWS]
-        boxes: list[tuple[QRect, int, int, int, int]] = []
-        if self._layout is not None:
-            for placement in self._layout:
-                size = placement.size
-                box = self.slots[placement.kind].geometry()
-                boxes.append((box, placement.column, placement.row, size.columns, size.rows))
-        for spacer, (column, row) in zip(self._spacers, self._cells_of_spacers, strict=True):
-            boxes.append((spacer.geometry(), column, row, 1, 1))
-        for box, column, row, wide, tall in boxes:
-            if box.isEmpty():
-                continue
-            columns[0][column], columns[1][column + wide - 1] = box.left(), box.right()
-            rows[0][row], rows[1][row + tall - 1] = box.top(), box.bottom()
-        return (
-            spans(COLUMNS, columns[0], columns[1], self.width(), SPACING),
-            spans(ROWS, rows[0], rows[1], self.height(), SPACING),
-        )
-
-    def cell_at(self, point: QPoint) -> tuple[int, int]:
-        """Return the (column, row) under the screen point ``point`` (clamped to the grid)."""
-        local = self.mapFromGlobal(point)
-        columns, rows = self._edges()
-        return index_at(local.x(), columns, SPACING), index_at(local.y(), rows, SPACING)
+    def set_spare_row(self, on: bool) -> None:
+        """Add a spare row below the panels (while one is dragged), or take it away."""
+        if on != self._spare_row:
+            self._spare_row = on
+            self._place()
 
     def show_target(self, placement: Placement | None, *, fits: bool = True) -> None:
         """Outline where a dragged panel would land (red if it can't), or nothing."""
@@ -167,28 +173,36 @@ class TavernGrid(QWidget):
         self._mark.raise_()
         self._mark.update()
 
-    def area(self, placement: Placement) -> QRect:
-        """Return the rectangle ``placement``'s cells cover."""
-        columns, rows = self._edges()
-        left = columns[placement.column][0]
-        right = columns[placement.column + placement.size.columns - 1][1]
-        top = rows[placement.row][0]
-        bottom = rows[placement.row + placement.size.rows - 1][1]
-        return QRect(QPoint(left, top), QPoint(right, bottom))
-
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         super().paintEvent(event)
-        if not self._unlocked:
+        if not self._unlocked or self._layout is None:
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        pen = QPen(QColor(self._palette.faint), 1.5, Qt.PenStyle.DashLine)
-        painter.setPen(pen)
+        painter.setPen(QPen(QColor(self._palette.faint), 1.5, Qt.PenStyle.DashLine))
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        empty = self._empty(self._layout) if self._layout is not None else []
-        columns, rows = self._edges()
-        for column, row in empty:
-            (left, right), (top, bottom) = columns[column], rows[row]
-            box = QRect(QPoint(left, top), QPoint(right, bottom))
-            painter.drawRoundedRect(box.adjusted(2, 2, -2, -2), 14, 14)
+        for row in range(self.rows):
+            for column in range(COLUMNS):
+                if self._layout.at(column, row) is None:
+                    box = self.cell_rect(column, row).adjusted(2, 2, -2, -2)
+                    painter.drawRoundedRect(box, 14, 14)
         painter.end()
+
+
+class TavernView(QScrollArea):
+    """Scrolls the grid up and down when its panels reach below the screen."""
+
+    def __init__(self, grid: TavernGrid) -> None:
+        """Show ``grid``, its rows sized to this view's height."""
+        super().__init__()
+        self.grid = grid
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.viewport().setAutoFillBackground(False)
+        self.setWidget(grid)
+        grid.setAutoFillBackground(False)  # setWidget turns it on; the page shows through
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        super().resizeEvent(event)
+        self.grid.set_visible_height(self.viewport().height())

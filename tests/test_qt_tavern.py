@@ -20,7 +20,7 @@ except ImportError:  # the Qt UI is optional
 
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.tavern import DEFAULT, PanelKind, Size, move, parse
+from numbergoup.tavern import DEFAULT, PanelKind, Size, parse
 from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
@@ -68,7 +68,30 @@ class TavernTests(unittest.TestCase):
         grid = self.window.grid
         daily, journal = self.slot(K.DAILY).geometry(), self.slot(K.JOURNAL).geometry()
         self.assertLess(daily.right(), journal.left(), "Daily tasks on the left, the journal right")
-        self.assertEqual(grid.area(DEFAULT.get(K.STATS)).width(), grid.width(), "a banner")
+        self.assertEqual(self.slot(K.STATS).width(), grid.width(), "a banner")
+        self.assertEqual(grid.rows, 4)
+
+    def test_every_panel_sits_in_its_cells(self) -> None:
+        grid = self.window.grid
+        for placement in self.window.layout_shown:
+            self.assertEqual(grid.area(placement), self.slot(placement.kind).geometry())
+            middle = grid.mapToGlobal(grid.area(placement).center())
+            self.assertIs(self.window.layout_shown.at(*grid.cell_at(middle)), placement)
+
+    def test_rows_are_a_quarter_of_the_screen_and_the_grid_grows_to_scroll(self) -> None:
+        grid = self.window.grid
+        view = grid.parentWidget().parentWidget()  # viewport, then the scroll area
+        self.assertAlmostEqual(grid.height(), view.viewport().height(), delta=4, msg="fills it")
+        self.window.set_unlocked(True)
+        self.window._arranger.choose_size(K.DAILY, Size.BANNER)  # pushes the rest down
+        self.app.processEvents()
+        self.assertEqual(grid.rows, 5)
+        self.assertGreater(grid.height(), view.viewport().height(), "taller: it scrolls")
+        self.window._arranger.choose_size(K.DAILY, Size.SQUARE)  # the others stay pushed
+        self.assertEqual(grid.rows, 5)
+        self.drag(K.CHALLENGES, onto_cell=(2, 1))  # back into the gap
+        self.assertEqual(grid.rows, 4, "the emptied row goes")
+        self.assertAlmostEqual(grid.height(), view.viewport().height(), delta=4)
 
     def test_unlock_mode_covers_the_panels_and_locking_saves(self) -> None:
         self.window.title_bar.unlock.click()
@@ -76,114 +99,139 @@ class TavernTests(unittest.TestCase):
         self.assertTrue(all(self.slot(kind).cover.isVisible() for kind in PanelKind))
         self.assertIn("Lock layout", self.window.title_bar.unlock.text())
         self.assertTrue(self.window.title_bar.reset.isVisible())
+        self.assertEqual(self.window.grid.rows, 4, "no spare row until a panel is dragged")
 
-        self.window._arranger.choose_size(K.STATS, Size.HALF_BANNER)
-        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.HALF_BANNER)
+        self.window._arranger.choose_size(K.STATS, Size.WIDE)
+        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.WIDE)
         self.assertEqual(self.book_setting(), "", "not saved until locked")
         self.window.title_bar.unlock.click()
         self.assertFalse(self.window.unlocked)
         self.assertFalse(self.slot(K.STATS).cover.isVisible())
-        self.assertEqual(parse(self.book_setting()).get(K.STATS).size, Size.HALF_BANNER)
+        self.assertEqual(parse(self.book_setting()).get(K.STATS).size, Size.WIDE)
 
         reopened = self.reopen()
-        self.assertEqual(reopened.layout_shown.get(K.STATS).size, Size.HALF_BANNER, "kept")
+        self.assertEqual(reopened.layout_shown.get(K.STATS).size, Size.WIDE, "kept")
 
     def book_setting(self) -> str:
         return str(self.window.book.setting("tavern.layout", ""))
 
-    def test_dragging_a_panel_onto_another_swaps_them(self) -> None:
-        self.window.set_unlocked(True)
-        grid, cover = self.window.grid, self.slot(K.DAILY).cover
-        start = grid.mapToGlobal(grid.area(DEFAULT.get(K.DAILY)).center())
-        target = grid.mapToGlobal(grid.area(DEFAULT.get(K.NOTES)).center())
-        cover.drag_started.emit(start)
-        cover.drag_moved.emit(target)
-        cover.drag_ended.emit(target)
+    def drag(
+        self, kind: PanelKind, onto: PanelKind | None = None, onto_cell: tuple[int, int] = (0, 0)
+    ) -> None:
+        grid, cover = self.window.grid, self.slot(kind).cover
         layout = self.window.layout_shown
-        self.assertEqual((layout.get(K.DAILY).column, layout.get(K.DAILY).row), (2, 4))
-        self.assertEqual((layout.get(K.NOTES).column, layout.get(K.NOTES).row), (0, 1))
-
-    def test_the_drop_outline_matches_the_panels_after_a_swap(self) -> None:
-        self.window.set_unlocked(True)
-        self.window._arranger._try(move(DEFAULT, K.DAILY, 2, 4))  # Daily and Notes swap
-        self.app.processEvents()
-        grid = self.window.grid
-        for placement in self.window.layout_shown:
-            self.assertEqual(
-                grid.area(placement), self.slot(placement.kind).geometry(), placement.kind
-            )
-            middle = grid.mapToGlobal(grid.area(placement).center())
-            column, row = grid.cell_at(middle)
-            self.assertIs(self.window.layout_shown.at(column, row), placement, placement.kind)
-
-        # Notes now sits where Daily was; drag it back onto Daily.
-        cover = self.slot(K.NOTES).cover
-        start = grid.mapToGlobal(grid.area(self.window.layout_shown.get(K.NOTES)).center())
-        target = grid.mapToGlobal(grid.area(self.window.layout_shown.get(K.DAILY)).center())
+        start = grid.mapToGlobal(
+            grid.cell_rect(layout.get(kind).column, layout.get(kind).row).center()
+        )
+        if onto is not None:
+            onto_cell = (layout.get(onto).column, layout.get(onto).row)
+        target = grid.mapToGlobal(grid.cell_rect(*onto_cell).center())
         cover.drag_started.emit(start)
         cover.drag_moved.emit(target)
-        self.assertTrue(grid._mark.isVisible() and grid._mark.fits)
-        self.assertEqual(grid._mark.geometry(), self.slot(K.DAILY).geometry())
         cover.drag_ended.emit(target)
-        self.assertEqual(self.window.layout_shown, DEFAULT)
 
-    def test_dragging_the_corner_snaps_to_an_allowed_size(self) -> None:
+    def test_dropping_a_panel_on_another_trades_places_keeping_sizes(self) -> None:
+        self.window.set_unlocked(True)
+        self.drag(K.DUTIES, onto=K.JOURNAL)  # both 2x1
+        layout = self.window.layout_shown
+        self.assertEqual((layout.get(K.DUTIES).column, layout.get(K.DUTIES).row), (2, 1))
+        self.assertEqual((layout.get(K.JOURNAL).column, layout.get(K.JOURNAL).row), (0, 3))
+
+    def test_a_bigger_panel_traded_in_pushes_others_down(self) -> None:
+        self.window.set_unlocked(True)
+        self.drag(K.JOURNAL, onto=K.DAILY)  # 2x1 onto 2x2
+        layout = self.window.layout_shown
+        self.assertEqual(layout.get(K.DAILY).size, Size.SQUARE, "keeps its size")
+        self.assertEqual((layout.get(K.DAILY).column, layout.get(K.DAILY).row), (2, 1))
+        self.assertGreater(layout.rows, 4, "something was pushed below the screen")
+        for placement in layout:  # and every panel is drawn where it is
+            self.assertEqual(self.window.grid.area(placement), self.slot(placement.kind).geometry())
+
+    def test_the_drop_outline_shows_where_it_lands(self) -> None:
+        self.window.set_unlocked(True)
+        grid, cover = self.window.grid, self.slot(K.NOTES).cover
+        notes = self.window.layout_shown.get(K.NOTES)
+        cover.drag_started.emit(grid.mapToGlobal(grid.area(notes).center()))
+        self.assertEqual(grid.rows, 5, "a spare row to drop into")
+        cover.drag_moved.emit(grid.mapToGlobal(grid.cell_rect(0, 4).center()))
+        self.assertTrue(grid._mark.isVisible() and grid._mark.fits)
+        self.assertEqual(grid._mark.geometry(), grid.cell_rect(0, 4, 2, 1))
+        cover.drag_ended.emit(grid.mapToGlobal(grid.cell_rect(0, 4).center()))
+        self.assertEqual(self.window.layout_shown.get(K.NOTES).row, 4)
+        self.assertEqual(grid.rows, 5, "its row stays; the spare one goes")
+
+    def test_dragging_the_corner_snaps_to_a_size(self) -> None:
         self.window.set_unlocked(True)
         grid, grip = self.window.grid, self.slot(K.STATS).cover.grip
         self.assertTrue(grip.isVisible())
-        half = grid.area(DEFAULT.get(K.DAILY))  # columns 0 and 1
         grip.started.emit()
-        grip.moved.emit(grid.mapToGlobal(half.topRight()))
-        grip.ended.emit(grid.mapToGlobal(half.topRight()))
-        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.HALF_BANNER)
-
+        grip.moved.emit(grid.mapToGlobal(grid.cell_rect(1, 0).center()))
+        grip.ended.emit(grid.mapToGlobal(grid.cell_rect(1, 0).center()))
+        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.WIDE)
         grip.started.emit()
-        far = grid.mapToGlobal(grid.rect().bottomRight())  # 4 x 6: Banner is nearest
-        grip.ended.emit(far)
-        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.BANNER)
+        grip.ended.emit(grid.mapToGlobal(grid.cell_rect(0, 0).center()))
+        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.SMALL)
+        grip.started.emit()
+        grip.ended.emit(grid.mapToGlobal(grid.cell_rect(0, 1).center()))
+        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.LONG)
+        self.assertEqual(grid.rows, self.window.layout_shown.rows, "no spare row once let go")
 
-    def test_a_corner_dragged_where_there_is_no_room_is_refused(self) -> None:
+    def test_no_room_left_is_refused_with_a_reason(self) -> None:
         self.window.set_unlocked(True)
-        grid, grip = self.window.grid, self.slot(K.DAILY).cover.grip
-        grip.started.emit()
-        with mock.patch("numbergoup.ui_qt.app.QApplication.beep"):
-            grip.ended.emit(grid.mapToGlobal(grid.rect().bottomRight()))
-        self.assertIn("no room", self.window._status.text())
-        self.assertEqual(self.window.layout_shown, DEFAULT)
+        with (
+            mock.patch("numbergoup.tavern.MAX_ROWS", 4),  # a grid that can't grow
+            mock.patch("numbergoup.ui_qt.app.QApplication.beep"),
+        ):
+            self.window._arranger.choose_size(K.NOTES, Size.BANNER)
+        self.assertIn("no room left", self.window._status.text())
+        self.assertEqual(self.window.layout_shown.get(K.NOTES).size, Size.WIDE)
 
-    def test_no_room_is_refused_with_a_reason(self) -> None:
-        self.window.set_unlocked(True)
-        with mock.patch("numbergoup.ui_qt.app.QApplication.beep"):
-            self.window._arranger.choose_size(K.DAILY, Size.FULL)
-        self.assertIn("no room", self.window._status.text())
-        self.assertEqual(self.window.layout_shown, DEFAULT)
-
-    def test_the_size_picker_offers_only_sizes_with_room(self) -> None:
+    def test_the_size_picker_names_each_size_with_a_picture(self) -> None:
         self.window.set_unlocked(True)
         cover = self.slot(K.DUTIES).cover
+        self.assertIn("Wide · 2×1", cover.size_button.text())
         cover.size_menu.aboutToShow.emit()
-        enabled = {a.text().split("  ")[0] for a in cover.size_menu.actions() if a.isEnabled()}
-        self.assertEqual(enabled, {"Half banner"})
-        self.assertEqual(len(cover.size_menu.actions()), len(K.DUTIES.sizes))
+        actions = cover.size_menu.actions()
+        self.assertEqual(
+            [a.text() for a in actions],
+            ["Small · 1×1", "Wide · 2×1", "Long · 1×2", "Banner · 4×1", "Square · 2×2"],
+        )
+        self.assertTrue(all(a.isEnabled() and not a.icon().isNull() for a in actions))
+        self.assertEqual([a.isChecked() for a in actions], [False, True, False, False, False])
+
+    def test_small_sizes_show_the_compact_panels(self) -> None:
+        self.window.set_unlocked(True)
+        daily = self.window.boards[0]
+        self.assertTrue(daily._filters.isVisibleTo(daily), "Square: search shown")
+        self.window._arranger.choose_size(K.DAILY, Size.WIDE)
+        self.assertFalse(daily._filters.isVisibleTo(daily), "one row: no search")
+        self.window._arranger.choose_size(K.STATS, Size.SMALL)
+        strip = self.window.strip
+        self.assertFalse(strip._skill_box.isVisibleTo(strip), "one column: no skills")
+        self.window._arranger.choose_size(K.STATS, Size.BANNER)
+        self.assertTrue(strip._skill_box.isVisibleTo(strip))
+        self.window._arranger.choose_size(K.NOTES, Size.SMALL)
+        notes = self.window.notes
+        self.assertFalse(notes._side.isVisibleTo(notes), "one column: no saved list")
 
     def test_reset_puts_the_default_back(self) -> None:
         self.window.set_unlocked(True)
-        self.window._arranger.choose_size(K.STATS, Size.HALF_BANNER)
+        self.window._arranger.choose_size(K.STATS, Size.WIDE)
         self.window.title_bar.reset.click()
         self.assertEqual(self.window.layout_shown, DEFAULT)
 
     def test_switching_theme_or_to_mini_view_locks_and_keeps_the_layout(self) -> None:
         self.window.set_unlocked(True)
-        self.window._arranger.choose_size(K.STATS, Size.HALF_BANNER)
+        self.window._arranger.choose_size(K.STATS, Size.WIDE)
         self.window.toggle_theme()
         self.app.processEvents()
         self.assertFalse(self.window.unlocked)
-        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.HALF_BANNER)
+        self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.WIDE)
         self.window.set_unlocked(True)
         self.window.open_mini()
         self.assertFalse(self.window.unlocked)
         self.window.close_mini()
-        self.assertTrue(self.window.isMaximized() or self.window.isVisible())
+        self.assertTrue(self.window.isVisible())
 
 
 if __name__ == "__main__":

@@ -1,11 +1,10 @@
 """Unlock Mode: turning drags and size picks into layout changes.
 
 The :class:`Arranger` keeps the layout being edited. A drag or a size pick is
-tried on the layout model (:mod:`numbergoup.tavern`) and then on the screen: a
-change that would leave a panel without the room it needs at this screen size
-is undone, with the reason shown. Dragging a panel's corner snaps it to the
-nearest size it may take (:func:`~numbergoup.tavern.nearest_size`). Locking
-saves the layout.
+tried on the layout model (:mod:`numbergoup.tavern`), which pushes other panels
+down to make room; one it can't make is refused with the reason. Dragging a
+panel's corner snaps it to the nearest size
+(:func:`~numbergoup.tavern.nearest_size`). Locking saves the layout.
 """
 
 from __future__ import annotations
@@ -19,7 +18,7 @@ from PySide6.QtCore import QPoint
 from numbergoup.tavern import (
     COLUMNS,
     DEFAULT,
-    ROWS,
+    MAX_ROWS,
     Layout,
     LayoutError,
     PanelKind,
@@ -30,8 +29,6 @@ from numbergoup.tavern import (
     sizes_that_fit,
 )
 from numbergoup.ui_qt.tavern.grid import TavernGrid
-
-TOO_SMALL = "The panels wouldn't fit on this screen like that."
 
 
 class Arranger:
@@ -102,6 +99,7 @@ class Arranger:
         column, row = self._grid.cell_at(point)
         self._dragging = kind
         self._grab = (column - placement.column, row - placement.row)
+        self._grid.set_spare_row(True)
 
     def _destination(self, point: QPoint) -> tuple[int, int]:
         column, row = self._grid.cell_at(point)
@@ -117,7 +115,7 @@ class Arranger:
             assert current is not None
             column, row = self._destination(point)
             column = min(max(column, 0), COLUMNS - current.size.columns)
-            row = min(max(row, 0), ROWS - current.size.rows)
+            row = min(max(row, 0), MAX_ROWS - current.size.rows)
             self._grid.show_target(replace(current, column=column, row=row), fits=False)
             return
         self._grid.show_target(moved.get(self._dragging))
@@ -125,17 +123,18 @@ class Arranger:
     def _dropped(self, point: QPoint) -> None:
         kind, self._dragging = self._dragging, None
         self._grid.show_target(None)
-        if kind is None:
-            return
-        try:
-            self._try(move(self.layout, kind, *self._destination(point)))
-        except LayoutError as error:
-            self._refuse(str(error))
+        if kind is not None:
+            try:
+                self._try(move(self.layout, kind, *self._destination(point)))
+            except LayoutError as error:
+                self._refuse(str(error))
+        self._grid.set_spare_row(False)
 
     # ----- dragging a corner -----
 
     def _resize_started(self) -> None:
         self._dragging = None  # a corner drag is never also a move
+        self._grid.set_spare_row(True)
 
     def size_at(self, kind: PanelKind, point: QPoint) -> Size | None:
         """Return the size ``kind`` snaps to with its corner at the screen point ``point``."""
@@ -154,7 +153,7 @@ class Arranger:
             resized = resize(self.layout, kind, size).get(kind)
         except LayoutError:
             column = min(placement.column, COLUMNS - size.columns)
-            row = min(placement.row, ROWS - size.rows)
+            row = min(placement.row, MAX_ROWS - size.rows)
             self._grid.show_target(
                 replace(placement, column=column, row=row, size=size), fits=False
             )
@@ -167,17 +166,12 @@ class Arranger:
         placement = self.layout.get(kind)
         if size is not None and placement is not None and size is not placement.size:
             self.choose_size(kind, size)
+        self._grid.set_spare_row(False)
 
     # ----- applying -----
 
     def _try(self, layout: Layout) -> None:
-        """Show ``layout``, unless the panels wouldn't fit on screen."""
-        if layout == self.layout:
-            return
-        previous = self.layout
-        self._grid.apply(layout)
-        if self._grid.height() and self._grid.needs_height() > self._grid.height():
-            self._grid.apply(previous)
-            self._refuse(TOO_SMALL)
-            return
-        self.layout = layout
+        """Show ``layout``."""
+        if layout != self.layout:
+            self.layout = layout
+            self._grid.apply(layout)

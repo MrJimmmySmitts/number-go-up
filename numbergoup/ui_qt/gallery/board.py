@@ -80,8 +80,11 @@ class GalleryBoard(QFrame):
         top.addWidget(self._button("‹", lambda: self.gallery.page(-1), "arrow"))
         top.addWidget(self._button("›", lambda: self.gallery.page(1), "arrow"))
         box.addLayout(top)
+        self._filters: QWidget | None = None
         if kind == self.DAILY:
-            box.addLayout(self._build_filters())
+            self._filters = QWidget()
+            self._filters.setLayout(self._build_filters())
+            box.addWidget(self._filters)
         box.addWidget(self.gallery, 1)
         self._search_timer = QTimer(self)  # owned by the board: never fires after it's gone
         self._search_timer.setSingleShot(True)
@@ -97,6 +100,7 @@ class GalleryBoard(QFrame):
 
     def _build_filters(self) -> QHBoxLayout:
         row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
         search = QLineEdit()
         search.setPlaceholderText(f"Search {self.book.tasks.catalogue_size()} tasks…")
@@ -111,6 +115,12 @@ class GalleryBoard(QFrame):
         row.addWidget(self._rarity_button)
         self._paint_filters()
         return row
+
+    def fit_to(self, *, short: bool, narrow: bool) -> None:
+        """Show the compact form when the panel is one row tall or one column wide."""
+        if self._filters is not None:
+            self._filters.setVisible(not short)
+        self._subtitle.setVisible(not narrow)
 
     # ----- drawing -----
 

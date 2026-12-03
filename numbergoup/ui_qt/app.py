@@ -45,7 +45,7 @@ from numbergoup.ui_qt.rewards import celebrate, float_awards
 from numbergoup.ui_qt.task_menu import build_task_menu
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.tavern.arranger import Arranger
-from numbergoup.ui_qt.tavern.grid import TavernGrid
+from numbergoup.ui_qt.tavern.grid import TavernGrid, TavernView
 from numbergoup.ui_qt.tavern.slot import PanelSlot
 from numbergoup.ui_qt.tavern.title_bar import TitleBar
 
@@ -53,8 +53,8 @@ T = TypeVar("T")
 DAY_CHECK_MS = 30_000
 LAYOUT_SETTING = "tavern.layout"
 UNLOCK_HINT = (
-    "Unlock Mode: drag a panel to move it (onto another to swap them); drag its corner or"
-    " pick a size to resize it. Lock the layout when you're done."
+    "Unlock Mode: drag a panel to move it (onto another to swap them; anything in the way"
+    " moves down); drag its corner or pick a size to resize it. Lock the layout when done."
 )
 
 CELEBRATE_DELAY_MS = 250
@@ -208,13 +208,13 @@ class MainWindow(QMainWindow):
             PanelKind.NOTES: self.notes,
         }
         self.grid = TavernGrid(
-            (PanelSlot(kind, panel, self._size_choices) for kind, panel in panels.items()),
+            (PanelSlot(kind, panel, self._size_choices, palette) for kind, panel in panels.items()),
             palette,
         )
         self._arranger = Arranger(
             self.grid, self._layout, save=self._save_layout, refuse=self._refuse_layout
         )
-        outer.addWidget(self.grid, 1)
+        outer.addWidget(TavernView(self.grid), 1)
 
         self._status = named(QLabel(""), "status")
         outer.addWidget(self._status)

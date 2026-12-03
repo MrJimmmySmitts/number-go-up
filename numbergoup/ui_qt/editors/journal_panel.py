@@ -135,10 +135,10 @@ class JournalPanel(QFrame):
 
         self.editor = JournalEditor(self)
         box.addWidget(self.editor, 1)
-        hint = QLabel(HINT)
-        hint.setObjectName("faint")
-        hint.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        box.addWidget(hint)
+        self._hint = QLabel(HINT)
+        self._hint.setObjectName("faint")
+        self._hint.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        box.addWidget(self._hint)
         self.show_entries()
 
     def _button(self, text: str, command: object, kind: str) -> QPushButton:
@@ -146,6 +146,12 @@ class JournalPanel(QFrame):
         set_kind(button, kind=kind)
         button.clicked.connect(lambda _checked=False: command())  # type: ignore[operator]
         return button
+
+    def fit_to(self, *, short: bool, narrow: bool) -> None:
+        """Show the compact form when the panel is one row tall or one column wide."""
+        self._hint.setVisible(not short and not narrow)
+        self._count.setVisible(not narrow)
+        self._next_tier.setVisible(not narrow)
 
     # ----- showing a day -----
 

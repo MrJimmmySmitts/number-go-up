@@ -4,17 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import (
-    QFrame,
-    QGridLayout,
-    QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from numbergoup.catalogue import CHALLENGE_COUNT
+from numbergoup.ui_qt.gallery.scroller import Gallery
 from numbergoup.ui_qt.gallery.task_card import TaskCard
 from numbergoup.ui_qt.style import set_kind
 
@@ -25,7 +18,7 @@ ALL_DONE = "Every challenge done today! New picks at midnight."
 
 
 class ChallengeStrip(QFrame):
-    """Today's challenges as a row of cards, with a button to deal a new set."""
+    """Today's challenges as a sideways-scrolling row of cards, with a button for a new set."""
 
     def __init__(self, host: ChallengeHost, parent: QWidget | None = None) -> None:
         """Build the strip; call :meth:`refresh` after tasks change."""
@@ -33,6 +26,7 @@ class ChallengeStrip(QFrame):
         self.host = host
         self.book = host.book
         self.setObjectName("card")
+        self.gallery = Gallery()  # made first: the arrow buttons scroll it
         box = QVBoxLayout(self)
         box.setContentsMargins(18, 12, 18, 12)
         box.setSpacing(8)
@@ -49,28 +43,28 @@ class ChallengeStrip(QFrame):
         set_kind(reroll, kind="secondary", size="small")
         reroll.clicked.connect(lambda _checked=False: self._reroll())
         top.addWidget(reroll)
+        for text, step in (("‹", -1), ("›", 1)):
+            arrow = QPushButton(text)
+            set_kind(arrow, kind="arrow")
+            arrow.clicked.connect(lambda _checked=False, step=step: self.gallery.page(step))
+            top.addWidget(arrow)
         box.addLayout(top)
-        self._holder = QWidget()
-        self._grid = QGridLayout(self._holder)
-        self._grid.setContentsMargins(0, 0, 0, 0)
-        self._grid.setSpacing(8)
-        for column in range(CHALLENGE_COUNT):
-            self._grid.setColumnStretch(column, 1)
-        box.addWidget(self._holder, 1)
+        box.addWidget(self.gallery, 1)
         self.refresh()
+
+    def fit_to(self, *, short: bool, narrow: bool) -> None:
+        """Show the compact form when the panel is one row tall or one column wide."""
+        del short  # the cards are one row anyway
+        self._subtitle.setVisible(not narrow)
 
     def cards(self) -> list[TaskCard]:
         """Return the cards showing now."""
-        return [w for w in self._holder.findChildren(TaskCard) if not w.isHidden()]
+        return [w for w in self.gallery.widgets() if isinstance(w, TaskCard)]
 
     def refresh(self) -> None:
-        """Redraw today's challenges."""
-        while self._grid.count():
-            item = self._grid.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.hide()
-                widget.deleteLater()
+        """Redraw today's challenges, keeping the scroll position."""
+        position = self.gallery.left
+        self.gallery.clear()
         picks = self.book.challenges.today()
         # Finished challenges leave the strip; Records lists them (with undo).
         states = [state for state in picks if not state.done_today]
@@ -80,12 +74,13 @@ class ChallengeStrip(QFrame):
             if done
             else "today's picks  ·  new ones at midnight"
         )
-        for column, state in enumerate(states):
-            self._grid.addWidget(TaskCard(self.host, state), 0, column)
+        for state in states:
+            self.gallery.add(TaskCard(self.host, state, gallery=self.gallery))
         if picks and not states:
             message = QLabel(ALL_DONE)
             message.setObjectName("faint")
-            self._grid.addWidget(message, 0, 0, 1, CHALLENGE_COUNT)
+            self.gallery.add(message, card=False)
+        QTimer.singleShot(0, self.gallery, lambda: self.gallery.set_left(position))
 
     def _reroll(self) -> None:
         if self.host.call(self.book.challenges.reroll) is not None:

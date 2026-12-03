@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QInputDialog,
     QLabel,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -47,10 +46,9 @@ class CharacterStrip(QFrame):
         self._book = host.book
         palette = host.colours
         self.setObjectName("card")
-        # As tall as it needs and no more, so a banner row stays short.
-        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
 
         row = QHBoxLayout(self)
+        row.setAlignment(Qt.AlignmentFlag.AlignVCenter)  # centred when its panel is tall
         row.setContentsMargins(18, 12, 18, 12)
         row.setSpacing(12)
         self._badge = LevelBadge(palette)
@@ -89,8 +87,11 @@ class CharacterStrip(QFrame):
         row.addSpacing(6)
         row.addWidget(divider)
         row.addSpacing(6)
+        self._divider = divider
 
-        grid = QGridLayout()
+        self._skill_box = QWidget()
+        grid = QGridLayout(self._skill_box)
+        grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(10)
         self._skills: dict[Skill, tuple[QLabel, GlideBar]] = {}
         self._cells: dict[QObject, Skill] = {}
@@ -117,11 +118,17 @@ class CharacterStrip(QFrame):
             grid.addWidget(cell, 0, column)
             grid.setColumnStretch(column, 1)
             self._skills[skill] = (level, bar)
-        row.addLayout(grid, 1)
+        row.addWidget(self._skill_box, 1)
 
         self._levels: dict[Skill, int] = {}
         self._character_level: int | None = None
         self.refresh(animate=False)
+
+    def fit_to(self, *, short: bool, narrow: bool) -> None:
+        """Show the compact form when the panel is one row tall or one column wide."""
+        del short  # one row is room enough
+        self._divider.setVisible(not narrow)
+        self._skill_box.setVisible(not narrow)
 
     def refresh(self, *, animate: bool = True) -> None:
         """Show the latest levels and streak, gliding the bars if ``animate``."""

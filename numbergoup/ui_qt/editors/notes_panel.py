@@ -201,7 +201,9 @@ class NotesPanel(QFrame):
         paper.addWidget(self.editor, 1)
         body.addWidget(self._paper, 3)
 
-        side = QVBoxLayout()
+        self._side = QWidget()
+        side = QVBoxLayout(self._side)
+        side.setContentsMargins(0, 0, 0, 0)
         side.setSpacing(4)
         label = QLabel("SAVED NOTES")
         label.setObjectName("tiny")
@@ -212,7 +214,7 @@ class NotesPanel(QFrame):
         self._saved.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._saved.viewport().setAutoFillBackground(False)
         side.addWidget(self._saved, 1)
-        body.addLayout(side, 2)
+        body.addWidget(self._side, 2)
         box.addLayout(body, 1)
         del palette
         self.load(None)
@@ -222,6 +224,11 @@ class NotesPanel(QFrame):
         set_kind(button, kind=kind)
         button.clicked.connect(lambda _checked=False: command())  # type: ignore[operator]
         return button
+
+    def fit_to(self, *, short: bool, narrow: bool) -> None:
+        """Show the compact form when the panel is one row tall or one column wide."""
+        del short  # the paper and the list share a row either way
+        self._side.setVisible(not narrow)
 
     # ----- note life cycle -----
 

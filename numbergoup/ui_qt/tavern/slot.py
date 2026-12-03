@@ -15,14 +15,28 @@ from PySide6.QtCore import QPoint, QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen, QPolygonF, QResizeEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
 
+from numbergoup.palette import Palette
 from numbergoup.tavern import PanelKind, Size
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.tavern.size_icon import size_icon
 
 DRAG_THRESHOLD = 6
 GRIP_SIZE = 28
 
 SizeChoices = Callable[[PanelKind], list[tuple[Size, bool]]]
 """The sizes a panel may take now: each with whether there's room for it."""
+
+
+def size_text(size: Size) -> str:
+    """Return how a size is named to people: its name and columns by rows."""
+    return f"{size.label} · {size.dimensions}"
+
+
+def fit_panel(panel: QWidget, size: Size) -> None:
+    """Tell ``panel`` its size, if it has a compact form (a ``fit_to(short, narrow)`` method)."""
+    fit_to = getattr(panel, "fit_to", None)
+    if callable(fit_to):
+        fit_to(short=size.short, narrow=size.narrow)
 
 
 class ResizeGrip(QLabel):
@@ -81,10 +95,13 @@ class UnlockCover(QFrame):
     drag_moved = Signal(QPoint)
     drag_ended = Signal(QPoint)
 
-    def __init__(self, kind: PanelKind, choices: SizeChoices, parent: QWidget) -> None:
+    def __init__(
+        self, kind: PanelKind, choices: SizeChoices, palette: Palette, parent: QWidget
+    ) -> None:
         """Cover ``parent``; ``choices`` lists the sizes when the picker opens."""
         super().__init__(parent)
         self.kind = kind
+        self._palette = palette
         self._choices = choices
         self._pressed: QPoint | None = None
         self._dragging = False
@@ -115,7 +132,8 @@ class UnlockCover(QFrame):
 
     def show_size(self, size: Size) -> None:
         """Label the picker with the panel's current size."""
-        self.size_button.setText(f"Size: {size.label}")
+        self.size_button.setText(f"Size: {size_text(size)}")
+        self.size_button.setIcon(size_icon(size, self._palette.primary, self._palette.border))
         self._current = size
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
@@ -126,7 +144,8 @@ class UnlockCover(QFrame):
     def _fill_menu(self) -> None:
         self.size_menu.clear()
         for size, room in self._choices(self.kind):
-            action = self.size_menu.addAction(f"{size.label}  ({size.columns} × {size.rows})")
+            icon = size_icon(size, self._palette.primary, self._palette.border)
+            action = self.size_menu.addAction(icon, size_text(size))
             action.setCheckable(True)
             action.setChecked(size is self._current)
             action.setEnabled(room or size is self._current)
@@ -162,7 +181,9 @@ class UnlockCover(QFrame):
 class PanelSlot(QWidget):
     """Holds one panel; covers it while Unlock Mode is on."""
 
-    def __init__(self, kind: PanelKind, panel: QWidget, choices: SizeChoices) -> None:
+    def __init__(
+        self, kind: PanelKind, panel: QWidget, choices: SizeChoices, palette: Palette
+    ) -> None:
         """Hold ``panel`` (a ``kind``)."""
         super().__init__()
         self.kind = kind
@@ -170,8 +191,11 @@ class PanelSlot(QWidget):
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.addWidget(panel)
-        self.setSizePolicy(panel.sizePolicy())  # a panel that won't grow keeps its row short
-        self.cover = UnlockCover(kind, choices, self)
+        self.cover = UnlockCover(kind, choices, palette, self)
+
+    def set_size(self, size: Size) -> None:
+        """Let the panel switch to (or from) its compact form for ``size``."""
+        fit_panel(self.panel, size)
 
     def set_unlocked(self, on: bool, size: Size | None = None) -> None:
         """Show or hide the cover (labelled with ``size``)."""
