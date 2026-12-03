@@ -33,6 +33,7 @@ SYNCED_TABLES = {
     "journal_entries": "journal",
     "logs": "log",
     "notes": "note",
+    "ledger": "ledger",
 }
 
 SYNC_SCHEMA = """

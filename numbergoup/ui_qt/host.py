@@ -184,3 +184,13 @@ class TitleHost(SettingsHost, Protocol):
 
     def open_mini(self) -> None:
         """Swap to the small always-on-top window."""
+
+
+class TaproomHost(HasBook, Coloured, Feedback, Protocol):
+    """What the Taproom's panel and page use."""
+
+    def open_taproom(self) -> None:
+        """Show the full Taproom page in place of the Tavern's panels."""
+
+    def close_taproom(self) -> None:
+        """Go back from the Taproom page to the Tavern's panels."""

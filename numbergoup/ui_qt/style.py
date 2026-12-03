@@ -121,6 +121,7 @@ def stylesheet(palette: Palette) -> str:
     QSlider[muted="true"]::sub-page:horizontal {{ background: {p.faint}; }}
     QSlider[muted="true"]::handle:horizontal {{ border: 2px solid {p.faint}; }}
     {tavern_stylesheet(p)}
+    {taproom_stylesheet(p)}
     """
 
 
@@ -128,6 +129,24 @@ def rgba(colour: str, alpha: float) -> str:
     """Return ``#RRGGBB`` as a stylesheet ``rgba()`` with ``alpha`` (0 to 1)."""
     red, green, blue = (int(colour[index : index + 2], 16) for index in (1, 3, 5))
     return f"rgba({red}, {green}, {blue}, {round(alpha * 255)})"
+
+
+def taproom_stylesheet(p: Palette) -> str:
+    """Return the styles for the Taproom: coin, takings and room cards."""
+    return f"""
+    QLabel#coinCount {{ font-family: {SERIF}; font-size: 26pt; color: {p.amber}; }}
+    QLabel#pageTitle {{ font-family: {SERIF}; font-size: 26pt; color: {p.text}; }}
+    QProgressBar#takings {{
+        background: {p.track}; border: none; border-radius: 5px; max-height: 10px;
+    }}
+    QProgressBar#takings::chunk {{ background: {p.amber}; border-radius: 5px; }}
+    QFrame#roomCard {{
+        background: {p.raised}; border: 1px solid {p.border}; border-radius: 16px;
+    }}
+    QFrame#roomCard[built="true"] {{ border: 1px solid {p.green}; }}
+    QLabel#roomIcon {{ font-size: 22pt; border-radius: 14px; }}
+    QLabel#built {{ color: {p.green}; font-weight: 600; }}
+    """
 
 
 def tavern_stylesheet(p: Palette) -> str:

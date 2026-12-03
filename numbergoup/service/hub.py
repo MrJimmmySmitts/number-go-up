@@ -19,6 +19,8 @@ TOPIC_JOURNAL_XP = "journal_xp"
 """The journal's bullet count (and so its XP) changed."""
 TOPIC_NOTES = "notes"
 """Notes changed."""
+TOPIC_TAPROOM = "taproom"
+"""Coin was collected or spent in the Taproom."""
 
 
 class Hub:

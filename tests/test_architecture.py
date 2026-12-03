@@ -34,6 +34,7 @@ LAYERS = {
     "vault": 1,
     "palette": 1,
     "tavern": 1,
+    "games": 1,
     "storage": 2,
     "sync": 3,
     "profiles": 4,

@@ -1,6 +1,6 @@
 # The Tavern games: design
 
-Status: phase 1 (the new stats) done. Decided on 2026-12-03:
+Status: phases 1 (the new stats) and 2 (coin and the Taproom) done. Decided on 2026-12-03:
 
 - **The combined Tavern plan.** The Tavern is yours to run. Each stat runs one part of it,
   with its own game and its own meaning for levelling up, and they all feed one slow idle
@@ -129,7 +129,7 @@ Hearth has no separate game: it's the Taproom itself (section 4).
   package at layer 1 (beside `tavern`): `coin`, `taproom`, `garden` and later `forge`,
   `library`, `observatory`, `adventurers`. Each is a function of its ledger rows, the stat
   levels and the time, so it can be tested with a fixed clock and reused by the phone app.
-- **Storage:** a `ledger` table (uid, stamp, game, kind, data as JSON, at) in schema 8,
+- **Storage:** a `ledger` table (game, action, data as JSON, at, plus uid and stamp) in schema 9,
   synced like logs. Games add rows; nothing is updated in place.
 - **Service:** a `games` service turns ledger rows plus levels into what each game shows,
   and checks each purchase or action against the rules before writing a row.
@@ -142,8 +142,9 @@ Hearth has no separate game: it's the Taproom itself (section 4).
 Each phase is its own release, built, tested and committed on its own.
 
 1. **New stats** (done): renamed, catalogue re-tagged, schema 8 re-tags older profiles.
-2. **Coin and the Taproom:** the ledger, coin from tasks, takings and collecting, buying
-   rooms; a Taproom panel and page.
+2. **Coin and the Taproom** (done): the ledger (schema 9, synced; sync protocol 2), coin
+   from tasks, takings and collecting, tiers, building rooms; a Taproom panel and page.
+   Rooms raise the takings now; their games come in the phases below.
 3. **Garden:** planting, growing, harvesting, Vigour scaling, harvests feeding the kitchen.
 4. **Forge.**
 5. **Library.**
@@ -153,8 +154,6 @@ Each phase is its own release, built, tested and committed on its own.
 
 ## 8. Still to decide
 
-- The look: drawn scenes (painted rooms and plants) or a cleaner card-and-icon style that
-  matches the rest of the app. Phase 2 needs an answer.
-- Whether the Taproom page replaces the Tavern home page's background, or is one more
-  panel like the others.
+- ~~The look~~: cards and icons, matching the rest of the app (decided 2026-12-03).
+- ~~Where the Taproom lives~~: a Tavern panel that opens a full page (decided 2026-12-03).
 - Exact numbers: coin per task, takings rate and cap, room prices, growth times.

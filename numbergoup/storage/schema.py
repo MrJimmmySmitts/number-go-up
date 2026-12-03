@@ -22,7 +22,7 @@ from numbergoup.storage.retag import retag_catalogue
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
 
-SCHEMA_VERSION = 8  # 7: uids, change stamps and tombstones, for sync; 8: the new six stats
+SCHEMA_VERSION = 9  # 7: uids, stamps and tombstones, for sync; 8: the new stats; 9: the ledger
 
 
 SCHEMA = """
@@ -78,6 +78,15 @@ CREATE TABLE IF NOT EXISTS notes (
     created_at  TEXT    NOT NULL,
     updated_at  TEXT    NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS ledger (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    game        TEXT    NOT NULL,              -- e.g. 'taproom'
+    action      TEXT    NOT NULL,              -- e.g. 'buy'
+    data        TEXT    NOT NULL DEFAULT '{}', -- JSON object
+    at          TEXT    NOT NULL               -- ISO time, UTC
+);
+CREATE INDEX IF NOT EXISTS ledger_by_game ON ledger (game);
 
 CREATE TABLE IF NOT EXISTS settings (
     key         TEXT    PRIMARY KEY,

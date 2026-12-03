@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
 from numbergoup.domain.settings import UNLINKED_DEVICES
+from numbergoup.games.ledger import utc_now
 from numbergoup.service.challenges import ChallengeService
 from numbergoup.service.hub import (
     TOPIC_JOURNAL,
     TOPIC_JOURNAL_XP,
     TOPIC_NOTES,
+    TOPIC_TAPROOM,
     TOPIC_TASKS,
     Hub,
     Listener,
@@ -20,6 +22,7 @@ from numbergoup.service.hub import (
 from numbergoup.service.journal import JournalService
 from numbergoup.service.notes import NoteService
 from numbergoup.service.progress import ProgressService
+from numbergoup.service.taproom import TaproomService
 from numbergoup.service.tasks import TaskService
 from numbergoup.storage.database import Database
 from numbergoup.sync import peers
@@ -31,12 +34,17 @@ class Book:
     """One open profile's services. Every change is saved immediately.
 
     Each area has its own service: :attr:`journal`, :attr:`tasks`,
-    :attr:`challenges`, :attr:`notes` and :attr:`progress`. What they share
+    :attr:`challenges`, :attr:`notes`, :attr:`progress` and :attr:`taproom`. What they share
     (today's date, change notifications and preferences) is here too.
     """
 
-    def __init__(self, database: Database, clock: Callable[[], date] = date.today) -> None:
-        """Work with ``database``; ``clock`` supplies today's date."""
+    def __init__(
+        self,
+        database: Database,
+        clock: Callable[[], date] = date.today,
+        now: Callable[[], datetime] = utc_now,
+    ) -> None:
+        """Work with ``database``; ``clock`` supplies today's date and ``now`` the time (UTC)."""
         self._db = database
         self._hub = Hub(database, clock)
         self.progress = ProgressService(self._hub)
@@ -44,6 +52,7 @@ class Book:
         self.tasks = TaskService(self._hub, self.progress)
         self.challenges = ChallengeService(self._hub, self.tasks)
         self.notes = NoteService(self._hub)
+        self.taproom = TaproomService(self._hub, self.progress, now)
 
     @property
     def notice(self) -> str | None:
@@ -125,7 +134,7 @@ class Book:
             self.journal.rescore(result.journal_days)
         if result.applied:
             self._hub.reload_settings()
-            for topic in (TOPIC_TASKS, TOPIC_JOURNAL, TOPIC_JOURNAL_XP, TOPIC_NOTES):
+            for topic in (TOPIC_TASKS, TOPIC_JOURNAL, TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TAPROOM):
                 self._hub.notify(topic)
         return result
 

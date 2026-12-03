@@ -44,7 +44,8 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(DEFAULT.rows, VISIBLE_ROWS, "no scrolling to start with")
         cells = [cell for p in DEFAULT for cell in p.cells()]
         self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS, "every cell used once")
-        self.assertEqual(where(DEFAULT, K.STATS), (0, 0, Size.BANNER))
+        self.assertEqual(where(DEFAULT, K.STATS), (0, 0, Size.WIDE))
+        self.assertEqual(where(DEFAULT, K.TAPROOM), (2, 0, Size.WIDE))
 
     def test_the_sizes_and_their_names(self) -> None:
         self.assertEqual(
@@ -88,11 +89,17 @@ class LayoutTests(unittest.TestCase):
                          {"panel": "daily", "column": 0, "row": 0, "size": "tall"}]})):  # fmt: skip
             self.assertEqual(parse(text), DEFAULT, text)
 
-    def test_panels_can_be_left_out(self) -> None:
+    def test_panels_added_since_a_layout_was_saved_are_put_in(self) -> None:
         layout = parse(json.dumps({"format": 2, "panels": [
             {"panel": "journal", "column": 0, "row": 0, "size": "long"}]}))  # fmt: skip
-        self.assertEqual([p.kind for p in layout], [K.JOURNAL])
-        self.assertIsNone(layout.get(K.NOTES))
+        self.assertEqual({p.kind for p in layout}, set(PanelKind))
+        self.assertEqual(where(layout, K.JOURNAL), (0, 0, Size.LONG), "kept where it was")
+        self.assertEqual(where(layout, K.STATS), (1, 0, Size.WIDE), "first free space")
+        saved = [p for p in DEFAULT if p.kind is not K.TAPROOM]  # a layout from before it
+        older = parse(json.dumps({"format": 2, "panels": [
+            {"panel": p.kind.key, "column": p.column, "row": p.row, "size": p.size.key}
+            for p in saved]}))  # fmt: skip
+        self.assertEqual(where(older, K.TAPROOM), (2, 0, Size.WIDE), "its space was free")
 
 
 class MoveTests(unittest.TestCase):
@@ -151,7 +158,7 @@ class ResizeTests(unittest.TestCase):
         self.assertEqual(where(grown, K.NOTES), (2, 3, Size.WIDE))
         self.assertEqual(where(grown, K.CHALLENGES), (2, 4, Size.WIDE))
         self.assertEqual(grown.rows, 5)
-        self.assertEqual(where(grown, K.STATS), (0, 0, Size.BANNER), "above it, untouched")
+        self.assertEqual(where(grown, K.STATS), (0, 0, Size.WIDE), "above it, untouched")
 
     def test_shrinking_leaves_a_gap(self) -> None:
         shrunk = resize(DEFAULT, K.DAILY, Size.SMALL)

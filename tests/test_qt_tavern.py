@@ -68,7 +68,10 @@ class TavernTests(unittest.TestCase):
         grid = self.window.grid
         daily, journal = self.slot(K.DAILY).geometry(), self.slot(K.JOURNAL).geometry()
         self.assertLess(daily.right(), journal.left(), "Daily tasks on the left, the journal right")
-        self.assertEqual(self.slot(K.STATS).width(), grid.width(), "a banner")
+        stats, taproom = self.slot(K.STATS).geometry(), self.slot(K.TAPROOM).geometry()
+        self.assertEqual((stats.top(), stats.left()), (0, 0), "the character, top left")
+        self.assertEqual(taproom.top(), 0)
+        self.assertEqual(taproom.right(), grid.width() - 1, "the Taproom beside it")
         self.assertEqual(grid.rows, 4)
 
     def test_every_panel_sits_in_its_cells(self) -> None:

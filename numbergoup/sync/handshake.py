@@ -21,7 +21,7 @@ from typing import Any
 
 from numbergoup.sync.channel import Channel, ProtocolError
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2  # 2: the games' ledger syncs
 SYNC = "sync"
 PAIR = "pair"
 MODES = (SYNC, PAIR)

@@ -78,6 +78,7 @@ class PanelKind(Enum):
     CHALLENGES = ("challenges", "Challenges")
     JOURNAL = ("journal", "Bullet journal")
     NOTES = ("notes", "Notes")
+    TAPROOM = ("taproom", "Taproom")
 
     def __init__(self, key: str, label: str) -> None:
         self.key = key
@@ -187,7 +188,8 @@ def make(placements: Iterable[Placement]) -> Layout:
 
 DEFAULT = make(
     (
-        Placement(PanelKind.STATS, 0, 0, Size.BANNER),
+        Placement(PanelKind.STATS, 0, 0, Size.WIDE),
+        Placement(PanelKind.TAPROOM, 2, 0, Size.WIDE),
         Placement(PanelKind.DAILY, 0, 1, Size.SQUARE),
         Placement(PanelKind.JOURNAL, 2, 1, Size.WIDE),
         Placement(PanelKind.NOTES, 2, 2, Size.WIDE),
@@ -198,22 +200,54 @@ DEFAULT = make(
 """The layout a new profile starts with: everything on one screen."""
 
 
+def with_every_panel(layout: Layout) -> Layout:
+    """Return ``layout`` with any panel it lacks (one added since it was saved) put in.
+
+    Each goes in the first free space it fits as :attr:`Size.WIDE`, or below everything.
+    """
+    placements = list(layout)
+    for kind in PanelKind:
+        if layout.get(kind) is not None:
+            continue
+        spots = (
+            Placement(kind, column, row, Size.WIDE)
+            for row in range(MAX_ROWS)
+            for column in range(COLUMNS - Size.WIDE.columns + 1)
+        )
+        spot = next(
+            (
+                spot
+                for spot in spots
+                if spot.fits_grid and not any(spot.overlaps(other) for other in placements)
+            ),
+            None,
+        )
+        if spot is not None:
+            placements.append(spot)
+    return make(placements)
+
+
 def parse(text: object) -> Layout:
-    """Read a stored layout; anything missing, broken or from an older format gives :data:`DEFAULT`."""
+    """Read a stored layout; anything missing, broken or from an older format gives :data:`DEFAULT`.
+
+    A panel added since the layout was saved is put in (see :func:`with_every_panel`).
+    """
     if not isinstance(text, str) or not text:
         return DEFAULT
     try:
         data = json.loads(text)
         if data.get("format") != FORMAT:
             return DEFAULT
-        return make(
-            Placement(
-                PanelKind.from_key(item["panel"]),
-                int(item["column"]),
-                int(item["row"]),
-                Size[str(item["size"]).upper()],
+        return with_every_panel(
+            make(
+                Placement(
+                    PanelKind.from_key(item["panel"]),
+                    int(item["column"]),
+                    int(item["row"]),
+                    Size[str(item["size"]).upper()],
+                )
+                for item in data["panels"]
             )
-            for item in data["panels"]
         )
     except (ValueError, KeyError, TypeError, AttributeError):
         return DEFAULT

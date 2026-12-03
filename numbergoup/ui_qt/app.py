@@ -2,11 +2,12 @@
 
 The title bar (:mod:`~numbergoup.ui_qt.tavern.title_bar`) has Records, Unlock
 Mode, Settings (sound, volume, theme, linking a phone) and Mini view. The panels
-(the character strip, daily tasks, weekly duties, challenges, the bullet
-journal and notes) sit in a grid laid out by the profile's saved
+(the character strip, the Taproom, daily tasks, weekly duties, challenges,
+the bullet journal and notes) sit in a grid laid out by the profile's saved
 :class:`~numbergoup.tavern.Layout`; Unlock Mode moves and resizes them. The task
 panels use press-and-hold to complete, with rewards and a task menu. It also
-opens the Records window, the new-task dialog and Mini view.
+opens the Records window, the new-task dialog and Mini view. The Taproom's
+full page takes the panels' place until Back or Esc.
 """
 
 from __future__ import annotations
@@ -18,7 +19,14 @@ from typing import Any, TypeVar
 
 from PySide6.QtCore import QEvent, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
-from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QMainWindow,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from numbergoup.domain.categories import Category
 from numbergoup.domain.constants import APP_NAME
@@ -26,7 +34,7 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.tasks import TaskState
 from numbergoup.palette import DARK, LIGHT, Palette
 from numbergoup.service.book import Book
-from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TASKS
+from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TAPROOM, TOPIC_TASKS
 from numbergoup.sync.session import SyncResult
 from numbergoup.sound import MAX_VOLUME, SoundPlayer
 from numbergoup.tavern import Layout, PanelKind, Size, parse
@@ -44,6 +52,8 @@ from numbergoup.ui_qt.records import RecordsWindow
 from numbergoup.ui_qt.rewards import celebrate, float_awards
 from numbergoup.ui_qt.task_menu import build_task_menu
 from numbergoup.ui_qt.style import set_kind, stylesheet
+from numbergoup.ui_qt.taproom.page import TaproomPage
+from numbergoup.ui_qt.taproom.panel import TaproomPanel
 from numbergoup.ui_qt.tavern.arranger import Arranger
 from numbergoup.ui_qt.tavern.grid import TavernGrid, TavernView
 from numbergoup.ui_qt.tavern.slot import PanelSlot
@@ -100,6 +110,9 @@ class MainWindow(QMainWindow):
         self.records: RecordsWindow | None = None
         self.mini: MiniWindow | None = None
         self.notes: NotesPanel | None = None
+        self.taproom: TaproomPanel | None = None
+        self.taproom_page: TaproomPage | None = None
+        self._pages: QStackedWidget | None = None
         self.title_bar: TitleBar | None = None
         self.grid: TavernGrid | None = None
         self._arranger: Arranger | None = None
@@ -199,8 +212,10 @@ class MainWindow(QMainWindow):
         ]
         self.journal = JournalPanel(self, self._journal_day)
         self.notes = NotesPanel(self)
+        self.taproom = TaproomPanel(self)
         panels: dict[PanelKind, QWidget] = {
             PanelKind.STATS: self.strip,
+            PanelKind.TAPROOM: self.taproom,
             PanelKind.DAILY: self.boards[0],
             PanelKind.DUTIES: self.boards[1],
             PanelKind.CHALLENGES: self.boards[2],
@@ -214,7 +229,11 @@ class MainWindow(QMainWindow):
         self._arranger = Arranger(
             self.grid, self._layout, save=self._save_layout, refuse=self._refuse_layout
         )
-        outer.addWidget(TavernView(self.grid), 1)
+        self._pages = QStackedWidget()
+        self._pages.addWidget(TavernView(self.grid))
+        self.taproom_page = TaproomPage(self)
+        self._pages.addWidget(self.taproom_page)
+        outer.addWidget(self._pages, 1)
 
         self._status = named(QLabel(""), "status")
         outer.addWidget(self._status)
@@ -237,6 +256,7 @@ class MainWindow(QMainWindow):
             return
         if on:
             self.save_pending()
+            self.close_taproom()  # Unlock Mode arranges the panels, so show them
         self._arranger.set_unlocked(on)
         if self.title_bar is not None:
             self.title_bar.show_unlocked(on)
@@ -268,6 +288,8 @@ class MainWindow(QMainWindow):
     def _on_change(self, topic: str) -> None:
         if topic == TOPIC_TASKS:
             self.refresh(animate=True)
+        elif topic == TOPIC_TAPROOM:
+            self._refresh_taproom()
         elif topic == TOPIC_JOURNAL_XP:
             self._journal_changed()
         elif topic == TOPIC_NOTES and self.notes is not None:
@@ -319,7 +341,15 @@ class MainWindow(QMainWindow):
         self._render_summary()
         for board in self.boards:
             board.refresh()
+        self._refresh_taproom()
         self._refresh_windows()
+
+    def _refresh_taproom(self) -> None:
+        """Show the latest coin (tasks earn it) and takings."""
+        if self.taproom is not None:
+            self.taproom.refresh()
+        if self.taproom_open and self.taproom_page is not None:
+            self.taproom_page.refresh()
 
     def _refresh_windows(self) -> None:
         if self.records is not None:
@@ -470,6 +500,29 @@ class MainWindow(QMainWindow):
         window, self.link_window = self.link_window, None
         if window is not None:
             window.deleteLater()
+
+    # ----- the Taproom's page (see ui_qt.taproom) -----
+
+    @property
+    def taproom_open(self) -> bool:
+        """Return whether the Taproom's page is showing in place of the panels."""
+        return self._pages is not None and self._pages.currentWidget() is self.taproom_page
+
+    def open_taproom(self) -> None:
+        """Show the full Taproom page in place of the Tavern's panels."""
+        if self._pages is None or self.taproom_page is None:
+            return
+        self.save_pending()
+        self.set_unlocked(False)
+        self.taproom_page.refresh()
+        self._pages.setCurrentWidget(self.taproom_page)
+        self.taproom_page.back.setFocus()
+
+    def close_taproom(self) -> None:
+        """Go back from the Taproom page to the Tavern's panels."""
+        if self._pages is not None and self.taproom_open:
+            self._pages.setCurrentIndex(0)
+            self._refresh_taproom()
 
     def open_mini(self) -> None:
         """Swap the full window for the small always-on-top one."""

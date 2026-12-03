@@ -23,6 +23,7 @@ from numbergoup.domain.skills import (
 )
 from numbergoup.storage.database import Database
 from numbergoup.storage.retag import RETAG_FILE, parse_retags
+from numbergoup.storage.schema import SCHEMA_VERSION
 
 S = Skill
 
@@ -113,7 +114,7 @@ class RetagTests(unittest.TestCase):
             self.assertEqual(self.skills_of(database, "Sketch for 10 minutes"), (S.SPIRIT,))
             self.assertEqual(self.skills_of(database, "Play a sport for an hour"), (S.KINSHIP,))
             version = database._conn.execute("PRAGMA user_version").fetchone()[0]
-            self.assertEqual(version, 8)
+            self.assertEqual(version, SCHEMA_VERSION)
         finally:
             database.close()
 
