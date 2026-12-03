@@ -194,3 +194,13 @@ class TaproomHost(HasBook, Coloured, Feedback, Protocol):
 
     def close_taproom(self) -> None:
         """Go back from the Taproom page to the Tavern's panels."""
+
+    def open_garden(self) -> None:
+        """Show the Garden's page."""
+
+
+class GardenHost(HasBook, Coloured, Feedback, Protocol):
+    """What the Garden's page uses."""
+
+    def close_garden(self) -> None:
+        """Go back from the Garden to the Taproom."""

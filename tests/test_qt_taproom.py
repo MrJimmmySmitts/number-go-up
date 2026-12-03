@@ -20,6 +20,7 @@ except ImportError:  # the Qt UI is optional
 
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
+from numbergoup.games.garden import Seed
 from numbergoup.games.taproom import Room
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
@@ -97,6 +98,57 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertIn("0", page.coin.text())
         forge = page.cards[1]
         self.assertIn("Hearth level 4", forge.reason.text())
+
+    def build_garden(self) -> None:
+        self.earn("Swim across the bay")
+        self.book.taproom.buy(Room.GARDEN)
+
+    def test_the_garden_opens_from_the_taproom_once_built(self) -> None:
+        self.window.open_garden()
+        self.assertFalse(self.window.garden_open, "not built yet")
+        self.assertIn("Build the Garden", self.window._status.text())
+        self.assertFalse(self.window.taproom.garden.isVisibleTo(self.window.taproom))
+
+        self.build_garden()
+        self.window.open_taproom()
+        card = self.window.taproom_page.cards[0]
+        self.assertIsNotNone(card.enter)
+        card.enter.click()
+        self.assertTrue(self.window.garden_open)
+        self.window.garden_page.back.click()
+        self.assertTrue(self.window.taproom_open, "back to the Taproom")
+        self.window.close_taproom()
+        panel = self.window.taproom
+        self.assertTrue(panel.garden.isVisibleTo(panel))
+        panel.garden.click()
+        self.assertTrue(self.window.garden_open)
+
+    def test_planting_and_harvesting_on_the_garden_page(self) -> None:
+        self.build_garden()
+        self.window.open_garden()
+        page = self.window.garden_page
+        self.assertEqual(len(page.cards), 12)
+        self.assertEqual(sum(1 for card in page.cards if card.state.open), 2)
+        self.assertFalse(page.seed_buttons[Seed.LAVENDER].isEnabled(), "needs Vigour 5")
+        self.assertTrue(page.seed_buttons[Seed.MINT].isChecked())
+        self.assertFalse(page.harvest_all.isEnabled())
+
+        page.cards[0].button.click()
+        self.assertIn("Planted mint", self.window._status.text())
+        self.assertIs(page.cards[0].state.seed, Seed.MINT)
+        self.assertIsNone(page.cards[0].button, "growing: nothing to do yet")
+        page.cards[1].button.click()
+
+        self.now += timedelta(hours=3)
+        page.refresh()
+        self.assertTrue(page.harvest_all.isEnabled())
+        self.assertIn("2", page.harvest_all.text())
+        page.cards[0].button.click()
+        self.assertIn("Harvested 1 mint", self.window._status.text())
+        page.harvest_all.click()
+        self.assertIn("Harvested 1 mint", self.window._status.text())
+        self.assertIn("+20%", page.kitchen_text.text())
+        self.assertIn("kitchen +20%", self.window.taproom._subtitle.text())
 
     def test_back_unlock_mode_and_a_new_theme_return_to_the_panels(self) -> None:
         self.window.open_taproom()

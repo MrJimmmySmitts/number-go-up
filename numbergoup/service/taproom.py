@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.skills import Skill
+from numbergoup.games import garden
 from numbergoup.games.coin import task_coin
 from numbergoup.games.ledger import utc_now
 from numbergoup.games.taproom import (
@@ -52,7 +53,8 @@ class TaproomState:
     coin: int
     tier: Tier
     character_level: int
-    rate: float  # coin an hour
+    rate: float  # coin an hour (with the kitchen's boost)
+    kitchen_bonus: float  # how much the Garden's harvests raise it (0.25 is a quarter)
     waiting: int  # takings ready to collect
     cap: int  # the most that can wait
     full_in: timedelta  # until the takings stop filling (zero when full)
@@ -105,7 +107,8 @@ class TaproomService:
         now = self._now()
         character_level, hearth_level = self._levels()
         tier = tier_for(character_level)
-        rate = takings_rate(len(taproom.rooms), tier)
+        kitchen = garden.build(self._store.entries(garden.GAME)).kitchen_bonus(now)
+        rate = takings_rate(len(taproom.rooms), tier) * (1 + kitchen)
         coin = self.coin(taproom)
         full_at = taproom.full_at()
         rooms = tuple(
@@ -121,6 +124,7 @@ class TaproomService:
             tier=tier,
             character_level=character_level,
             rate=rate,
+            kitchen_bonus=kitchen,
             waiting=taproom.waiting(now, rate),
             cap=int(CAP_HOURS * rate),
             full_in=max(full_at - now, timedelta(0)) if full_at else timedelta(0),

@@ -40,6 +40,7 @@ from numbergoup.sound import MAX_VOLUME, SoundPlayer
 from numbergoup.tavern import Layout, PanelKind, Size, parse
 from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
+from numbergoup.ui_qt.garden.page import GardenPage
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.board import GalleryBoard
 from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
@@ -112,6 +113,7 @@ class MainWindow(QMainWindow):
         self.notes: NotesPanel | None = None
         self.taproom: TaproomPanel | None = None
         self.taproom_page: TaproomPage | None = None
+        self.garden_page: GardenPage | None = None
         self._pages: QStackedWidget | None = None
         self.title_bar: TitleBar | None = None
         self.grid: TavernGrid | None = None
@@ -233,6 +235,8 @@ class MainWindow(QMainWindow):
         self._pages.addWidget(TavernView(self.grid))
         self.taproom_page = TaproomPage(self)
         self._pages.addWidget(self.taproom_page)
+        self.garden_page = GardenPage(self)
+        self._pages.addWidget(self.garden_page)
         outer.addWidget(self._pages, 1)
 
         self._status = named(QLabel(""), "status")
@@ -350,6 +354,8 @@ class MainWindow(QMainWindow):
             self.taproom.refresh()
         if self.taproom_open and self.taproom_page is not None:
             self.taproom_page.refresh()
+        if self.garden_open and self.garden_page is not None:
+            self.garden_page.refresh()
 
     def _refresh_windows(self) -> None:
         if self.records is not None:
@@ -519,10 +525,34 @@ class MainWindow(QMainWindow):
         self.taproom_page.back.setFocus()
 
     def close_taproom(self) -> None:
-        """Go back from the Taproom page to the Tavern's panels."""
-        if self._pages is not None and self.taproom_open:
+        """Go back from the Taproom (or the Garden) to the Tavern's panels."""
+        if self._pages is not None and (self.taproom_open or self.garden_open):
             self._pages.setCurrentIndex(0)
             self._refresh_taproom()
+
+    @property
+    def garden_open(self) -> bool:
+        """Return whether the Garden's page is showing."""
+        return self._pages is not None and self._pages.currentWidget() is self.garden_page
+
+    def open_garden(self) -> None:
+        """Show the Garden's page (once its room is built)."""
+        if self._pages is None or self.garden_page is None:
+            return
+        built = self.call(self._book.garden.built)
+        if not built:
+            self.say("Build the Garden in the Taproom first.", error=True)
+            return
+        self.save_pending()
+        self.set_unlocked(False)
+        self.garden_page.refresh(force=True)
+        self._pages.setCurrentWidget(self.garden_page)
+        self.garden_page.back.setFocus()
+
+    def close_garden(self) -> None:
+        """Go back from the Garden to the Taproom."""
+        if self.garden_open:
+            self.open_taproom()
 
     def open_mini(self) -> None:
         """Swap the full window for the small always-on-top one."""

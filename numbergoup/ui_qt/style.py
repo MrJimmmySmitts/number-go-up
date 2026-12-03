@@ -146,6 +146,25 @@ def taproom_stylesheet(p: Palette) -> str:
     QFrame#roomCard[built="true"] {{ border: 1px solid {p.green}; }}
     QLabel#roomIcon {{ font-size: 22pt; border-radius: 14px; }}
     QLabel#built {{ color: {p.green}; font-weight: 600; }}
+    QProgressBar#growth {{
+        background: {p.track}; border: none; border-radius: 4px; max-height: 8px;
+    }}
+    QProgressBar#growth::chunk {{ background: {p.green}; border-radius: 4px; }}
+    QFrame#plotCard {{
+        background: {p.raised}; border: 1px solid {p.border}; border-radius: 14px;
+    }}
+    QFrame#plotCard[ready="true"] {{ border: 2px solid {p.green}; }}
+    QFrame#plotCard[locked="true"] {{ background: transparent; border: 1px dashed {p.border}; }}
+    QLabel#plotIcon {{ font-size: 26pt; }}
+    QPushButton[kind="seed"] {{
+        background: {p.field}; color: {p.text}; border: 1px solid {p.border}; padding: 7px 14px;
+    }}
+    QPushButton[kind="seed"]:hover {{ border: 1px solid {p.primary}; }}
+    QPushButton[kind="seed"]:checked {{
+        background: {p.primary_soft}; color: {p.primary}; border: 2px solid {p.primary};
+        font-weight: 600;
+    }}
+    QPushButton[kind="seed"]:disabled {{ color: {p.faint}; border: 1px dashed {p.border}; }}
     """
 
 

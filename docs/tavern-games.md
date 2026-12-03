@@ -1,6 +1,6 @@
 # The Tavern games: design
 
-Status: phases 1 (the new stats) and 2 (coin and the Taproom) done. Decided on 2026-12-03:
+Status: phases 1 (the new stats), 2 (coin and the Taproom) and 3 (the Garden) done. Decided on 2026-12-03:
 
 - **The combined Tavern plan.** The Tavern is yours to run. Each stat runs one part of it,
   with its own game and its own meaning for levelling up, and they all feed one slow idle
@@ -88,14 +88,24 @@ and takings are worked out from the time since the last collection (also a ledge
 
 Each stat runs one game. The numbers here are first guesses, to be tuned in play.
 
-### Garden (Vigour) - built first
+### Garden (Vigour) - built (phase 3)
 Pure idle. Plant seeds in plots; they grow in real time and wait, ready, until harvested.
-- **Vigour level:** more plots (2, plus one every two levels, up to 12), faster growth,
-  and rarer seeds (mint, then lavender, then moonpetal).
-- **Harvests** go to the Taproom's kitchen (raising takings for a day) and into potions
-  that help the other games: a steadier hand at the Forge, a hint in the Library.
-- **Stored as:** one row per planting (plot, seed, planted at) and per harvest. Growth is
-  worked out from the time, so there's nothing to tick while the app is closed.
+Entered through the Taproom (the Garden card's Enter, or the line on the Taproom panel),
+not a panel of its own, so the Tavern's grid stays tidy as games arrive.
+- **Vigour level:** more plots (2, plus one every two levels, up to 12), growth 3% faster
+  per level (up to twice as fast), and rarer seeds.
+
+  | Seed | Vigour | Grows in | Kitchen boost |
+  |---|---|---|---|
+  | Mint | 1 | 3h | takings +10% for 12h |
+  | Lavender | 5 | 8h | takings +25% for 24h |
+  | Moonpetal | 10 | 24h | takings +50% for 48h |
+
+- **Harvests** stock the Taproom's kitchen: boosts add up, to at most double the takings.
+  Potions for the other games can come with those games.
+- **Stored as:** ledger entries, `plant` (plot, seed) and `harvest` (plot). Growth is
+  worked out from the time and the current Vigour level, so there's nothing to tick while
+  the app is closed, and levelling Vigour speeds up what's already growing.
 
 ### Forge (Might)
 Active. A timing game: strike while the marker is in the glowing band.
@@ -145,7 +155,8 @@ Each phase is its own release, built, tested and committed on its own.
 2. **Coin and the Taproom** (done): the ledger (schema 9, synced; sync protocol 2), coin
    from tasks, takings and collecting, tiers, building rooms; a Taproom panel and page.
    Rooms raise the takings now; their games come in the phases below.
-3. **Garden:** planting, growing, harvesting, Vigour scaling, harvests feeding the kitchen.
+3. **Garden** (done): planting, growing, harvesting, Vigour scaling, harvests stocking the
+   kitchen; a Garden page entered through the Taproom.
 4. **Forge.**
 5. **Library.**
 6. **Observatory.**

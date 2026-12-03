@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from numbergoup.ui_qt.garden.look import GARDEN_ICON
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.taproom.look import TAVERN_ICON, coin_text, rate_text
 from numbergoup.ui_qt.taproom.takings import TakingsBox
@@ -51,6 +52,11 @@ class TaproomPanel(QFrame):
         self.takings = TakingsBox(host)
         body.addWidget(self.takings, 1)
         box.addLayout(body, 1)
+        self.garden = QPushButton("")
+        set_kind(self.garden, kind="link")
+        self.garden.clicked.connect(lambda _checked=False: host.open_garden())
+        self.garden.hide()
+        box.addWidget(self.garden)
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self.refresh)
@@ -72,3 +78,18 @@ class TaproomPanel(QFrame):
         self.coin.setToolTip("Coin to spend in the Taproom: tasks and takings earn it.")
         self._subtitle.setText(f"{state.tier.label}  ·  {rate_text(state)}")
         self.takings.show_state(state)
+        self._show_garden()
+
+    def _show_garden(self) -> None:
+        garden = self.host.call(self.host.book.garden.state)
+        if garden is None or not garden.built:
+            self.garden.hide()
+            return
+        if garden.ready:
+            text = f"{GARDEN_ICON} {garden.ready} ready to harvest ›"
+        elif garden.growing:
+            text = f"{GARDEN_ICON} {garden.growing} growing ›"
+        else:
+            text = f"{GARDEN_ICON} Garden: plots ready to plant ›"
+        self.garden.setText(text)
+        self.garden.show()

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from numbergoup.games.taproom import Room
 from numbergoup.palette import skill_colour
 from numbergoup.service.taproom import RoomState
 from numbergoup.ui_qt.style import rgba, set_kind
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 ICON_SIZE = 56
 BUILT = "Built ✓"
 GAME_COMING = "Its game opens in a later update; until then it adds to the takings."
+PLAYABLE = {Room.GARDEN: "Plant seeds; harvests stock the kitchen."}
 
 
 class RoomCard(QFrame):
@@ -63,12 +65,17 @@ class RoomCard(QFrame):
         bottom = QHBoxLayout()
         bottom.setSpacing(8)
         self.build: QPushButton | None = None
+        self.enter: QPushButton | None = None
         if state.built:
             built = QLabel(BUILT)
             built.setObjectName("built")
-            built.setToolTip(GAME_COMING)
             bottom.addWidget(built)
             bottom.addStretch(1)
+            if state.room in PLAYABLE:
+                self.enter = QPushButton("Enter ›")
+                set_kind(self.enter, kind="primary", size="small")
+                self.enter.clicked.connect(lambda _checked=False: host.open_garden())
+                bottom.addWidget(self.enter)
         else:
             price = QLabel(coin_text(state.room.price))
             price.setObjectName("strong")
@@ -81,7 +88,8 @@ class RoomCard(QFrame):
             self.build.clicked.connect(lambda _checked=False: self._build())
             bottom.addWidget(self.build)
         box.addLayout(bottom)
-        self.reason = QLabel(GAME_COMING if state.built else state.reason or "")
+        built_text = PLAYABLE.get(state.room, GAME_COMING)
+        self.reason = QLabel(built_text if state.built else state.reason or "")
         self.reason.setObjectName("faint")
         self.reason.setWordWrap(True)
         self.reason.setVisible(bool(self.reason.text()))

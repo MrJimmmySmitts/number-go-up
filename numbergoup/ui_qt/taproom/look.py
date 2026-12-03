@@ -31,8 +31,11 @@ def duration_text(span: timedelta) -> str:
 
 
 def rate_text(state: TaproomState) -> str:
-    """Return the takings rate, such as ``2 coin an hour``."""
-    return f"{state.rate:g} coin an hour"
+    """Return the takings rate, such as ``2.2 coin an hour (kitchen +10%)``."""
+    rate = f"{state.rate:.3g} coin an hour"
+    if state.kitchen_bonus:
+        return f"{rate} (kitchen +{state.kitchen_bonus:.0%})"
+    return rate
 
 
 def takings_text(state: TaproomState) -> str:
