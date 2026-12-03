@@ -82,41 +82,20 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertFalse(panel.takings.collect.isEnabled())
         self.assertIn("Collected", present(self.window._status).text())
 
-    def test_the_page_opens_shows_the_rooms_and_builds_one(self) -> None:
+    def test_the_page_opens_and_shows_every_room_open(self) -> None:
         present(self.window.taproom).open.click()
         page = present(self.window.taproom_page)
         self.assertTrue(self.window.taproom_open)
         self.assertTrue(page.isVisible())
         self.assertFalse(present(self.window.grid).isVisible(), "the page takes the panels' place")
         self.assertEqual([card.room for card in page.cards], list(Room))
-        garden = page.cards[0]
-        self.assertFalse(present(garden.build).isEnabled(), "no coin yet")
-        self.assertIn("costs 40 coin", garden.reason.text())
+        for card in page.cards:
+            self.assertEqual(card.enter is None, card.room is Room.BOARD, "the board comes later")
+        board = page.cards[-1]
+        self.assertIn("later update", board.note.text())
+        self.assertIn("Upgrades raise it", page.rate.text())
 
-        self.earn("Swim across the bay")
-        garden = page.cards[0]
-        self.assertTrue(present(garden.build).isEnabled())
-        present(garden.build).click()
-        garden = page.cards[0]
-        self.assertIsNone(garden.build, "built")
-        self.assertIn("is built", present(self.window._status).text())
-        self.assertIn("0", page.coin.text())
-        forge = page.cards[1]
-        self.assertIn("Hearth level 4", forge.reason.text())
-
-    def build_garden(self) -> None:
-        self.earn("Swim across the bay")
-        self.book.taproom.buy(Room.GARDEN)
-
-    def test_the_garden_opens_from_the_taproom_once_built(self) -> None:
-        self.window.open_garden()
-        self.assertFalse(self.window.garden_open, "not built yet")
-        self.assertIn("Build the Garden", present(self.window._status).text())
-        self.assertFalse(
-            present(self.window.taproom).garden.isVisibleTo(present(self.window.taproom))
-        )
-
-        self.build_garden()
+    def test_the_garden_opens_from_the_taproom(self) -> None:
         self.window.open_taproom()
         card = present(self.window.taproom_page).cards[0]
         self.assertIsNotNone(card.enter)
@@ -131,7 +110,6 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertTrue(self.window.garden_open)
 
     def test_planting_and_harvesting_on_the_garden_page(self) -> None:
-        self.build_garden()
         self.window.open_garden()
         page = present(self.window.garden_page)
         self.assertEqual(len(page.cards), 12)

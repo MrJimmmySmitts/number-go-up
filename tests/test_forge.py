@@ -37,10 +37,9 @@ from numbergoup.games.forge import (
     why_not_keep,
 )
 from numbergoup.games.ledger import Entry
-from numbergoup.games.taproom import CAP_HOURS, Room
+from numbergoup.games.taproom import CAP_HOURS
 from numbergoup.games.upgrades import Upgrade, extra_hours, extra_rate, why_not_upgrade
 from numbergoup.service.book import Book
-from numbergoup.service.forge import NOT_BUILT
 from numbergoup.service.hub import TOPIC_TAPROOM
 from numbergoup.storage.database import Database
 
@@ -171,17 +170,10 @@ class ServiceTests(unittest.TestCase):
 
     def build_forge(self, book: Book) -> None:
         self.earn(book, "Swim across the bay", "Climb the old hill", "Read a whole book")
-        book.taproom.buy(Room.FORGE)
 
-    def test_the_forge_needs_its_room(self) -> None:
-        state = self.book.forge.state()
-        self.assertFalse(state.built)
-        with self.assertRaisesRegex(UserError, NOT_BUILT):
-            self.book.forge.new_round(Metal.IRON)
-        with self.assertRaisesRegex(UserError, NOT_BUILT):
-            self.book.forge.keep(Metal.IRON, Quality.FINE)
-        self.build_forge(self.book)
-        self.assertTrue(self.book.forge.state().built)
+    def test_the_forge_is_open_from_the_start(self) -> None:
+        self.assertEqual(self.book.forge.keep(Metal.IRON, Quality.FINE), 2)
+        self.assertEqual(self.book.forge.state().made_today, 1)
 
     def test_rounds_use_the_might_band_and_the_metal(self) -> None:
         self.build_forge(self.book)
@@ -251,7 +243,6 @@ class ServiceTests(unittest.TestCase):
             self.build_forge(self.book)
             self.book.forge.keep(Metal.IRON, Quality.FINE)
             phone.merge(self.book.changes_since())
-            self.assertTrue(phone.forge.state().built)
             phone.forge.keep(Metal.IRON, Quality.MASTERWORK)
             self.book.merge(phone.changes_since())
             state = self.book.forge.state()

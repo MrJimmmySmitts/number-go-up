@@ -20,10 +20,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from numbergoup.games.taproom import HEARTH_LEVELS_PER_ROOM
+from numbergoup.games.taproom import Room
 from numbergoup.service.taproom import TaproomState
 from numbergoup.ui_qt.games.taproom.look import (
     TAVERN_ICON,
+    blessing_text,
     blueprints_text,
     coin_text,
     fittings_text,
@@ -50,9 +51,7 @@ class TaproomPage(QWidget):
         """Build the page; call :meth:`refresh` when it's shown or coin changes."""
         super().__init__(parent)
         self.host = host
-        self.cards: list[RoomCard] = []
         self.upgrade_cards: list[UpgradeCard] = []
-        self._rooms_shown: tuple[object, ...] = ()
         self._upgrades_shown: tuple[object, ...] = ()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -112,10 +111,13 @@ class TaproomPage(QWidget):
         content = QVBoxLayout(inner)
         content.setContentsMargins(0, 0, 0, 0)
         content.setSpacing(12)
-        self.space = QLabel("")
-        content.addLayout(self._heading("Rooms", self.space))
+        rooms_note = QLabel("every room is open: Enter one to play its game")
+        content.addLayout(self._heading("Rooms", rooms_note))
         self._grid = self._card_grid(ROOM_COLUMNS)
         content.addLayout(self._grid)
+        self.cards = [RoomCard(host, room) for room in Room]
+        for index, card in enumerate(self.cards):
+            self._grid.addWidget(card, index // ROOM_COLUMNS, index % ROOM_COLUMNS)
         self.upgrades_note = QLabel("")
         content.addSpacing(8)
         content.addLayout(self._heading("Upgrades", self.upgrades_note))
@@ -166,35 +168,14 @@ class TaproomPage(QWidget):
             f"  ·  {blueprints_text(state.blueprints)} from the Library"
         )
         self.tier.setText(tier_text(state))
+        blessed = blessing_text(state)
         self.rate.setText(
             f"Takings: {rate_text(state)}, up to {coin_text(state.cap)} while you're away."
-            " Each room adds more."
+            + (f" The stars bless it: {blessed}." if blessed else " Upgrades raise it.")
         )
         self.takings.show_state(state)
-        self.space.setText(self._space_text(state))
         self.upgrades_note.setText("paid for with coin, fittings and blueprints")
-        self._show_rooms(state)
         self._show_upgrades(state)
-
-    @staticmethod
-    def _space_text(state: TaproomState) -> str:
-        built = f"{state.built} of {len(state.rooms)} built"
-        if state.space >= len(state.rooms):
-            return f"{built}  ·  space for every room"
-        return (
-            f"{built}  ·  space for {state.space} now (Hearth level {state.hearth_level});"
-            f" one more every {HEARTH_LEVELS_PER_ROOM} Hearth levels"
-        )
-
-    def _show_rooms(self, state: TaproomState) -> None:
-        if state.rooms == self._rooms_shown:
-            return  # unchanged: keep the cards (and whatever the pointer is over)
-        self._rooms_shown = state.rooms
-        for card in self.cards:
-            card.deleteLater()
-        self.cards = [RoomCard(self.host, room) for room in state.rooms]
-        for index, card in enumerate(self.cards):
-            self._grid.addWidget(card, index // ROOM_COLUMNS, index % ROOM_COLUMNS)
 
     def _show_upgrades(self, state: TaproomState) -> None:
         if state.upgrades == self._upgrades_shown:

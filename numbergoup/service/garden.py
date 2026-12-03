@@ -1,6 +1,6 @@
 """The Garden: what its page shows, and planting and harvesting.
 
-The Garden opens once its room is built in the Taproom. Harvests stock the
+The Garden is open from the start (a room of the Taproom). Harvests stock the
 Taproom's kitchen (see :mod:`numbergoup.games.garden`), which
 :class:`~numbergoup.service.taproom.TaproomService` counts in the takings.
 """
@@ -14,14 +14,11 @@ from datetime import datetime, timedelta
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.skills import Skill
 from numbergoup.games import garden as rules
-from numbergoup.games import taproom
 from numbergoup.games.garden import Garden, Seed
 from numbergoup.games.ledger import utc_now
 from numbergoup.service.hub import TOPIC_TAPROOM, Hub
 from numbergoup.service.progress import ProgressService
 from numbergoup.storage.ledger import LedgerStore
-
-NOT_BUILT = "Build the Garden in the Taproom first."
 
 
 @dataclass(frozen=True)
@@ -54,7 +51,6 @@ class SeedState:
 class GardenState:
     """Everything the Garden shows at one moment."""
 
-    built: bool
     vigour_level: int
     plots: tuple[PlotState, ...]  # every plot, open or not
     seeds: tuple[SeedState, ...]
@@ -92,10 +88,6 @@ class GardenService:
         """Return the Garden as its ledger makes it."""
         return rules.build(self._store.entries(rules.GAME))
 
-    def built(self) -> bool:
-        """Return whether the Garden's room has been built."""
-        return taproom.Room.GARDEN in taproom.build(self._store.entries(taproom.GAME)).rooms
-
     def _vigour(self) -> int:
         return self._progress.skills()[Skill.VIGOUR].level
 
@@ -130,7 +122,6 @@ class GardenService:
             for seed in Seed
         )
         return GardenState(
-            built=self.built(),
             vigour_level=vigour,
             plots=tuple(plots),
             seeds=seeds,
@@ -139,8 +130,6 @@ class GardenService:
 
     def plant(self, plot: int, seed: Seed) -> None:
         """Plant ``seed`` in ``plot`` (``UserError`` if it can't be planted there now)."""
-        if not self.built():
-            raise UserError(NOT_BUILT)
         reason = rules.why_not_plant(self.garden(), plot, seed, self._vigour())
         if reason is not None:
             raise UserError(reason)

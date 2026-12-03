@@ -1,6 +1,6 @@
 """The Forge: what its page shows, and keeping the pieces made there.
 
-The Forge opens once its room is built in the Taproom. The rounds themselves
+The Forge is open from the start (a room of the Taproom). The rounds themselves
 are played in the UI with :class:`numbergoup.games.forge.Round`; a finished
 piece is kept here, up to the day's limit, and its fittings go to the
 Taproom's upgrades (see :class:`~numbergoup.service.taproom.TaproomService`).
@@ -16,15 +16,12 @@ from datetime import datetime
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.skills import Skill
 from numbergoup.games import forge as rules
-from numbergoup.games import taproom
 from numbergoup.games.forge import Forge, Metal, Quality, Round
 from numbergoup.games.ledger import utc_now
 from numbergoup.service.hub import TOPIC_TAPROOM, Hub
 from numbergoup.service.progress import ProgressService
 from numbergoup.service.taproom import TaproomService
 from numbergoup.storage.ledger import LedgerStore
-
-NOT_BUILT = "Build the Forge in the Taproom first."
 
 
 @dataclass(frozen=True)
@@ -39,7 +36,6 @@ class MetalState:
 class ForgeState:
     """Everything the Forge shows at one moment."""
 
-    built: bool
     might_level: int
     band_width: float  # the band's share of the anvil
     made_today: int
@@ -74,10 +70,6 @@ class ForgeService:
         """Return the Forge as its ledger makes it."""
         return rules.build(self._store.entries(rules.GAME))
 
-    def built(self) -> bool:
-        """Return whether the Forge's room has been built."""
-        return taproom.Room.FORGE in taproom.build(self._store.entries(taproom.GAME)).rooms
-
     def _might(self) -> int:
         return self._progress.skills()[Skill.MIGHT].level
 
@@ -88,7 +80,6 @@ class ForgeService:
         """Return everything the Forge shows now."""
         might = self._might()
         return ForgeState(
-            built=self.built(),
             might_level=might,
             band_width=rules.band_width(might),
             made_today=self.forge().made_on(self._today().date()),
@@ -105,8 +96,6 @@ class ForgeService:
 
     def new_round(self, metal: Metal, rng: random.Random | None = None) -> Round:
         """Start a round with ``metal`` (``UserError`` if it can't be worked yet)."""
-        if not self.built():
-            raise UserError(NOT_BUILT)
         might = self._might()
         if might < metal.might:
             raise UserError(f"{metal.label} needs Might level {metal.might}.")
@@ -115,8 +104,6 @@ class ForgeService:
 
     def keep(self, metal: Metal, quality: Quality) -> int:
         """Keep a finished piece; return its fittings (``UserError`` if it can't be kept)."""
-        if not self.built():
-            raise UserError(NOT_BUILT)
         reason = rules.why_not_keep(self.forge(), metal, self._might(), self._today().date())
         if reason is not None:
             raise UserError(reason)

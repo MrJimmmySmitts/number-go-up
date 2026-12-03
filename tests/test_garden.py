@@ -32,9 +32,7 @@ from numbergoup.games.garden import (
     why_not_plant,
 )
 from numbergoup.games.ledger import Entry
-from numbergoup.games.taproom import Room
 from numbergoup.service.book import Book
-from numbergoup.service.garden import NOT_BUILT
 from numbergoup.service.hub import TOPIC_TAPROOM
 from numbergoup.storage.database import Database
 
@@ -115,14 +113,10 @@ class ServiceTests(unittest.TestCase):
     def build_garden(self, book: Book) -> None:
         task = book.tasks.add("Swim across the bay", Rarity.LEGENDARY, (Skill.MIGHT,))
         book.tasks.log(task.id)
-        book.taproom.buy(Room.GARDEN)
 
-    def test_the_garden_needs_its_room(self) -> None:
-        self.assertFalse(self.book.garden.state().built)
-        with self.assertRaisesRegex(UserError, NOT_BUILT):
-            self.book.garden.plant(0, Seed.MINT)
-        self.build_garden(self.book)
-        self.assertTrue(self.book.garden.state().built)
+    def test_the_garden_is_open_from_the_start(self) -> None:
+        self.book.garden.plant(0, Seed.MINT)
+        self.assertEqual(self.book.garden.state().growing, 1)
 
     def test_plant_grow_harvest_and_stock_the_kitchen(self) -> None:
         self.build_garden(self.book)
@@ -163,7 +157,6 @@ class ServiceTests(unittest.TestCase):
             self.book.garden.plant(1, Seed.MINT)
             phone.merge(self.book.changes_since())
             state = phone.garden.state()
-            self.assertTrue(state.built)
             self.assertIs(state.plots[1].seed, Seed.MINT)
             self.now += timedelta(hours=3)
             phone.garden.harvest(1)

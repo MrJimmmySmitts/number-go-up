@@ -82,7 +82,7 @@ class TaproomPanel(QFrame):
 
     def _show_garden(self) -> None:
         garden = self.host.call(self.host.book.garden.state)
-        if garden is None or not garden.built:
+        if garden is None:
             self.garden.hide()
             return
         if garden.ready:

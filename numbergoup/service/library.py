@@ -1,6 +1,6 @@
 """The Library: what its page shows, and keeping the puzzles solved there.
 
-The Library opens once its room is built in the Taproom. The puzzles
+The Library is open from the start (a room of the Taproom). The puzzles
 themselves are solved in the UI with :class:`numbergoup.games.library.Puzzle`;
 a solved one is kept here, up to the day's limit, and its blueprints go to the
 Taproom's upgrades (see :class:`~numbergoup.service.taproom.TaproomService`).
@@ -16,7 +16,6 @@ from datetime import datetime
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.skills import Skill
 from numbergoup.games import library as rules
-from numbergoup.games import taproom
 from numbergoup.games.ledger import utc_now
 from numbergoup.games.library import Library, Puzzle, Tome
 from numbergoup.service.hub import TOPIC_TAPROOM, Hub
@@ -24,7 +23,6 @@ from numbergoup.service.progress import ProgressService
 from numbergoup.service.taproom import TaproomService
 from numbergoup.storage.ledger import LedgerStore
 
-NOT_BUILT = "Build the Library in the Taproom first."
 NOT_SOLVED = "That puzzle isn't solved yet."
 
 
@@ -40,7 +38,6 @@ class TomeState:
 class LibraryState:
     """Everything the Library shows at one moment."""
 
-    built: bool
     wits_level: int
     solved_today: int
     daily_solves: int  # how many are kept a day
@@ -74,10 +71,6 @@ class LibraryService:
         """Return the Library as its ledger makes it."""
         return rules.build(self._store.entries(rules.GAME))
 
-    def built(self) -> bool:
-        """Return whether the Library's room has been built."""
-        return taproom.Room.LIBRARY in taproom.build(self._store.entries(taproom.GAME)).rooms
-
     def _wits(self) -> int:
         return self._progress.skills()[Skill.WITS].level
 
@@ -88,7 +81,6 @@ class LibraryService:
         """Return everything the Library shows now."""
         wits = self._wits()
         return LibraryState(
-            built=self.built(),
             wits_level=wits,
             solved_today=self.library().solved_on(self._today().date()),
             daily_solves=rules.daily_solves(wits),
@@ -101,16 +93,12 @@ class LibraryService:
 
     def new_puzzle(self, tome: Tome, rng: random.Random | None = None) -> Puzzle:
         """Start a puzzle from ``tome`` (``UserError`` if it can't be read yet)."""
-        if not self.built():
-            raise UserError(NOT_BUILT)
         if self._wits() < tome.wits:
             raise UserError(f"The {tome.label} needs Wits level {tome.wits}.")
         return Puzzle.scrambled(tome, rng)
 
     def keep(self, puzzle: Puzzle) -> int:
         """Keep a solved puzzle; return its blueprints (``UserError`` if it can't be kept)."""
-        if not self.built():
-            raise UserError(NOT_BUILT)
         if not puzzle.solved:
             raise UserError(NOT_SOLVED)
         reason = rules.why_not_keep(

@@ -37,11 +37,10 @@ from numbergoup.games.library import (
     solved_board,
     why_not_keep,
 )
-from numbergoup.games.taproom import Room
 from numbergoup.games.upgrades import Upgrade, why_not_upgrade
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_TAPROOM
-from numbergoup.service.library import NOT_BUILT, NOT_SOLVED
+from numbergoup.service.library import NOT_SOLVED
 from numbergoup.storage.database import Database
 
 START = datetime(2026, 12, 3, 8, 0, tzinfo=UTC)
@@ -222,7 +221,6 @@ class ServiceTests(unittest.TestCase):
 
     def build_library(self, book: Book) -> None:
         self.earn(book, 5)
-        book.taproom.buy(Room.LIBRARY)
 
     def solved(self, book: Book, tome: Tome = Tome.PRIMER) -> Puzzle:
         puzzle = book.library.new_puzzle(tome, random.Random(2))
@@ -231,15 +229,8 @@ class ServiceTests(unittest.TestCase):
         puzzle.moves = 12
         return puzzle
 
-    def test_the_library_needs_its_room(self) -> None:
-        state = self.book.library.state()
-        self.assertFalse(state.built)
-        with self.assertRaisesRegex(UserError, NOT_BUILT):
-            self.book.library.new_puzzle(Tome.PRIMER)
-        with self.assertRaisesRegex(UserError, NOT_BUILT):
-            self.book.library.keep(Puzzle(Tome.PRIMER, list(solved_board(3))))
-        self.build_library(self.book)
-        self.assertTrue(self.book.library.state().built)
+    def test_the_library_is_open_from_the_start(self) -> None:
+        self.assertEqual(self.book.library.keep(self.solved(self.book)), 1)
 
     def test_wits_unlocks_the_tomes(self) -> None:
         self.build_library(self.book)
@@ -276,13 +267,8 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.book.taproom.state().blueprints, limit + 1)
 
     def test_blueprints_fittings_and_coin_buy_the_new_upgrades(self) -> None:
-        for _ in range(40):  # enough Hearth for both the Library and the Forge
-            if self.book.taproom.state().space >= 2:
-                break
-            self.earn(self.book, 1, Skill.HEARTH)
         self.build_library(self.book)
         self.earn(self.book, 8)
-        self.book.taproom.buy(Room.FORGE)
         for _ in range(2):
             self.book.forge.keep(Metal.IRON, Quality.MASTERWORK)  # 6 fittings
         self.book.library.keep(self.solved(self.book))
@@ -306,7 +292,6 @@ class ServiceTests(unittest.TestCase):
         self.build_library(self.book)
         self.book.library.keep(self.solved(self.book))
         phone.merge(self.book.changes_since())
-        self.assertTrue(phone.library.state().built)
         phone.library.keep(self.solved(phone))
         self.book.merge(phone.changes_since())
         state = self.book.library.state()

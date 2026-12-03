@@ -50,6 +50,19 @@ def rate_text(state: TaproomState) -> str:
     return rate
 
 
+def blessing_text(state: TaproomState) -> str:
+    """Return what the charted constellations add, such as ``+1 coin an hour, 2 more hours``.
+
+    It's empty until a constellation is charted in the Observatory.
+    """
+    parts = []
+    if state.blessing_rate:
+        parts.append(f"+{state.blessing_rate:g} coin an hour")
+    if state.blessing_hours:
+        parts.append(f"{state.blessing_hours} more hour{'' if state.blessing_hours == 1 else 's'}")
+    return ", ".join(parts)
+
+
 def takings_text(state: TaproomState) -> str:
     """Return what's waiting and when it's full."""
     if state.waiting >= state.cap:

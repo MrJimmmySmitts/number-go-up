@@ -1,8 +1,9 @@
 # The Tavern games: design
 
 Status: phases 1 (the new stats), 2 (coin and the Taproom), 3 (the Garden), 4 (the
-Forge, with the Taproom's first upgrades) and 5 (the Library, with upgrades that need
-blueprints) done. Decided on 2026-12-03:
+Forge, with the Taproom's first upgrades), 5 (the Library, with upgrades that need
+blueprints) and 6 (the Observatory, whose constellations bless the takings) done. Decided
+on 2026-12-03:
 
 - **The combined Tavern plan.** The Tavern is yours to run. Each stat runs one part of it,
   with its own game and its own meaning for levelling up, and they all feed one slow idle
@@ -74,8 +75,11 @@ The Taproom is the heart of the Tavern. It earns **takings** over real time, whi
 to a cap (eight hours' worth) and are collected with a click. Takings are slow on purpose:
 the real speed-ups come from the stats and the other games.
 
-- **Rooms** are bought with coin. Each opens a game: the Garden, the Forge, the Library,
-  the Observatory and the Adventurers' board. Rooms also raise the takings.
+- **Rooms** are open from the start (decided 2026-12-04: no building cost; all games open
+  at the beginning). Each is the home of a game: the Garden, the Forge, the Library, the
+  Observatory and the Adventurers' board. Older versions sold rooms for coin; those `buy`
+  rows are ignored now, so the coin paid for them is back. Rooms no longer raise the
+  takings: upgrades, the kitchen and the Observatory's blessings do.
 - **Upgrades** are bought with coin plus materials from the games. The first four (phase 4)
   cost coin and the Forge's fittings; the next three (phase 5) also need the Library's
   blueprints:
@@ -93,11 +97,12 @@ the real speed-ups come from the stats and the other games.
   They're `upgrade` entries in the Taproom's ledger, with what was paid (an older device's
   rows have no `blueprints`, which counts as none); a collection records the cap (`hours`)
   it was made under.
-- **Hearth level** sets how many rooms and staff the Tavern can hold.
+- **Hearth level** used to set how many rooms the Tavern had space for. With every room
+  open, it has no part in the Taproom for now (still to decide, section 8).
 - **Character level** sets the Tavern's tier: a roadside shack, then an inn, then a hall,
   following the existing titles (Novice to Legend).
 
-Like coin, the Taproom's state is derived, not stored: rooms and upgrades are ledger rows,
+Like coin, the Taproom's state is derived, not stored: upgrades are ledger rows,
 and takings are worked out from the time since the last collection (also a ledger row).
 
 ## 5. The games
@@ -172,12 +177,37 @@ word ladders can come later). Entered through the Taproom (the Library card's En
 - **Stored as:** ledger entries, `solve` (tome, moves), one per solve kept. The puzzle itself
   is solved in the UI and isn't stored.
 
-### Observatory (Spirit)
-Active, but calm: there's no timer and no way to fail. Join stars into constellations.
-- **Spirit level:** reveals more of the sky; each finished constellation is kept in a star
-  chart.
-- Constellations give the Tavern lasting blessings (a slightly bigger takings cap, for
-  example).
+### Observatory (Spirit) - built (phase 6)
+Active, but calm: there's no timer and no way to fail. Entered through the Taproom (the
+Observatory card's Enter). Decided 2026-12-04: match a faint sketch; blessings help the
+Taproom; Spirit reveals the sky, and one constellation is charted a night.
+- **A constellation** is a few stars and the lines between them, hidden in a patch of sky
+  among 14 stray stars (scattered the same way every time, never on one of its lines). A
+  faint sketch beside the sky shows its shape. Click a star, then another to join them: a
+  line that belongs stays lit, one that doesn't fades. It's finished when every line is
+  drawn.
+- **Spirit level** reveals more of the sky, and each constellation blesses the Taproom once
+  it's charted:
+
+  | Constellation | Spirit | Blessing |
+  |---|---|---|
+  | The Tankard | 1 | +0.5 coin an hour |
+  | The Lantern | 1 | takings pile up for 1 more hour |
+  | The Key | 3 | +0.5 coin an hour |
+  | The Harp | 5 | 1 more hour |
+  | The Fox | 7 | +1 coin an hour |
+  | The Ship | 9 | 2 more hours |
+  | The Crown | 11 | +1.5 coin an hour |
+  | The Owl | 13 | 2 more hours |
+  | The Dragon | 15 | +2 coin an hour |
+
+  Coin an hour is added before the tier's multiplier and the kitchen's boost; hours raise
+  the takings' cap. All nine add +5.5 coin an hour and 6 hours.
+- **One a night:** one new constellation can be charted a day (local time). Charted ones
+  (and the rest, once tonight's is charted) can be traced again any time, for the calm of
+  it.
+- **Stored as:** ledger entries, `chart` (constellation), one per constellation charted;
+  the first of each counts. The tracing itself happens in the UI and isn't stored.
 
 ### Adventurers' board (Kinship)
 Idle. Patrons become adventurers; send a party on a timed expedition and they come back
@@ -209,14 +239,16 @@ Each phase is its own release, built, tested and committed on its own.
 1. **New stats** (done): renamed, catalogue re-tagged, schema 8 re-tags older profiles.
 2. **Coin and the Taproom** (done): the ledger (schema 9, synced; sync protocol 2), coin
    from tasks, takings and collecting, tiers, building rooms; a Taproom panel and page.
-   Rooms raise the takings now; their games come in the phases below.
+   (Since 2026-12-04 every room is open from the start, with nothing to build.)
 3. **Garden** (done): planting, growing, harvesting, Vigour scaling, harvests stocking the
    kitchen; a Garden page entered through the Taproom.
 4. **Forge** (done): the timing game, metals, qualities, the daily limit and fittings; the
    Taproom's first upgrades (coin and fittings); a Forge page entered through the Taproom.
 5. **Library** (done): sliding-block puzzles, tomes, the daily limit and blueprints; three
    Taproom upgrades that also need blueprints; a Library page entered through the Taproom.
-6. **Observatory.**
+6. **Observatory** (done): constellations traced against a faint sketch, Spirit revealing
+   the sky, one charted a night, blessings on the Taproom's takings and cap; an Observatory
+   page entered through the Taproom.
 7. **Adventurers' board.**
 8. **Phone:** coin, the Taproom and the Garden on the phone.
 
@@ -224,4 +256,5 @@ Each phase is its own release, built, tested and committed on its own.
 
 - ~~The look~~: cards and icons, matching the rest of the app (decided 2026-12-03).
 - ~~Where the Taproom lives~~: a Tavern panel that opens a full page (decided 2026-12-03).
-- Exact numbers: coin per task, takings rate and cap, room prices, growth times.
+- Exact numbers: coin per task, takings rate and cap, growth times.
+- What Hearth level does, now that it no longer makes space for rooms.

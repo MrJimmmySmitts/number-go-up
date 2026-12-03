@@ -32,7 +32,6 @@ from numbergoup.games.taproom import Room
 from numbergoup.games.upgrades import Upgrade
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.service.library import NOT_BUILT
 from numbergoup.vault import ScryptCost
 
 if TYPE_CHECKING:
@@ -77,7 +76,6 @@ class LibraryWindowTests(unittest.TestCase):
 
     def open_library(self) -> LibraryPage:
         self.earn(5)
-        self.book.taproom.buy(Room.LIBRARY)
         self.window.open_library()
         self.assertTrue(self.window.library_open)
         return present(self.window.library_page)
@@ -89,11 +87,6 @@ class LibraryWindowTests(unittest.TestCase):
         return page.puzzle
 
     def test_the_library_opens_from_its_room_card_and_esc_goes_back(self) -> None:
-        self.window.open_library()
-        self.assertFalse(self.window.library_open)
-        self.assertIn(NOT_BUILT, self.status())
-        self.earn(5)
-        self.book.taproom.buy(Room.LIBRARY)
         self.window.open_taproom()
         card = next(c for c in present(self.window.taproom_page).cards if c.room is Room.LIBRARY)
         present(card.enter).click()

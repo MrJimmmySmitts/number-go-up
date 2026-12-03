@@ -12,13 +12,11 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.games.coin import coin_for, task_coin
 from numbergoup.games.ledger import Entry
 from numbergoup.games.taproom import (
-    BUY,
     CAP_HOURS,
     COLLECT,
     FOUND,
@@ -26,12 +24,9 @@ from numbergoup.games.taproom import (
     Room,
     Tier,
     build,
-    hearth_level_for_space,
-    room_space,
     takings,
     takings_rate,
     tier_for,
-    why_not_buy,
 )
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_TAPROOM
@@ -58,15 +53,15 @@ class RuleTests(unittest.TestCase):
         self.assertIs(Tier.SHACK.next, Tier.INN)
         self.assertIsNone(Tier.HALL.next)
 
-    def test_hearth_makes_space_for_rooms(self) -> None:
-        self.assertEqual([room_space(level) for level in (1, 3, 4, 8, 16, 99)], [1, 1, 2, 3, 5, 5])
-        self.assertEqual(hearth_level_for_space(2), 4)
-        self.assertEqual(room_space(hearth_level_for_space(3)), 3)
+    def test_every_room_has_a_stat(self) -> None:
+        self.assertEqual(len({room.stat for room in Room}), len(Room))
+        self.assertIs(Room.from_key("garden"), Room.GARDEN)
+        self.assertIsNone(Room.from_key("cellar"))
 
     def test_takings_fill_at_the_rate_up_to_the_cap(self) -> None:
-        rate = takings_rate(1, Tier.INN)
-        self.assertEqual(rate, 4.5)
-        self.assertEqual(takings(START, START + timedelta(hours=2), rate), 9)
+        rate = takings_rate(Tier.INN)
+        self.assertEqual(rate, 3.0)
+        self.assertEqual(takings(START, START + timedelta(hours=2), rate), 6)
         self.assertEqual(takings(START, START + timedelta(days=3), rate), int(CAP_HOURS * rate))
         self.assertEqual(takings(START, START - timedelta(hours=1), rate), 0, "clock went back")
 
@@ -76,14 +71,11 @@ class RuleTests(unittest.TestCase):
                 entry(FOUND, 1),
                 entry(FOUND, 0),  # another device founded it first: the earliest counts
                 entry(COLLECT, 3, rate=2.0),
-                entry(BUY, 4, room="garden", price=40),
-                entry(BUY, 5, room="garden", price=40),  # bought twice before syncing
-                entry(BUY, 6, room="nowhere", price=5),
+                entry("buy", 4, room="garden", price=40),  # rooms cost coin in older versions
             ]
         )
         self.assertEqual(taproom.founded, START)
-        self.assertEqual(list(taproom.rooms), [Room.GARDEN])
-        self.assertEqual(taproom.spent, 40, "a room is paid for once")
+        self.assertEqual(taproom.spent, 0, "rooms are free now: the coin paid for them is back")
         self.assertEqual(taproom.collected, 6)
         self.assertEqual(taproom.waiting(START + timedelta(hours=5), 3.0), 6)
         self.assertEqual(taproom.full_at(), START + timedelta(hours=3 + CAP_HOURS))
@@ -93,15 +85,6 @@ class RuleTests(unittest.TestCase):
         second = entry(COLLECT, 4 + 1 / 60, "b", rate=2.0)
         taproom = build([entry(FOUND, 0), second, first])
         self.assertEqual(taproom.collected, 8, "four hours, then one minute (0 coin)")
-
-    def test_why_a_room_cant_be_built(self) -> None:
-        empty = build([entry(FOUND, 0)])
-        self.assertIsNone(why_not_buy(empty, Room.GARDEN, 40, 1))
-        self.assertIn("costs 40 coin; you have 39", why_not_buy(empty, Room.GARDEN, 39, 1) or "")
-        garden = build([entry(FOUND, 0), entry(BUY, 1, room="garden", price=40)])
-        self.assertIn("already built", why_not_buy(garden, Room.GARDEN, 999, 9) or "")
-        self.assertIn("Hearth level 4", why_not_buy(garden, Room.FORGE, 999, 3) or "")
-        self.assertIsNone(why_not_buy(garden, Room.FORGE, 999, 4))
 
 
 class ServiceTests(unittest.TestCase):
@@ -146,20 +129,6 @@ class ServiceTests(unittest.TestCase):
         self.now += timedelta(days=2)
         self.assertEqual(self.book.taproom.state().fraction, 1.0, "full, and waiting")
 
-    def test_building_a_room(self) -> None:
-        with self.assertRaisesRegex(UserError, "costs 40 coin"):
-            self.book.taproom.buy(Room.GARDEN)
-        self.earn(self.book, "Swim across the bay")
-        self.book.taproom.buy(Room.GARDEN)
-        state = self.book.taproom.state()
-        self.assertEqual(state.coin, 0)
-        self.assertEqual(state.rate, 3.0, "a room adds to the takings")
-        self.assertEqual([s.room for s in state.rooms if s.built], [Room.GARDEN])
-        forge = next(s for s in state.rooms if s.room is Room.FORGE)
-        self.assertIn("Hearth level 4", forge.reason or "")
-        with self.assertRaises(UserError):
-            self.book.taproom.buy(Room.FORGE)
-
     def test_the_ledger_syncs_and_both_devices_agree(self) -> None:
         phone = self.open("b.db")
         try:
@@ -167,11 +136,8 @@ class ServiceTests(unittest.TestCase):
             self.book.taproom.state()
             self.now += timedelta(hours=2)
             self.book.taproom.collect()
-            self.book.taproom.buy(Room.GARDEN)
             phone.merge(self.book.changes_since())
             self.assertEqual(phone.taproom.coin(), self.book.taproom.coin())
-            built = [s.room for s in phone.taproom.state().rooms if s.built]
-            self.assertEqual(built, [Room.GARDEN])
             self.now += timedelta(hours=1)
             self.assertEqual(phone.taproom.state().waiting, self.book.taproom.state().waiting)
         finally:

@@ -68,7 +68,6 @@ class ForgeWindowTests(unittest.TestCase):
 
     def build_forge(self) -> None:
         self.earn(3)
-        self.book.taproom.buy(Room.FORGE)
 
     def forge_a_piece(self, *, hit: bool = True) -> None:
         page = present(self.window.forge_page)
@@ -77,10 +76,7 @@ class ForgeWindowTests(unittest.TestCase):
             centre = present(page.round).centre
             page.strike(centre if hit else (centre + 0.5) % 1.0)
 
-    def test_the_forge_opens_from_its_room_once_built(self) -> None:
-        self.window.open_forge()
-        self.assertFalse(self.window.forge_open, "not built yet")
-        self.assertIn("Build the Forge", present(self.window._status).text())
+    def test_the_forge_opens_from_its_room(self) -> None:
         self.build_forge()
         self.window.open_taproom()
         card = present(self.window.taproom_page).cards[1]
