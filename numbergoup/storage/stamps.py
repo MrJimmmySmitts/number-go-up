@@ -23,7 +23,9 @@ import sqlite3
 import uuid
 
 from numbergoup.catalogue import JOURNAL_TASK_UID, catalogue_uid
-from numbergoup.domain.clock import HybridClock, new_device_id
+from numbergoup.domain.clock import DEVICE_ID_LENGTH, HybridClock, new_device_id
+
+HEX = frozenset("0123456789abcdef")
 
 # Tables whose rows sync one by one, and the kind their tombstones record.
 SYNCED_TABLES = {
@@ -164,9 +166,11 @@ def install(connection: sqlite3.Connection) -> HybridClock:
     return clock
 
 
-def replace_device(connection: sqlite3.Connection) -> HybridClock:
-    """Give this copy a new device id (a copy made for another device); return its clock."""
-    made = new_device_id()
+def replace_device(connection: sqlite3.Connection, device: str = "") -> HybridClock:
+    """Give this copy a new device id (``device``, or a random one); return its clock."""
+    if device and (len(device) != DEVICE_ID_LENGTH or not all(c in HEX for c in device)):
+        raise ValueError("That isn't a device id.")
+    made = device or new_device_id()
     with connection:
         connection.execute("UPDATE device SET id = ? WHERE one = 1", (made,))
     return _start_clock(connection, made)

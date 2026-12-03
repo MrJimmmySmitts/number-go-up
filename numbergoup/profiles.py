@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
+from numbergoup.domain.clock import new_device_id
 from numbergoup.domain.constants import DATABASE_NAME, LEGACY_JSON_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.text import clean_text, now_text
@@ -220,13 +221,19 @@ class ProfileStore:
         """Return a copy of the open profile for another device (still password-sealed)."""
         keys = self._read_keys(profile_id)
         return LinkBundle(
-            profile_id, self.profile(profile_id).name, keys.to_json(), database.sealed_copy()
+            profile_id,
+            self.profile(profile_id).name,
+            keys.to_json(),
+            database.sealed_copy(),
+            device=new_device_id(),
+            upto=database.latest_stamp(),
         )
 
     def add_linked(self, bundle: LinkBundle) -> Profile:
         """Save a profile copied from another device. It opens with the same password.
 
-        The copy gets its own device id the first time it's opened.
+        The copy gets its own device id (the one in the bundle, if any) the first
+        time it's opened.
         """
         existing = self.profiles()
         if any(profile.id == bundle.profile_id for profile in existing):
@@ -251,7 +258,7 @@ class ProfileStore:
         try:
             self._write_keys(keys)
             write_atomically(folder / SEALED_DATABASE_NAME, bundle.sealed)
-            (folder / NEW_DEVICE_MARKER).touch()
+            (folder / NEW_DEVICE_MARKER).write_text(bundle.device, encoding="utf-8")
             self._write_registry([*existing, profile])
         except BaseException:
             shutil.rmtree(folder, ignore_errors=True)
@@ -333,7 +340,11 @@ class ProfileStore:
         database.profile_id = profile_id
         marker = folder / NEW_DEVICE_MARKER
         if marker.exists():
-            database.new_device()
+            try:
+                database.new_device(marker.read_text(encoding="utf-8").strip())
+            except BaseException:
+                database.close()
+                raise
             marker.unlink()
         return database
 

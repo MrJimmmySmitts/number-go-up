@@ -3,6 +3,11 @@
 :class:`PhoneApp` is the :class:`~numbergoup.ui_mobile.views.host.ScreenHost`
 the screens use. Everything about profiles, pairing and syncing is in
 :class:`~numbergoup.ui_mobile.companion.Companion`, which has no toolkit.
+
+It syncs by itself (:class:`~numbergoup.ui_mobile.autosync.AutoSync`) when a
+profile opens, when the app comes back to the front, a few seconds after each
+change, and as the app goes to the background with changes waiting. Those
+syncs stay quiet unless something comes in; Sync in the top bar says how it went.
 """
 
 from __future__ import annotations
@@ -17,15 +22,23 @@ import flet as ft
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.palette import DARK, LIGHT, Palette
+from numbergoup.sound import SoundPlayer, volume_gain
 from numbergoup.sync.session import SyncResult
+from numbergoup.ui_mobile.autosync import AutoSync
 from numbergoup.ui_mobile.companion import Companion
 from numbergoup.ui_mobile.paths import phone_data_dir
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
 from numbergoup.ui_mobile.views.records_view import RecordsScreen
+from numbergoup.ui_mobile.views.sound_output import FletOutput
 from numbergoup.ui_mobile.views.today_view import TodayScreen
 
 PROBLEMS = (UserError, OSError, sqlite3.Error)
+
+
+def problem_text(error: Exception) -> str:
+    """Return the message for something that went wrong."""
+    return str(error) if isinstance(error, PROBLEMS) else f"Something went wrong: {error}"
 
 
 def sync_text(result: SyncResult) -> str:
@@ -45,11 +58,18 @@ class PhoneApp:
         self._companion = companion
         self._today: TodayScreen | None = None
         self._records: RecordsScreen | None = None
+        self._auto: AutoSync | None = None
+        # Full-volume files; FletOutput sets the volume. Made here, while Flet is
+        # handling the page, so its audio is registered with it.
+        self._sounds = SoundPlayer(companion.store.folder / "sounds", False)
+        self._output = FletOutput(page, self._sounds.files())
+        self._sounds.output = self._output
         self._body = ft.Container(expand=True)
         page.title = APP_NAME
         page.theme = ft.Theme(color_scheme_seed=LIGHT.primary)
         page.dark_theme = ft.Theme(color_scheme_seed=DARK.primary)
         page.theme_mode = ft.ThemeMode.SYSTEM
+        page.on_app_lifecycle_state_change = self._lifecycle
         page.add(ft.SafeArea(self._body, expand=True))
 
     # ----- what screens use -----
@@ -61,6 +81,10 @@ class PhoneApp:
     @property
     def companion(self) -> Companion:
         return self._companion
+
+    @property
+    def sounds(self) -> SoundPlayer:
+        return self._sounds
 
     @property
     def colours(self) -> Palette:
@@ -95,12 +119,8 @@ class PhoneApp:
         def run() -> None:
             try:
                 result = work()
-            except PROBLEMS as error:
-                self.toast(str(error), error=True)
-                failed()
-                return
             except Exception as error:  # noqa: BLE001 - never leave a screen waiting
-                self.toast(f"Something went wrong: {error}", error=True)
+                self.toast(problem_text(error), error=True)
                 failed()
                 return
             done(result)
@@ -135,11 +155,14 @@ class PhoneApp:
 
     def show_main(self) -> None:
         profile = self._companion.profile
+        self._start_sounds()
+        self._start_syncing()
         self._today = TodayScreen(self)
         self._records = RecordsScreen(self)
         self._page.appbar = ft.AppBar(
             title=ft.Text(profile.name if profile else APP_NAME),
             actions=[
+                self._sound_button(),
                 ft.IconButton(ft.Icons.SYNC, tooltip="Sync", on_click=lambda _e: self.sync()),
                 ft.IconButton(ft.Icons.LOCK, tooltip="Lock", on_click=lambda _e: self.lock()),
             ],
@@ -163,14 +186,71 @@ class PhoneApp:
     # ----- actions -----
 
     def sync(self) -> None:
-        """Sync the open profile with the computer, then redraw."""
+        """Sync the open profile with the computer now (Sync in the top bar)."""
+        if self._auto is None:
+            return
         self.toast("Syncing…")
+        self._auto.now(asked=True)
 
-        def done(result: SyncResult) -> None:
+    def _start_sounds(self) -> None:
+        """Use the open profile's sound settings."""
+        try:
+            enabled, volume = self._companion.sound_settings()
+        except PROBLEMS:
+            enabled, volume = False, 0
+        self._sounds.enabled = enabled and volume > 0
+        self._output.set_gain(volume_gain(volume))
+
+    def _sound_button(self) -> ft.IconButton:
+        on = self._sounds.enabled
+        return ft.IconButton(
+            ft.Icons.VOLUME_UP if on else ft.Icons.VOLUME_OFF,
+            tooltip="Sound on" if on else "Sound off",
+            on_click=lambda event: self._toggle_sound(event.control),
+        )
+
+    def _toggle_sound(self, button: ft.IconButton) -> None:
+        on = not self._sounds.enabled
+        if not self.attempt(lambda: self._companion.set_sound(on)):
+            return
+        self._start_sounds()
+        button.icon = ft.Icons.VOLUME_UP if on else ft.Icons.VOLUME_OFF
+        button.tooltip = "Sound on" if on else "Sound off"
+        self._page.update()
+        if on:
+            self._sounds.play("complete")
+
+    def _start_syncing(self) -> None:
+        """Sync now, then by itself while the profile is open."""
+        if self._auto is None:
+            self._auto = AutoSync(self._companion.sync, done=self._synced, failed=self._sync_failed)
+            self._companion.changed = self._auto.soon
+        self._auto.now()
+
+    def stop_syncing(self) -> None:
+        """Stop syncing by itself (locked, or this page was replaced)."""
+        if self._auto is not None:
+            self._auto.stop()
+            self._auto = None
+        self._companion.changed = lambda: None
+
+    def _synced(self, result: SyncResult, asked: bool) -> None:
+        if asked or result.received:
             self.toast(sync_text(result))
+        if result.received and self._today is not None:
             self._redraw()
 
-        self.in_background(self._companion.sync, done)
+    def _sync_failed(self, error: Exception, asked: bool) -> None:
+        if asked:  # by itself, it stays quiet (the computer may just be off)
+            self.toast(problem_text(error), error=True)
+
+    def _lifecycle(self, event: ft.AppLifecycleStateChangeEvent) -> None:
+        if self._auto is None:
+            return
+        if event.state == ft.AppLifecycleState.RESUME:
+            self._auto.now()
+        elif event.state in (ft.AppLifecycleState.PAUSE, ft.AppLifecycleState.HIDE):
+            self._auto.flush()
 
     def _redraw(self) -> None:
         index = self._page.navigation_bar.selected_index if self._page.navigation_bar else 0
@@ -179,11 +259,15 @@ class PhoneApp:
     def lock(self) -> None:
         """Close the profile and go back to the login screen, with it still chosen."""
         profile = self._companion.profile
+        self.stop_syncing()
+        self._sounds.stop()
+        self._sounds.enabled = False
         self._companion.lock()
         self.show_login(profile_id=profile.id if profile else "")
 
 
 _shared: list[Companion] = []  # one per process: see main()
+_apps: list[PhoneApp] = []  # the app on the newest page
 
 
 async def main(page: ft.Page) -> None:
@@ -202,4 +286,7 @@ async def main(page: ft.Page) -> None:
         except Exception:  # noqa: BLE001 - the name is only for show on the computer
             name = "Phone"
         _shared.append(Companion(phone_data_dir(), name=name[:40]))
-    PhoneApp(page, _shared[0]).start()
+    for old in _apps:
+        old.stop_syncing()
+    _apps[:] = [PhoneApp(page, _shared[0])]
+    _apps[0].start()

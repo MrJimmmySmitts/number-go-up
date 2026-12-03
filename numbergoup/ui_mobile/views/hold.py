@@ -29,8 +29,15 @@ def hold_row(
     colours: Palette,
     on_complete: Callable[[TodayTask], None],
     on_too_soon: Callable[[], None],
+    *,
+    on_press: Callable[[TodayTask], None] = lambda _item: None,
+    on_let_go: Callable[[], None] = lambda: None,
 ) -> ft.Control:
-    """Return a task row that completes once held until its ring is full."""
+    """Return a task row that completes once held until its ring is full.
+
+    ``on_press`` and ``on_let_go`` start and stop the charge-up sound;
+    ``on_let_go`` runs only when a hold stops short.
+    """
     colour = rarity_colour(item.rarity, colours)
     ring = ft.ProgressRing(
         value=0, width=RING_SIZE, height=RING_SIZE, stroke_width=4, color=colour,
@@ -54,17 +61,21 @@ def hold_row(
 
     def press(_event: object) -> None:
         holding["press"] += 1
+        on_press(item)
         page.run_task(charge, holding["press"])
 
     def let_go(_event: object) -> None:
-        if ring.value is not None and 0 < ring.value < 1:
+        if ring.value is not None and ring.value < 1:
             holding["press"] += 1
-            ring.value = 0
-            ring.update()
-            on_too_soon()
+            on_let_go()
+            if ring.value > 0:
+                ring.value = 0
+                ring.update()
+                on_too_soon()
 
     def scrolled(_event: object) -> None:
         holding["press"] += 1
+        on_let_go()
         ring.value = 0
         ring.update()
 

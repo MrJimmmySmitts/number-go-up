@@ -13,3 +13,6 @@ shots/
 # the Android build (tools/build_android.py)
 mobile/build/
 mobile/src/numbergoup/
+# Android signing keys: never commit
+*.jks
+*.keystore

@@ -148,7 +148,11 @@ class SyncServer:
                 refuse(channel, "That pairing code has expired. Show a new one on the computer.")
                 return
             server_handshake(channel, client, hello, pairing_key(offer.code))
-            send_bundle(channel, self._run(offer.bundle))
+            bundle: LinkBundle = self._run(offer.bundle)
+            send_bundle(channel, bundle)
+            if bundle.device and bundle.upto:
+                # The copy has everything up to here: the first sync can start from it.
+                replica.confirmed(bundle.device, client.name, bundle.upto)
             if self._on_paired is not None:
                 self._on_paired(client.name)
             return

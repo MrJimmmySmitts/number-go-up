@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     import flet as ft
 
     from numbergoup.palette import Palette
+    from numbergoup.sound import SoundPlayer
     from numbergoup.ui_mobile.companion import Companion
 
 
@@ -28,6 +29,11 @@ class ScreenHost(Protocol):
     @property
     def colours(self) -> Palette:
         """The palette matching the phone's light or dark mode."""
+        ...
+
+    @property
+    def sounds(self) -> SoundPlayer:
+        """The sound effects, as on the desktop (on or off as the open profile says)."""
         ...
 
     def toast(self, message: str, *, error: bool = False) -> None:

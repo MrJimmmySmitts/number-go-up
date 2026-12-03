@@ -22,6 +22,7 @@ from numbergoup.domain.skills import Skill, suggest_skills
 from numbergoup.profiles import Profile, ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
+from numbergoup.sound import MAX_VOLUME, clamp_volume
 from numbergoup.sync.channel import ProtocolError
 from numbergoup.sync.client import pair_with, sync_with
 from numbergoup.sync.discovery import BROADCAST, DISCOVERY_PORT, find, find_pairing
@@ -33,6 +34,8 @@ from numbergoup.vault import ScryptCost
 
 T = TypeVar("T")
 COMPUTER_SETTING = "sync.computer"  # the last address a sync worked with (stays on this device)
+SOUND_SETTING = "sound"  # as on the desktop
+VOLUME_SETTING = "sound.volume"
 _ADDRESS = re.compile(r"\s*([0-9A-Za-z.\-]+)\s*(?::\s*(\d{1,5}))?\s*")
 NOT_FOUND = (
     "Couldn't find the computer. Open Number Go Up there with this profile, and check both"
@@ -82,6 +85,7 @@ class Companion:
         self._book: Book | None = None
         self._profile: Profile | None = None
         self._paired_at: dict[str, str] = {}  # profile id -> where it was paired from
+        self.changed: Callable[[], None] = lambda: None  # after each change to the profile
 
     # ----- profiles -----
 
@@ -186,6 +190,19 @@ class Companion:
 
     # ----- the screens -----
 
+    def sound_settings(self) -> tuple[bool, int]:
+        """Return whether sound is on for the open profile, and its volume (0 to 100)."""
+        return self._with_book(
+            lambda book: (
+                bool(book.setting(SOUND_SETTING, True)),
+                clamp_volume(book.setting(VOLUME_SETTING, MAX_VOLUME)),
+            )
+        )
+
+    def set_sound(self, on: bool) -> None:
+        """Turn sound on or off for the open profile."""
+        self._change(lambda book: book.set_setting(SOUND_SETTING, on))
+
     def today(self) -> Today:
         """Return what the Today screen shows."""
         return self._with_book(today_of)
@@ -196,20 +213,25 @@ class Companion:
 
     def complete(self, task_id: int) -> Outcome:
         """Log a task done today."""
-        return self._with_book(lambda book: book.tasks.log(task_id))
+        return self._change(lambda book: book.tasks.log(task_id))
 
     def undo(self, task_id: int) -> None:
         """Take back today's completion of a task."""
-        self._with_book(lambda book: book.tasks.undo_log(task_id))
+        self._change(lambda book: book.tasks.undo_log(task_id))
 
     def quick_add(self, title: str) -> None:
         """Add a common task, guessing its skills; it joins today's list."""
         skills = suggest_skills(title) or (Skill.WISDOM,)
-        self._with_book(lambda book: book.tasks.add(title, Rarity.COMMON, skills))
+        self._change(lambda book: book.tasks.add(title, Rarity.COMMON, skills))
 
     def add_journal(self, text: str) -> None:
         """Add a bullet to today's journal."""
-        self._with_book(lambda book: book.journal.add(book.today(), text, self._last_bullet(book)))
+        self._change(lambda book: book.journal.add(book.today(), text, self._last_bullet(book)))
+
+    def _change(self, work: Callable[[Book], T]) -> T:
+        result = self._with_book(work)
+        self.changed()
+        return result
 
     @staticmethod
     def _last_bullet(book: Book) -> int | None:

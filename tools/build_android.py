@@ -1,15 +1,25 @@
 """Build the Android app: copy the core into mobile/src, then run ``flet build apk``.
 
-    python tools/build_android.py            # all phone CPU types
-    python tools/build_android.py x86_64     # just the emulator's, quicker
+    python tools/build_android.py                     # all phone CPU types, debug-signed
+    python tools/build_android.py x86_64              # just the emulator's, quicker
+    python tools/build_android.py --release arm64-v8a # signed with your own key
 
 The APK lands in mobile/build/apk. The desktop UI (ui_qt) isn't copied; the phone
-never uses it. Extra arguments are passed on to ``flet build``.
+never uses it. Its version is the project's (pyproject.toml), with a build number
+made from it, so a newer APK installs over an older one. Extra arguments are
+passed on to ``flet build``.
+
+``--release`` signs with your upload key instead of Flutter's debug key. Make the
+key once and set where it is in environment variables (see
+docs/install-android.md); this script never sees the passwords, Flet reads them
+from the environment itself.
 """
 
+import os
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,6 +27,35 @@ MOBILE = ROOT / "mobile"
 BUNDLED = MOBILE / "src" / "numbergoup"
 LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
+RELEASE = "--release"
+SIGNING_SETTINGS = (
+    "FLET_ANDROID_SIGNING_KEY_STORE",
+    "FLET_ANDROID_SIGNING_KEY_ALIAS",
+    "FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD",
+    "FLET_ANDROID_SIGNING_KEY_PASSWORD",
+)
+
+
+def project_version() -> str:
+    """Return the version in pyproject.toml, such as ``0.1.0``."""
+    with (ROOT / "pyproject.toml").open("rb") as stream:
+        return str(tomllib.load(stream)["project"]["version"])
+
+
+def build_number(version: str) -> int:
+    """Return Android's whole-number version for ``x.y.z``: it must grow with each release."""
+    major, minor, patch = (int(part) for part in version.split(".")[:3])
+    return major * 10000 + minor * 100 + patch
+
+
+def signing_problem(environ: dict[str, str]) -> str:
+    """Return what's missing for a release build ('' if nothing)."""
+    missing = [name for name in SIGNING_SETTINGS if not environ.get(name)]
+    if missing:
+        return "Set " + ", ".join(missing) + " first (see docs/install-android.md)."
+    if not Path(environ["FLET_ANDROID_SIGNING_KEY_STORE"]).is_file():
+        return "FLET_ANDROID_SIGNING_KEY_STORE doesn't point at a keystore file."
+    return ""
 
 
 def copy_core() -> None:
@@ -26,13 +65,24 @@ def copy_core() -> None:
 
 
 def main(arguments: list[str]) -> int:
+    release = RELEASE in arguments
     arches = [a for a in arguments if a in ARCHES]
-    extra = [a for a in arguments if a not in ARCHES]
+    extra = [a for a in arguments if a not in ARCHES and a != RELEASE]
+    if release:
+        problem = signing_problem(dict(os.environ))
+        if problem:
+            print(problem, file=sys.stderr)
+            return 2
+    version = project_version()
     copy_core()
-    command = ["flet", "build", "apk", str(MOBILE), "--yes", *extra]
+    command = [
+        "flet", "build", "apk", str(MOBILE), "--yes",
+        "--build-version", version, "--build-number", str(build_number(version)),
+        *extra,
+    ]  # fmt: skip
     if arches:
         command += ["--arch", *arches]
-    print(" ".join(command), flush=True)
+    print(" ".join(command), "(release-signed)" if release else "(debug-signed)", flush=True)
     return subprocess.call(command, cwd=MOBILE)
 
 

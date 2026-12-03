@@ -19,7 +19,7 @@ from numbergoup.domain.errors import UserError
 from numbergoup.storage.files import restrict_permissions, write_atomically
 from numbergoup.storage.legacy import import_legacy_json
 from numbergoup.storage.schema import prepare
-from numbergoup.storage.stamps import replace_device
+from numbergoup.storage.stamps import latest_stamp, replace_device
 
 if TYPE_CHECKING:
     from numbergoup.domain.clock import HybridClock
@@ -95,10 +95,17 @@ class Database:
         assert self._clock is not None  # set when the connection opens
         return self._clock
 
-    def new_device(self) -> None:
-        """Give this copy its own device id (it was copied from another device)."""
-        self._clock = replace_device(self._conn)
+    def new_device(self, device: str = "") -> None:
+        """Give this copy its own device id (it was copied from another device).
+
+        ``device`` is the id the other device chose for it, if any.
+        """
+        self._clock = replace_device(self._conn, device)
         self._save()
+
+    def latest_stamp(self) -> str:
+        """Return the newest change stamp stored (``''`` if none)."""
+        return latest_stamp(self._conn)
 
     def derive_key(self, salt: bytes, info: bytes) -> bytes:
         """Return a key derived from the profile's data key (see :meth:`Sealer.derive`)."""

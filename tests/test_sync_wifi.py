@@ -32,6 +32,7 @@ from numbergoup.sync.discovery import Responder, find
 from numbergoup.sync.handshake import RefusedError
 from numbergoup.sync.pairing import (
     Invite,
+    LinkBundle,
     PairingOffer,
     format_code,
     new_code,
@@ -167,6 +168,31 @@ class WifiTests(unittest.TestCase):
             phone.store.unlock(phone.profile_id, "not the password")
         phone.book = Book(phone.store.unlock(phone.profile_id, PASSWORD), clock=lambda: TODAY)
 
+    def test_the_first_sync_doesnt_resend_what_the_copy_has(self) -> None:
+        self.desktop.book.journal.add(TODAY, "before pairing")
+        phone = self.pair_phone()
+        linked = {p.device: p for p in self.desktop.book.linked_devices()}
+        self.assertIn(phone.book.device, linked, "the desktop knows the copy's id at once")
+        self.assertEqual(linked[phone.book.device].name, "Pixel")
+        self.assertEqual(self.sync(phone), (0, 0), "nothing new either way")
+        self.desktop.book.journal.add(TODAY, "after pairing")
+        sent, received = self.sync(phone)
+        self.assertEqual(sent, 0)
+        self.assertIn(received, (1, 2), "only the new line (and its journal score)")
+        self.assertEqual(content(phone.database), content(self.desktop.database))
+
+    def test_a_copy_from_an_older_desktop_makes_its_own_device_id(self) -> None:
+        bundle = self.desktop.store.link_bundle(self.desktop.profile_id, self.desktop.database)
+        old = LinkBundle(bundle.profile_id, bundle.name, bundle.keys_json, bundle.sealed)
+        self.assertEqual(LinkBundle.from_dict(old.as_dict()), old)
+        store = ProfileStore(self.root / "old", cost=QUICK)
+        store.add_linked(old)
+        database = store.unlock(old.profile_id, PASSWORD)
+        self.addCleanup(database.close)
+        self.assertNotIn(database.clock.device, ("", self.desktop.book.device, bundle.device))
+        with self.assertRaises(ProtocolError):
+            LinkBundle.from_dict({**bundle.as_dict(), "device": "not an id"})
+
     def test_a_code_works_once(self) -> None:
         invite = self.offer()
         pair_with(invite, "Pixel")
@@ -246,12 +272,13 @@ class WifiTests(unittest.TestCase):
 
     def test_a_device_without_the_key_is_turned_away(self) -> None:
         phone = self.pair_phone()
+        linked = self.desktop.book.linked_devices()  # from pairing
         wrong_key = mock.patch.object(phone.replica, "derive_key", return_value=b"x" * 32)
         with wrong_key, self.assertRaises(ProtocolError):
             sync_with(LOCAL, self.server.port, phone.replica)
         self.assertTrue(self.synced.wait(10))
         self.assertEqual(len(self.failures), 1)
-        self.assertEqual(self.desktop.book.linked_devices(), [])
+        self.assertEqual(self.desktop.book.linked_devices(), linked, "no sync recorded")
 
     def test_other_profiles_and_unpaired_copies_are_refused(self) -> None:
         phone = self.pair_phone()

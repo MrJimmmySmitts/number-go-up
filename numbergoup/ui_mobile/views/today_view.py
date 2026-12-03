@@ -61,7 +61,15 @@ class TodayScreen:
             if items:
                 controls.append(_heading(heading, colours.muted))
                 controls += [
-                    hold_row(self.host.page, item, colours, self._complete, self._too_soon)
+                    hold_row(
+                        self.host.page,
+                        item,
+                        colours,
+                        self._complete,
+                        self._too_soon,
+                        on_press=self._charge,
+                        on_let_go=self.host.sounds.stop,
+                    )
                     for item in items
                 ]
         if not today.duties and not today.daily:
@@ -133,10 +141,16 @@ class TodayScreen:
 
     # ----- actions -----
 
+    def _charge(self, item: TodayTask) -> None:
+        self.host.sounds.play(f"charge_{item.rarity.value}")
+
     def _complete(self, item: TodayTask) -> None:
         outcome: list[Outcome] = []
         if self.host.attempt(lambda: outcome.append(self.host.companion.complete(item.task_id))):
+            self.host.sounds.play("level_up" if outcome[0].celebrated else "complete")
             self.host.toast(outcome_text(item, outcome[0]))
+        else:
+            self.host.sounds.stop()
         self.refresh()
 
     def _too_soon(self) -> None:
@@ -144,6 +158,7 @@ class TodayScreen:
 
     def _undo(self, item: TodayTask) -> None:
         if self.host.attempt(lambda: self.host.companion.undo(item.task_id)):
+            self.host.sounds.play("undo")
             self.host.toast(f"Undone: {item.title}")
         self.refresh()
 

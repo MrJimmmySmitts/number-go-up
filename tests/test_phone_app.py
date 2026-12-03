@@ -128,6 +128,8 @@ class CompanionTests(unittest.TestCase):
 
     def test_using_the_profile_and_syncing_both_ways(self) -> None:
         self.pair_and_unlock()
+        changes: list[None] = []
+        self.phone.changed = lambda: changes.append(None)
         self.desktop.journal.add(TODAY, "written on the desktop")
         dishes = self.desktop.tasks.find(DISHES)[0].task
         self.phone.complete(dishes.id)
@@ -138,6 +140,7 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(today.journal, ["first", "second"])
         self.assertIn(DISHES, [item.title for item in today.done])
         self.assertIn("Water the plants", [item.title for item in today.daily])
+        self.assertEqual(len(changes), 4, "each change is reported, so it can sync soon")
 
         result = self.phone.sync()
         self.assertTrue(self.synced.wait(10))
@@ -251,6 +254,7 @@ class ScreenTests(unittest.TestCase):
         class Host:
             page = mock.MagicMock()
             colours = LIGHT
+            sounds = mock.MagicMock()
 
             def __init__(self) -> None:
                 self.companion = companion
@@ -332,8 +336,15 @@ class ScreenTests(unittest.TestCase):
         self.assertTrue(any(t.startswith("Level 1") for t in shown), shown)
         self.assertIn("DAILY", shown)
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
+        today._charge(dishes)
         today._complete(dishes)
         self.assertTrue(self.toasts[-1].startswith(f"{DISHES}: +"), self.toasts)
+        played = [c.args[0] for c in self.host.sounds.play.call_args_list]
+        self.assertEqual(played[0], f"charge_{dishes.rarity.value}")
+        self.assertIn(played[1], ("complete", "level_up"))
+        self.assertEqual(self.companion.sound_settings(), (True, 100))
+        self.companion.set_sound(False)
+        self.assertEqual(self.companion.sound_settings(), (False, 100))
         self.assertIn("DONE TODAY", self.texts(today.control))
         today.add_field.value = ""
         today._quick_add()

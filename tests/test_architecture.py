@@ -160,7 +160,7 @@ class ArchitectureTests(unittest.TestCase):
             qt_used = any(i.startswith(("PySide6", "shiboken6")) for i in imported)
             if qt_used and not name.startswith("numbergoup.ui_qt"):
                 problems.append(f"{name} uses Qt")
-            flet_used = any(i == "flet" or i.startswith("flet.") for i in imported)
+            flet_used = any(i.split(".")[0] in ("flet", "flet_audio") for i in imported)
             if flet_used and not name.startswith("numbergoup.ui_mobile"):
                 problems.append(f"{name} uses Flet")
             if flet_used and name == "numbergoup.ui_mobile.check":

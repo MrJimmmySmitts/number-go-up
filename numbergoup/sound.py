@@ -1,4 +1,9 @@
-"""Sound: generated effect WAVs and a small player."""
+"""Sound: generated effect WAVs and a small player.
+
+:class:`SoundPlayer` picks the file to play; a :class:`SoundOutput` plays it.
+The desktop's output (:class:`DesktopOutput`) uses ``winsound`` or a command-line
+player; the phone passes its own, built on Flet's audio.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +18,7 @@ import wave
 from array import array
 from collections.abc import Callable
 from pathlib import Path
+from typing import Protocol
 
 if sys.platform == "win32":
     import winsound
@@ -177,66 +183,26 @@ def write_scaled_wav(source: Path, target: Path, gain: float) -> None:
     os.replace(temporary, target)
 
 
-class SoundPlayer:
-    """Plays the generated sound effects without blocking the window.
+class SoundOutput(Protocol):
+    """Something that plays a WAV file without waiting for it."""
 
-    The players this uses (``winsound`` on Windows) have no volume control, so
-    below full volume each effect plays from a quieter copy of its WAV file,
-    written the first time it's needed at that volume.
-    """
+    def play(self, path: Path) -> None:
+        """Start playing ``path``, cutting off anything still playing."""
+        ...
 
-    def __init__(self, folder: Path, enabled: bool = True, volume: object = MAX_VOLUME) -> None:
-        """Make sure the effect files exist in ``folder``."""
-        self.enabled = enabled
-        self._volume = clamp_volume(volume)
-        self._folder = folder
-        self._paths: dict[str, Path] = {}
+    def stop(self) -> None:
+        """Stop whatever is playing."""
+        ...
+
+
+class DesktopOutput:
+    """Plays WAVs with ``winsound`` on Windows, else ``afplay``, ``paplay`` or ``aplay``."""
+
+    def __init__(self) -> None:
+        """Start with nothing playing."""
         self._process: subprocess.Popen[bytes] | None = None
-        with contextlib.suppress(OSError):
-            folder.mkdir(parents=True, exist_ok=True)
-            for name, build in SOUND_BUILDERS.items():
-                path = folder / f"{name}-v{SOUND_VERSION}.wav"
-                if not path.exists():
-                    write_wav(path, build())
-                self._paths[name] = path
 
-    @property
-    def volume(self) -> int:
-        """Return the volume, 0 (silent) to 100 (the effects as generated)."""
-        return self._volume
-
-    @volume.setter
-    def volume(self, value: object) -> None:
-        self._volume = clamp_volume(value)
-
-    def path_for(self, name: str) -> Path | None:
-        """Return the file to play for effect ``name`` at the current volume."""
-        base = self._paths.get(name)
-        if base is None or self._volume >= MAX_VOLUME:
-            return base
-        target = self._folder / f"{base.stem}-vol{self._volume:03d}.wav"
-        if not target.exists():
-            write_scaled_wav(base, target, volume_gain(self._volume))
-            for old in self._folder.glob(f"{base.stem}-vol*.wav"):
-                if old != target:
-                    with contextlib.suppress(OSError):
-                        old.unlink()
-        return target
-
-    def play(self, name: str) -> None:
-        """Start playing an effect, cutting off any that is still playing.
-
-        Nothing plays while the ``NUMBERGOUP_SILENT`` environment variable is set
-        (the tests and smoke tools set it).
-        """
-        if not self.enabled or self._volume == 0 or os.environ.get(SILENT_ENV):
-            return
-        try:
-            path = self.path_for(name)
-        except (OSError, wave.Error, EOFError):
-            path = self._paths.get(name)
-        if path is None:
-            return
+    def play(self, path: Path) -> None:
         self.stop()
         with contextlib.suppress(OSError, RuntimeError):
             if sys.platform == "win32":
@@ -254,10 +220,102 @@ class SoundPlayer:
                 )
 
     def stop(self) -> None:
-        """Stop whatever is playing (a cancelled charge-up, for example)."""
         with contextlib.suppress(OSError, RuntimeError):
             if sys.platform == "win32":
                 winsound.PlaySound(None, 0)
             elif self._process is not None and self._process.poll() is None:
                 self._process.terminate()
         self._process = None
+
+
+class SoundPlayer:
+    """Plays the generated sound effects without blocking the window.
+
+    The desktop's players (``winsound`` on Windows) have no volume control, so
+    below full volume each effect plays from a quieter copy of its WAV file,
+    written the first time it's needed at that volume.
+    """
+
+    def __init__(
+        self,
+        folder: Path,
+        enabled: bool = True,
+        volume: object = MAX_VOLUME,
+        output: SoundOutput | None = None,
+    ) -> None:
+        """Make sure the effect files exist in ``folder``; play them through ``output``."""
+        self.enabled = enabled
+        self._volume = clamp_volume(volume)
+        self._folder = folder
+        self._paths: dict[str, Path] = {}
+        self._output: SoundOutput = output if output is not None else DesktopOutput()
+        with contextlib.suppress(OSError):
+            folder.mkdir(parents=True, exist_ok=True)
+            for name, build in SOUND_BUILDERS.items():
+                path = folder / f"{name}-v{SOUND_VERSION}.wav"
+                if not path.exists():
+                    write_wav(path, build())
+                self._paths[name] = path
+
+    @property
+    def volume(self) -> int:
+        """Return the volume, 0 (silent) to 100 (the effects as generated)."""
+        return self._volume
+
+    @volume.setter
+    def volume(self, value: object) -> None:
+        self._volume = clamp_volume(value)
+
+    @property
+    def output(self) -> SoundOutput:
+        """Return what plays the files."""
+        return self._output
+
+    @output.setter
+    def output(self, output: SoundOutput) -> None:
+        self._output.stop()
+        self._output = output
+
+    def path_for(self, name: str) -> Path | None:
+        """Return the file to play for effect ``name`` at the current volume."""
+        base = self._paths.get(name)
+        if base is None or self._volume >= MAX_VOLUME:
+            return base
+        target = self._folder / f"{base.stem}-vol{self._volume:03d}.wav"
+        if not target.exists():
+            write_scaled_wav(base, target, volume_gain(self._volume))
+            for old in self._folder.glob(f"{base.stem}-vol*.wav"):
+                if old != target:
+                    with contextlib.suppress(OSError):
+                        old.unlink()
+        return target
+
+    def files(self) -> list[Path]:
+        """Return the file each effect plays at the current volume (to load ahead)."""
+        found = []
+        for name in self._paths:
+            with contextlib.suppress(OSError, wave.Error, EOFError):
+                path = self.path_for(name)
+                if path is not None:
+                    found.append(path)
+        return found
+
+    def play(self, name: str) -> None:
+        """Start playing an effect, cutting off any that is still playing.
+
+        Nothing plays while the ``NUMBERGOUP_SILENT`` environment variable is set
+        (the tests and smoke tools set it).
+        """
+        if not self.enabled or self._volume == 0 or os.environ.get(SILENT_ENV):
+            return
+        try:
+            path = self.path_for(name)
+        except (OSError, wave.Error, EOFError):
+            path = self._paths.get(name)
+        if path is None:
+            return
+        self._output.play(path)
+
+    def stop(self) -> None:
+        """Stop whatever is playing (a cancelled charge-up, for example)."""
+        self._output.stop()

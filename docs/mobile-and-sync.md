@@ -1,7 +1,8 @@
 # Android app and sync: design
 
-Status: phases 1 (sync-ready data), 2 (phone build check), 3 (merging), 4 (Wi-Fi transport),
-5 (desktop pairing UI) and 6 (phone companion app) are done; the rest is the agreed plan. Decided on 2026-12-02:
+Status: all seven phases are done (1 sync-ready data, 2 phone build check, 3 merging,
+4 Wi-Fi transport, 5 desktop pairing UI, 6 phone companion app, 7 polish). Installing and
+building the phone app: [install-android.md](install-android.md). Decided on 2026-12-02:
 
 - **Sync:** Wi-Fi pairing. Pair once by scanning a QR code on the desktop. After that,
   phone and desktop sync whenever they're on the same network and the desktop app is open.
@@ -150,21 +151,50 @@ later, on the same Wi-Fi:
   tested without Flet.
 - **Finding the computer to sync:** a broadcast first, then the last address that worked (kept
   in the device-only setting `sync.computer`, first set from pairing).
-- **Not yet:** sounds, syncing by itself (phase 7), notes, boards and challenges.
+- **Not yet:** notes, boards and challenges.
 - **Tried on the emulator (2026-12-03):** pairing by typing the code (with the address, as an
   emulator can't hear the computer's broadcasts), unlocking, press and hold, a journal line,
   and a sync both ways with a desktop on the same computer.
-- **To improve (phase 7):** the first sync after pairing sends the desktop's whole history
-  again (833 changes for a new profile), because the desktop can't know the copy's new device
-  id at pairing. Merging skips them, so it's only slower. The copy could report the stamp it
-  was made at.
+- **Tried on a Pixel 7 over Wi-Fi (2026-12-03):** pairing with the code alone (found by
+  broadcast), syncing both ways, reopening, the fallback to the remembered address with the
+  broadcast answerer off, and an unreachable computer (a clear message).
+
+### Polish (phase 7)
+- **Syncing by itself (`ui_mobile/autosync.py`):** when a profile opens, when the app comes
+  back to the front, 5 seconds after the last change (a burst of changes goes in one sync),
+  and as the app goes to the background with changes waiting. One sync at a time; asking
+  during one runs one more straight after. These syncs stay quiet unless something comes in
+  (then it redraws); a problem is only shown when Sync was pressed. `Companion.changed` says
+  when something changed.
+- **A quick first sync:** at pairing the desktop picks the copy's device id and puts it in
+  the bundle with the newest stamp in it, then records that the new device has everything up
+  to there. So the first sync sends only what's new (before, all 833 changes of a new
+  profile went again). The phone also shows in the desktop's linked list straight after
+  pairing. A bundle without an id (from an older desktop) still works: the copy makes its own.
+- **Sound:** `sound.SoundPlayer` now plays through a `SoundOutput`. The desktop's is
+  `DesktopOutput` (as before); the phone's is `ui_mobile/views/sound_output.FletOutput`, one
+  `flet_audio.Audio` per effect, made when the app starts: Flet only registers an `Audio`
+  made while it's handling the page (as in `main`), and a charge-up then starts at once. The
+  volume is set on the `Audio` itself. The charge-up plays while a task is held, then
+  complete, level up or undo, following the profile's sound setting (the speaker button in
+  the top bar).
+- **Tried on the Pixel 7 (2026-12-03):** the first sync after pairing sent nothing from the
+  desktop (it was 833 changes); a sync ran by itself on unlocking and about 5 seconds after
+  completing a task; the charge-up and complete sounds played.
+- **Building on Windows:** Flutter needs symbolic links once its packages change (as when
+  `flet-audio` was added). If Developer Mode doesn't take effect, build from an administrator
+  PowerShell. If Flet then runs in a missing folder, delete `mobile/build/.hash` so it
+  regenerates its Flutter project.
+- **Release builds:** `tools/build_android.py --release` signs with your own upload key (its
+  location and passwords in `FLET_ANDROID_SIGNING_KEY_*` environment variables, which Flet
+  reads itself). The APK's version is the project's, with a build number made from it.
 
 - `numbergoup/ui_mobile/` is the Flet UI, at layer 4 beside `ui_qt`. The architecture tests
   keep Flet inside it and Qt inside `ui_qt`.
 - `mobile/` holds the Flet project (`main.py`, `pyproject.toml`, icon). It bundles the
   `numbergoup` package and builds with `flet build apk`.
-- **Sound:** a small adapter plays the same generated WAVs through Flet's audio control.
-  The core's `SoundPlayer` keeps its current interface.
+- **Sound:** a small adapter plays the same generated WAVs through Flet's audio service
+  (phase 7). The core's `SoundPlayer` keeps its interface.
 - **Data:** the app's private storage on the phone, in the same layout as the desktop.
 - **Packages:** `cryptography` has pre-built Android wheels on Flet's package index, and the
   rest of the core is standard library. This is the main thing the first phone build proves.
@@ -203,7 +233,8 @@ Every step passed on both devices:
    status in the status line, and unlinking.
 6. **Phone companion app:** login, Today (hold to complete), quick add, journal line,
    level and XP, Records, and Link/Sync.
-7. **Polish:** syncing on open and after changes, a signed release APK, and install notes.
+7. **Polish:** syncing on open and after changes, a quick first sync, sounds, a signed
+   release APK, and install notes.
 
 ## Risks to watch
 - Flet 1.1 has no QR scanner (`flet-camera` takes pictures but doesn't read codes), so the

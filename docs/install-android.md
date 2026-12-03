@@ -1,0 +1,111 @@
+# Installing Number Go Up on an Android phone
+
+The phone app is a companion to the desktop app: it copies a profile from your computer
+once, then syncs with it over Wi-Fi whenever both are open. Design notes are in
+[mobile-and-sync.md](mobile-and-sync.md).
+
+## 1. Install the app
+
+You need the APK, `mobile/build/apk/numbergoup.apk` (see [Building](#3-building-the-apk)).
+
+**With a USB cable (adb):**
+
+1. On the phone, turn on **Developer options** (Settings, About phone, tap Build number
+   7 times), then **USB debugging**.
+2. Plug the phone in and allow the computer when the phone asks.
+3. Run:
+
+   ```powershell
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r mobile\build\apk\numbergoup.apk
+   ```
+
+**Without a cable:** copy the APK to the phone (a USB file transfer, or a cloud drive) and
+open it there. Android asks once to allow installing apps from that source (Files or your
+browser); allow it, install, then you can turn the permission off again.
+
+**Updating:** install the newer APK the same way; your profiles stay. Android refuses an
+update signed with a different key (a debug build over a release build, or the other way
+round). Then uninstall the old app first, which deletes the phone's copy of its profiles.
+The computer still has them, so just link the phone again.
+
+## 2. Link the phone to your computer
+
+1. On the computer, open Number Go Up with your profile and choose **Link a phone**.
+2. The first time, Windows asks whether to let Number Go Up (or Python) through the
+   firewall. Allow it on **private networks**. Without that the phone can't find or reach
+   the computer.
+3. On the phone, open Number Go Up, choose **Link to a computer** and type the code the
+   computer shows. Each code works once, for 5 minutes.
+4. Unlock the profile on the phone with the same password as on the computer.
+
+If the phone says it can't find the computer:
+
+- Check both are on the same Wi-Fi. Guest and some office networks keep devices apart;
+  that can't be worked around yet.
+- Open **Can't find the computer?** on the phone and type the address shown under the code
+  on the computer (such as `192.168.1.20`).
+
+## 3. Building the APK
+
+From the project folder, with Android Studio installed (for the Android SDK) and Windows
+Developer Mode on (Flutter needs symbolic links):
+
+```powershell
+python tools/build_android.py arm64-v8a
+```
+
+- `arm64-v8a` is for current phones; add `x86_64` for the emulator, or leave out the CPU
+  types to build for all of them.
+- This build is signed with Flutter's debug key: fine for your own phone, but each
+  computer's debug key is different.
+- The version shown on the phone is the project's (`pyproject.toml`), and the build number
+  comes from it, so bump the version before handing out a new APK.
+- On Windows, if the build stops with a `UnicodeEncodeError`, set `PYTHONUTF8=1` and
+  `PYTHONIOENCODING=utf-8` first.
+
+### A release build, signed with your own key
+
+Sign anything you give to other people with one key of your own, kept forever. Every
+update must be signed with the same key.
+
+1. Make the key once (this asks for its passwords; choose your own and keep them safe).
+   `keytool` comes with Android Studio, in its `jbr\bin` folder:
+
+   ```powershell
+   & "$env:ProgramFiles\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$env:USERPROFILE\numbergoup-upload.jks" -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+
+   Keep the `.jks` file outside the project (`.gitignore` refuses `*.jks` anyway) and back
+   it up. Losing it means a later version can't install over this one.
+2. In the PowerShell window you'll build from, say where the key is. The passwords are
+   typed hidden, stay in this window only and aren't saved anywhere:
+
+   ```powershell
+   function Read-Secret($prompt) { [Net.NetworkCredential]::new("", (Read-Host $prompt -AsSecureString)).Password }
+   $env:FLET_ANDROID_SIGNING_KEY_STORE = "$env:USERPROFILE\numbergoup-upload.jks"
+   $env:FLET_ANDROID_SIGNING_KEY_ALIAS = "upload"
+   $env:FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD = Read-Secret "Keystore password"
+   $env:FLET_ANDROID_SIGNING_KEY_PASSWORD = Read-Secret "Key password"
+   ```
+
+3. Build:
+
+   ```powershell
+   python tools/build_android.py --release arm64-v8a
+   ```
+
+   It stops straight away if a setting is missing or the keystore isn't there.
+
+## 4. Using it
+
+- **Today:** press and hold a task until its ring fills to complete it, as on the
+  desktop. Add a line to today's journal, or a quick task.
+- **Syncing:** the phone syncs by itself when you open the app or come back to it, a few
+  seconds after each change, and as you leave the app. It stays quiet unless something
+  came in. **Sync** in the top bar syncs now and says how it went.
+- **Sound** follows the profile's setting; the speaker button in the top bar turns it on
+  or off.
+- **Lock** closes the profile.
+- **Unlinking:** on the computer, **Link a phone** lists the linked phones with an
+  **Unlink** button. An unlinked phone can't sync again until it's removed (uninstall the
+  app) and linked again.

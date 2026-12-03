@@ -62,9 +62,9 @@ another module's private names.
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `discovery` (UDP) |
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
-| 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer` |
+| 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
 | 5 | `ui_qt/` | The Qt (PySide6) UI: `style`, `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `login`, `character`, `gallery/`, `editors/`, `hold`, `rewards`, `task_menu`, `records`, `new_task_dialog`, `mini`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `link_window` ("Link a phone"), `app` (the main window), `main` (start-up) |
-| 5 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing and syncing, no Flet), `today` (what the screens show, no Flet), `paths`, `views/` (the Flet screens: `app`, `host`, `login_view`, `link_view`, `today_view`, `records_view`, `hold`), and `check` and `check_view` (the phone build check) |
+| 5 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing and syncing, no Flet), `autosync` (syncing by itself, no Flet), `today` (what the screens show, no Flet), `paths`, `views/` (the Flet screens: `app`, `host`, `login_view`, `link_view`, `today_view`, `records_view`, `hold`, `sound_output`), and `check` and `check_view` (the phone build check) |
 | 6 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 
 ## Adding a feature
@@ -86,24 +86,27 @@ python tools/qt_preview.py            # a temporary data folder; your profiles a
 python tools/qt_preview.py --seed     # with old data to import and some XP
 ```
 
-## Android app (in progress)
-An Android companion app that syncs with the desktop over Wi-Fi is being built in phases;
-see [docs/mobile-and-sync.md](docs/mobile-and-sync.md).
+## Android app
+An Android companion app syncs with the desktop over Wi-Fi. Installing, linking and building
+it: [docs/install-android.md](docs/install-android.md). The design:
+[docs/mobile-and-sync.md](docs/mobile-and-sync.md).
 
 - On the desktop, **Link a phone** (in the header) shows a one-time code (and a QR code) and
   lists the linked phones.
 - On the phone, **Link to a computer** and type that code; the phone finds the computer on the
   Wi-Fi and copies the profile. Unlock it with the same password.
 - The phone has Today (press and hold to complete), quick add, a journal line, level and XP,
-  and Records. **Sync** in its top bar syncs with the computer while Number Go Up is open
-  there.
+  and Records, with the desktop's sounds. It syncs by itself when opened and shortly after
+  each change while Number Go Up is open on the computer; **Sync** in its top bar syncs now.
 
-- Needs Android Studio (for the SDK and emulator) and `python -m pip install "flet[all]"`.
+- Needs Android Studio (for the SDK and emulator) and
+  `python -m pip install "flet[all]" flet-audio`.
 - Try it on the desktop: `flet run mobile/src/main.py`.
-- Build it: `python tools/build_android.py` (add `x86_64` for an emulator-only build). The
-  first build downloads Flutter, so it's slow. The APK lands in `mobile/build/apk`.
+- Build it: `python tools/build_android.py` (add `x86_64` for an emulator-only build, or
+  `--release` to sign with your own key). The first build downloads Flutter, so it's slow.
+  The APK lands in `mobile/build/apk`.
 - Install it on a running emulator or a phone with USB debugging on:
-  `adb install -r mobile/build/apk/app-release.apk`.
+  `adb install -r mobile/build/apk/numbergoup.apk`.
 
 ## Open decisions
 - Switching profile or locking without closing the app (today: close and reopen).

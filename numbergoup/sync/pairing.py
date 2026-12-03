@@ -7,6 +7,10 @@ through. The desktop then sends a :class:`LinkBundle`: the profile's key file
 and its encrypted database. Both are still sealed by the profile's password,
 so the copy is no use to anyone without it.
 
+The bundle also names the device id the copy will use and the newest stamp in
+it. The desktop records that the new device has everything up to that stamp,
+so the first sync doesn't send the whole history back.
+
 A code works once (the first attempt uses it up, right or wrong) and for five
 minutes.
 """
@@ -91,6 +95,8 @@ class LinkBundle:
     name: str
     keys_json: str
     sealed: bytes
+    device: str = ""  # the id the copy will use ('' to make its own)
+    upto: str = ""  # the newest stamp in the copy
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -98,6 +104,8 @@ class LinkBundle:
             "name": self.name,
             "keys": self.keys_json,
             "data": base64.b64encode(self.sealed).decode("ascii"),
+            "device": self.device,
+            "upto": self.upto,
         }
 
     @classmethod
@@ -105,19 +113,23 @@ class LinkBundle:
         """Read a bundle; raise :class:`ProtocolError` if it isn't one."""
         fields = raw if isinstance(raw, dict) else {}
         profile, name, keys, data = (fields.get(k) for k in ("profile", "name", "keys", "data"))
+        device, upto = fields.get("device", ""), fields.get("upto", "")
         if not (
             isinstance(profile, str)
             and _ID.fullmatch(profile)
             and isinstance(name, str)
             and isinstance(keys, str)
             and isinstance(data, str)
+            and isinstance(device, str)
+            and (device == "" or _ID.fullmatch(device))
+            and isinstance(upto, str)
         ):
             raise ProtocolError("The other device sent a bad profile.")
         try:
             sealed = base64.b64decode(data, validate=True)
         except binascii.Error as error:
             raise ProtocolError("The other device sent a bad profile.") from error
-        return cls(profile, name, keys, sealed)
+        return cls(profile, name, keys, sealed, device, upto)
 
 
 class PairingOffer:
