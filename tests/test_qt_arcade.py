@@ -85,6 +85,12 @@ def draw(sketch: object, game: Bounce) -> None:
     sketch.text(80, 60, "test", points=8, bold=True)
 
 
+def shelf_of() -> dict[Cabinet, object]:
+    from numbergoup.ui_qt.arcade import shelf
+
+    return shelf.SHELF  # type: ignore[return-value]
+
+
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class ArcadeTests(unittest.TestCase):
     app: QApplication
@@ -164,10 +170,11 @@ class ArcadeTests(unittest.TestCase):
 
     def test_pausing_with_p_and_when_looking_away(self) -> None:
         self.open()
-        QTest.keyPress(self.view, Qt.Key.Key_P)
+        QTest.keyPress(self.view, Qt.Key.Key_Space)
         self.assertFalse(self.view.paused, "nothing to pause before it starts")
+        self.assertIs(self.game().phase, Phase.READY, "and Space doesn't start it")
         QTest.keyPress(self.view, Qt.Key.Key_Left)
-        QTest.keyPress(self.view, Qt.Key.Key_P)
+        QTest.keyPress(self.view, Qt.Key.Key_Space)
         self.assertTrue(self.view.paused)
         self.assertFalse(self.game().held(Control.LEFT), "keys are let go")
         self.assertIn("Paused", self.view.note())
@@ -202,7 +209,8 @@ class ArcadeTests(unittest.TestCase):
 
     def test_a_finished_game_is_noted_and_a_new_best_announced(self) -> None:
         self.open()
-        QTest.keyPress(self.view, Qt.Key.Key_Space)
+        QTest.keyPress(self.view, Qt.Key.Key_Return)  # the action key starts it
+        self.assertTrue(self.game().held(Control.ACTION))
         while not self.game().over:
             self.run_for(0.2)
         score = self.game().score
@@ -226,7 +234,7 @@ class ArcadeTests(unittest.TestCase):
 
     def test_it_draws_in_both_themes(self) -> None:
         self.open()
-        QTest.keyPress(self.view, Qt.Key.Key_Space)
+        QTest.keyPress(self.view, Qt.Key.Key_Return)
         self.run_for(0.5)
         self.assertFalse(self.view.grab().isNull())
         self.window.toggle_theme()
@@ -234,6 +242,27 @@ class ArcadeTests(unittest.TestCase):
         self.assertFalse(self.window.game_open, "a new theme rebuilds the window")
         self.window.open_game(Cabinet.SNAKE)
         self.assertTrue(present(self.window.game_page).isVisible())
+
+    def test_snake_is_on_the_shelf_and_plays(self) -> None:
+        from numbergoup.games.snake import Snake
+        from numbergoup.ui_qt.arcade import snake
+
+        with mock.patch.dict(shelf_of(), {Cabinet.SNAKE: snake.SPEC}):
+            self.open()
+        game = self.view.game
+        assert isinstance(game, Snake)
+        self.assertEqual(self.view.note(), "Press an arrow key to set off")
+        QTest.keyPress(self.view, Qt.Key.Key_Up)
+        QTest.keyRelease(self.view, Qt.Key.Key_Up)
+        for _ in range(60):  # a second of frames
+            self.run_for(1 / 60)
+        self.assertEqual(game.head, (12, 0), "eight cells a second")
+        self.assertFalse(self.view.grab().isNull())
+        for _ in range(30):
+            self.run_for(1 / 60)
+        self.assertTrue(game.over, "into the wall")
+        self.assertIn("Game over", present(self.window._status).text())
+        self.assertFalse(self.view.grab().isNull(), "the crash draws too")
 
     def test_the_fit_keeps_the_shape_and_centres(self) -> None:
         from numbergoup.ui_qt.arcade.sketch import MARGIN, Fit

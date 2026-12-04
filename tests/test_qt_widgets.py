@@ -280,7 +280,11 @@ class HoldControllerTests(WidgetTestCase):
         target = Target(self.parent)
         self.holds.begin(target)
         shiboken6.delete(target.orb)
-        QTest.qWait(30)
+        # The next tick notices; wait for it rather than a fixed time (slow under load).
+        for _ in range(100):
+            if self.holds.target is None:
+                break
+            QTest.qWait(10)
         self.assertIsNone(self.holds.target)
         self.assertFalse(self.holds.cancel(target))
         self.assertEqual(self.completed, [])

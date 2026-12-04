@@ -29,7 +29,7 @@ class ScoreBar(QFrame):
         row.addStretch(1)
         self.pause = QPushButton("Pause")
         set_kind(self.pause, kind="secondary", size="small")
-        self.pause.setToolTip("Pause or carry on (P)")
+        self.pause.setToolTip("Pause or carry on (Space)")
         row.addWidget(self.pause)
         self.again = QPushButton("New game")
         set_kind(self.again, kind="primary", size="small")

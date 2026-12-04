@@ -81,7 +81,7 @@ class ArcadePage(QWidget):
         colour = skill_colour(cabinet.stat, self.host.colours)
         self.stat.setText(f"{cabinet.stat.label} game")
         self.stat.setStyleSheet(f"color: {colour}; font-weight: 600;")
-        self.controls.setText(f"{spec.controls}  ·  P pauses  ·  Esc goes back")
+        self.controls.setText(f"{spec.controls}  ·  Space pauses  ·  Esc goes back")
         self.view.load(spec, seed)
         self._read_best()
 

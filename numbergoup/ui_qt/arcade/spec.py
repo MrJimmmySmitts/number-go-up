@@ -28,11 +28,12 @@ DEFAULT_KEYS: Mapping[Key, Control] = {
     Key.Key_W: Control.UP,
     Key.Key_Down: Control.DOWN,
     Key.Key_S: Control.DOWN,
-    Key.Key_Space: Control.ACTION,
+    Key.Key_Return: Control.ACTION,  # once a game is over, Enter starts a new one
+    Key.Key_Enter: Control.ACTION,
     Key.Key_X: Control.ALT,
 }
 G = TypeVar("G", bound=ArcadeGame)
-PAUSE_KEY = Key.Key_P
+PAUSE_KEY = Key.Key_Space
 AGAIN_KEYS = (Key.Key_Return, Key.Key_Enter)
 
 

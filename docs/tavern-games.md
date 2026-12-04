@@ -3,8 +3,8 @@
 Status (2026-12-04): **the games are being redone.** The first set (the Garden, the Forge,
 the Library, the Observatory, the Adventurers' board and the hearth fire) was scaffolding
 and is gone. In its place come six well-known kinds of game, each done properly and fun in
-its own right, one per stat. Phase 0 (the shared arcade core) is done; the games follow,
-one per phase (section 7).
+its own right, one per stat. Phase 0 (the shared arcade core) and phase 1 (Snake) are done;
+the other games follow, one per phase (section 7).
 
 Still standing from the first plan (decided 2026-12-03):
 
@@ -115,6 +115,20 @@ and takings are worked out from the time since the last collection (also a ledge
 Snake, Minesweeper and Brick Breaker come first and are made just like the originals:
 the mechanics perfected first, theming later.
 
+### Snake (built)
+
+A 24 by 16 grid with walls. The snake starts three cells long in the middle and waits for
+the first arrow key, which sets it off that way (any way but straight back). An apple
+scores a point and grows it a cell; a new apple appears on a free cell. It moves 8 cells a
+second at first and one step faster every 4 apples, up to 20 a second. A wall or its own
+body ends the game; filling every cell wins it.
+
+- **Turns are queued**, up to two ahead, so a quick double turn between moves (a U-turn
+  into the next row) isn't lost. A turn straight back, or the way it's already going, is
+  ignored.
+- **The tail moves first**: the head may move into the cell the tail is leaving, unless
+  the snake is growing.
+
 ### Garden Shed
 
 - **Layout** (the user's wireframe): seven plant stations in an arc (left, upper left, two
@@ -150,8 +164,8 @@ the mechanics perfected first, theming later.
 - **Service:** `book.arcade` notes finished games and reads best scores; `book.taproom`
   handles coin, takings and upgrades.
 - **Qt** (`ui_qt/arcade/`): a `GameView` runs a game in real time (about 60 frames a
-  second), maps keys onto the game's controls (arrows or WASD, Space, X), sends clicks in
-  the game's units, pauses on P and whenever it loses focus or is hidden, and starts again
+  second), maps keys onto the game's controls (arrows or WASD, Enter, X), sends clicks in
+  the game's units, pauses on Space and whenever it loses focus or is hidden, and starts again
   on Enter once a game is over. A `Sketch` draws frames, fills, circles, lines, text and
   labelled placeholder boxes in the theme's colours, scaled to fit. An `ArcadePage` holds
   the way back, a score bar (score, best, time, Pause, New game) and the view. Each built
@@ -166,7 +180,8 @@ phone) are done; its games were then replaced. The redo:
 0. **Shared groundwork** (done): the arcade core, collisions, scores in the ledger, the game
    page and view; the old games, their pages, services, words and upgrades' materials taken
    out, on the computer and the phone.
-1. **Snake**: rules and tests, the screen, tuning, a page.
+1. **Snake** (done): the classic rules, queued turns, speeding up; plain cells on a chequered
+   board.
 2. **Minesweeper**: the same.
 3. **Brick Breaker**: the same, and the first real use of the collisions.
 4. **Pinball**: gravity, flippers (the hardest part), plunger, bumpers and slingshots,

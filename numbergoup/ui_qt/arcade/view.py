@@ -3,7 +3,7 @@
 A timer wakes about 60 times a second; a
 :class:`~numbergoup.games.arcade.core.Stepper` turns the real time since the
 last frame into the game's fixed steps. Keys map onto the game's controls
-(the spec's ``keys``); clicks go to the game in its own units. ``P`` pauses and
+(the spec's ``keys``); clicks go to the game in its own units. Space pauses and
 carries on, and so does losing focus (switching windows) or the view being
 hidden, so a game never runs on unseen. Enter starts a new game once one is over.
 """
@@ -29,14 +29,14 @@ from PySide6.QtWidgets import QSizePolicy, QWidget
 from numbergoup.games.arcade.core import ArcadeGame, Phase, Stepper
 from numbergoup.ui_qt.arcade.sketch import Fit, Sketch
 from numbergoup.ui_qt.arcade.spec import AGAIN_KEYS, PAUSE_KEY, GameSpec
-from numbergoup.ui_qt.style import rgba
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import Coloured
 
 FRAME_MS = 16
-PAUSED = "Paused · press P or click to carry on"
+PAUSED = "Paused · press Space or click to carry on"
 OVER = "Game over · Enter for a new game"
+BANNER_ALPHA = 0.94
 
 
 class GameView(QWidget):
@@ -127,7 +127,7 @@ class GameView(QWidget):
     # ----- input -----
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
-        """Pass a mapped key to the game; P pauses; Enter plays again once it's over."""
+        """Pass a mapped key to the game; Space pauses; Enter plays again once it's over."""
         if self.game is None or self.spec is None or event.isAutoRepeat():
             super().keyPressEvent(event)
             return
@@ -221,8 +221,10 @@ class GameView(QWidget):
         width = painter.fontMetrics().horizontalAdvance(words) + 48
         height = painter.fontMetrics().height() + 28
         area = QRectF((self.width() - width) / 2, (self.height() - height) / 2, width, height)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(rgba(colours.raised, 0.94)))
+        backing = QColor(colours.raised)
+        backing.setAlphaF(BANNER_ALPHA)
+        painter.setBrush(backing)
+        painter.setPen(QColor(colours.border))
         painter.drawRoundedRect(area, 12, 12)
         painter.setPen(QColor(colours.text))
         painter.drawText(area, Qt.AlignmentFlag.AlignCenter, words)
