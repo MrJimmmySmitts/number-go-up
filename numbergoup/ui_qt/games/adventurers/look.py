@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from numbergoup.games.adventurers import BOLD_TROPHIES, SURE_TROPHIES, Destination, Journey
-from numbergoup.ui_qt.games.taproom.look import trophies_text
+from numbergoup.wording.taproom import trophies_text
 
 BOARD_ICON = "\N{WORLD MAP}"
 CHRONICLE_ICON = "\N{OPEN BOOK}"

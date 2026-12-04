@@ -8,14 +8,14 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLay
 
 from numbergoup.games.upgrades import Upgrade
 from numbergoup.service.taproom import UpgradeState
-from numbergoup.ui_qt.games.taproom.look import (
+from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.taproom import (
     blueprints_text,
     coin_text,
     fittings_text,
     trophies_text,
     warmth_text,
 )
-from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost

@@ -191,8 +191,8 @@ class AdventurersWindowTests(unittest.TestCase):
         self.assertIn("2 trophies from the board", page.fittings.text())
         self.assertIn("what the games make", page.upgrades_note.text())
         from numbergoup.ui_qt.games.adventurers.look import destination_text
-        from numbergoup.ui_qt.games.taproom.look import trophies_text
         from numbergoup.ui_qt.games.taproom.upgrade_card import price_text
+        from numbergoup.wording.taproom import trophies_text
 
         self.assertIn("4 trophies", price_text(Upgrade.TROPHY_WALL))
         self.assertNotIn("troph", price_text(Upgrade.SIGN))

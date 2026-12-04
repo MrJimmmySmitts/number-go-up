@@ -31,8 +31,8 @@ from numbergoup.ui_qt.games.forge.look import (
     metal_text,
     piece_text,
 )
-from numbergoup.ui_qt.games.taproom.look import fittings_text
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.taproom import fittings_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import ForgeHost

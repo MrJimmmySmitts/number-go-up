@@ -9,9 +9,9 @@ from PySide6.QtWidgets import QFrame, QLabel, QProgressBar, QPushButton, QVBoxLa
 
 from numbergoup.games.garden import Seed
 from numbergoup.service.garden import PlotState
-from numbergoup.ui_qt.games.garden.look import LOCK, SEED_ICONS, SPROUT
-from numbergoup.ui_qt.games.taproom.look import duration_text
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.garden import LOCK, SEED_ICONS, SPROUT
+from numbergoup.wording.taproom import duration_text
 
 BAR_STEPS = 1000
 CARD_HEIGHT = 190

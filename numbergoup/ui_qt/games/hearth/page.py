@@ -21,9 +21,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from numbergoup.ui_qt.games.hearth.look import HEARTH_ICON, OUT_ICON, fire_text, level_text
-from numbergoup.ui_qt.games.taproom.look import duration_text, warmth_text
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.hearth import HEARTH_ICON, OUT_ICON, fire_text, level_text
+from numbergoup.wording.taproom import duration_text, warmth_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import HearthHost

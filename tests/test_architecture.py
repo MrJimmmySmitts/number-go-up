@@ -10,9 +10,10 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 3. ``sync``                       merging two copies of a profile
 4. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
    ``sound``                      sound effects
-5. ``ui_qt``, ``ui_mobile``       the Qt (PySide6) UI; the Android (Flet) UI
-6. ``main``                       start-up, wires everything together
-7. ``__main__``                   ``python -m numbergoup``, just runs ``main``
+5. ``wording``                    the Tavern's words and icons, shared by both UIs
+6. ``ui_qt``, ``ui_mobile``       the Qt (PySide6) UI; the Android (Flet) UI
+7. ``main``                       start-up, wires everything together
+8. ``__main__``                   ``python -m numbergoup``, just runs ``main``
 
 Modules inside one package (such as ``storage.*`` or ``ui_qt.*``) may import each
 other, as long as there are no cycles. Imports under ``if TYPE_CHECKING:`` are
@@ -42,10 +43,11 @@ LAYERS = {
     "profiles": 4,
     "service": 4,
     "sound": 4,
-    "ui_qt": 5,
-    "ui_mobile": 5,
-    "main": 6,
-    "__main__": 7,
+    "wording": 5,
+    "ui_qt": 6,
+    "ui_mobile": 6,
+    "main": 7,
+    "__main__": 8,
 }
 
 
@@ -107,6 +109,7 @@ FLET_FREE = {
     "numbergoup.ui_mobile.autosync",
     "numbergoup.ui_mobile.companion",
     "numbergoup.ui_mobile.paths",
+    "numbergoup.ui_mobile.tavern",
     "numbergoup.ui_mobile.today",
 }
 

@@ -186,7 +186,7 @@ class ObservatoryWindowTests(unittest.TestCase):
         self.book.observatory.chart(_traced(Constellation.LANTERN))
         taproom.refresh()
         self.assertIn("The stars bless it: +0.5 coin an hour, 1 more hour", taproom.rate.text())
-        from numbergoup.ui_qt.games.taproom.look import blessing_text
+        from numbergoup.wording.taproom import blessing_text
 
         state = self.book.taproom.state()
         self.assertEqual(

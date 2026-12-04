@@ -31,8 +31,8 @@ from numbergoup.ui_qt.games.library.look import (
     solve_text,
     tome_text,
 )
-from numbergoup.ui_qt.games.taproom.look import blueprints_text
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.taproom import blueprints_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import LibraryHost

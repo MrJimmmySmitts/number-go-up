@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from numbergoup.games.library import Tome
-from numbergoup.ui_qt.games.taproom.look import blueprints_text
+from numbergoup.wording.taproom import blueprints_text
 
 LIBRARY_ICON = "\N{BOOKS}"
 TOME_ICONS = {

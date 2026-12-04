@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from numbergoup.games.forge import HIT, MISS, SWEET, Metal, Quality
-from numbergoup.ui_qt.games.taproom.look import fittings_text
+from numbergoup.wording.taproom import fittings_text
 
 FORGE_ICON = "\N{HAMMER AND PICK}"
 METAL_ICONS = {

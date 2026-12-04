@@ -238,6 +238,8 @@ class PhoneAppTests(PhoneTestCase):
         self.shown = lambda: texts(self.app._body.content)
 
     def test_starts_at_login_then_main_then_locks(self) -> None:
+        from numbergoup.ui_mobile.views.tavern_view import ON_THE_COMPUTER
+
         profile_id = self.make_profile()
         self.app.start()
         self.assertIn("Allo", self.shown())
@@ -247,6 +249,10 @@ class PhoneAppTests(PhoneTestCase):
         self.assertTrue(any(t.startswith("Level 1") for t in self.shown()))
         self.auto_sync.return_value.now.assert_called_once_with()
         self.app._tab(1)
+        self.assertIn(ON_THE_COMPUTER, self.shown())
+        self.app._tab(2)
+        self.assertIn("Tasks logged", self.shown())
+        self.app._tab(9)  # no such tab: it stays on Records
         self.assertIn("Tasks logged", self.shown())
         self.page.navigation_bar.on_change(
             SimpleNamespace(control=SimpleNamespace(selected_index=0))

@@ -275,7 +275,9 @@ room card (the Hearth's Enter).
   and checks each purchase or action against the rules before writing a row.
 - **Qt:** each game is a new `PanelKind` with a compact panel and a full-screen page
   under `ui_qt/games/`. The main window swaps between the Tavern and a game page.
-- **Phone:** later. The phone can show coin and the Garden first, since they're idle.
+- **Phone:** a Tavern tab with the idle parts only (coin and takings, the Garden, the
+  hearth fire). The active games and upgrades stay on the computer for now. The words both
+  UIs show live in `numbergoup/wording/`.
 
 ## 7. Phases
 
@@ -299,7 +301,10 @@ Each phase is its own release, built, tested and committed on its own.
    page entered through the Taproom.
 8. **Hearth fire** (done): stoking, burning down, warmth by Hearth level; three cosy
    Taproom upgrades that need warmth; a Hearth page entered through the Taproom.
-9. **Phone:** coin, the Taproom and the Garden on the phone.
+9. **Phone** (done): a Tavern tab beside Today and Records, with coin, takings and
+   Collect, the Garden (plant and harvest) and the hearth fire (stoke). Upgrades and the
+   active games stay on the computer; the Taproom, Garden and hearth wording moved to a
+   shared `wording` package so both UIs read the same.
 
 ## 8. Still to decide
 

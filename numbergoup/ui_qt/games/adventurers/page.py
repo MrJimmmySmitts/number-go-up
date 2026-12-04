@@ -32,8 +32,8 @@ from numbergoup.ui_qt.games.adventurers.look import (
     journey_text,
     sure_text,
 )
-from numbergoup.ui_qt.games.taproom.look import trophies_text
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.taproom import trophies_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import AdventurersHost

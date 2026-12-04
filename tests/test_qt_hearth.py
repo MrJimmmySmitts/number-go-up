@@ -72,7 +72,7 @@ class HearthWindowTests(unittest.TestCase):
         self.assertTrue(self.window.taproom_open)
 
     def test_stoking_lights_the_fire_and_it_burns_down(self) -> None:
-        from numbergoup.ui_qt.games.hearth.look import HEARTH_ICON, OUT_ICON
+        from numbergoup.wording.hearth import HEARTH_ICON, OUT_ICON
 
         self.window.open_hearth()
         page = present(self.window.hearth_page)

@@ -1,4 +1,4 @@
-"""The phone app (Flet): the login and link screens, then Today and Records with Sync.
+"""The phone app (Flet): the login and link screens, then Today, the Tavern and Records.
 
 :class:`PhoneApp` is the :class:`~numbergoup.ui_mobile.views.host.ScreenHost`
 the screens use. Everything about profiles, pairing and syncing is in
@@ -31,6 +31,7 @@ from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
 from numbergoup.ui_mobile.views.records_view import RecordsScreen
 from numbergoup.ui_mobile.views.sound_output import FletOutput
+from numbergoup.ui_mobile.views.tavern_view import TavernScreen
 from numbergoup.ui_mobile.views.today_view import TodayScreen
 
 PROBLEMS = (UserError, OSError, sqlite3.Error)
@@ -56,8 +57,7 @@ class PhoneApp:
         """Run on ``page`` with ``companion``'s profiles."""
         self._page = page
         self._companion = companion
-        self._today: TodayScreen | None = None
-        self._records: RecordsScreen | None = None
+        self._screens: list[TodayScreen | TavernScreen | RecordsScreen] = []  # by tab
         self._auto: AutoSync | None = None
         # Full-volume files; FletOutput sets the volume. Made here, while Flet is
         # handling the page, so its audio is registered with it.
@@ -157,7 +157,7 @@ class PhoneApp:
         """Show the login screen with ``message``, ``profile_id`` chosen."""
         self._page.appbar = None
         self._page.navigation_bar = None
-        self._today = self._records = None
+        self._screens = []
         self._show(login_screen(self, message, profile_id))
 
     def show_link(self) -> None:
@@ -171,8 +171,7 @@ class PhoneApp:
         profile = self._companion.profile
         self._start_sounds()
         self._start_syncing()
-        self._today = TodayScreen(self)
-        self._records = RecordsScreen(self)
+        self._screens = [TodayScreen(self), TavernScreen(self), RecordsScreen(self)]
         self._page.appbar = ft.AppBar(
             title=ft.Text(profile.name if profile else APP_NAME),
             actions=[
@@ -184,6 +183,7 @@ class PhoneApp:
         self._page.navigation_bar = ft.NavigationBar(
             destinations=[
                 ft.NavigationBarDestination(icon=ft.Icons.TODAY, label="Today"),
+                ft.NavigationBarDestination(icon=ft.Icons.SPORTS_BAR, label="Tavern"),
                 ft.NavigationBarDestination(icon=ft.Icons.EMOJI_EVENTS, label="Records"),
             ],
             on_change=lambda event: self._tab(int(event.control.selected_index)),
@@ -191,9 +191,9 @@ class PhoneApp:
         self._tab(0)
 
     def _tab(self, index: int) -> None:
-        screen = self._today if index == 0 else self._records
-        if screen is None:
+        if not 0 <= index < len(self._screens):
             return
+        screen = self._screens[index]
         self._show(screen.control)
         screen.refresh()
 
@@ -253,7 +253,7 @@ class PhoneApp:
     def _synced(self, result: SyncResult, asked: bool) -> None:
         if asked or result.received:
             self.toast(sync_text(result))
-        if result.received and self._today is not None:
+        if result.received and self._screens:
             self._redraw()
 
     def _sync_failed(self, error: Exception, asked: bool) -> None:

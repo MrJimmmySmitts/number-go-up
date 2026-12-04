@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 import threading
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import TypeVar
 
@@ -19,6 +19,8 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
+from numbergoup.games.garden import Seed
+from numbergoup.games.ledger import utc_now
 from numbergoup.profiles import Profile, ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
@@ -29,6 +31,7 @@ from numbergoup.sync.discovery import BROADCAST, DISCOVERY_PORT, find, find_pair
 from numbergoup.sync.handshake import RefusedError
 from numbergoup.sync.pairing import Invite, normalise_code
 from numbergoup.sync.session import GuardedReplica, SyncResult
+from numbergoup.ui_mobile.tavern import Tavern, tavern_of
 from numbergoup.ui_mobile.today import Today, records_of, today_of
 from numbergoup.vault import ScryptCost
 
@@ -70,18 +73,21 @@ class Companion:
         name: str = "Phone",
         cost: ScryptCost | None = None,
         clock: Callable[[], date] = date.today,
+        now: Callable[[], datetime] = utc_now,
         targets: tuple[str, ...] = (BROADCAST,),
         find_port: int = DISCOVERY_PORT,
         find_seconds: float = 2.0,
     ) -> None:
         """Keep profiles in ``folder``; ``name`` is what computers call this phone.
 
-        ``targets``, ``find_port`` and ``find_seconds`` say how to look for the
-        computer (tests use localhost).
+        ``clock`` and ``now`` supply the date and time (UTC). ``targets``,
+        ``find_port`` and ``find_seconds`` say how to look for the computer
+        (tests use localhost).
         """
         self.store = ProfileStore(folder, cost=cost)
         self.name = name
         self._clock = clock
+        self._now = now
         self._targets = targets
         self._find_port = find_port
         self._find_seconds = find_seconds
@@ -107,7 +113,7 @@ class Companion:
         database = self.store.unlock(profile_id, password)
         with self._lock:
             self._close()
-            self._book = Book(database, self._clock)
+            self._book = Book(database, self._clock, self._now)
             self._profile = self.store.profile(profile_id)
             paired_at = self._paired_at.pop(profile_id, None)
             if paired_at is not None:
@@ -233,6 +239,28 @@ class Companion:
     def add_journal(self, text: str) -> None:
         """Add a bullet to today's journal."""
         self._change(lambda book: book.journal.add(book.today(), text, self._last_bullet(book)))
+
+    # ----- the Tavern -----
+
+    def tavern(self) -> Tavern:
+        """Return what the Tavern screen shows."""
+        return self._with_book(tavern_of)
+
+    def collect(self) -> int:
+        """Collect the Taproom's takings; return the coin."""
+        return self._change(lambda book: book.taproom.collect())
+
+    def plant(self, plot: int, seed: Seed) -> None:
+        """Plant ``seed`` in the Garden's ``plot``."""
+        self._change(lambda book: book.garden.plant(plot, seed))
+
+    def harvest_all(self) -> list[Seed]:
+        """Harvest every plot that's ready; return what they grew."""
+        return self._change(lambda book: book.garden.harvest_all())
+
+    def stoke(self) -> timedelta:
+        """Stoke the hearth fire; return how long it burns."""
+        return self._change(lambda book: book.hearth.stoke())
 
     def _change(self, work: Callable[[Book], T]) -> T:
         result = self._with_book(work)

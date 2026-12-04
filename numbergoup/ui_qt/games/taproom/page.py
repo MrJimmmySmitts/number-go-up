@@ -22,7 +22,11 @@ from PySide6.QtWidgets import (
 
 from numbergoup.games.taproom import Room
 from numbergoup.service.taproom import TaproomState
-from numbergoup.ui_qt.games.taproom.look import (
+from numbergoup.ui_qt.games.taproom.room_card import RoomCard
+from numbergoup.ui_qt.games.taproom.takings import TakingsBox
+from numbergoup.ui_qt.games.taproom.upgrade_card import UpgradeCard
+from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.taproom import (
     TAVERN_ICON,
     blessing_text,
     blueprints_text,
@@ -33,10 +37,6 @@ from numbergoup.ui_qt.games.taproom.look import (
     trophies_text,
     warmth_text,
 )
-from numbergoup.ui_qt.games.taproom.room_card import RoomCard
-from numbergoup.ui_qt.games.taproom.takings import TakingsBox
-from numbergoup.ui_qt.games.taproom.upgrade_card import UpgradeCard
-from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost

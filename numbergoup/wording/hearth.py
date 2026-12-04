@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from numbergoup.service.hearth import HearthState
-from numbergoup.ui_qt.games.taproom.look import duration_text
+from numbergoup.wording.taproom import duration_text
 
 HEARTH_ICON = "\N{FIRE}"
 OUT_ICON = "\N{WOOD}"

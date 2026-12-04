@@ -24,9 +24,9 @@ from PySide6.QtWidgets import (
 
 from numbergoup.games.garden import MAX_PLOTS, Seed
 from numbergoup.service.garden import GardenState
-from numbergoup.ui_qt.games.garden.look import GARDEN_ICON, SEED_ICONS, harvest_text, seed_text
 from numbergoup.ui_qt.games.garden.plot_card import PlotCard
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.garden import GARDEN_ICON, SEED_ICONS, harvest_text, seed_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import GardenHost

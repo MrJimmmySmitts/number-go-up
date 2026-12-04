@@ -10,8 +10,8 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLay
 
 from numbergoup.games.taproom import Room
 from numbergoup.palette import skill_colour
-from numbergoup.ui_qt.games.taproom.look import ROOM_ICONS
 from numbergoup.ui_qt.style import rgba, set_kind
+from numbergoup.wording.taproom import ROOM_ICONS
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost
