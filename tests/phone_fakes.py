@@ -12,6 +12,7 @@ from unittest import mock
 import flet as ft
 
 from numbergoup.domain.errors import UserError
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import LIGHT
 from numbergoup.ui_mobile.companion import Companion
 
@@ -70,8 +71,11 @@ class FakeHost:
     def show_give(self) -> None:
         self.shown.append(("give",))
 
-    def show_main(self) -> None:
-        self.shown.append(("main",))
+    def show_main(self, tab: int = 0) -> None:
+        self.shown.append(("main",) if tab == 0 else ("main", str(tab)))
+
+    def show_game(self, cabinet: Cabinet) -> None:
+        self.shown.append(("game", cabinet.key))
 
 
 def children(node: object) -> list[object]:

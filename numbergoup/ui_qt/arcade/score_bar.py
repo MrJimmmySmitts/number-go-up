@@ -20,12 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from numbergoup.ui_qt.style import set_kind
-
-
-def clock_text(seconds: float) -> str:
-    """Return a time played, such as ``1:05``."""
-    minutes, rest = divmod(int(seconds), 60)
-    return f"{minutes}:{rest:02d}"
+from numbergoup.wording.arcade import clock_text
 
 
 class ScoreBar(QFrame):

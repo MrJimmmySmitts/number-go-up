@@ -291,7 +291,54 @@ games (no names, layout or art from any). Only frames and placeholders:
   game adds a `GameSpec` (how to make, draw and control it) to `shelf.SHELF`. A spec can
   also say when its note shows (`waiting`, such as a ball waiting to be served) and where
   (`banner_at`), and whether the game follows the mouse (`follows_mouse`).
-- **Phone:** the Tavern tab has the Taproom's coin and takings only.
+- **Drawing** (`drawing/`, layer 6) is shared: each game's `draw` works through the
+  `Sketch` interface, which Qt's sketch and the phone's canvas sketch both give.
+- **Phone:** the Tavern tab has the Taproom's coin and takings, and the six games with
+  their records; those built for the phone have Play (section 6a).
+
+## 6a. The games on the phone
+
+Decided 2026-12-05: every game gets a phone version before the games are linked to the
+Taproom and the stats. The rules are shared unchanged (they have no toolkit), so a game
+plays the same on both, and scores, best scores and the Garden Shed sync as they do now.
+
+- **Upright.** The phone stays in portrait for every game. Snake, Minesweeper, Brick
+  Breaker and Pinball fit as they are (Minesweeper's Expert field, 30 by 16, is shown
+  turned on its side). The **Garden Shed** and the **Storefront** get portrait layouts of
+  their own: the Shed's seven stands as a grid with the Supplies bench along the bottom;
+  the Store's shelves two by two above the counter, the deal and the queue.
+- **Shared drawing.** Each game's drawing moves from `ui_qt/arcade/` to a toolkit-free
+  module that draws through a small `Sketch` interface (boxes, circles, lines, text,
+  placeholders). Qt and Flet each give it a sketch, so a game is drawn by the same code on
+  both. A layout that differs (the Shed's and the Store's) is a value the drawing and the
+  game's clicks both read; the Store's rules take their layout instead of fixed boxes.
+- **The phone's game screen** (`ui_mobile/arcade/`): a Flet canvas inside a gesture
+  detector, a loop that steps the game with the same `Stepper` and redraws about 60 times
+  a second (fewer if the phone can't keep up), the score bar's figures, Pause and New
+  game, and a way back. It pauses when the app goes to the background.
+- **Touch controls**, per game:
+  - Snake: swipe to turn (turns queue as with keys); tap to start.
+  - Minesweeper: tap to uncover, long-press to flag, tap a number to clear round it; a
+    Flag button switches taps to flagging for those who prefer it.
+  - Brick Breaker: drag anywhere to move the paddle; tap to serve.
+  - Pinball: touch and hold the left or right half of the screen for each flipper; a
+    Launch button below the table pulls the plunger while held; a Nudge button.
+  - Garden Shed: tap a supply, then tap pots; tap the supply again (or Put down) to put it
+    down; with empty hands, tap a pot to look at it or harvest it.
+  - Storefront: tap a shelf to sell, the deal's buttons to haggle or turn away, and Order.
+- **The Tavern tab** lists the six games with their best scores, as the Taproom page does
+  on the computer; Play opens one.
+- **Frame rate** is the risk: Flet redraws a canvas by sending its shapes across, so the
+  groundwork phase measures it on the user's phone with Snake before the moving games.
+  The game screen shows the frames drawn a second, faintly, for that.
+- **Built (phase 7):** `ui_mobile/arcade/` holds the phone's shelf (`PhoneSpec`: the
+  shared rules and drawing plus touch controls and words), `PhonePlay` (a game's clock,
+  pausing, swipes and taps, with no Flet so the desktop's tests play it) and the canvas
+  sketch; `views/game_view.GameScreen` runs the loop (an async task on the page, about 60
+  frames a second), shows the counter, best and time, Pause and New game, and notes a
+  finished game through the companion. Play on the Tavern tab opens it, with a back arrow
+  to the Tavern; it pauses when the app goes to the background. Snake is on the phone:
+  swipe to set off and to turn (a long drag can make several turns).
 
 ## 7. Phases
 
@@ -313,8 +360,17 @@ phone) are done; its games were then replaced. The redo:
    watering, feeding, treating pests, harvesting.
 6. **Storefront** (done): a queue of customers with patience, stock and prices, serving,
    restocking, simple haggling.
-7. **Bringing it together**: link the games to the Taproom and the (reworked) stats, Tavern
-   panels, theming, and which games go to the phone.
+7. **Phone groundwork and Snake** (done; the frame rate still to be measured on the
+   user's phone): shared drawing (the `Sketch` interface, Qt's moved
+   onto it), the phone's game screen and loop, the Tavern tab's games, swipes; Snake on
+   the phone, and the frame rate measured on the user's phone.
+8. **Phone Minesweeper**: taps, long-press flags, the Flag button, the Expert field turned.
+9. **Phone Brick Breaker**: dragging the paddle, tapping to serve.
+10. **Phone Pinball**: the flipper halves, Launch and Nudge.
+11. **Phone Garden Shed**: its portrait layout and taps.
+12. **Phone Storefront**: its portrait layout (the Store's layout made a value) and taps.
+13. **Bringing it together**: link the games to the Taproom and the (reworked) stats, Tavern
+   panels and theming.
 
 ## 8. Still to decide
 

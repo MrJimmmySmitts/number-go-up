@@ -23,8 +23,11 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
+from numbergoup.games.arcade.scores import Scores
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import utc_now
 from numbergoup.profiles import Profile, ProfileStore
+from numbergoup.service.arcade import Finished
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
 from numbergoup.sound import MAX_VOLUME, clamp_volume
@@ -322,6 +325,20 @@ class Companion:
     def collect(self) -> int:
         """Collect the Taproom's takings; return the coin."""
         return self._change(lambda book: book.taproom.collect())
+
+    # ----- the games -----
+
+    def scores(self) -> Scores:
+        """Return the games' records (from every device that's synced)."""
+        return self._with_book(lambda book: book.arcade.scores())
+
+    def finish_game(
+        self, cabinet: Cabinet, score: int, variant: str, seconds: float, *, won: bool
+    ) -> Finished:
+        """Note a finished game; return it with the records before it."""
+        return self._change(
+            lambda book: book.arcade.finish(cabinet, score, variant, seconds, won=won)
+        )
 
     def _change(self, work: Callable[[Book], T]) -> T:
         result = self._with_book(work)

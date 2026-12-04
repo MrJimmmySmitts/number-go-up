@@ -16,11 +16,11 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.palette import skill_colour
-from numbergoup.service.arcade import Finished
-from numbergoup.ui_qt.arcade.score_bar import ScoreBar, clock_text
+from numbergoup.ui_qt.arcade.score_bar import ScoreBar
 from numbergoup.ui_qt.arcade.spec import GameSpec
 from numbergoup.ui_qt.arcade.view import GameView
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.arcade import clock_text, finished_text
 from numbergoup.wording.taproom import GAME_ICONS
 
 if TYPE_CHECKING:
@@ -30,20 +30,6 @@ if TYPE_CHECKING:
 def variant_setting(spec: GameSpec[Any]) -> str:
     """Return the setting that remembers the variant last picked for ``spec``'s game."""
     return f"arcade.{spec.cabinet.key}.variant"
-
-
-def finished_text(done: Finished) -> str:
-    """Return what's said when a game ends."""
-    if done.cabinet.timed:
-        if not done.won:
-            return "Game over. Better luck next time."
-        if done.new_best:
-            return f"Cleared in {clock_text(done.seconds)}: a new best time!"
-        best = clock_text(done.fastest_before or 0)
-        return f"Cleared in {clock_text(done.seconds)}. Your best is {best}."
-    if done.new_best:
-        return f"New best: {done.score:,}!"
-    return f"Game over: {done.score:,}. Your best is {done.best_before:,}."
 
 
 class ArcadePage(QWidget):

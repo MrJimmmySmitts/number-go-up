@@ -1,0 +1,68 @@
+"""The games on the phone, by cabinet, with their touch controls (no Flet).
+
+Each game's rules and drawing are the computer's (:mod:`numbergoup.games`,
+:mod:`numbergoup.drawing`); a :class:`PhoneSpec` adds what's different on a
+phone: how touches play it and what to tell the player. A cabinet not on
+:data:`PHONE_SHELF` yet is on the computer only.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, Generic, TypeVar
+
+from numbergoup.drawing import snake
+from numbergoup.drawing.sketch import Sketch
+from numbergoup.games.arcade.core import ArcadeGame, Phase
+from numbergoup.games.cabinets import Cabinet
+from numbergoup.games.snake import Snake
+
+G = TypeVar("G", bound=ArcadeGame)
+ON_THE_COMPUTER = "On the computer for now"
+
+
+def score_of(game: ArcadeGame) -> int:
+    """Return a game's score (what the counter shows, for most games)."""
+    return game.score
+
+
+def not_started(game: ArcadeGame) -> bool:
+    """Return whether a game waits for its first move."""
+    return game.phase is Phase.READY
+
+
+@dataclass(frozen=True)
+class PhoneSpec(Generic[G]):
+    """One game, as the phone shows it."""
+
+    cabinet: Cabinet
+    make: Callable[[int, str], G]  # from a seed and a variant ("" if it has none)
+    draw: Callable[[Sketch, G], None]
+    controls: str  # how to play, such as "Swipe to steer"
+    ready: str  # over the game while it waits ("": nothing)
+    waiting: Callable[[G], bool] = not_started
+    swipes: bool = False  # a swipe presses the arrow it points along
+    taps: bool = False  # a tap is a click, in the game's units
+    counter: str = "SCORE"
+    shown: Callable[[G], int] = score_of
+    over_banner: bool = True
+    banner_at: float | None = None
+
+
+SNAKE = PhoneSpec(
+    Cabinet.SNAKE,
+    lambda seed, _variant: Snake(seed),
+    snake.draw,
+    "Swipe to steer",
+    ready="Swipe to set off",
+    swipes=True,
+)
+
+PHONE_SHELF: dict[Cabinet, PhoneSpec[Any]] = {Cabinet.SNAKE: SNAKE}
+"""The games built for the phone so far; each phase adds one."""
+
+
+def phone_spec_for(cabinet: Cabinet) -> PhoneSpec[Any] | None:
+    """Return ``cabinet``'s phone game, or ``None`` if it's on the computer only."""
+    return PHONE_SHELF.get(cabinet)

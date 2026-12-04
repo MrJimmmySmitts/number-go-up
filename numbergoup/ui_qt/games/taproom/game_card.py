@@ -14,6 +14,7 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import skill_colour
 from numbergoup.ui_qt.arcade.shelf import COMING, OWN_PAGES, built
 from numbergoup.ui_qt.style import rgba, set_kind
+from numbergoup.wording.arcade import record_note
 from numbergoup.wording.taproom import GAME_ICONS
 
 if TYPE_CHECKING:
@@ -81,14 +82,7 @@ class GameCard(QFrame):
         """Show the record so far (once the game's been built)."""
         if not self.play.isEnabled() or self.cabinet in OWN_PAGES:
             return
-        cabinet = self.cabinet
-        plays = scores.plays(cabinet)
-        if not plays:
-            self.note.setText("Not played yet")
-        elif cabinet.timed:
-            self.note.setText(f"{scores.wins(cabinet):,} won  ·  {plays:,} played")
-        else:
-            self.note.setText(f"Best {scores.best(cabinet):,}  ·  {plays:,} played")
+        self.note.setText(record_note(scores, self.cabinet))
 
     def show_note(self, words: str) -> None:
         """Show ``words`` where the record goes (for a game that keeps no scores)."""

@@ -22,13 +22,16 @@ import flet as ft
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import DARK, LIGHT, Palette
 from numbergoup.sound import SoundPlayer, volume_gain
 from numbergoup.sync.session import SyncResult
+from numbergoup.ui_mobile.arcade.shelf import phone_spec_for
 from numbergoup.ui_mobile.autosync import AutoSync
 from numbergoup.ui_mobile.companion import Companion
 from numbergoup.ui_mobile.paths import phone_data_dir
 from numbergoup.ui_mobile.views.create_view import create_screen
+from numbergoup.ui_mobile.views.game_view import GameScreen
 from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
@@ -38,6 +41,7 @@ from numbergoup.ui_mobile.views.tavern_view import TavernScreen
 from numbergoup.ui_mobile.views.today_view import TodayScreen
 
 PROBLEMS = (UserError, OSError, sqlite3.Error)
+TAVERN = 1  # the Tavern's tab
 
 
 def problem_text(error: Exception) -> str:
@@ -62,6 +66,7 @@ class PhoneApp:
         self._companion = companion
         self._screens: list[TodayScreen | TavernScreen | RecordsScreen] = []  # by tab
         self._auto: AutoSync | None = None
+        self._game: GameScreen | None = None  # the game on screen, if one is
         # Full-volume files; FletOutput sets the volume. Made here, while Flet is
         # handling the page, so its audio is registered with it.
         self._sounds = SoundPlayer(companion.store.folder / "sounds", False)
@@ -153,6 +158,9 @@ class PhoneApp:
             self.show_login()
 
     def _show(self, control: ft.Control) -> None:
+        if self._game is not None:  # (leaving a game stops its clock)
+            self._game.stop()
+            self._game = None
         self._body.content = control
         self._page.update()
 
@@ -181,8 +189,8 @@ class PhoneApp:
         self._page.navigation_bar = None
         self._show(give_screen(self))
 
-    def show_main(self) -> None:
-        """Show the main screens for the open profile."""
+    def show_main(self, tab: int = 0) -> None:
+        """Show the main screens for the open profile, on tab ``tab``."""
         profile = self._companion.profile
         self._start_sounds()
         self._start_syncing()
@@ -214,9 +222,29 @@ class PhoneApp:
                 ft.NavigationBarDestination(icon=ft.Icons.SPORTS_BAR, label="Tavern"),
                 ft.NavigationBarDestination(icon=ft.Icons.EMOJI_EVENTS, label="Records"),
             ],
+            selected_index=tab,
             on_change=lambda event: self._tab(int(event.control.selected_index)),
         )
-        self._tab(0)
+        self._tab(tab)
+
+    def show_game(self, cabinet: Cabinet) -> None:
+        """Open ``cabinet``'s game full screen; the back arrow returns to the Tavern tab."""
+        spec = phone_spec_for(cabinet)
+        if spec is None:
+            return
+        self._page.navigation_bar = None
+        self._page.appbar = ft.AppBar(
+            leading=ft.IconButton(
+                ft.Icons.ARROW_BACK,
+                tooltip="The Tavern",
+                on_click=lambda _e: self.show_main(TAVERN),
+            ),
+            title=ft.Text("The Tavern"),
+        )
+        screen = GameScreen(self, spec)
+        self._show(ft.Container(screen.control, padding=12, expand=True))
+        self._game = screen
+        screen.start()
 
     def _tab(self, index: int) -> None:
         if not 0 <= index < len(self._screens):
@@ -281,7 +309,7 @@ class PhoneApp:
     def _synced(self, result: SyncResult, asked: bool) -> None:
         if asked or result.received:
             self.toast(sync_text(result))
-        if result.received and self._screens:
+        if result.received and self._screens and self._game is None:  # (a game plays on)
             self._redraw()
 
     def _sync_failed(self, error: Exception, asked: bool) -> None:
@@ -289,6 +317,11 @@ class PhoneApp:
             self.toast(problem_text(error), error=True)
 
     def _lifecycle(self, event: ft.AppLifecycleStateChangeEvent) -> None:
+        if self._game is not None:  # in the background, a game pauses and its clock stops
+            if event.state == ft.AppLifecycleState.RESUME:
+                self._game.start()
+            elif event.state in (ft.AppLifecycleState.PAUSE, ft.AppLifecycleState.HIDE):
+                self._game.stop()
         if self._auto is None:
             return
         if event.state == ft.AppLifecycleState.RESUME:

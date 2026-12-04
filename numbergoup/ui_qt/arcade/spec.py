@@ -15,9 +15,9 @@ from typing import Generic, TypeVar
 
 from PySide6.QtCore import Qt
 
+from numbergoup.drawing.sketch import Sketch
 from numbergoup.games.arcade.core import ArcadeGame, Control, Phase
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.ui_qt.arcade.sketch import Sketch
 
 Key = Qt.Key
 DEFAULT_KEYS: Mapping[Key, Control] = {

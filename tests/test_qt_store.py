@@ -22,6 +22,7 @@ except ImportError:  # the Qt UI is optional
 
 from checks import present
 
+from numbergoup.drawing.store import note_text
 from numbergoup.games.arcade.core import STEPS_A_SECOND, Phase
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.store import (
@@ -37,7 +38,6 @@ from numbergoup.games.store import (
 )
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.ui_qt.arcade.store import note_text
 from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)

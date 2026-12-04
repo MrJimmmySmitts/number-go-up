@@ -1,9 +1,10 @@
-"""Plain frames and placeholders for drawing a game, in the game's own units.
+"""Qt's sketch: plain frames and placeholders for drawing a game, in the game's own units.
 
 The games have no art yet, on purpose: a :class:`Sketch` draws outlines, flat
 fills, circles, lines and labelled placeholder boxes in the theme's colours.
-It maps the game's units onto the widget, keeping their shape and centring the
-play area, and maps clicks back (:meth:`Sketch.to_game`).
+It's the :class:`numbergoup.drawing.sketch.Sketch` the shared drawing uses. It maps
+the game's units onto the widget, keeping their shape and centring the play area, and
+maps clicks back (:meth:`Sketch.to_game`).
 """
 
 from __future__ import annotations
@@ -113,6 +114,10 @@ class Sketch:
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         self.painter.setPen(pen)
         self.painter.drawLine(self.fit.to_screen(a.x, a.y), self.fit.to_screen(b.x, b.y))
+
+    def pixels(self, units: float) -> float:
+        """Return how many pixels ``units`` of the game take on screen."""
+        return units * self.fit.scale
 
     def points(self, units: float) -> float:
         """Return the font size (points) of text about ``units`` of the game tall."""

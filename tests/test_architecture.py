@@ -11,10 +11,11 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 4. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
    ``sound``                      sound effects
 5. ``wording``                    the Tavern's words and icons, shared by both UIs
-6. ``ui_qt``, ``ui_mobile``       the Qt (PySide6) UI; the Android (Flet) UI
-7. ``smoke``                      ``--smoke-test``: checks an installed copy works
-8. ``main``                       start-up, wires everything together
-9. ``__main__``                   ``python -m numbergoup``, just runs ``main``
+6. ``drawing``                    the games drawn (through a sketch each UI gives), shared
+7. ``ui_qt``, ``ui_mobile``       the Qt (PySide6) UI; the Android (Flet) UI
+8. ``smoke``                      ``--smoke-test``: checks an installed copy works
+9. ``main``                       start-up, wires everything together
+10. ``__main__``                  ``python -m numbergoup``, just runs ``main``
 
 Modules inside one package (such as ``storage.*`` or ``ui_qt.*``) may import each
 other, as long as there are no cycles. Imports under ``if TYPE_CHECKING:`` are
@@ -45,11 +46,12 @@ LAYERS = {
     "service": 4,
     "sound": 4,
     "wording": 5,
-    "ui_qt": 6,
-    "ui_mobile": 6,
-    "smoke": 7,
-    "main": 8,
-    "__main__": 9,
+    "drawing": 6,
+    "ui_qt": 7,
+    "ui_mobile": 7,
+    "smoke": 8,
+    "main": 9,
+    "__main__": 10,
 }
 
 
@@ -108,6 +110,8 @@ def all_modules() -> dict[str, Path]:
 
 # The phone's logic that the desktop tests run, so it can't need Flet.
 FLET_FREE = {
+    "numbergoup.ui_mobile.arcade.play",
+    "numbergoup.ui_mobile.arcade.shelf",
     "numbergoup.ui_mobile.autosync",
     "numbergoup.ui_mobile.companion",
     "numbergoup.ui_mobile.paths",
