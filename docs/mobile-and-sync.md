@@ -86,6 +86,13 @@ later, on the same Wi-Fi:
   merge, save, show "Synced 12 changes"
 ```
 
+- **Giving a phone-made profile to a computer (distribution phase D2).** The other way
+  round: the computer's login window shows a code (**Add a profile from a phone**), answers
+  "who'll take a profile?" broadcasts, and listens with a `sync/receiver.ProfileReceiver`.
+  The phone connects in `give` mode, proves the code in the handshake, and sends its
+  `LinkBundle` (naming itself as `sender`). The computer saves it with `add_linked` and, on
+  its first open, records the phone as a linked device that has everything. Details:
+  [distribution.md](distribution.md).
 - **Typing the code (phase 6).** Flet has no QR scanner, so the phone pairs by typing the
   code. It finds the computer by broadcasting "who's pairing?"; only a desktop showing a live
   code answers, with its profile id and port (`discovery.find_pairing`). If broadcasts are

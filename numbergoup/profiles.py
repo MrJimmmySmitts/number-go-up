@@ -8,6 +8,7 @@ Layout inside the data folder::
     profiles/<id>/backups/        encrypted daily backups
     profiles/<id>/open.lock       held while the profile is open, so it opens only once
     profiles/<id>/new-device      a copy from another device: give it its own id on first open
+    profiles/<id>/linked-from     a copy a phone gave: note on first open that it has it all
 
 Profile names are stored in plain text; everything else about a profile is
 encrypted with its data key (see :mod:`numbergoup.vault`).
@@ -34,6 +35,7 @@ from numbergoup.domain.text import clean_text, now_text
 from numbergoup.storage.database import Database
 from numbergoup.storage.files import restrict_permissions, write_atomically
 from numbergoup.storage.legacy import adopt_legacy_database, legacy_database_paths
+from numbergoup.sync import peers
 from numbergoup.sync.pairing import LinkBundle
 from numbergoup.vault import DecryptionError, KeyFile, ScryptCost, Sealer, data_context
 
@@ -49,6 +51,7 @@ KEY_FILE_NAME = "keys.json"
 SEALED_DATABASE_NAME = "numbergoup.ngu"
 LOCK_FILE_NAME = "open.lock"
 NEW_DEVICE_MARKER = "new-device"
+LINKED_FROM_MARKER = "linked-from"
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 1024
 MAX_PROFILE_NAME_LENGTH = 40
@@ -212,8 +215,14 @@ class ProfileStore:
 
     # ----- linking another device -----
 
-    def link_bundle(self, profile_id: str, database: Database) -> LinkBundle:
-        """Return a copy of the open profile for another device (still password-sealed)."""
+    def link_bundle(
+        self, profile_id: str, database: Database, *, sender_name: str = ""
+    ) -> LinkBundle:
+        """Return a copy of the open profile for another device (still password-sealed).
+
+        With ``sender_name`` (a phone giving its profile to a computer), the copy
+        also names this device, so the other one knows it has everything up to now.
+        """
         keys = self._read_keys(profile_id)
         return LinkBundle(
             profile_id,
@@ -222,6 +231,8 @@ class ProfileStore:
             database.sealed_copy(),
             device=new_device_id(),
             upto=database.latest_stamp(),
+            sender=database.clock.device if sender_name else "",
+            sender_name=sender_name,
         )
 
     def add_linked(self, bundle: LinkBundle) -> Profile:
@@ -254,6 +265,10 @@ class ProfileStore:
             self._write_keys(keys)
             write_atomically(folder / SEALED_DATABASE_NAME, bundle.sealed)
             (folder / NEW_DEVICE_MARKER).write_text(bundle.device, encoding="utf-8")
+            if bundle.sender:
+                linked_from = {"device": bundle.sender, "name": bundle.sender_name,
+                               "upto": bundle.upto}  # fmt: skip
+                (folder / LINKED_FROM_MARKER).write_text(json.dumps(linked_from), encoding="utf-8")
             self._write_registry([*existing, profile])
         except BaseException:
             shutil.rmtree(folder, ignore_errors=True)
@@ -341,6 +356,14 @@ class ProfileStore:
                 database.close()
                 raise
             marker.unlink()
+        linked_from = folder / LINKED_FROM_MARKER
+        if linked_from.exists():
+            try:
+                _note_sender(database, linked_from.read_text(encoding="utf-8"))
+            except BaseException:
+                database.close()
+                raise
+            linked_from.unlink()
         return database
 
     @staticmethod
@@ -362,3 +385,20 @@ class ProfileStore:
         for path in leftovers:
             with contextlib.suppress(OSError):
                 path.unlink()
+
+
+def _note_sender(database: Database, text: str) -> None:
+    """Record the phone that gave this copy as a linked device that has it all.
+
+    A marker that can't be read is ignored: the phone's first sync then just
+    sends a little more.
+    """
+    try:
+        sender = json.loads(text)
+        device, name, upto = sender["device"], sender["name"], sender["upto"]
+    except (ValueError, KeyError, TypeError):
+        return
+    if not (isinstance(device, str) and isinstance(name, str) and isinstance(upto, str)):
+        return
+    with contextlib.suppress(ValueError), database.transaction() as connection:
+        peers.record_sent(connection, device, name, upto)

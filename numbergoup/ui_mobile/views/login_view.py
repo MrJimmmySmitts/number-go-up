@@ -1,4 +1,4 @@
-"""The first screen: pick a profile and unlock it, or link this phone to a computer."""
+"""The first screen: pick a profile and unlock it, make one, or link to a computer."""
 
 from __future__ import annotations
 
@@ -16,21 +16,21 @@ def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> f
     """
     profiles = host.companion.profiles()
     title = ft.Text(APP_NAME, size=30, weight=ft.FontWeight.W_700)
-    link = ft.TextButton(
-        "Link another profile" if profiles else "Link to a computer",
-        icon=ft.Icons.LINK,
-        on_click=lambda _event: host.show_link(),
-    )
     if not profiles:
         return _column(
             [
                 title,
                 ft.Text(
-                    "This app works alongside Number Go Up on your computer. Link it once,"
-                    " then your tasks, journal and XP sync over Wi-Fi.",
+                    "Level up by doing real-life tasks, and keep a journal. Make a profile"
+                    " here, or link to Number Go Up on your computer and sync over Wi-Fi.",
                     size=15,
                 ),
                 ft.FilledButton(
+                    "Create a profile",
+                    icon=ft.Icons.PERSON_ADD,
+                    on_click=lambda _event: host.show_create(),
+                ),
+                ft.OutlinedButton(
                     "Link to a computer",
                     icon=ft.Icons.LINK,
                     on_click=lambda _event: host.show_link(),
@@ -38,6 +38,17 @@ def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> f
                 ft.Text(message, color=host.colours.muted),
             ]
         )
+    more = ft.Row(
+        [
+            ft.TextButton(
+                "New profile", icon=ft.Icons.PERSON_ADD, on_click=lambda _e: host.show_create()
+            ),
+            ft.TextButton(
+                "Link a profile", icon=ft.Icons.LINK, on_click=lambda _e: host.show_link()
+            ),
+        ],
+        wrap=True,
+    )
 
     first = next((p for p in profiles if p.id == profile_id), profiles[0])
     chosen: dict[str, Profile] = {"profile": first}
@@ -77,7 +88,7 @@ def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> f
     button.on_click = unlock
     password.on_submit = unlock
     heading = profiles[0].name if len(profiles) == 1 else "Unlock a profile"
-    return _column([title, ft.Text(heading, size=18), picker, password, button, status, link])
+    return _column([title, ft.Text(heading, size=18), picker, password, button, status, more])
 
 
 def _column(controls: list[ft.Control]) -> ft.Control:

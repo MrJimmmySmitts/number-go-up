@@ -23,8 +23,8 @@ Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install
 - **Desktop:** runs from source only (`NumberGoUp.pyw` with Python and PySide6).
 - **Cross-platform:** data folders (`storage/files.py`) and profile locking (`profiles.py`)
   already handle Windows, macOS and Linux.
-- **Missing:** a phone-made profile, desktop bundles, installers and automated builds.
-  (D1 added the licence, icons, privacy policy and About.)
+- **Missing:** desktop bundles, installers and automated builds. (D1 added the licence,
+  icons, privacy policy and About; D2 lets the phone work on its own.)
 
 ## 3. Phases
 
@@ -46,17 +46,27 @@ Each phase is its own release, built, tested and committed on its own.
   `domain/about.py` (a bundled app can't read `pyproject.toml`); a test keeps it equal to
   both `pyproject.toml` files.
 
-### Phase D2: The phone on its own
+### Phase D2: The phone on its own (done)
 
-- **Welcome screen:** **Create a profile** or **Link to a computer**.
-- **Creating:** name and password, then the recovery code to write down, as on the desktop
-  (`ProfileStore.create` already does the work; only the screen is new).
-- **Linking a phone-made profile to a computer later:** pairing today copies a profile
-  *from* the computer *to* the phone. A phone-made profile needs the other direction: the
-  computer shows **Add a profile from a phone**, the phone shows a code, and the computer
-  copies the phone's profile (same password). After that, syncing works as it does now.
-  This reverses the pairing handshake's direction; the sealed channel and the bundle stay
-  the same.
+- **Welcome screen:** **Create a profile** or **Link to a computer**. With profiles on the
+  phone, the login screen also has **New profile** and **Link a profile**.
+- **Creating** (`views/create_view.py`): name and password, then the recovery key to save,
+  as on the desktop (`Companion.create`, over `ProfileStore.create`).
+- **Adding a phone-made profile to a computer later:** in both directions the **computer
+  shows the code and the phone types it**, so the phone never listens on the network.
+  - The computer's login window (the profile list, or the first-run page) has **Add a
+    profile from a phone**: it shows a one-time code and listens
+    (`ui_qt/profile_taker.py` over `sync/receiver.py`, found by broadcast with
+    `discovery.TakingResponder` and `find_taker`).
+  - On the phone, **⋮**, **Add to a computer** (`views/give_view.py`, `Companion.give`):
+    type the code. The phone connects in the handshake's new `give` mode and sends its
+    `LinkBundle`, still sealed by the password. If the computer can't keep it (say it's
+    already there), the phone is told why.
+  - The bundle names the phone (`sender`). On the copy's first open the computer records
+    the phone as a linked device that has everything (the `linked-from` marker), so it
+    listens for it and the first sync moves nothing either way. The phone likewise records
+    that the computer has it all.
+  - Then the profile opens on the computer with the phone's password and syncs as usual.
 - **What the phone lacks:** boards, notes, challenges and the active games stay on the
   computer. The Play listing says so plainly, and says the computer app is free.
 

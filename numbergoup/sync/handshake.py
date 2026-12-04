@@ -1,10 +1,11 @@
 """The handshake: two hellos in the clear, then each side proves it holds the key.
 
-1. The client sends its hello: the mode (``sync`` or ``pair``), the profile id,
-   its device id and name, and a random nonce.
+1. The client sends its hello: the mode (``sync``; ``pair`` to take a copy of the
+   profile; ``give`` to hand a copy of its own over), the profile id, its device id
+   and name, and a random nonce.
 2. The server answers with its own device id, name and nonce, or refuses.
 3. Both derive the session key from a shared secret (the profile's data key
-   when syncing, the one-time code when pairing), both nonces and both hellos.
+   when syncing, the one-time code when pairing or giving), both nonces and both hellos.
 4. Each sends a sealed "hello". It only opens under the same key, so a device
    without the secret is caught here. The secret itself never crosses the wire.
 """
@@ -23,8 +24,9 @@ from numbergoup.sync.channel import Channel, ProtocolError
 
 PROTOCOL_VERSION = 2  # 2: the games' ledger syncs
 SYNC = "sync"
-PAIR = "pair"
-MODES = (SYNC, PAIR)
+PAIR = "pair"  # the phone takes a copy of the computer's profile
+GIVE = "give"  # the phone gives the computer a copy of its own profile
+MODES = (SYNC, PAIR, GIVE)
 NONCE_SIZE = 16
 MAX_NAME_LENGTH = 60
 _ID = re.compile(r"[0-9a-f]{16}")
@@ -43,7 +45,7 @@ class Hello:
 
     mode: str
     profile: str
-    device: str  # '' for a phone that's pairing (it has no copy yet)
+    device: str  # '' for a phone that's pairing (it has no copy yet) and a computer taking one
     name: str
     nonce: bytes
 

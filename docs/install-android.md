@@ -1,7 +1,8 @@
 # Installing Number Go Up on an Android phone
 
-The phone app is a companion to the desktop app: it copies a profile from your computer
-once, then syncs with it over Wi-Fi whenever both are open. Design notes are in
+The phone app works on its own (create a profile on the phone), or with the desktop app: it
+copies a profile from your computer once, or gives the computer one made on the phone, then
+the two sync over Wi-Fi whenever both are open. Design notes are in
 [mobile-and-sync.md](mobile-and-sync.md).
 
 ## 1. Install the app
@@ -98,6 +99,16 @@ update must be signed with the same key.
    ```
 
    It stops straight away if a setting is missing or the keystore isn't there.
+
+### Or start on the phone
+
+- With no profiles yet, the phone offers **Create a profile**: a name, a password, then a
+  recovery key to save (the only way back in if the password is forgotten).
+- To add that profile to a computer later: on the computer, open Number Go Up and choose
+  **Add a profile from a phone** (under the list of profiles, or on the first-run page). On
+  the phone, **⋮**, **Add to a computer**, and type the code it shows. The firewall question
+  in step 2 above applies here too. Then unlock the profile on the computer with the
+  phone's password; the two sync from then on.
 
 ## 4. Using it
 

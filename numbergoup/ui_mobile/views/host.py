@@ -57,5 +57,11 @@ class ScreenHost(Protocol):
     def show_link(self) -> None:
         """Go to pairing with a computer."""
 
+    def show_create(self) -> None:
+        """Go to making a profile on this phone."""
+
+    def show_give(self) -> None:
+        """Go to adding the open profile to a computer."""
+
     def show_main(self) -> None:
         """Go to the open profile's screens."""

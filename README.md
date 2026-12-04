@@ -171,13 +171,13 @@ another module's private names.
 | 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, rooms, tiers), `upgrades`, `garden` (plots, seeds, the kitchen), `forge` (rounds, metals, pieces), `library` (puzzles, tomes, solves), `observatory` (constellations, tracing, blessings), `adventurers` (destinations, trips, the chronicle), `hearth` (stoking, warmth) |
 | 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v9 and migrations), `retag` (moving built-in tasks onto the new stats), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings`, `ledger` (the games) |
-| 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `discovery` (UDP) |
+| 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `receiver` (the computer taking a profile made on a phone), `discovery` (UDP) |
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, `taproom` (coin, takings, upgrades), `garden`, `forge`, `library`, `observatory`, `adventurers`, `hearth`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
 | 5 | `wording/` | The Tavern's words and icons, shared by both UIs (no toolkit): `taproom` (coin, takings, materials), `garden`, `hearth` |
-| 6 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `runner` (database work on the UI thread), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `library/` (`look`, `board`, `page`), `observatory/` (`look`, `sky`, `page`), `adventurers/` (`look`, `page`), `hearth/` (`page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
-| 6 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing, syncing and the Tavern's actions, no Flet), `autosync` (syncing by itself, no Flet), `today` and `tavern` (what the screens show, no Flet), `paths`, and `views/` (the Flet screens: `app`, `host`, `login_view`, `link_view`, `today_view`, `tavern_view`, `records_view`, `hold`, `sound_output`) |
+| 6 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `library/` (`look`, `board`, `page`), `observatory/` (`look`, `sky`, `page`), `adventurers/` (`look`, `page`), `hearth/` (`page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
+| 6 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing, syncing and the Tavern's actions, no Flet), `autosync` (syncing by itself, no Flet), `today` and `tavern` (what the screens show, no Flet), `paths`, and `views/` (the Flet screens: `app`, `host`, `login_view`, `create_view`, `link_view`, `give_view`, `today_view`, `tavern_view`, `records_view`, `hold`, `sound_output`) |
 | 7 | `main` | Start-up: check the packages are installed, then open the Qt UI |
 
 ## Adding a feature
@@ -200,14 +200,18 @@ python tools/qt_preview.py --seed     # with old data to import and some XP
 ```
 
 ## Android app
-An Android companion app syncs with the desktop over Wi-Fi. Installing, linking and building
-it: [docs/install-android.md](docs/install-android.md). The design:
+An Android app works on its own or syncs with the desktop over Wi-Fi. Installing, linking and
+building it: [docs/install-android.md](docs/install-android.md). The design:
 [docs/mobile-and-sync.md](docs/mobile-and-sync.md).
 
-- On the desktop, **Link a phone** (under Settings) shows a one-time code (and a QR code) and
-  lists the linked phones.
-- On the phone, **Link to a computer** and type that code; the phone finds the computer on the
-  Wi-Fi and copies the profile. Unlock it with the same password.
+- On the phone, **Create a profile** to use it alone.
+- To take a computer's profile: on the desktop, **Link a phone** (under Settings) shows a
+  one-time code (and a QR code) and lists the linked phones. On the phone, **Link to a
+  computer** and type that code; the phone finds the computer on the Wi-Fi and copies the
+  profile. Unlock it with the same password.
+- To give a computer a profile made on the phone: on the desktop's list of profiles, **Add a
+  profile from a phone** shows a code; on the phone, **⋮**, **Add to a computer** and type
+  it. Unlock it on the computer with the phone's password; then they sync.
 - The phone has Today (press and hold to complete), quick add, a journal line, level and XP;
   the Tavern (coin and takings with Collect, planting and harvesting the Garden, stoking the
   hearth fire); and Records, with the desktop's sounds. It syncs by itself when opened and shortly after

@@ -1,4 +1,4 @@
-"""The phone app (Flet): the login and link screens, then Today, the Tavern and Records.
+"""The phone app (Flet): login, making or linking a profile, then Today, Tavern and Records.
 
 :class:`PhoneApp` is the :class:`~numbergoup.ui_mobile.views.host.ScreenHost`
 the screens use. Everything about profiles, pairing and syncing is in
@@ -28,6 +28,8 @@ from numbergoup.sync.session import SyncResult
 from numbergoup.ui_mobile.autosync import AutoSync
 from numbergoup.ui_mobile.companion import Companion
 from numbergoup.ui_mobile.paths import phone_data_dir
+from numbergoup.ui_mobile.views.create_view import create_screen
+from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
 from numbergoup.ui_mobile.views.records_view import RecordsScreen
@@ -167,6 +169,18 @@ class PhoneApp:
         self._page.navigation_bar = None
         self._show(link_screen(self))
 
+    def show_create(self) -> None:
+        """Show the screen that makes a profile on this phone."""
+        self._page.appbar = None
+        self._page.navigation_bar = None
+        self._show(create_screen(self))
+
+    def show_give(self) -> None:
+        """Show the screen that adds the open profile to a computer."""
+        self._page.appbar = None
+        self._page.navigation_bar = None
+        self._show(give_screen(self))
+
     def show_main(self) -> None:
         """Show the main screens for the open profile."""
         profile = self._companion.profile
@@ -179,8 +193,18 @@ class PhoneApp:
                 self._sound_button(),
                 ft.IconButton(ft.Icons.SYNC, tooltip="Sync", on_click=lambda _e: self.sync()),
                 ft.IconButton(ft.Icons.LOCK, tooltip="Lock", on_click=lambda _e: self.lock()),
-                ft.IconButton(
-                    ft.Icons.INFO_OUTLINE, tooltip="About", on_click=lambda _e: self.about()
+                ft.PopupMenuButton(
+                    items=[
+                        ft.PopupMenuItem(
+                            "Add to a computer",
+                            icon=ft.Icons.COMPUTER,
+                            on_click=lambda _e: self.show_give(),
+                        ),
+                        ft.PopupMenuItem(
+                            "About", icon=ft.Icons.INFO_OUTLINE, on_click=lambda _e: self.about()
+                        ),
+                    ],
+                    tooltip="More",
                 ),
             ],
         )

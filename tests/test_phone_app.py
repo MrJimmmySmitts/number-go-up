@@ -262,7 +262,7 @@ class ScreenTests(unittest.TestCase):
         from numbergoup.ui_mobile.views.today_view import TodayScreen
 
         welcome = texts(login_screen(self.host))
-        self.assertTrue(any("works alongside" in t for t in welcome), welcome)
+        self.assertTrue(any("Make a profile here" in t for t in welcome), welcome)
         self.assertIn("Link to a computer", texts(link_screen(self.host)))
 
         database, _code = self.companion.store.create("Allo", PASSWORD)

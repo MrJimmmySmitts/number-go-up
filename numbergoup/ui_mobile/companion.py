@@ -4,6 +4,10 @@ A :class:`Companion` holds the phone's profiles and the one that's open. Its
 screens and a sync can run on different threads, so every use of the open
 profile goes through one lock. Syncing finds the computer on the Wi-Fi (a UDP
 broadcast), falling back to the last address that worked.
+
+A profile can come from the computer (:meth:`Companion.pair`) or be made here
+(:meth:`Companion.create`); one made here can later be given to a computer
+(:meth:`Companion.give`), and then syncs with it like any other.
 """
 
 from __future__ import annotations
@@ -25,11 +29,13 @@ from numbergoup.profiles import Profile, ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
 from numbergoup.sound import MAX_VOLUME, clamp_volume
+from numbergoup.storage.database import Database
 from numbergoup.sync.channel import ProtocolError
-from numbergoup.sync.client import UnreachableError, pair_with, sync_with
-from numbergoup.sync.discovery import BROADCAST, DISCOVERY_PORT, find, find_pairing
+from numbergoup.sync.client import UnreachableError, give_to, pair_with, sync_with
+from numbergoup.sync.discovery import BROADCAST, DISCOVERY_PORT, find, find_pairing, find_taker
 from numbergoup.sync.handshake import RefusedError
 from numbergoup.sync.pairing import Invite, normalise_code
+from numbergoup.sync.server import DEFAULT_PORT
 from numbergoup.sync.session import GuardedReplica, SyncResult
 from numbergoup.ui_mobile.tavern import Tavern, tavern_of
 from numbergoup.ui_mobile.today import Today, records_of, today_of
@@ -51,6 +57,10 @@ UNREACHABLE = (
 NOT_PAIRING = (
     "Couldn't find a computer showing a code. On the computer, choose Link a phone, then try"
     " again (or type its address)."
+)
+NOT_TAKING = (
+    "Couldn't find a computer showing a code. On the computer, choose Add a profile from a"
+    " phone (on its list of profiles), then try again (or type its address)."
 )
 
 
@@ -93,6 +103,7 @@ class Companion:
         self._find_seconds = find_seconds
         self._lock = threading.RLock()
         self._book: Book | None = None
+        self._database: Database | None = None
         self._profile: Profile | None = None
         self._paired_at: dict[str, str] = {}  # profile id -> where it was paired from
         self.changed: Callable[[], None] = lambda: None  # after each change to the profile
@@ -112,12 +123,26 @@ class Companion:
         """Open a profile with its password (closing any other)."""
         database = self.store.unlock(profile_id, password)
         with self._lock:
-            self._close()
-            self._book = Book(database, self._clock, self._now)
-            self._profile = self.store.profile(profile_id)
+            book = self._open(profile_id, database)
             paired_at = self._paired_at.pop(profile_id, None)
             if paired_at is not None:
-                self._book.set_setting(COMPUTER_SETTING, paired_at)
+                book.set_setting(COMPUTER_SETTING, paired_at)
+
+    def create(self, name: str, password: str) -> str:
+        """Make a profile on this phone and open it; return its recovery key."""
+        database, code = self.store.create(name, password)
+        profile_id = database.profile_id
+        assert profile_id is not None
+        with self._lock:
+            self._open(profile_id, database)
+        return code
+
+    def _open(self, profile_id: str, database: Database) -> Book:
+        self._close()
+        self._book = Book(database, self._clock, self._now)
+        self._database = database
+        self._profile = self.store.profile(profile_id)
+        return self._book
 
     def lock(self) -> None:
         """Close the open profile."""
@@ -128,6 +153,7 @@ class Companion:
         if self._book is not None:
             self._book.close()
         self._book = None
+        self._database = None
         self._profile = None
 
     def _with_book(self, work: Callable[[Book], T]) -> T:
@@ -166,6 +192,50 @@ class Companion:
         profile = self.store.add_linked(bundle)
         self._paired_at[profile.id] = f"{host}:{port}"
         return profile
+
+    def give(self, code: str, address: str = "") -> str:
+        """Give the computer showing ``code`` a copy of the open profile; return its name.
+
+        It opens there with the same password, and the two sync from then on.
+        Without ``address`` the computer is found on the Wi-Fi.
+        """
+        try:
+            clean = normalise_code(code)
+        except ValueError as error:
+            raise UserError(str(error)) from error
+        targets = self._targets
+        if address.strip():
+            host, _port = parse_address(address)
+            targets = (host,)
+        with self._lock:
+            if self._database is None or self._profile is None:
+                raise UserError("Unlock a profile first.")
+            bundle = self.store.link_bundle(
+                self._profile.id, self._database, sender_name=self.name
+            )
+        found = find_taker(targets=targets, port=self._find_port, timeout=self._find_seconds)
+        if found is None:
+            raise UserError(NOT_TAKING)
+        host, port, _name = found
+        try:
+            computer = give_to(host, port, clean, bundle, self.name)
+        except RefusedError as error:
+            raise UserError(str(error)) from error
+        except UnreachableError as error:
+            raise UserError(UNREACHABLE.format(host=error.host)) from error
+        except ProtocolError as error:
+            raise UserError(
+                f"Adding the profile didn't work: {error} Check the code; each one works only"
+                " once."
+            ) from error
+
+        def remember(book: Book) -> None:
+            # The computer has everything up to here, so the first sync starts from it.
+            book.record_sent(bundle.device, computer.name, bundle.upto)
+            book.set_setting(COMPUTER_SETTING, f"{host}:{DEFAULT_PORT}")
+
+        self._with_book(remember)
+        return computer.name or "the computer"
 
     # ----- syncing -----
 

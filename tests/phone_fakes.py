@@ -64,6 +64,12 @@ class FakeHost:
     def show_link(self) -> None:
         self.shown.append(("link",))
 
+    def show_create(self) -> None:
+        self.shown.append(("create",))
+
+    def show_give(self) -> None:
+        self.shown.append(("give",))
+
     def show_main(self) -> None:
         self.shown.append(("main",))
 

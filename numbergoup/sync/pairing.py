@@ -1,4 +1,4 @@
-"""Pairing: copying a profile to a new device with a one-time code.
+"""Pairing: copying a profile to another device with a one-time code.
 
 The desktop makes a :class:`PairingOffer` and shows an :class:`Invite` (as a QR
 code, with the code underneath to type). The phone connects in ``pair`` mode;
@@ -6,6 +6,11 @@ the session key comes from the code, so only a device that has the code gets
 through. The desktop then sends a :class:`LinkBundle`: the profile's key file
 and its encrypted database. Both are still sealed by the profile's password,
 so the copy is no use to anyone without it.
+
+A profile made on the phone goes the other way: the computer shows a
+:class:`OneTimeCode`, the phone connects in ``give`` mode and sends its own
+bundle (see :mod:`numbergoup.sync.receiver`). Either way the computer shows the
+code and the phone types it.
 
 The bundle also names the device id the copy will use and the newest stamp in
 it. The desktop records that the new device has everything up to that stamp,
@@ -26,8 +31,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from numbergoup.domain.errors import UserError
 from numbergoup.sync.channel import Channel, ProtocolError
-from numbergoup.sync.handshake import KeySource
+from numbergoup.sync.handshake import MAX_NAME_LENGTH, KeySource, RefusedError
 from numbergoup.vault import derive_key
 
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no I, O, 0 or 1 to mix up
@@ -89,7 +95,11 @@ class Invite:
 
 @dataclass(frozen=True)
 class LinkBundle:
-    """A profile, copied for another device: its name, key file and encrypted database."""
+    """A profile, copied for another device: its name, key file and encrypted database.
+
+    A phone giving its profile also says who it is (``sender``, ``sender_name``),
+    so the computer's copy starts out knowing the phone has everything in it.
+    """
 
     profile_id: str
     name: str
@@ -97,6 +107,8 @@ class LinkBundle:
     sealed: bytes
     device: str = ""  # the id the copy will use ('' to make its own)
     upto: str = ""  # the newest stamp in the copy
+    sender: str = ""  # the device id of the one sending it ('' if it doesn't say)
+    sender_name: str = ""
 
     def as_dict(self) -> dict[str, Any]:
         """Return the pairing details as JSON-ready data."""
@@ -107,6 +119,8 @@ class LinkBundle:
             "data": base64.b64encode(self.sealed).decode("ascii"),
             "device": self.device,
             "upto": self.upto,
+            "sender": self.sender,
+            "sender_name": self.sender_name,
         }
 
     @classmethod
@@ -115,6 +129,7 @@ class LinkBundle:
         fields = raw if isinstance(raw, dict) else {}
         profile, name, keys, data = (fields.get(k) for k in ("profile", "name", "keys", "data"))
         device, upto = fields.get("device", ""), fields.get("upto", "")
+        sender, sender_name = fields.get("sender", ""), fields.get("sender_name", "")
         if not (
             isinstance(profile, str)
             and _ID.fullmatch(profile)
@@ -124,30 +139,27 @@ class LinkBundle:
             and isinstance(device, str)
             and (device == "" or _ID.fullmatch(device))
             and isinstance(upto, str)
+            and isinstance(sender, str)
+            and (sender == "" or _ID.fullmatch(sender))
+            and isinstance(sender_name, str)
+            and len(sender_name) <= MAX_NAME_LENGTH
         ):
             raise ProtocolError("The other device sent a bad profile.")
         try:
             sealed = base64.b64decode(data, validate=True)
         except binascii.Error as error:
             raise ProtocolError("The other device sent a bad profile.") from error
-        return cls(profile, name, keys, sealed, device, upto)
+        return cls(profile, name, keys, sealed, device, upto, sender, sender_name)
 
 
-class PairingOffer:
-    """A code the desktop is showing, waiting for a phone."""
+class OneTimeCode:
+    """A code the computer is showing: it works once, for a few minutes."""
 
     def __init__(
-        self,
-        profile_id: str,
-        bundle: Callable[[], LinkBundle],
-        *,
-        seconds: float = OFFER_SECONDS,
-        now: Callable[[], float] = time.monotonic,
+        self, *, seconds: float = OFFER_SECONDS, now: Callable[[], float] = time.monotonic
     ) -> None:
-        """Offer ``profile_id``; ``bundle`` makes the copy when a phone connects."""
-        self.profile_id = profile_id
+        """Make a fresh code that lasts ``seconds``."""
         self.code = new_code()
-        self.bundle = bundle
         self._now = now
         self._expires = now() + seconds
         self._used = False
@@ -168,20 +180,53 @@ class PairingOffer:
         self._used = True
         return good
 
+
+class PairingOffer(OneTimeCode):
+    """A code the desktop is showing, waiting for a phone to take a copy of the profile."""
+
+    def __init__(
+        self,
+        profile_id: str,
+        bundle: Callable[[], LinkBundle],
+        *,
+        seconds: float = OFFER_SECONDS,
+        now: Callable[[], float] = time.monotonic,
+    ) -> None:
+        """Offer ``profile_id``; ``bundle`` makes the copy when a phone connects."""
+        super().__init__(seconds=seconds, now=now)
+        self.profile_id = profile_id
+        self.bundle = bundle
+
     def invite(self, host: str, port: int) -> Invite:
         """Return the invite to show for this offer."""
         return Invite(host, port, self.profile_id, self.code)
 
 
 def send_bundle(channel: Channel, bundle: LinkBundle) -> None:
-    """Send the copy (after the pairing handshake) and wait until it's received."""
+    """Send the copy (after the pairing handshake) and wait until it's received.
+
+    :class:`RefusedError` if the other device couldn't keep it (with its reason).
+    """
     channel.send({"bundle": bundle.as_dict()})
-    if channel.receive() != {"received": True}:
-        raise ProtocolError("The phone didn't confirm it received the profile.")
+    reply = channel.receive()
+    if isinstance(reply.get("error"), str):
+        raise RefusedError(reply["error"])
+    if reply != {"received": True}:
+        raise ProtocolError("The other device didn't confirm it received the profile.")
 
 
-def receive_bundle(channel: Channel) -> LinkBundle:
-    """Receive the copy (after the pairing handshake) and confirm it."""
+def receive_bundle(
+    channel: Channel, keep: Callable[[LinkBundle], object] = lambda _bundle: None
+) -> LinkBundle:
+    """Receive the copy (after the pairing handshake), ``keep`` it, then confirm.
+
+    If ``keep`` raises :class:`UserError`, the sender is told why, and it's raised here too.
+    """
     bundle = LinkBundle.from_dict(channel.receive().get("bundle"))
+    try:
+        keep(bundle)
+    except UserError as error:
+        channel.send({"error": str(error)})
+        raise
     channel.send({"received": True})
     return bundle

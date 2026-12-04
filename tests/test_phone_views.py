@@ -298,12 +298,17 @@ class PhoneAppTests(PhoneTestCase):
 
         self.companion.unlock(self.make_profile(), PASSWORD)
         self.app.show_main()
-        self.page.appbar.actions[-1].on_click(None)
+        self.page.appbar.actions[-1].items[1].on_click(None)
         dialog = self.page.show_dialog.call_args.args[0]
         self.assertEqual(dialog.title.value, f"Number Go Up {VERSION}")
         self.assertTrue(any("MIT" in text for text in texts(dialog.content)))
         dialog.actions[0].on_click(None)
         self.page.pop_dialog.assert_called_once()
+        self.page.appbar.actions[-1].items[0].on_click(None)  # Add to a computer
+        self.assertIn("Add to a computer", self.shown())
+        self.assertIsNone(self.page.appbar)
+        self.app.show_create()
+        self.assertIn("Create a profile", self.shown())
 
     def test_the_sound_button(self) -> None:
         self.companion.unlock(self.make_profile(), PASSWORD)

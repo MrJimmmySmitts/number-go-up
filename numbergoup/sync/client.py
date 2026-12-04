@@ -1,12 +1,18 @@
-"""The phone's side: pair with the desktop once, then sync with it."""
+"""The phone's side: pair with the desktop (or give it the phone's profile), then sync."""
 
 from __future__ import annotations
 
 import socket
 
 from numbergoup.sync.channel import Channel, ProtocolError
-from numbergoup.sync.handshake import PAIR, SYNC, client_handshake, new_hello
-from numbergoup.sync.pairing import Invite, LinkBundle, pairing_key, receive_bundle
+from numbergoup.sync.handshake import GIVE, PAIR, SYNC, Hello, client_handshake, new_hello
+from numbergoup.sync.pairing import (
+    Invite,
+    LinkBundle,
+    pairing_key,
+    receive_bundle,
+    send_bundle,
+)
 from numbergoup.sync.session import Replica, SyncResult, client_session
 
 CONNECT_SECONDS = 5.0
@@ -41,6 +47,24 @@ def pair_with(invite: Invite, name: str, *, timeout: float = 60.0) -> LinkBundle
     if bundle.profile_id != invite.profile:
         raise ProtocolError("The computer sent a different profile.")
     return bundle
+
+
+def give_to(
+    host: str, port: int, code: str, bundle: LinkBundle, name: str, *, timeout: float = 60.0
+) -> Hello:
+    """Give the computer at ``host``:``port`` (showing ``code``) a copy of a profile.
+
+    ``name`` is this device's, shown on the computer. Returns the computer's
+    hello (its name). :class:`RefusedError` if it turned the copy away.
+    """
+    channel = _connect(host, port, timeout)
+    try:
+        hello = new_hello(GIVE, bundle.profile_id, "", name)
+        server = client_handshake(channel, hello, pairing_key(code))
+        send_bundle(channel, bundle)
+    finally:
+        channel.close()
+    return server
 
 
 def sync_with(host: str, port: int, replica: Replica, *, timeout: float = 30.0) -> SyncResult:

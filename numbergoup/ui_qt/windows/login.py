@@ -3,7 +3,8 @@
 Over :class:`~numbergoup.profiles.ProfileStore`: pick a profile and unlock
 it, create one (the first takes over any unencrypted data), see the one-time
 recovery key, reset a forgotten password with that key, change the password,
-or delete the profile. When a profile is unlocked,
+delete the profile, or add a profile made on a phone (it shows a code the phone
+types; see :mod:`numbergoup.ui_qt.profile_taker`). When a profile is unlocked,
 :attr:`LoginWindow.opened` is emitted with its :class:`Database`.
 """
 
@@ -41,11 +42,15 @@ from numbergoup.profiles import (
     ProfileStore,
 )
 from numbergoup.storage.database import Database
+from numbergoup.sync.pairing import format_code
+from numbergoup.ui_qt.profile_taker import ProfileTaker
 from numbergoup.ui_qt.style import set_kind, stylesheet
+from numbergoup.ui_qt.windows.link_window import countdown_text
 
 CARD_WIDTH = 400
 W = TypeVar("W", bound=QWidget)
 CLIPBOARD_CLEAR_MS = 60_000
+TICK_MS = 1000
 
 
 class LoginWindow(QWidget):
@@ -61,11 +66,13 @@ class LoginWindow(QWidget):
         import_from: Path | None = None,
         palette: Palette = LIGHT,
         confirm: Callable[[str], bool] | None = None,
+        taker: Callable[[], ProfileTaker] | None = None,
     ) -> None:
         """Show the picker (or, with no profiles yet, the first-profile form).
 
         ``import_from`` is an unencrypted database that the first profile takes
         over. ``confirm`` asks a yes/no question (a dialog by default).
+        ``taker`` makes what listens for a phone's profile (tests listen on localhost).
         """
         super().__init__()
         self.store = store
@@ -76,6 +83,11 @@ class LoginWindow(QWidget):
         self._busy = False
         self._page: QWidget | None = None
         self._message: QLabel | None = None
+        self._make_taker = taker or (lambda: ProfileTaker(store, parent=self))
+        self._taker: ProfileTaker | None = None
+        self._tick = QTimer(self)
+        self._tick.timeout.connect(self._show_countdown)
+        self._countdown: QLabel | None = None
 
         self.setObjectName("page")
         self.setWindowTitle(APP_NAME)
@@ -118,6 +130,7 @@ class LoginWindow(QWidget):
             )
         body.addSpacing(6)
         self._button(body, "+ New profile", self.show_create, "secondary")
+        self._link(self._links(body), "Add a profile from a phone", self.show_take)
         self._finish(body, message)
 
     def show_unlock(self, profile: Profile, message: str = "", *, error: bool = False) -> None:
@@ -170,7 +183,9 @@ class LoginWindow(QWidget):
 
         again.returnPressed.connect(create)
         self._button(body, "Create profile", create)
-        if not first:
+        if first:
+            self._link(self._links(body), "Made a profile on your phone? Add it", self.show_take)
+        else:
             self._back(body, self.show_picker)
         self._finish(body, focus=name)
 
@@ -289,6 +304,89 @@ class LoginWindow(QWidget):
         self._back(body, functools.partial(self.show_unlock, profile))
         self._finish(body, focus=password)
 
+    # ----- a profile from a phone -----
+
+    def show_take(self) -> None:
+        """Show a code for a phone to give this computer the profile made there."""
+        body = self._reset(
+            "Add a profile from a phone",
+            "On the phone, open Number Go Up, choose ⋮ then Add to a computer, and type this"
+            " code. Both need to be on the same Wi-Fi.",
+        )
+        self._code = named(QLabel("—"), "recovery")
+        self._code.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._code.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self._code.setMargin(14)
+        body.addWidget(self._code)
+        self._address = named(QLabel(""), "faint")
+        self._address.setWordWrap(True)
+        body.addWidget(self._address)
+        self._countdown = named(QLabel(""), "small")
+        body.addWidget(self._countdown)
+        self._button(body, "New code", self._new_code, "secondary")
+        self._back(body, self.show_picker if self.store.profiles() else self.show_create)
+        self._finish(body)
+        self._new_code()
+
+    def _new_code(self) -> None:
+        if self._taker is None:
+            self._taker = self._make_taker()
+            self._taker.received.connect(self._on_given)
+            self._taker.failed.connect(self._on_give_failed)
+        try:
+            code, host, _port = self._taker.offer()
+        except OSError as error:
+            self._no_code(f"This computer couldn't listen for the phone: {error}", error=True)
+            return
+        self._code.setText(format_code(code))
+        self._address.setText(
+            f"If the phone can't find this computer, type its address there: {host}"
+        )
+        self._say("")
+        self._show_countdown()
+        self._tick.start(TICK_MS)
+
+    def _show_countdown(self) -> None:
+        if self._taker is None or self._countdown is None:
+            return
+        left = self._taker.seconds_left
+        if left <= 0:
+            self._no_code("That code has expired. Choose New code for another.")
+            return
+        self._countdown.setText(countdown_text(left))
+
+    def _no_code(self, message: str, *, error: bool = False) -> None:
+        self._tick.stop()
+        self._code.setText("—")
+        if self._countdown is not None:
+            self._countdown.setText("")
+        self._say(message, error=error)
+
+    def _on_given(self, profile_id: str, phone: str) -> None:
+        self._stop_taking()
+        profile = self.store.profile(profile_id)
+        self.show_unlock(
+            profile,
+            f"Added {profile.name} from {phone}. Unlock it with the password you use on"
+            " the phone. While it's open here, the phone syncs with it.",
+        )
+
+    def _on_give_failed(self, reason: str) -> None:
+        if self._taker is not None and self._taker.seconds_left <= 0:  # the code is used up
+            self._no_code(f"{reason} Choose New code to try again.", error=True)
+        else:
+            self._say(reason, error=True)
+
+    def _stop_taking(self) -> None:
+        self._tick.stop()
+        self._countdown = None
+        if self._taker is not None:
+            self._taker.stop()
+            self._taker.received.disconnect(self._on_given)
+            self._taker.failed.disconnect(self._on_give_failed)
+            self._taker.deleteLater()
+            self._taker = None
+
     # ----- opening and closing -----
 
     def _open(self, database: Database) -> None:
@@ -296,7 +394,8 @@ class LoginWindow(QWidget):
         self.opened.emit(database)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
-        """Close a profile left open on the recovery-key page."""
+        """Stop listening for a phone, and close a profile left open on the recovery-key page."""
+        self._stop_taking()
         if self._pending is not None:
             self._pending.close()
             self._pending = None
@@ -337,6 +436,7 @@ class LoginWindow(QWidget):
 
     def _reset(self, title: str, subtitle: str = "") -> QVBoxLayout:
         """Replace the card's contents and return the new page's layout."""
+        self._stop_taking()  # leaving the phone's page stops listening
         if self._page is not None:
             self._page.hide()
             self._page.deleteLater()
