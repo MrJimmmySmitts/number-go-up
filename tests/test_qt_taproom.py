@@ -88,15 +88,16 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertTrue(page.isVisible())
         self.assertFalse(present(self.window.grid).isVisible(), "the page takes the panels' place")
         self.assertEqual([card.cabinet for card in page.cards], list(Cabinet))
+        notes = dict.fromkeys(Cabinet, "Not played yet")
+        notes |= {Cabinet.SHED: "Nothing planted yet", Cabinet.STORE: "Coming soon"}
         for card in page.cards:
-            built = card.cabinet in {Cabinet.SNAKE, Cabinet.MINES, Cabinet.BRICKS, Cabinet.PINBALL}
-            self.assertEqual(card.play.isEnabled(), built)
-            self.assertEqual(card.note.text(), "Not played yet" if built else "Coming soon")
+            self.assertEqual(card.play.isEnabled(), card.cabinet is not Cabinet.STORE)
+            self.assertEqual(card.note.text(), notes[card.cabinet])
         self.assertIn("Upgrades raise it", page.rate.text())
 
     def test_a_game_not_built_yet_says_so(self) -> None:
         self.window.open_taproom()
-        self.window.open_game(Cabinet.SHED)
+        self.window.open_game(Cabinet.STORE)
         self.assertTrue(self.window.taproom_open, "stays on the Taproom")
         self.assertIn("coming soon", present(self.window._status).text())
 

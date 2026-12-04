@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLay
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import skill_colour
-from numbergoup.ui_qt.arcade.shelf import COMING, spec_for
+from numbergoup.ui_qt.arcade.shelf import COMING, OWN_PAGES, built
 from numbergoup.ui_qt.style import rgba, set_kind
 from numbergoup.wording.taproom import GAME_ICONS
 
@@ -32,8 +32,8 @@ class GameCard(QFrame):
         self.host = host
         self.cabinet = cabinet
         self.setObjectName("roomCard")
-        built = spec_for(cabinet) is not None
-        set_kind(self, built=built)
+        ready = built(cabinet)
+        set_kind(self, built=ready)
         colour = skill_colour(cabinet.stat, host.colours)
         box = QVBoxLayout(self)
         box.setContentsMargins(16, 14, 16, 14)
@@ -71,15 +71,15 @@ class GameCard(QFrame):
         bottom.addWidget(self.note, 1)
         self.play = QPushButton("Play ›")
         set_kind(self.play, kind="primary", size="small")
-        self.play.setEnabled(built)
-        self.play.setToolTip(f"Play {cabinet.label}" if built else f"{cabinet.label}: {COMING}.")
+        self.play.setEnabled(ready)
+        self.play.setToolTip(f"Play {cabinet.label}" if ready else f"{cabinet.label}: {COMING}.")
         self.play.clicked.connect(lambda _checked=False: host.open_game(cabinet))
         bottom.addWidget(self.play, 0, Qt.AlignmentFlag.AlignBottom)
         box.addLayout(bottom)
 
     def show_best(self, scores: Scores) -> None:
         """Show the record so far (once the game's been built)."""
-        if not self.play.isEnabled():
+        if not self.play.isEnabled() or self.cabinet in OWN_PAGES:
             return
         cabinet = self.cabinet
         plays = scores.plays(cabinet)
@@ -89,3 +89,7 @@ class GameCard(QFrame):
             self.note.setText(f"{scores.wins(cabinet):,} won  ·  {plays:,} played")
         else:
             self.note.setText(f"Best {scores.best(cabinet):,}  ·  {plays:,} played")
+
+    def show_note(self, words: str) -> None:
+        """Show ``words`` where the record goes (for a game that keeps no scores)."""
+        self.note.setText(words)

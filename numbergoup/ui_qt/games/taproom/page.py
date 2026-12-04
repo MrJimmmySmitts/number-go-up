@@ -26,6 +26,7 @@ from numbergoup.ui_qt.games.taproom.game_card import GameCard
 from numbergoup.ui_qt.games.taproom.takings import TakingsBox
 from numbergoup.ui_qt.games.taproom.upgrade_card import UpgradeCard
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.shed import shed_note
 from numbergoup.wording.taproom import TAVERN_ICON, coin_text, rate_text, tier_text
 
 if TYPE_CHECKING:
@@ -164,6 +165,10 @@ class TaproomPage(QWidget):
         if scores is not None:
             for card in self.cards:
                 card.show_best(scores)
+        shed = self.host.call(self.host.book.shed.state)
+        if shed is not None:
+            card = next(card for card in self.cards if card.cabinet is Cabinet.SHED)
+            card.show_note(shed_note(shed))
 
     def _show_upgrades(self, state: TaproomState) -> None:
         if state.upgrades == self._upgrades_shown:

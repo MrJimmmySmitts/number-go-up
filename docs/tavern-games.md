@@ -1,10 +1,10 @@
 # The Tavern games: design
 
-Status (2026-12-04): **the games are being redone.** The first set (the Garden, the Forge,
+Status (2026-12-05): **the games are being redone.** The first set (the Garden, the Forge,
 the Library, the Observatory, the Adventurers' board and the hearth fire) was scaffolding
 and is gone. In its place come six well-known kinds of game, each done properly and fun in
-its own right, one per stat. Phase 0 (the shared arcade core) and phases 1 to 4 (Snake,
-Minesweeper, Brick Breaker and Pinball) are done; the other games follow, one per phase (section 7).
+its own right, one per stat. Phase 0 (the shared arcade core) and phases 1 to 5 (Snake,
+Minesweeper, Brick Breaker, Pinball and the Garden Shed) are done; the other games follow, one per phase (section 7).
 
 Still standing from the first plan (decided 2026-12-03):
 
@@ -195,19 +195,39 @@ but not a copy (no names, layout or art from it):
 - Gravity is 50 units a second each second, a little livelier than a real table; the ball
   never goes faster than 120. A long game costs about 2.5% of one core.
 
-### Garden Shed
+### Garden Shed (built)
 
-- **Layout** (the user's wireframe): seven plant stations in an arc (left, upper left, two
-  at the top, upper right, right) and a wide **Supplies** bench along the bottom middle.
-  Only frames and placeholders: no art.
-- **Loop:** start with a packet of seeds; pot one at a station, water it, and grow it.
-  Potted soil shows its levels of the three major nutrients (nitrogen, phosphorus,
-  potassium); new soil is rich in all three, growing plants use some up, and they're
-  added back from the supplies.
-- **Pests:** weeds and bugs gradually spread through the shed and have to be dealt with.
-- **Health** comes from water, nutrients and pests, and sets how fast a plant grows.
-  **Plants never die** (decided 2026-12-04, keeping ground rule 2): a neglected plant just
-  slows to a stop, and grows again once it's looked after.
+A shed that grows in real time, opened full size in place of the panels. Only frames and
+placeholders, no art:
+
+- **Layout** (the user's wireframe): seven stands in an arc (left, upper left, two at the
+  top, upper right, right) and a wide **Supplies** bench along the bottom middle. Each
+  stand shows its pot (a strip of soil once it's filled), a placeholder box for the plant
+  that grows taller as it grows (a green "Ripe" box when it's ready), gauges for its water
+  and the three nutrients, and its weeds and bugs as words. The middle says more about the
+  stand last clicked and what's in hand.
+- **Tending:** click a supply to pick it up, then click pots to use it (it stays in hand,
+  so a row can be watered in turn); right-click puts it down. With empty hands a click
+  looks at a pot, or harvests it once it's ripe. The supplies are seed packets (lettuce,
+  carrot, tomato), fresh soil, water, N, P and K feed, pulling weeds and bug spray. Only
+  seeds run out: two of each to start, and each harvest gives two back. Planting in an
+  empty pot fills it with fresh soil first.
+- **Crops:** lettuce ripens in 4 hours and eats mostly nitrogen, carrot in 6 (phosphorus),
+  tomato in 8 (potassium). Fresh soil is full of all three; feed tops one up.
+- **Health** is the worst of water, each nutrient and the pests, and sets how fast a plant
+  grows; below 30% it stops. Water lasts about 5 hours. **Plants never die** (decided
+  2026-12-04, keeping ground rule 2): a neglected plant just waits, and grows again once
+  it's looked after.
+- **Pests:** weeds come 3 to 8 hours after a pot is filled or weeded, bugs 5 to 12 hours
+  after planting or spraying, then grow; past half they spread to the stands either side.
+  Spray keeps bugs off for 6 hours. Their timing is drawn from the entries, so it's the
+  same on every device.
+- **The ledger:** every action is an entry (`plant`, `water`, `feed`, `weed`, `spray`,
+  `harvest`, `soil`), and the shed is worked out from them and the clock
+  (`games/shed/`), so it syncs. The service keeps the last shed and moves it on, only
+  starting again for an entry synced in from before it; a pot that's settled (not growing
+  and nothing changing) is skipped ahead, so a year away costs about a millisecond.
+- The Taproom's card shows what's been harvested and what's growing.
 
 ## 6. How it's built
 
@@ -258,8 +278,8 @@ phone) are done; its games were then replaced. The redo:
    paddle; keys or the mouse; the first real use of the collisions.
 4. **Pinball** (done): gravity, moving flippers, the plunger, bumpers, slingshots, targets
    and a multiplier, nudging and tilting, one simple table.
-5. **Garden Shed**: the simulation in real time, the wireframe layout, potting, watering,
-   feeding, treating pests, harvesting.
+5. **Garden Shed** (done): the simulation in real time, the wireframe layout, potting,
+   watering, feeding, treating pests, harvesting.
 6. **Storefront**: a queue of customers with patience, stock and prices, serving,
    restocking, simple haggling.
 7. **Bringing it together**: link the games to the Taproom and the (reworked) stats, Tavern

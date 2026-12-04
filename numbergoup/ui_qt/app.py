@@ -60,6 +60,7 @@ from numbergoup.ui_qt.phone_link import PhoneLink
 from numbergoup.ui_qt.rewards import celebrate, float_awards
 from numbergoup.ui_qt.routine.panel import RoutinePanel
 from numbergoup.ui_qt.routine.survey import SurveyPage
+from numbergoup.ui_qt.shed.page import ShedPage
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.task_menu import build_task_menu
 from numbergoup.ui_qt.tavern.arranger import Arranger
@@ -136,6 +137,7 @@ class MainWindow(QMainWindow):
         self.taproom: TaproomPanel | None = None
         self.taproom_page: TaproomPage | None = None
         self.game_page: ArcadePage | None = None
+        self.shed_page: ShedPage | None = None
         self.routine_panel: RoutinePanel | None = None
         self.survey_page: SurveyPage | None = None
         self._pages: QStackedWidget | None = None
@@ -268,6 +270,8 @@ class MainWindow(QMainWindow):
         self._pages.addWidget(self.taproom_page)
         self.game_page = ArcadePage(self)
         self._pages.addWidget(self.game_page)
+        self.shed_page = ShedPage(self)
+        self._pages.addWidget(self.shed_page)
         self.survey_page = SurveyPage(self)
         self._pages.addWidget(self.survey_page)
         outer.addWidget(self._pages, 1)
@@ -547,7 +551,7 @@ class MainWindow(QMainWindow):
 
     def _open_page(
         self,
-        page: (TaproomPage | ArcadePage | SurveyPage | None),
+        page: (TaproomPage | ArcadePage | ShedPage | SurveyPage | None),
     ) -> None:
         """Show ``page`` in place of the panels."""
         if self._pages is None or page is None:
@@ -576,11 +580,14 @@ class MainWindow(QMainWindow):
 
     @property
     def game_open(self) -> bool:
-        """Return whether a game's page is showing."""
-        return self._showing(self.game_page)
+        """Return whether a game's page (an arcade game's, or the Garden Shed) is showing."""
+        return self._showing(self.game_page) or self._showing(self.shed_page)
 
     def open_game(self, cabinet: Cabinet) -> None:
         """Show ``cabinet``'s game in place of the Tavern's panels (if it's been built)."""
+        if cabinet is Cabinet.SHED and self.shed_page is not None:
+            self._open_page(self.shed_page)
+            return
         spec = spec_for(cabinet)
         if spec is None or self.game_page is None:
             self.say(f"{cabinet.label} is coming soon.")
@@ -596,8 +603,9 @@ class MainWindow(QMainWindow):
 
     def _leave_game(self, going_to: QWidget | None = None) -> None:
         """Stop a game's clock when its page gives way to another."""
-        if self.game_open and going_to is not self.game_page and self.game_page is not None:
-            self.game_page.closing()
+        for page in (self.game_page, self.shed_page):
+            if page is not None and self._showing(page) and going_to is not page:
+                page.closing()
 
     # ----- the routine survey (see ui_qt.routine) -----
 

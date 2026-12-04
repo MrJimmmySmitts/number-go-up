@@ -23,6 +23,8 @@ TOPIC_TAPROOM = "taproom"
 """Coin was collected or spent."""
 TOPIC_ARCADE = "arcade"
 """A game was finished (best scores may have changed)."""
+TOPIC_SHED = "shed"
+"""Something was done in the Garden Shed."""
 
 
 class Hub:
