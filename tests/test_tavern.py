@@ -45,7 +45,8 @@ class LayoutTests(unittest.TestCase):
         cells = [cell for p in DEFAULT for cell in p.cells()]
         self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS, "every cell used once")
         self.assertEqual(where(DEFAULT, K.STATS), (0, 0, Size.WIDE))
-        self.assertEqual(where(DEFAULT, K.TAPROOM), (2, 0, Size.WIDE))
+        self.assertEqual(where(DEFAULT, K.TAPROOM), (2, 0, Size.SMALL))
+        self.assertEqual(where(DEFAULT, K.ROUTINE), (3, 0, Size.SMALL))
 
     def test_the_sizes_and_their_names(self) -> None:
         self.assertEqual(
@@ -96,11 +97,12 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual({p.kind for p in layout}, set(PanelKind))
         self.assertEqual(where(layout, K.JOURNAL), (0, 0, Size.LONG), "kept where it was")
         self.assertEqual(where(layout, K.STATS), (1, 0, Size.WIDE), "first free space")
-        saved = [p for p in DEFAULT if p.kind is not K.TAPROOM]  # a layout from before it
+        saved = [p for p in DEFAULT if p.kind not in (K.TAPROOM, K.ROUTINE)]  # from before them
         older = parse(json.dumps({"format": 2, "panels": [
             {"panel": p.kind.key, "column": p.column, "row": p.row, "size": p.size.key}
             for p in saved]}))  # fmt: skip
         self.assertEqual(where(older, K.TAPROOM), (2, 0, Size.WIDE), "its space was free")
+        self.assertEqual(where(older, K.ROUTINE), (0, 4, Size.WIDE), "no room: below the rest")
 
 
 class MoveTests(unittest.TestCase):

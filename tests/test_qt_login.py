@@ -131,6 +131,7 @@ class QtLoginTests(unittest.TestCase):
         self.assertEqual(database.notice, IMPORTED_NOTICE)
         book = Book(database)
         self.assertEqual([e.text for e in book.journal.entries_on(book.today())], ["from before"])
+        self.assertFalse(book.routine.due, "imported data has its tasks: no routine survey")
         self.assertFalse((self.folder / DATABASE_NAME).exists())
         self.assertEqual(len(key.replace("-", "").replace("\n", "")), 32)
 
@@ -206,6 +207,17 @@ class QtLoginTests(unittest.TestCase):
         self.assertEqual(clipboard.text(), "ABCD-EFGH", "only the copied key is cleared")
         clear_if_unchanged("ABCD-EFGH")
         self.assertEqual(clipboard.text(), "")
+
+    def test_a_new_profile_starts_with_the_routine_survey(self) -> None:
+        self.start()
+        self.fill("Jim", "correct horse", "correct horse")
+        self.press("Create profile")
+        next(b for b in self.window.findChildren(QCheckBox) if b.isVisible()).setChecked(True)
+        self.press("Continue")
+        self.assertEqual(len(self.opened), 1)
+        book = Book(self.opened[0])
+        self.assertTrue(book.routine.due)
+        self.assertEqual(book.tasks.states(), [], "no tasks until they're picked")
 
     def test_closing_on_the_recovery_page_closes_the_new_profile(self) -> None:
         self.start()

@@ -14,6 +14,8 @@ from unittest import mock
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from checks import add_default_tasks
+
 from numbergoup.catalogue import catalogue_uid
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.domain.notes import NoteColour
@@ -48,6 +50,7 @@ class Device:
     def __init__(self, folder: Path) -> None:
         self.database = Database(folder / DATABASE_NAME)
         self.book = Book(self.database, clock=lambda: TODAY)
+        add_default_tasks(self.book)
 
     @property
     def id(self) -> str:

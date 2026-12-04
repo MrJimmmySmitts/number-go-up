@@ -78,14 +78,16 @@ class TaskStore:
         starred: bool,
         *,
         weekdays: int = 0,
+        uid: str = "",
     ) -> Task:
-        """Store a new task."""
+        """Store a new task (with ``uid``, or a random one)."""
         with self._db.transaction() as connection:
             cursor = connection.execute(
                 "INSERT INTO tasks"
-                " (title, rarity, skills, created_at, category, starred, weekdays)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                " (uid, title, rarity, skills, created_at, category, starred, weekdays)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
+                    uid,
                     title,
                     rarity.value,
                     skills_to_text(skills),
@@ -115,6 +117,18 @@ class TaskStore:
                     task.id,
                 ),
             )
+
+    def deleted_task_id(self, uid: str) -> int | None:
+        """Return the id of the deleted task with ``uid``, if there is one."""
+        row = self._db.connection.execute(
+            "SELECT id FROM tasks WHERE uid = ? AND archived = 1", (uid,)
+        ).fetchone()
+        return None if row is None else int(row["id"])
+
+    def restore_task(self, task_id: int) -> None:
+        """Bring back a deleted task, with the XP and history it had."""
+        with self._db.transaction() as connection:
+            connection.execute("UPDATE tasks SET archived = 0 WHERE id = ?", (task_id,))
 
     def archive_task(self, task_id: int) -> None:
         """Hide a task while keeping the XP it earned."""

@@ -41,6 +41,7 @@ from numbergoup.profiles import (
     Profile,
     ProfileStore,
 )
+from numbergoup.service.routine import mark_survey_due
 from numbergoup.storage.database import Database
 from numbergoup.sync.pairing import format_code
 from numbergoup.ui_qt.profile_taker import ProfileTaker
@@ -177,6 +178,8 @@ class LoginWindow(QWidget):
                 )
                 if import_from is not None:
                     self._import_from = None
+                else:
+                    mark_survey_due(database)  # it starts with the routine survey
                 self.show_recovery_code(database, code)
 
             self._run(work, "Creating your profile…")

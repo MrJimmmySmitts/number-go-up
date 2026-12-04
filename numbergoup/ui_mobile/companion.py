@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 import threading
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 from typing import TypeVar
 
@@ -23,7 +23,6 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
-from numbergoup.games.garden import Seed
 from numbergoup.games.ledger import utc_now
 from numbergoup.profiles import Profile, ProfileStore
 from numbergoup.service.book import Book
@@ -129,12 +128,16 @@ class Companion:
                 book.set_setting(COMPUTER_SETTING, paired_at)
 
     def create(self, name: str, password: str) -> str:
-        """Make a profile on this phone and open it; return its recovery key."""
+        """Make a profile on this phone and open it; return its recovery key.
+
+        The phone has no routine survey yet, so the profile starts with the
+        starter tasks. The survey can be run on a computer once they're linked.
+        """
         database, code = self.store.create(name, password)
         profile_id = database.profile_id
         assert profile_id is not None
         with self._lock:
-            self._open(profile_id, database)
+            self._open(profile_id, database).routine.skip()
         return code
 
     def _open(self, profile_id: str, database: Database) -> Book:
@@ -319,18 +322,6 @@ class Companion:
     def collect(self) -> int:
         """Collect the Taproom's takings; return the coin."""
         return self._change(lambda book: book.taproom.collect())
-
-    def plant(self, plot: int, seed: Seed) -> None:
-        """Plant ``seed`` in the Garden's ``plot``."""
-        self._change(lambda book: book.garden.plant(plot, seed))
-
-    def harvest_all(self) -> list[Seed]:
-        """Harvest every plot that's ready; return what they grew."""
-        return self._change(lambda book: book.garden.harvest_all())
-
-    def stoke(self) -> timedelta:
-        """Stoke the hearth fire; return how long it burns."""
-        return self._change(lambda book: book.hearth.stoke())
 
     def _change(self, work: Callable[[Book], T]) -> T:
         result = self._with_book(work)

@@ -12,8 +12,10 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.coin import coin_for, task_coin
 from numbergoup.games.ledger import Entry
 from numbergoup.games.taproom import (
@@ -21,13 +23,14 @@ from numbergoup.games.taproom import (
     COLLECT,
     FOUND,
     GAME,
-    Room,
+    UPGRADE,
     Tier,
     build,
     takings,
     takings_rate,
     tier_for,
 )
+from numbergoup.games.upgrades import Upgrade
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_TAPROOM
 from numbergoup.storage.database import Database
@@ -53,10 +56,11 @@ class RuleTests(unittest.TestCase):
         self.assertIs(Tier.SHACK.next, Tier.INN)
         self.assertIsNone(Tier.HALL.next)
 
-    def test_every_room_has_a_stat(self) -> None:
-        self.assertEqual(len({room.stat for room in Room}), len(Room))
-        self.assertIs(Room.from_key("garden"), Room.GARDEN)
-        self.assertIsNone(Room.from_key("cellar"))
+    def test_every_game_has_its_own_stat(self) -> None:
+        self.assertEqual(len({cabinet.stat for cabinet in Cabinet}), len(Cabinet))
+        self.assertIs(Cabinet.from_key("snake"), Cabinet.SNAKE)
+        self.assertIs(Cabinet.SHED.stat, Skill.VIGOUR)
+        self.assertIsNone(Cabinet.from_key("garden"))
 
     def test_takings_fill_at_the_rate_up_to_the_cap(self) -> None:
         rate = takings_rate(Tier.INN)
@@ -72,10 +76,14 @@ class RuleTests(unittest.TestCase):
                 entry(FOUND, 0),  # another device founded it first: the earliest counts
                 entry(COLLECT, 3, rate=2.0),
                 entry("buy", 4, room="garden", price=40),  # rooms cost coin in older versions
+                entry(UPGRADE, 4, upgrade="sign", price=150, fittings=6),  # no longer sold
+                entry(UPGRADE, 4, upgrade="barrels", price=60, fittings=4),
+                entry(UPGRADE, 5, upgrade="barrels", price=60),  # bought twice: once counts
             ]
         )
         self.assertEqual(taproom.founded, START)
-        self.assertEqual(taproom.spent, 0, "rooms are free now: the coin paid for them is back")
+        self.assertEqual(taproom.spent, 60, "only upgrades still sold cost anything")
+        self.assertEqual(list(taproom.upgrades), [Upgrade.BARRELS])
         self.assertEqual(taproom.collected, 6)
         self.assertEqual(taproom.waiting(START + timedelta(hours=5), 3.0), 6)
         self.assertEqual(taproom.full_at(), START + timedelta(hours=3 + CAP_HOURS))
@@ -128,6 +136,18 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.book.taproom.coin(), 7)
         self.now += timedelta(days=2)
         self.assertEqual(self.book.taproom.state().fraction, 1.0, "full, and waiting")
+
+    def test_upgrades_cost_coin_only(self) -> None:
+        self.earn(self.book, "Swim across the bay")
+        self.earn(self.book, "Climb the hill")
+        self.book.taproom.upgrade(Upgrade.BARRELS)
+        state = self.book.taproom.state()
+        self.assertEqual((state.coin, state.rate), (20, 3.0))
+        bought = {u.upgrade: u for u in state.upgrades}
+        self.assertTrue(bought[Upgrade.BARRELS].bought)
+        self.assertEqual(bought[Upgrade.TAPS].reason, "Costs 180 coin; you have 20.")
+        with self.assertRaisesRegex(UserError, "Already fitted"):
+            self.book.taproom.upgrade(Upgrade.BARRELS)
 
     def test_the_ledger_syncs_and_both_devices_agree(self) -> None:
         phone = self.open("b.db")

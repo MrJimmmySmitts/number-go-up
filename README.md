@@ -29,8 +29,8 @@ After you log in, the app opens maximised on **The Tavern**, its home page; **Mi
 swaps to a small always-on-top window and back. The title bar has Records, Unlock Mode,
 Settings (sound, volume, light or dark, Link a phone) and Mini view.
 
-The panels (Character, Taproom, Daily tasks, Weekly duties, Challenges, Bullet journal and Notes) sit
-on a grid 4 columns wide; 4 rows fill the screen, and the Tavern scrolls when panels reach
+The panels (Character, Taproom, Add tasks, Daily tasks, Weekly duties, Challenges, Bullet
+journal and Notes) sit on a grid 4 columns wide; 4 rows fill the screen, and the Tavern scrolls when panels reach
 further down. Daily tasks, Weekly duties and Challenges show their cards a page at a time:
 the page in focus sits in the middle with faded glimpses of the pages either side, and the
 round arrows, the dots underneath, a click on a faded glimpse or the mouse wheel turn the
@@ -54,55 +54,50 @@ rows left wholly empty close up, and the spare row to drop into appears only whi
 is being dragged. Panels one row tall or one column wide show a compact version (no search
 box, skills or saved-notes list, for example).
 
+## Setting up your tasks: the routine survey
+A new profile starts with no tasks. Instead it opens on the **routine survey**: five questions
+that help you recall your routine, asked one at a time.
+
+| Question | What its answers become |
+|---|---|
+| What are the tasks that you do every day? | Due every day (Common) |
+| What are some tasks that you would like to do every day? | Due every day (Uncommon: a little more XP while the habit forms) |
+| What things do you like to get done every week? | Weekly duties, on the day you pick for each (Saturday if you don't) |
+| What are things you like to do occasionally? | Unscheduled: search for them, and they're dealt as Challenges |
+| What things do you find challenging to do? | Rare (more XP), pinned to Daily tasks |
+
+Type an answer (Enter adds it), or pick from the **ideas**: about 60 default tasks
+(`numbergoup/data/catalogue.txt`) covering the things most routines share. A default task
+keeps its own rarity, stats and category; anything typed gets the question's rarity, with
+its stats and category guessed from the words. **Next** adds the page's answers as tasks.
+**Skip for now**, at the bottom in the middle, keeps what's on the page and leaves the rest;
+a profile with no tasks at all is then given a handful of starters, so there's something to
+do.
+
+The survey can be run again any time from the **Add tasks** panel, whole (**Routine
+survey**) or one question at a time (**One question**), and it only ever adds what's new:
+an answer you already have a task for is left as it is, and ideas you have are ticked. A
+default task you once deleted comes back with its history. The panel also has **＋ Your own
+task** (the full new-task window). A profile made on the phone gets the starters, since the
+phone has no survey yet.
+
 ## The Taproom and coin
-The Taproom is the Tavern's slow idle game, and the first of the games tied to the stats (the
-plan is in [docs/tavern-games.md](docs/tavern-games.md)). Games never give XP: only real
-tasks do.
+The Taproom is the Tavern's slow idle game. Games never give XP: only real tasks do (the
+plan is in [docs/tavern-games.md](docs/tavern-games.md)).
 
 - **Coin.** Every finished task pays coin: its rarity's XP divided by ten, rounded up (1 for
   Common up to 40 for Legendary). Undoing a task takes it back.
 - **Takings.** The Taproom earns a few coin an hour by itself, up to 8 hours' worth, which
   then waits to be collected (nothing is lost). Its panel shows the coin, what's waiting and
   a Collect button; **Open** shows the full Taproom page (Esc goes back).
-- **Rooms.** The Garden, Forge, Library, Observatory, Hearth and Adventurers' board are open
-  from the start, each the home of one stat's game. There's nothing to build: Enter on a room's card
-  plays its game. (The games are early scaffolding and likely to change.)
-- **The Garden** (Vigour's game): Enter on its card, or the Garden line on the Taproom panel. Pick a seed, plant it in an empty plot, and harvest it
-  when it has grown; nothing wilts. Each harvest stocks the kitchen, raising the takings for
-  a while (mint +10% for 12h, lavender +25% for 24h, moonpetal +50% for 48h, up to double).
-  Vigour level opens more plots (2 to 12), grows things faster and unlocks the rarer seeds.
-- **The Forge** (Might's game): a marker sweeps along the anvil:
-  press Space (or click) to strike while it's in the glowing band, five strikes a piece. The
-  band's bright centre scores double; the total makes a rough, fine or masterwork piece, and
-  better pieces (and harder metals: iron, steel at Might 5, mithril at Might 10) make more
-  **fittings**. Play as much as you like, but only a few pieces a day are kept (3, plus one
-  every 3 Might levels, up to 10); after that rounds are practice. Might also widens the band.
-- **The Library** (Wits' game): slide the numbered blocks into
-  order, with the gap last: click a block in line with the gap (a whole run slides at once)
-  or use the arrow keys, and Space starts the next puzzle. Each solve makes **blueprints**:
-  1 from the Primer (3×3), 2 from the Treatise (4×4, Wits 5), 4 from the Codex (5×5,
-  Wits 10). Only a few solves a day are kept (2, plus one every 4 Wits levels, up to 6);
-  after that puzzles are practice. Every puzzle is mixed by legal moves, so it can be solved.
-- **The Observatory** (Spirit's game): find a sketched shape
-  among the stars: click a star, then another to join them. Lines that belong stay lit; the
-  rest fade, and there's no timer. Spirit reveals more of the sky (nine constellations, up
-  to Spirit 15), and one can be charted a night. Each charted constellation blesses the
-  Taproom for good: a little more coin an hour, or takings that pile up for longer.
-- **The Adventurers' board** (Kinship's game): send a party on a short trip. At each stop,
-  choose the sure way (1 trophy, press 1) or the bold way (2 trophies or none, press 2);
-  Space sets out. Each trip's story goes in the board's chronicle. Kinship opens further
-  destinations (the old mill up to Dragon's peak at Kinship 12), brings more luck and keeps
-  more trips a day (2, plus one every 4 Kinship levels, up to 6); after that trips are
-  practice. **Trophies** pay for later upgrades.
-- **The hearth fire** (Hearth's game): stoke the fire (Space) whenever you like. It burns
-  down by itself (4 hours at first), making **warmth** while it's lit, and nothing is lost
-  when it goes out. Hearth level makes it burn longer (up to 12 hours) and give more warmth.
-  Warmth pays for the cosy upgrades.
-- **Upgrades.** Coin and fittings fit out the Taproom: oak barrels and brass taps raise the
-  takings an hour, and a deep cellar lets them pile up for 4 more hours. Later upgrades also
-  need blueprints (a painted sign, a fireside snug and a brewhouse), trophies (a trophy
-  wall, guest rooms and a minstrel's corner) or warmth (warm rugs, a great hearth and an
-  inglenook).
+- **Games.** One for each stat: Snake (Hearth), Minesweeper (Wits), Brick Breaker (Might),
+  Pinball (Spirit), the Garden Shed (Vigour) and a Storefront (Kinship). They're being
+  built one at a time; until then a game's card on the Taproom page says "Coming soon".
+  **Play** opens a game in place of the panels: P pauses (so does switching away), Enter
+  starts again once it's over, and Esc goes back. Best scores are kept and sync. For now the
+  games are just for fun: they'll be linked to the Taproom and the stats later.
+- **Upgrades.** Coin fits out the Taproom: oak barrels, brass taps and iron lanterns raise
+  the takings an hour, and a deep cellar lets them pile up for 4 more hours.
 - **Tiers.** Character level makes the Tavern grander: a roadside shack, an inn at level 5
   and a great hall at level 12, multiplying the takings.
 
@@ -175,19 +170,19 @@ another module's private names.
 
 | Layer | Package / module | What's in it |
 | --- | --- | --- |
-| 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills`, `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `progress`, `notes`, `corner`, `clock` (change stamps for sync), `settings` (which settings sync), `about` (the version and what About says; must match `pyproject.toml`) |
-| 1 | `catalogue` | Loads the built-in tasks from `data/catalogue.txt` (edit tasks there, not in code) |
+| 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills`, `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `routine` (the routine survey's questions), `progress`, `notes`, `corner`, `clock` (change stamps for sync), `settings` (which settings sync), `about` (the version and what About says; must match `pyproject.toml`) |
+| 1 | `catalogue` | Loads the default tasks (the routine survey's ideas) from `data/catalogue.txt` (edit tasks there, not in code) |
 | 1 | `palette` | Light and dark palettes, rarity and skill colours, shared by the UI and tools |
 | 1 | `tavern` | The Tavern's layout: grid, panel sizes, moving, resizing, saving (no toolkit) |
-| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, rooms, tiers), `upgrades`, `garden` (plots, seeds, the kitchen), `forge` (rounds, metals, pieces), `library` (puzzles, tomes, solves), `observatory` (constellations, tracing, blessings), `adventurers` (destinations, trips, the chronicle), `hearth` (stoking, warmth) |
+| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, tiers), `upgrades`, `cabinets` (the six games and their stats), `arcade/` (the core every game is built on: `core` (fixed steps, seeds, replays), `vector`, `collide` (a ball against walls, boxes and posts), `scores` (finished games, best scores)) |
 | 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v9 and migrations), `retag` (moving built-in tasks onto the new stats), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings`, `ledger` (the games) |
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `receiver` (the computer taking a profile made on a phone), `discovery` (UDP) |
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
-| 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, `taproom` (coin, takings, upgrades), `garden`, `forge`, `library`, `observatory`, `adventurers`, `hearth`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
+| 4 | `service/` | One service per area: `journal`, `tasks`, `routine` (the routine survey), `challenges`, `notes`, `progress`, `taproom` (coin, takings, upgrades), `arcade` (finished games, best scores), sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
-| 5 | `wording/` | The Tavern's words and icons, shared by both UIs (no toolkit): `taproom` (coin, takings, materials), `garden`, `hearth` |
-| 6 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `smoke` (the window part of the smoke test), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `library/` (`look`, `board`, `page`), `observatory/` (`look`, `sky`, `page`), `adventurers/` (`look`, `page`), `hearth/` (`page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
+| 5 | `wording/` | The Tavern's words and icons, shared by both UIs (no toolkit): `taproom` (coin, takings, the games' icons) |
+| 6 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `routine/` (`answers`, `survey` (the page), `panel` (Add tasks)), `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `smoke` (the window part of the smoke test), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`takings`, `panel`, `game_card`, `upgrade_card`, `page`)), `arcade/` (`sketch` (frames and placeholders), `spec` (a game as the UI shows it), `shelf` (the built games), `view` (runs a game), `score_bar`, `page`), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
 | 6 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing, syncing and the Tavern's actions, no Flet), `autosync` (syncing by itself, no Flet), `today` and `tavern` (what the screens show, no Flet), `paths`, and `views/` (the Flet screens: `app`, `host`, `login_view`, `create_view`, `link_view`, `give_view`, `today_view`, `tavern_view`, `records_view`, `hold`, `sound_output`) |
 | 7 | `smoke` | `--smoke-test`: checks an installed copy works (a throwaway profile, the main window off screen; its Qt part is `ui_qt/smoke`) |
 | 8 | `main` | Start-up: check the packages are installed, then open the Qt UI (or run the smoke test) |
@@ -225,8 +220,7 @@ building it: [docs/install-android.md](docs/install-android.md). The design:
   profile from a phone** shows a code; on the phone, **⋮**, **Add to a computer** and type
   it. Unlock it on the computer with the phone's password; then they sync.
 - The phone has Today (press and hold to complete), quick add, a journal line, level and XP;
-  the Tavern (coin and takings with Collect, planting and harvesting the Garden, stoking the
-  hearth fire); and Records, with the desktop's sounds. It syncs by itself when opened and shortly after
+  the Tavern (coin and takings with Collect); and Records, with the desktop's sounds. It syncs by itself when opened and shortly after
   each change while Number Go Up is open on the computer; **Sync** in its top bar syncs now.
 
 - Needs Android Studio (for the SDK and emulator) and

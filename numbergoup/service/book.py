@@ -9,12 +9,10 @@ from typing import Any
 
 from numbergoup.domain.settings import UNLINKED_DEVICES
 from numbergoup.games.ledger import utc_now
-from numbergoup.service.adventurers import AdventurersService
+from numbergoup.service.arcade import ArcadeService
 from numbergoup.service.challenges import ChallengeService
-from numbergoup.service.forge import ForgeService
-from numbergoup.service.garden import GardenService
-from numbergoup.service.hearth import HearthService
 from numbergoup.service.hub import (
+    TOPIC_ARCADE,
     TOPIC_JOURNAL,
     TOPIC_JOURNAL_XP,
     TOPIC_NOTES,
@@ -24,10 +22,9 @@ from numbergoup.service.hub import (
     Listener,
 )
 from numbergoup.service.journal import JournalService
-from numbergoup.service.library import LibraryService
 from numbergoup.service.notes import NoteService
-from numbergoup.service.observatory import ObservatoryService
 from numbergoup.service.progress import ProgressService
+from numbergoup.service.routine import RoutineService
 from numbergoup.service.taproom import TaproomService
 from numbergoup.service.tasks import TaskService
 from numbergoup.storage.database import Database
@@ -39,10 +36,10 @@ from numbergoup.sync.merge import MergeResult, merge
 class Book:
     """One open profile's services. Every change is saved immediately.
 
-    Each area has its own service: :attr:`journal`, :attr:`tasks`,
-    :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`, :attr:`garden`,
-    :attr:`forge`, :attr:`library`, :attr:`observatory`, :attr:`adventurers` and
-    :attr:`hearth`. What they share (today's date, change notifications and preferences) is
+    Each area has its own service: :attr:`journal`, :attr:`tasks`, :attr:`routine` (the
+    routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`,
+    :attr:`garden`, :attr:`forge`, :attr:`library`, :attr:`observatory`, :attr:`adventurers`
+    and :attr:`hearth`. What they share (today's date, change notifications and preferences) is
     here too.
     """
 
@@ -58,15 +55,11 @@ class Book:
         self.progress = ProgressService(self._hub)
         self.journal = JournalService(self._hub, self.progress)
         self.tasks = TaskService(self._hub, self.progress)
+        self.routine = RoutineService(self._hub)
         self.challenges = ChallengeService(self._hub, self.tasks)
         self.notes = NoteService(self._hub)
         self.taproom = TaproomService(self._hub, self.progress, now)
-        self.garden = GardenService(self._hub, self.progress, now)
-        self.forge = ForgeService(self._hub, self.progress, self.taproom, now)
-        self.library = LibraryService(self._hub, self.progress, self.taproom, now)
-        self.observatory = ObservatoryService(self._hub, self.progress, now)
-        self.adventurers = AdventurersService(self._hub, self.progress, self.taproom, now)
-        self.hearth = HearthService(self._hub, self.progress, self.taproom, now)
+        self.arcade = ArcadeService(self._hub, now)
 
     @property
     def notice(self) -> str | None:
@@ -154,6 +147,7 @@ class Book:
                 TOPIC_JOURNAL_XP,
                 TOPIC_NOTES,
                 TOPIC_TAPROOM,
+                TOPIC_ARCADE,
             ):
                 self._hub.notify(topic)
         return result

@@ -19,6 +19,8 @@ from unittest import mock
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from checks import add_default_tasks
+
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import NoteColour
 from numbergoup.domain.settings import CHARACTER_NAME
@@ -106,6 +108,7 @@ class WifiTests(unittest.TestCase):
         database, _code = store.create("Allo", PASSWORD)
         profile_id = store.profiles()[0].id
         self.desktop = End(store, profile_id, database, "Desktop")
+        add_default_tasks(self.desktop.book)
         self.addCleanup(self.desktop.close)
         self.synced = threading.Event()
         self.failures: list[str] = []

@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta
 from typing import Any
 
-from numbergoup.catalogue import CATALOGUE, REGULAR_MINIMUM, REGULAR_WINDOW_DAYS, guess_category
+from numbergoup.catalogue import REGULAR_WINDOW_DAYS, guess_category
 from numbergoup.domain.categories import Category
 from numbergoup.domain.completions import Completion
 from numbergoup.domain.errors import UserError
@@ -116,9 +116,8 @@ class TaskService:
     ) -> list[TaskState]:
         """Return your everyday tasks: scheduled every day, most-logged lately, then pinned.
 
-        Weekly duties are left out (they have their own section). Topped up from
-        the built-in starter set when there are fewer than eight. A search looks
-        through the whole catalogue instead.
+        Weekly duties are left out (they have their own section). A search looks
+        through all your tasks instead.
         """
         if query.strip():
             return self.find(query, category, rarity)
@@ -141,14 +140,6 @@ class TaskService:
                 state.task.title.casefold(),
             )
         )
-        if len(daily) < REGULAR_MINIMUM:
-            chosen = {state.task.id for state in daily}
-            starters = {item.title.casefold() for item in CATALOGUE if item.starter}
-            daily += [
-                state
-                for state in sorted(states, key=lambda state: state.task.rarity.rank)
-                if state.task.id not in chosen and state.task.title.casefold() in starters
-            ][: REGULAR_MINIMUM - len(daily)]
         return daily
 
     def weekly_duties(self) -> list[DutyState]:

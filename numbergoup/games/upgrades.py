@@ -1,11 +1,9 @@
-"""The Taproom's upgrades: bought once each, with coin and the games' materials (no toolkit).
+"""The Taproom's upgrades: bought once each, with coin (no toolkit).
 
-Fittings come from the Forge (:mod:`numbergoup.games.forge`), blueprints from
-the Library (:mod:`numbergoup.games.library`), trophies from the Adventurers'
-board (:mod:`numbergoup.games.adventurers`) and warmth from the hearth fire
-(:mod:`numbergoup.games.hearth`). Each upgrade raises the takings an
-hour or lets them pile up for longer. They're stored as ``upgrade`` entries in
-the Taproom's ledger (:mod:`numbergoup.games.taproom`).
+Each upgrade raises the takings an hour or lets them pile up for longer. They're
+stored as ``upgrade`` entries in the Taproom's ledger
+(:mod:`numbergoup.games.taproom`). The games will add upgrades of their own
+once they're linked to the Taproom (see ``docs/tavern-games.md``).
 """
 
 from __future__ import annotations
@@ -15,63 +13,20 @@ from enum import Enum
 
 
 class Upgrade(Enum):
-    """An upgrade: (key, name, then its price and what it adds, then a blurb).
+    """An upgrade: (key, name, price in coin, coin an hour it adds, cap hours it adds, blurb)."""
 
-    The price is coin, fittings, blueprints, trophies and warmth. The next two are what it
-    adds: coin an hour to the takings, and hours to their cap.
-    """
-
-    BARRELS = ("barrels", "Oak barrels", 60, 4, 0, 0, 0, 1.0, 0, "+1 coin an hour.")
-    CELLAR = (
-        "cellar",
-        "Deep cellar",
-        120,
-        8,
-        0,
-        0,
-        0,
-        0.0,
-        4,
-        "Takings pile up for 4 more hours.",
-    )
-    TAPS = ("taps", "Brass taps", 180, 12, 0, 0, 0, 2.0, 0, "+2 coin an hour.")
-    LANTERNS = ("lanterns", "Iron lanterns", 300, 24, 0, 0, 0, 3.0, 0, "+3 coin an hour.")
-    SIGN = ("sign", "Painted sign", 150, 6, 3, 0, 0, 2.0, 0, "+2 coin an hour.")
-    SNUG = ("snug", "Fireside snug", 240, 10, 6, 0, 0, 0.0, 4, "Takings pile up for 4 more hours.")
-    BREWHOUSE = ("brewhouse", "Brewhouse", 450, 30, 12, 0, 0, 5.0, 0, "+5 coin an hour.")
-    TROPHY_WALL = ("trophy_wall", "Trophy wall", 200, 8, 0, 4, 0, 3.0, 0, "+3 coin an hour.")
-    GUEST_ROOMS = (
-        "guest_rooms", "Guest rooms", 320, 12, 4, 8, 0, 0.0, 4, "Takings pile up for 4 more hours."
-    )  # fmt: skip
-    MINSTREL = ("minstrel", "Minstrel's corner", 500, 20, 8, 15, 0, 6.0, 0, "+6 coin an hour.")
-    RUGS = ("rugs", "Warm rugs", 120, 4, 0, 0, 12, 2.0, 0, "+2 coin an hour.")
-    GREAT_HEARTH = (
-        "great_hearth", "Great hearth", 260, 10, 4, 0, 30, 0.0, 4,
-        "Takings pile up for 4 more hours.",
-    )  # fmt: skip
-    INGLENOOK = ("inglenook", "Inglenook", 420, 16, 6, 6, 60, 5.0, 0, "+5 coin an hour.")
+    BARRELS = ("barrels", "Oak barrels", 60, 1.0, 0, "+1 coin an hour.")
+    CELLAR = ("cellar", "Deep cellar", 120, 0.0, 4, "Takings pile up for 4 more hours.")
+    TAPS = ("taps", "Brass taps", 180, 2.0, 0, "+2 coin an hour.")
+    LANTERNS = ("lanterns", "Iron lanterns", 300, 3.0, 0, "+3 coin an hour.")
 
     def __init__(  # noqa: PLR0917 - an Enum member's value arrives as positional arguments
-        self,
-        key: str,
-        label: str,
-        price: int,
-        fittings: int,
-        blueprints: int,
-        trophies: int,
-        warmth: int,
-        rate: float,
-        hours: int,
-        blurb: str,
+        self, key: str, label: str, price: int, rate: float, hours: int, blurb: str
     ) -> None:
         """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
         self.price = price
-        self.fittings = fittings
-        self.blueprints = blueprints
-        self.trophies = trophies
-        self.warmth = warmth
         self.rate = rate
         self.hours = hours
         self.blurb = blurb
@@ -92,33 +47,10 @@ def extra_hours(upgrades: Iterable[Upgrade]) -> int:
     return sum(upgrade.hours for upgrade in upgrades)
 
 
-def why_not_upgrade(
-    upgrade: Upgrade,
-    bought: Iterable[Upgrade],
-    coin: int,
-    fittings: int,
-    *,
-    blueprints: int = 0,
-    trophies: int = 0,
-    warmth: int = 0,
-) -> str | None:
+def why_not_upgrade(upgrade: Upgrade, bought: Iterable[Upgrade], coin: int) -> str | None:
     """Return why ``upgrade`` can't be bought now, or ``None`` if it can."""
     if upgrade in set(bought):
         return "Already fitted."
-    if fittings < upgrade.fittings:
-        return f"Needs {upgrade.fittings} fittings from the Forge; you have {max(fittings, 0)}."
-    if blueprints < upgrade.blueprints:
-        return (
-            f"Needs {upgrade.blueprints} blueprints from the Library;"
-            f" you have {max(blueprints, 0)}."
-        )
-    if trophies < upgrade.trophies:
-        return (
-            f"Needs {upgrade.trophies} trophies from the Adventurers' board;"
-            f" you have {max(trophies, 0)}."
-        )
-    if warmth < upgrade.warmth:
-        return f"Needs {upgrade.warmth} warmth from the hearth fire; you have {max(warmth, 0)}."
     if coin < upgrade.price:
         return f"Costs {upgrade.price} coin; you have {max(coin, 0)}."
     return None

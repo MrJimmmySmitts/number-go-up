@@ -6,7 +6,6 @@ Painting is checked by rendering each widget offscreen and reading back pixels.
 from __future__ import annotations
 
 import os
-import random
 import sys
 import unittest
 from datetime import date
@@ -20,7 +19,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtCore import QDate, QEvent, QPoint, Qt
+    from PySide6.QtCore import QDate, QEvent, QPoint
     from PySide6.QtGui import QColor
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QLabel, QWidget
@@ -33,11 +32,9 @@ from checks import present
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
-from numbergoup.games.forge import HIT, MISS, SWEET, Metal, Round
 from numbergoup.palette import LIGHT
 
 if TYPE_CHECKING:
-    from numbergoup.ui_qt.games.forge.anvil import Anvil
     from numbergoup.ui_qt.widgets.date_picker import DatePicker
     from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 
@@ -212,59 +209,6 @@ class HoldOrbTests(WidgetTestCase):
         orb.set_progress(0.4)
         orb.reset()
         self.assertEqual(orb.progress, 0.0)
-
-
-class AnvilTests(WidgetTestCase):
-    def anvil(self) -> Anvil:
-        from numbergoup.ui_qt.games.forge.anvil import Anvil
-
-        anvil = Anvil(LIGHT, self.parent)
-        anvil.resize(400, 84)
-        anvil.show()
-        return anvil
-
-    def test_sweeps_while_a_round_runs_and_rests_when_stopped(self) -> None:
-        anvil = self.anvil()
-        self.assertFalse(anvil.moving)
-        self.assertEqual(anvil.position(), 0.0)
-        anvil.start(Round(Metal.IRON, 0.2, random.Random(1)))
-        self.assertTrue(anvil.moving)
-        QTest.qWait(50)
-        moved = anvil.position()
-        self.assertGreater(moved, 0.0)
-        anvil.stop()
-        self.assertFalse(anvil.moving)
-        self.assertAlmostEqual(anvil.position(), moved, delta=0.2)
-        rested = anvil.position()
-        QTest.qWait(30)
-        self.assertEqual(anvil.position(), rested, "still")
-
-    def test_the_band_and_a_flash_of_each_score_are_drawn(self) -> None:
-        anvil = self.anvil()
-        bare = anvil.grab().toImage()
-        round_ = Round(Metal.IRON, 0.3, random.Random(2))
-        anvil.start(round_)
-        anvil.stop()
-        with_band = anvil.grab().toImage()
-        self.assertNotEqual(bare, with_band)
-        centre_x = int(6 + (anvil.width() - 12) * round_.centre)
-        self.assertTrue(close_to(with_band.pixelColor(centre_x, 42), LIGHT.amber, 60))
-        for score in (MISS, HIT, SWEET):
-            anvil.flash(score)
-            anvil.grab()  # paints the marker in the score's colour
-        from numbergoup.ui_qt.games.forge import anvil as anvil_module
-
-        with mock.patch.object(anvil_module, "FLASH_MS", 10):
-            anvil.flash(HIT)
-        QTest.qWait(400)  # the flash fades on its own
-
-    def test_a_left_click_strikes(self) -> None:
-        anvil = self.anvil()
-        strikes: list[bool] = []
-        anvil.struck.connect(lambda: strikes.append(True))
-        QTest.mouseClick(anvil, Qt.MouseButton.RightButton)
-        QTest.mouseClick(anvil, Qt.MouseButton.LeftButton)
-        self.assertEqual(strikes, [True])
 
 
 class Target:

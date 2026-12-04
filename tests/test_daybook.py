@@ -19,12 +19,15 @@ from unittest import mock
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, REGULAR_MINIMUM, catalogue_uid
+from checks import add_default_tasks
+
+from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, catalogue_uid
 from numbergoup.domain.categories import Category
 from numbergoup.domain.constants import BACKUPS_KEPT, DATABASE_NAME, LEGACY_JSON_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import NoteColour
 from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.routine import QUESTIONS
 from numbergoup.domain.schedule import EVERY_DAY, describe_schedule, weekday_bit
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.streaks import current_streak, longest_streak
@@ -79,6 +82,7 @@ class ServiceTestCase(unittest.TestCase):
         self.path = self.folder / DATABASE_NAME
         self.clock = Clock(TODAY)
         self.book = self.open()
+        add_default_tasks(self.book)
 
     def tearDown(self) -> None:
         self.book.close()
@@ -217,13 +221,13 @@ class JournalAsTaskTests(ServiceTestCase):
 class CatalogueTests(ServiceTestCase):
     """The rarity catalogue, logging, streaks and XP."""
 
-    def test_catalogue_covers_every_rarity(self) -> None:
+    def test_default_tasks_are_mostly_everyday_rarities(self) -> None:
         groups = self.book.tasks.by_rarity()
-        for rarity in Rarity:
+        for rarity in (Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE):
             self.assertGreaterEqual(len(groups[rarity]), 5, rarity)
-        dogs = self.state("Take the dogs to the park")
-        self.assertEqual(dogs.task.rarity, Rarity.UNCOMMON)
-        self.assertEqual(dogs.task.skills, (Skill.MIGHT, Skill.KINSHIP))
+        walk = self.state("Go for a walk")
+        self.assertEqual(walk.task.rarity, Rarity.UNCOMMON)
+        self.assertEqual(walk.task.skills, (Skill.MIGHT, Skill.VIGOUR))
         titles = [s.task.title for states in groups.values() for s in states]
         self.assertNotIn(JOURNAL_TASK_TITLE, titles)
 
@@ -305,42 +309,48 @@ class BrowseTests(ServiceTestCase):
     def titles(self, states: list) -> list[str]:
         return [state.task.title for state in states]
 
-    def test_big_catalogue_with_every_category_well_stocked(self) -> None:
-        self.assertGreaterEqual(self.book.tasks.catalogue_size(), 800)
-        for category in Category:
-            if category is not Category.OTHER:
-                found = self.book.tasks.find(category=category)
-                self.assertGreaterEqual(len(found), 40, category)
+    def sweep_on_thursdays(self) -> None:
+        sweep = self.book.tasks.find("Sweep the floor")[0].task
+        self.book.tasks.set_schedule(sweep.id, 1 << 3)
+
+    def test_default_tasks_suggest_some_for_every_question(self) -> None:
+        self.assertEqual(self.book.tasks.catalogue_size(), len(CATALOGUE))
+        self.assertLess(len(CATALOGUE), 100, "a small set, not a big catalogue")
+        for question in QUESTIONS:
+            ideas = [item for item in CATALOGUE if item.question == question.key]
+            self.assertGreaterEqual(len(ideas), 8, question.key)
         titles = [item.title.casefold() for item in CATALOGUE]
         self.assertEqual(len(titles), len(set(titles)))
+        self.assertTrue(any(item.starter for item in CATALOGUE))
+        weekly = [item for item in CATALOGUE if item.question == "weekly"]
+        self.assertTrue(all(item.weekday for item in weekly), "each has its usual day")
 
     def test_search_and_filters(self) -> None:
-        self.assertIn("Take the dogs to the park", self.titles(self.book.tasks.find("dogs park")))
+        self.assertIn("Go for a walk", self.titles(self.book.tasks.find("walk go")))
         housework = self.book.tasks.find("housework")
-        self.assertGreaterEqual(len(housework), 40)
-        legendary = self.book.tasks.find(rarity=Rarity.LEGENDARY, category=Category.FITNESS)
-        self.assertTrue(legendary)
-        self.assertTrue(all(s.task.rarity is Rarity.LEGENDARY for s in legendary))
-        self.assertIn("Run a half marathon", self.titles(self.book.tasks.find("legendary might")))
+        self.assertGreaterEqual(len(housework), 10)
+        rare = self.book.tasks.find(rarity=Rarity.RARE, category=Category.SELF_CARE)
+        self.assertTrue(rare)
+        self.assertTrue(all(s.task.rarity is Rarity.RARE for s in rare))
+        self.assertIn("Go for a run", self.titles(self.book.tasks.find("rare might")))
         self.assertEqual(self.book.tasks.find("zzzz nothing"), [])
 
     def test_daily_tasks_put_frequent_ones_first_then_pinned(self) -> None:
         regular = self.titles(self.book.tasks.daily())
-        self.assertIn("Take the dogs to the park", regular)  # starter set
-        sourdough = self.book.tasks.find("Bake sourdough")[0].task
+        self.assertIn("Go for a walk", regular)  # a starter, pinned
+        fridge = self.book.tasks.find("Clean out the fridge")[0].task
         for back in (3, 2, 1):
             self.clock.day = TODAY - timedelta(days=back)
-            self.book.tasks.log(sourdough.id)
+            self.book.tasks.log(fridge.id)
         self.clock.day = TODAY
-        self.assertEqual(self.titles(self.book.tasks.daily())[0], "Bake sourdough")
+        self.assertEqual(self.titles(self.book.tasks.daily())[0], "Clean out the fridge")
         filtered = self.book.tasks.daily(rarity=Rarity.RARE)
         self.assertTrue(all(s.task.rarity is Rarity.RARE for s in filtered))
 
-    def test_daily_tasks_top_up_from_starters_when_few(self) -> None:
+    def test_daily_tasks_are_only_the_ones_you_chose(self) -> None:
         for state in self.book.tasks.daily():
             self.book.tasks.set_starred(state.task.id, False)
-        regular = self.book.tasks.daily()
-        self.assertEqual(len(regular), REGULAR_MINIMUM)
+        self.assertEqual(self.book.tasks.daily(), [])
 
     def test_challenges_are_four_random_picks_stable_for_the_day(self) -> None:
         first = self.titles(self.book.challenges.today())
@@ -359,8 +369,9 @@ class BrowseTests(ServiceTestCase):
         self.assertNotEqual(self.titles(self.book.challenges.today()), first)
 
     def test_weekly_duties_by_day(self) -> None:
-        # TODAY (30 Nov 2026) is a Monday. Sweep the floor starts on Thursdays.
+        # TODAY (30 Nov 2026) is a Monday. Sweep the floor is on Thursdays.
         self.assertEqual(TODAY.weekday(), 0)
+        self.sweep_on_thursdays()
         duties = self.book.tasks.weekly_duties()
         self.assertEqual([(d.task.title, d.day) for d in duties],
                          [("Sweep the floor", TODAY + timedelta(days=3))])  # fmt: skip
@@ -381,9 +392,10 @@ class BrowseTests(ServiceTestCase):
         self.assertEqual([d.done for d in later if d.day.weekday() == 0], [True])
 
     def test_every_day_schedule_goes_first_in_daily(self) -> None:
-        stretch = self.book.tasks.find("Morning mobility routine")[0].task
+        self.sweep_on_thursdays()
+        stretch = self.book.tasks.find("Stretch for ten minutes")[0].task
         self.book.tasks.set_schedule(stretch.id, EVERY_DAY)
-        self.assertEqual(self.titles(self.book.tasks.daily())[0], "Morning mobility routine")
+        self.assertEqual(self.titles(self.book.tasks.daily())[0], "Stretch for ten minutes")
         self.assertEqual(self.book.tasks.weekly_duties()[0].task.title, "Sweep the floor")
         self.assertEqual(describe_schedule(EVERY_DAY), "Every day")
         self.assertEqual(describe_schedule(0b0010101), "Mon, Wed & Fri")
@@ -394,7 +406,7 @@ class BrowseTests(ServiceTestCase):
         self.assertEqual(task.category, Category.PETS)
         self.assertIn("Groom the cat", self.titles(self.book.tasks.daily()))
         with self.assertRaises(UserError):
-            self.book.tasks.add("take the dogs to the park", Rarity.COMMON, [Skill.MIGHT])
+            self.book.tasks.add("make the BED", Rarity.COMMON, [Skill.MIGHT])
         with self.assertRaises(UserError):
             self.book.tasks.add("x" * 500, Rarity.COMMON, [Skill.MIGHT])
         self.book.tasks.set_category(task.id, Category.SELF_CARE)
@@ -403,8 +415,8 @@ class BrowseTests(ServiceTestCase):
         )
 
     def test_records_tally_by_category(self) -> None:
-        dogs = self.book.tasks.find("Take the dogs to the park")[0].task
-        self.book.tasks.log(dogs.id)
+        pets = self.book.tasks.find("Feed the pets")[0].task
+        self.book.tasks.log(pets.id)
         self.assertEqual(self.book.progress.records().by_category, {Category.PETS: 1})
 
 
@@ -571,7 +583,7 @@ class StorageTests(ServiceTestCase):
         self.assertEqual(pinned, old_titles)
         desk = self.book.tasks.find("Tidy the desk and workspace")[0]
         self.assertEqual((desk.task.category, desk.done_today), (Category.HOUSEWORK, True))
-        self.assertGreaterEqual(self.book.tasks.catalogue_size(), 800)
+        self.assertTrue(self.book.routine.has("Do the dishes"), "it got the default tasks")
         self.assert_sync_ready()
 
     def test_upgrade_from_the_current_daybook_release(self) -> None:

@@ -20,7 +20,9 @@ TOPIC_JOURNAL_XP = "journal_xp"
 TOPIC_NOTES = "notes"
 """Notes changed."""
 TOPIC_TAPROOM = "taproom"
-"""Coin was collected or spent, or something changed in a game (such as the Garden)."""
+"""Coin was collected or spent."""
+TOPIC_ARCADE = "arcade"
+"""A game was finished (best scores may have changed)."""
 
 
 class Hub:

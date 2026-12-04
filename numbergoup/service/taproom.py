@@ -2,13 +2,8 @@
 
 Coin is earned by finishing tasks (:mod:`numbergoup.games.coin`) and from the
 Taproom's takings (:mod:`numbergoup.games.taproom`), and spent on upgrades
-(:mod:`numbergoup.games.upgrades`), which also cost the Forge's fittings
-(:mod:`numbergoup.games.forge`), the Library's blueprints
-(:mod:`numbergoup.games.library`), the Adventurers' board's trophies
-(:mod:`numbergoup.games.adventurers`) and the hearth fire's warmth
-(:mod:`numbergoup.games.hearth`). The Observatory's constellations bless the
-takings (:mod:`numbergoup.games.observatory`). The balance is never stored: it's
-worked out from the logs and the ledger, so synced devices agree on it.
+(:mod:`numbergoup.games.upgrades`). The balance is never stored: it's worked out
+from the logs and the ledger, so synced devices agree on it.
 """
 
 from __future__ import annotations
@@ -18,7 +13,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from numbergoup.domain.errors import UserError
-from numbergoup.games import adventurers, forge, garden, hearth, library, observatory
 from numbergoup.games.coin import task_coin
 from numbergoup.games.ledger import utc_now
 from numbergoup.games.taproom import (
@@ -54,18 +48,11 @@ class TaproomState:
     coin: int
     tier: Tier
     character_level: int
-    rate: float  # coin an hour (with the kitchen's boost)
-    kitchen_bonus: float  # how much the Garden's harvests raise it (0.25 is a quarter)
-    blessing_rate: float  # coin an hour the charted constellations add (before the tier)
-    blessing_hours: int  # hours they add to the cap
+    rate: float  # coin an hour
     waiting: int  # takings ready to collect
     cap: int  # the most that can wait
     cap_hours: int  # how many hours' takings that is
     full_in: timedelta  # until the takings stop filling (zero when full)
-    fittings: int  # from the Forge, to spend on upgrades
-    blueprints: int  # from the Library, to spend on upgrades
-    trophies: int  # from the Adventurers' board, to spend on upgrades
-    warmth: int  # from the hearth fire, to spend on upgrades
     upgrades: tuple[UpgradeState, ...]
 
     @property
@@ -98,62 +85,22 @@ class TaproomService:
         taproom = taproom or self._taproom()
         return task_coin(self._store.tasks_done()) + taproom.collected - taproom.spent
 
-    def fittings(self, taproom: Taproom | None = None) -> int:
-        """Return the Forge's fittings left to spend."""
-        taproom = taproom or self._taproom()
-        made = forge.build(self._store.entries(forge.GAME)).fittings_made
-        return made - taproom.fittings_spent
-
-    def blueprints(self, taproom: Taproom | None = None) -> int:
-        """Return the Library's blueprints left to spend."""
-        taproom = taproom or self._taproom()
-        made = library.build(self._store.entries(library.GAME)).blueprints_made
-        return made - taproom.blueprints_spent
-
-    def trophies(self, taproom: Taproom | None = None) -> int:
-        """Return the Adventurers' board's trophies left to spend."""
-        taproom = taproom or self._taproom()
-        made = adventurers.build(self._store.entries(adventurers.GAME)).trophies_made
-        return made - taproom.trophies_spent
-
-    def warmth(self, taproom: Taproom | None = None) -> int:
-        """Return the hearth fire's warmth left to spend."""
-        taproom = taproom or self._taproom()
-        made = hearth.build(self._store.entries(hearth.GAME)).warmth_made(self._now())
-        return made - taproom.warmth_spent
-
     def state(self) -> TaproomState:
         """Return everything the Taproom shows now."""
         taproom = self._taproom()
         now = self._now()
         character_level = self._progress.character().level
         tier = tier_for(character_level)
-        kitchen = garden.build(self._store.entries(garden.GAME)).kitchen_bonus(now)
-        stars = observatory.build(self._store.entries(observatory.GAME))
-        base = takings_rate(tier, tuple(taproom.upgrades), stars.rate)
-        rate = base * (1 + kitchen)
-        cap_hours = taproom.cap_hours + stars.hours
+        rate = takings_rate(tier, tuple(taproom.upgrades))
         coin = self.coin(taproom)
-        fittings = self.fittings(taproom)
-        blueprints = self.blueprints(taproom)
-        trophies = self.trophies(taproom)
-        warmth = self.warmth(taproom)
-        full_at = taproom.full_at(stars.hours)
+        full_at = taproom.full_at()
         upgrades = tuple(
             UpgradeState(
                 upgrade,
                 upgrade in taproom.upgrades,
                 None
                 if upgrade in taproom.upgrades
-                else why_not_upgrade(
-                    upgrade,
-                    taproom.upgrades,
-                    coin,
-                    fittings,
-                    blueprints=blueprints,
-                    trophies=trophies,
-                    warmth=warmth,
-                ),
+                else why_not_upgrade(upgrade, taproom.upgrades, coin),
             )
             for upgrade in Upgrade
         )
@@ -162,17 +109,10 @@ class TaproomService:
             tier=tier,
             character_level=character_level,
             rate=rate,
-            kitchen_bonus=kitchen,
-            blessing_rate=stars.rate,
-            blessing_hours=stars.hours,
-            waiting=taproom.waiting(now, rate, stars.hours),
-            cap=int(cap_hours * rate),
-            cap_hours=cap_hours,
+            waiting=taproom.waiting(now, rate),
+            cap=int(taproom.cap_hours * rate),
+            cap_hours=taproom.cap_hours,
             full_in=max(full_at - now, timedelta(0)) if full_at else timedelta(0),
-            fittings=fittings,
-            blueprints=blueprints,
-            trophies=trophies,
-            warmth=warmth,
             upgrades=upgrades,
         )
 
@@ -187,27 +127,11 @@ class TaproomService:
         return state.waiting
 
     def upgrade(self, upgrade: Upgrade) -> None:
-        """Buy ``upgrade`` with coin and materials (``UserError`` if it can't be)."""
+        """Buy ``upgrade`` with coin (``UserError`` if it can't be)."""
         taproom = self._taproom()
-        coin, fittings = self.coin(taproom), self.fittings(taproom)
-        reason = why_not_upgrade(
-            upgrade,
-            taproom.upgrades,
-            coin,
-            fittings,
-            blueprints=self.blueprints(taproom),
-            trophies=self.trophies(taproom),
-            warmth=self.warmth(taproom),
-        )
+        reason = why_not_upgrade(upgrade, taproom.upgrades, self.coin(taproom))
         if reason is not None:
             raise UserError(reason)
-        data = {
-            "upgrade": upgrade.key,
-            "price": upgrade.price,
-            "fittings": upgrade.fittings,
-            "blueprints": upgrade.blueprints,
-            "trophies": upgrade.trophies,
-            "warmth": upgrade.warmth,
-        }
+        data = {"upgrade": upgrade.key, "price": upgrade.price}
         self._store.add(GAME, UPGRADE, self._now(), data)
         self._hub.notify(TOPIC_TAPROOM)

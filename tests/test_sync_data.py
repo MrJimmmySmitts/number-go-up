@@ -13,6 +13,8 @@ from unittest import mock
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from checks import add_default_tasks
+
 from numbergoup.catalogue import JOURNAL_TASK_UID, catalogue_uid
 from numbergoup.domain.clock import MAX_COUNTER, HybridClock, Stamp, new_device_id
 from numbergoup.domain.constants import DATABASE_NAME
@@ -85,6 +87,8 @@ class SyncDataTests(unittest.TestCase):
     def open(self) -> None:
         self.database = Database(self.path)
         self.book = Book(self.database, clock=lambda: TODAY)
+        if not self.book.tasks.states():
+            add_default_tasks(self.book)
 
     def reopen(self) -> None:
         self.book.close()
@@ -116,6 +120,7 @@ class SyncDataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             other = Database(Path(folder) / DATABASE_NAME)
             try:
+                add_default_tasks(Book(other))
                 theirs = other.connection.execute(
                     "SELECT uid FROM tasks WHERE title = ?", (title,)
                 ).fetchone()[0]

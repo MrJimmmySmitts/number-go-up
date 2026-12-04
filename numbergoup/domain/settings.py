@@ -10,6 +10,7 @@ from __future__ import annotations
 CHARACTER_NAME = "character.name"
 UNLINKED_DEVICES = "sync.unlinked"  # device ids this copy turns away (stays on this device)
 CHALLENGE_REROLL = "challenges.reroll"  # today's reroll count, so both devices deal the same set
+ROUTINE_SURVEY = "routine.survey"  # "due" on a new profile until the survey is finished or skipped
 
 SHARED_SETTINGS = frozenset({CHARACTER_NAME, CHALLENGE_REROLL})
 

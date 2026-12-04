@@ -23,9 +23,11 @@ try:
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from checks import present
+from checks import add_default_tasks, present
 
 from numbergoup.domain.errors import UserError
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.vault import ScryptCost
@@ -50,6 +52,7 @@ class QtMainWindowTests(unittest.TestCase):
         database, _ = self.store.create("Jim", "correct horse")
         self.profile_id = self.store.profiles()[0].id
         self.book = Book(database)
+        add_default_tasks(self.book)
         self.window = MainWindow(self.book)
         self.window.show()
         self.app.processEvents()
@@ -71,7 +74,7 @@ class QtMainWindowTests(unittest.TestCase):
     def test_logging_a_task_updates_the_strip_and_summary(self) -> None:
         self.assertTrue(any(t.endswith("Nothing done yet today") for t in self.labels()))
         self.assertIn("The Tavern", self.labels())
-        task = self.book.tasks.find("Organise a community event")[0].task
+        task = self.book.tasks.add("Run a marathon", Rarity.LEGENDARY, [Skill.MIGHT])
         self.book.tasks.log(task.id)
         self.app.processEvents()
         labels = self.labels()

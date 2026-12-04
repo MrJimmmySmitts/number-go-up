@@ -2,12 +2,13 @@
 
 The title bar (:mod:`~numbergoup.ui_qt.tavern.title_bar`) has Records, Unlock
 Mode, Settings (sound, volume, theme, linking a phone) and Mini view. The panels
-(the character strip, the Taproom, daily tasks, weekly duties, challenges,
-the bullet journal and notes) sit in a grid laid out by the profile's saved
+(the character strip, the Taproom, Add tasks, daily tasks, weekly duties,
+challenges, the bullet journal and notes) sit in a grid laid out by the profile's saved
 :class:`~numbergoup.tavern.Layout`; Unlock Mode moves and resizes them. The task
 panels use press-and-hold to complete, with rewards and a task menu. It also
 opens the Records window, the new-task dialog and Mini view. The Taproom's
-full page takes the panels' place until Back or Esc.
+full page takes the panels' place until Back or Esc, and so does the routine
+survey (a new profile opens on it).
 """
 
 from __future__ import annotations
@@ -32,28 +33,33 @@ from numbergoup.domain.categories import Category
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.tasks import TaskState
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import DARK, LIGHT, Palette
 from numbergoup.service.book import Book
-from numbergoup.service.hub import TOPIC_JOURNAL_XP, TOPIC_NOTES, TOPIC_TAPROOM, TOPIC_TASKS
+from numbergoup.service.hub import (
+    TOPIC_ARCADE,
+    TOPIC_JOURNAL_XP,
+    TOPIC_NOTES,
+    TOPIC_TAPROOM,
+    TOPIC_TASKS,
+)
 from numbergoup.sound import MAX_VOLUME, SoundPlayer
 from numbergoup.sync.session import SyncResult
 from numbergoup.tavern import Layout, PanelKind, Size, parse
+from numbergoup.ui_qt.arcade.page import ArcadePage
+from numbergoup.ui_qt.arcade.shelf import spec_for
 from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.board import GalleryBoard
 from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
-from numbergoup.ui_qt.games.adventurers.page import AdventurersPage
-from numbergoup.ui_qt.games.forge.page import ForgePage
-from numbergoup.ui_qt.games.garden.page import GardenPage
-from numbergoup.ui_qt.games.hearth.page import HearthPage
-from numbergoup.ui_qt.games.library.page import LibraryPage
-from numbergoup.ui_qt.games.observatory.page import ObservatoryPage
 from numbergoup.ui_qt.games.taproom.page import TaproomPage
 from numbergoup.ui_qt.games.taproom.panel import TaproomPanel
 from numbergoup.ui_qt.hold import HoldController, HoldTarget
 from numbergoup.ui_qt.phone_link import PhoneLink
 from numbergoup.ui_qt.rewards import celebrate, float_awards
+from numbergoup.ui_qt.routine.panel import RoutinePanel
+from numbergoup.ui_qt.routine.survey import SurveyPage
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.task_menu import build_task_menu
 from numbergoup.ui_qt.tavern.arranger import Arranger
@@ -129,12 +135,9 @@ class MainWindow(QMainWindow):
         self.notes: NotesPanel | None = None
         self.taproom: TaproomPanel | None = None
         self.taproom_page: TaproomPage | None = None
-        self.garden_page: GardenPage | None = None
-        self.forge_page: ForgePage | None = None
-        self.library_page: LibraryPage | None = None
-        self.observatory_page: ObservatoryPage | None = None
-        self.adventurers_page: AdventurersPage | None = None
-        self.hearth_page: HearthPage | None = None
+        self.game_page: ArcadePage | None = None
+        self.routine_panel: RoutinePanel | None = None
+        self.survey_page: SurveyPage | None = None
         self._pages: QStackedWidget | None = None
         self.title_bar: TitleBar | None = None
         self.grid: TavernGrid | None = None
@@ -155,6 +158,8 @@ class MainWindow(QMainWindow):
             book.back_up()
         if book.notice:
             self.say(book.notice, seconds=20)
+        if book.routine.due:
+            self.open_survey(first_run=True)
         self._start_link()
 
     # ----- what components may use (see ui_qt.host) -----
@@ -236,9 +241,11 @@ class MainWindow(QMainWindow):
         self.journal = JournalPanel(self, self._journal_day)
         self.notes = NotesPanel(self)
         self.taproom = TaproomPanel(self)
+        self.routine_panel = RoutinePanel(self)
         panels: dict[PanelKind, QWidget] = {
             PanelKind.STATS: self.strip,
             PanelKind.TAPROOM: self.taproom,
+            PanelKind.ROUTINE: self.routine_panel,
             PanelKind.DAILY: self.boards[0],
             PanelKind.DUTIES: self.boards[1],
             PanelKind.CHALLENGES: self.boards[2],
@@ -259,18 +266,10 @@ class MainWindow(QMainWindow):
         self._pages.addWidget(TavernView(self.grid))
         self.taproom_page = TaproomPage(self)
         self._pages.addWidget(self.taproom_page)
-        self.garden_page = GardenPage(self)
-        self._pages.addWidget(self.garden_page)
-        self.forge_page = ForgePage(self)
-        self._pages.addWidget(self.forge_page)
-        self.library_page = LibraryPage(self)
-        self._pages.addWidget(self.library_page)
-        self.observatory_page = ObservatoryPage(self)
-        self._pages.addWidget(self.observatory_page)
-        self.adventurers_page = AdventurersPage(self)
-        self._pages.addWidget(self.adventurers_page)
-        self.hearth_page = HearthPage(self)
-        self._pages.addWidget(self.hearth_page)
+        self.game_page = ArcadePage(self)
+        self._pages.addWidget(self.game_page)
+        self.survey_page = SurveyPage(self)
+        self._pages.addWidget(self.survey_page)
         outer.addWidget(self._pages, 1)
 
         self._status = named(QLabel(""), "status")
@@ -326,7 +325,7 @@ class MainWindow(QMainWindow):
     def _on_change(self, topic: str) -> None:
         if topic == TOPIC_TASKS:
             self.refresh(animate=True)
-        elif topic == TOPIC_TAPROOM:
+        elif topic in {TOPIC_TAPROOM, TOPIC_ARCADE}:
             self._refresh_taproom()
         elif topic == TOPIC_JOURNAL_XP:
             self._journal_changed()
@@ -379,6 +378,10 @@ class MainWindow(QMainWindow):
         self._render_summary()
         for board in self.boards:
             board.refresh()
+        if self.routine_panel is not None:
+            self.routine_panel.refresh()
+        if self.survey_open and self.survey_page is not None:
+            self.survey_page.refresh()
         self._refresh_taproom()
         self._refresh_windows()
 
@@ -388,18 +391,6 @@ class MainWindow(QMainWindow):
             self.taproom.refresh()
         if self.taproom_open and self.taproom_page is not None:
             self.taproom_page.refresh()
-        if self.garden_open and self.garden_page is not None:
-            self.garden_page.refresh()
-        if self.forge_open and self.forge_page is not None:
-            self.forge_page.refresh()
-        if self.library_open and self.library_page is not None:
-            self.library_page.refresh()
-        if self.observatory_open and self.observatory_page is not None:
-            self.observatory_page.refresh()
-        if self.adventurers_open and self.adventurers_page is not None:
-            self.adventurers_page.refresh()
-        if self.hearth_open and self.hearth_page is not None:
-            self.hearth_page.refresh()
 
     def _refresh_windows(self) -> None:
         if self.records is not None:
@@ -483,6 +474,8 @@ class MainWindow(QMainWindow):
         self.call(self._book.set_setting, "theme", "light" if dark else "dark")
         self._layout = self.layout_shown
         self._build()
+        if self._book.routine.due:
+            self.open_survey(first_run=True)
         if self.records is not None:
             self.records.rebuild()
         if self.link_window is not None:
@@ -554,22 +547,14 @@ class MainWindow(QMainWindow):
 
     def _open_page(
         self,
-        page: (
-            TaproomPage
-            | GardenPage
-            | ForgePage
-            | LibraryPage
-            | ObservatoryPage
-            | AdventurersPage
-            | HearthPage
-            | None
-        ),
+        page: (TaproomPage | ArcadePage | SurveyPage | None),
     ) -> None:
         """Show ``page`` in place of the panels."""
         if self._pages is None or page is None:
             return
         self.save_pending()
         self.set_unlocked(False)
+        self._leave_game(page)
         self._pages.setCurrentWidget(page)
         page.opened()
 
@@ -585,92 +570,56 @@ class MainWindow(QMainWindow):
     def close_taproom(self) -> None:
         """Go back from the Taproom (or one of its games) to the Tavern's panels."""
         if self._pages is not None and self._pages.currentIndex() != 0:
+            self._leave_game()
             self._pages.setCurrentIndex(0)
             self._refresh_taproom()
 
     @property
-    def garden_open(self) -> bool:
-        """Return whether the Garden's page is showing."""
-        return self._showing(self.garden_page)
+    def game_open(self) -> bool:
+        """Return whether a game's page is showing."""
+        return self._showing(self.game_page)
 
-    def open_garden(self) -> None:
-        """Show the Garden's page."""
-        self._open_page(self.garden_page)
+    def open_game(self, cabinet: Cabinet) -> None:
+        """Show ``cabinet``'s game in place of the Tavern's panels (if it's been built)."""
+        spec = spec_for(cabinet)
+        if spec is None or self.game_page is None:
+            self.say(f"{cabinet.label} is coming soon.")
+            return
+        self._open_page(self.game_page)
+        self.game_page.play(spec)
+        self.game_page.opened()
 
-    def close_garden(self) -> None:
-        """Go back from the Garden to the Taproom."""
-        if self.garden_open:
+    def close_game(self) -> None:
+        """Go back from a game to the Taproom."""
+        if self.game_open:
             self.open_taproom()
+
+    def _leave_game(self, going_to: QWidget | None = None) -> None:
+        """Stop a game's clock when its page gives way to another."""
+        if self.game_open and going_to is not self.game_page and self.game_page is not None:
+            self.game_page.closing()
+
+    # ----- the routine survey (see ui_qt.routine) -----
 
     @property
-    def forge_open(self) -> bool:
-        """Return whether the Forge's page is showing."""
-        return self._showing(self.forge_page)
+    def survey_open(self) -> bool:
+        """Return whether the routine survey's page is showing."""
+        return self._showing(self.survey_page)
 
-    def open_forge(self) -> None:
-        """Show the Forge's page."""
-        self._open_page(self.forge_page)
+    def open_survey(self, key: str | None = None, *, first_run: bool = False) -> None:
+        """Show the routine survey (just question ``key``, if given) in place of the panels.
 
-    def close_forge(self) -> None:
-        """Go back from the Forge to the Taproom."""
-        if self.forge_open:
-            self.open_taproom()
+        On a new profile (``first_run``) it can only be answered or skipped.
+        """
+        if self.survey_page is None:
+            return
+        self.survey_page.start(key, first_run=first_run)
+        self._open_page(self.survey_page)
 
-    @property
-    def library_open(self) -> bool:
-        """Return whether the Library's page is showing."""
-        return self._showing(self.library_page)
-
-    def open_library(self) -> None:
-        """Show the Library's page."""
-        self._open_page(self.library_page)
-
-    def close_library(self) -> None:
-        """Go back from the Library to the Taproom."""
-        if self.library_open:
-            self.open_taproom()
-
-    @property
-    def observatory_open(self) -> bool:
-        """Return whether the Observatory's page is showing."""
-        return self._showing(self.observatory_page)
-
-    def open_observatory(self) -> None:
-        """Show the Observatory's page."""
-        self._open_page(self.observatory_page)
-
-    def close_observatory(self) -> None:
-        """Go back from the Observatory to the Taproom."""
-        if self.observatory_open:
-            self.open_taproom()
-
-    @property
-    def adventurers_open(self) -> bool:
-        """Return whether the Adventurers' board's page is showing."""
-        return self._showing(self.adventurers_page)
-
-    def open_adventurers(self) -> None:
-        """Show the Adventurers' board's page."""
-        self._open_page(self.adventurers_page)
-
-    def close_adventurers(self) -> None:
-        """Go back from the Adventurers' board to the Taproom."""
-        if self.adventurers_open:
-            self.open_taproom()
-
-    @property
-    def hearth_open(self) -> bool:
-        """Return whether the hearth fire's page is showing."""
-        return self._showing(self.hearth_page)
-
-    def open_hearth(self) -> None:
-        """Show the hearth fire's page."""
-        self._open_page(self.hearth_page)
-
-    def close_hearth(self) -> None:
-        """Go back from the hearth fire to the Taproom."""
-        if self.hearth_open:
-            self.open_taproom()
+    def close_survey(self) -> None:
+        """Go back from the routine survey to the Tavern's panels."""
+        if self.survey_open:
+            self.close_taproom()
 
     def open_mini(self) -> None:
         """Swap the full window for the small always-on-top one."""

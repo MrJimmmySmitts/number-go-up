@@ -1,4 +1,4 @@
-"""The full Taproom page: coin, takings, the Tavern's tier, its rooms and upgrades.
+"""The full Taproom page: coin, takings, the Tavern's tier, its games and upgrades.
 
 It takes the place of the Tavern's panels (below the title bar) until Back or Esc.
 """
@@ -20,28 +20,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from numbergoup.games.taproom import Room
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.service.taproom import TaproomState
-from numbergoup.ui_qt.games.taproom.room_card import RoomCard
+from numbergoup.ui_qt.games.taproom.game_card import GameCard
 from numbergoup.ui_qt.games.taproom.takings import TakingsBox
 from numbergoup.ui_qt.games.taproom.upgrade_card import UpgradeCard
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.wording.taproom import (
-    TAVERN_ICON,
-    blessing_text,
-    blueprints_text,
-    coin_text,
-    fittings_text,
-    rate_text,
-    tier_text,
-    trophies_text,
-    warmth_text,
-)
+from numbergoup.wording.taproom import TAVERN_ICON, coin_text, rate_text, tier_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost
 
-ROOM_COLUMNS = 3
+GAME_COLUMNS = 3
 UPGRADE_COLUMNS = 4
 TICK_MS = 30_000
 
@@ -85,9 +75,6 @@ class TaproomPage(QWidget):
         earned = QLabel("coin · finished tasks and takings earn it")
         earned.setObjectName("faint")
         coin_box.addWidget(earned)
-        self.fittings = QLabel("")
-        self.fittings.setObjectName("small")
-        coin_box.addWidget(self.fittings)
         row.addLayout(coin_box)
         tier_box = QVBoxLayout()
         tier_box.setSpacing(2)
@@ -113,13 +100,13 @@ class TaproomPage(QWidget):
         content = QVBoxLayout(inner)
         content.setContentsMargins(0, 0, 0, 0)
         content.setSpacing(12)
-        rooms_note = QLabel("every room is open: Enter one to play its game")
-        content.addLayout(self._heading("Rooms", rooms_note))
-        self._grid = self._card_grid(ROOM_COLUMNS)
+        games_note = QLabel("one for each stat, for fun: each is being rebuilt in turn")
+        content.addLayout(self._heading("Games", games_note))
+        self._grid = self._card_grid(GAME_COLUMNS)
         content.addLayout(self._grid)
-        self.cards = [RoomCard(host, room) for room in Room]
+        self.cards = [GameCard(host, cabinet) for cabinet in Cabinet]
         for index, card in enumerate(self.cards):
-            self._grid.addWidget(card, index // ROOM_COLUMNS, index % ROOM_COLUMNS)
+            self._grid.addWidget(card, index // GAME_COLUMNS, index % GAME_COLUMNS)
         self.upgrades_note = QLabel("")
         content.addSpacing(8)
         content.addLayout(self._heading("Upgrades", self.upgrades_note))
@@ -160,26 +147,23 @@ class TaproomPage(QWidget):
         self.back.setFocus()
 
     def refresh(self) -> None:
-        """Show the latest coin, takings, rooms and upgrades."""
+        """Show the latest coin, takings, best scores and upgrades."""
         state = self.host.call(self.host.book.taproom.state)
         if state is None:
             return
         self.coin.setText(coin_text(state.coin))
-        self.fittings.setText(
-            f"{fittings_text(state.fittings)} from the Forge"
-            f"  ·  {blueprints_text(state.blueprints)} from the Library"
-            f"  ·  {trophies_text(state.trophies)} from the board"
-            f"  ·  {warmth_text(state.warmth)} from the hearth"
-        )
         self.tier.setText(tier_text(state))
-        blessed = blessing_text(state)
         self.rate.setText(
             f"Takings: {rate_text(state)}, up to {coin_text(state.cap)} while you're away."
-            + (f" The stars bless it: {blessed}." if blessed else " Upgrades raise it.")
+            " Upgrades raise it."
         )
         self.takings.show_state(state)
-        self.upgrades_note.setText("paid for with coin and what the games make")
+        self.upgrades_note.setText("paid for with coin")
         self._show_upgrades(state)
+        scores = self.host.call(self.host.book.arcade.scores)
+        if scores is not None:
+            for card in self.cards:
+                card.show_best(scores.best(card.cabinet), scores.plays(card.cabinet))
 
     def _show_upgrades(self, state: TaproomState) -> None:
         if state.upgrades == self._upgrades_shown:

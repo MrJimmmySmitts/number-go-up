@@ -22,7 +22,7 @@ Schema v7 (`storage/stamps.py`, `domain/clock.py`) makes each copy mergeable:
 | Change | Why |
 | --- | --- |
 | A `uid` (random UUID) on `tasks`, `journal_entries`, `logs` and `notes` | Integer ids differ between devices; the uid is what sync matches on. Local integer ids stay for the UI and foreign keys. |
-| Built-in catalogue tasks get a uid derived from their title (UUID5) | Each device seeds the catalogue itself; matching uids stop duplicates. |
+| Default tasks get a uid derived from their title (UUID5) | Each device adds them itself (from the routine survey); matching uids stop duplicates. |
 | A `stamp` on each synced row and setting: a hybrid logical clock value, `<ms>-<counter>-<device>` | Decides which edit wins. It sorts as plain text, like wall-clock time, but never goes backwards, even if a phone's clock is wrong. |
 | A `tombstones` table (table, uid, stamp) | A delete has to travel to the other device. |
 | A log's uid is `<task uid>@<day>`; awards travel with their log | The same task done on the same day matches on both devices. |
@@ -149,8 +149,7 @@ later, on the same Wi-Fi:
   the password), `link_view` (type the code; the computer's address if it can't be found),
   `today_view` (level and XP, today's journal with a line to add to it, quick add, duties and
   daily tasks to press and hold, and what's done today with Undo), `tavern_view` (coin and
-  takings with Collect, the Garden's plots with seed buttons and Harvest, the hearth fire
-  with Stoke; added with the Tavern's phase 9), `records_view`, and `app` (the shell: Sync
+  takings with Collect; the games are on the computer), `records_view`, and `app` (the shell: Sync
   and Lock in the top bar, Today, Tavern and Records along the bottom). `hold` is the
   press-and-hold row; its ring fills over the same time as on the desktop. Screens take a
   small `views.host.ScreenHost`, as on the desktop.

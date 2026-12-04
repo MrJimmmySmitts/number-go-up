@@ -19,6 +19,8 @@ from unittest import mock
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from checks import add_default_tasks
+
 try:
     import flet as ft
     from phone_fakes import FakeHost, texts
@@ -74,6 +76,7 @@ class CompanionTests(unittest.TestCase):
         self.database = database
         self.profile_id = self.desktop_store.profiles()[0].id
         self.desktop = Book(database, clock=lambda: TODAY)
+        add_default_tasks(self.desktop)
         self.synced = threading.Event()
         self.server = SyncServer(
             BookReplica(self.desktop, self.profile_id, "Desktop"),
@@ -213,6 +216,7 @@ class ScreenDataTests(unittest.TestCase):
         database, _code = store.create("Allo", PASSWORD)
         self.book = Book(database, clock=lambda: TODAY)
         self.addCleanup(self.book.close)
+        add_default_tasks(self.book)
 
     def test_today_lists_what_is_left_then_what_is_done(self) -> None:
         dishes = self.book.tasks.find(DISHES)[0].task
@@ -265,8 +269,8 @@ class ScreenTests(unittest.TestCase):
         self.assertTrue(any("Make a profile here" in t for t in welcome), welcome)
         self.assertIn("Link to a computer", texts(link_screen(self.host)))
 
-        database, _code = self.companion.store.create("Allo", PASSWORD)
-        database.close()
+        self.companion.create("Allo", PASSWORD)  # made on the phone: it gets the starters
+        self.companion.lock()
         login = login_screen(self.host)
         self.assertIn("Allo", texts(login))
 

@@ -27,10 +27,11 @@ from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.domain.notes import NoteColour
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
+from numbergoup.service.routine import Answer
 from numbergoup.storage.database import Database
 from numbergoup.ui_qt.main import QtSession
 
-SEEDED_TASKS = ("Drink two litres of water", "Make the bed", "Organise a community event")
+SEEDED_TASKS = ("Drink two litres of water", "Make the bed", "Go for a run")
 
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 parser.add_argument("--seed", action="store_true", help="add old unencrypted data to import")
@@ -48,6 +49,8 @@ if args.seed and not (folder / DATABASE_NAME).exists():
         None, "Coffee cart ideas", ["Dog treats at the counter", "Loyalty card"], NoteColour.BLUE
     )
     old.notes.save(None, "Shopping", ["Oat milk", "Birdseed", "AA batteries"], NoteColour.PINK)
+    old.routine.answer("every_day", [Answer(title) for title in SEEDED_TASKS])
+    old.routine.answer("weekly", [Answer("Sweep the floor"), Answer("Take out the bins")])
     for title in SEEDED_TASKS:
         old.tasks.log(old.tasks.find(title)[0].task.id)
     today_bit = 1 << old.today().weekday()

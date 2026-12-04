@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
     from numbergoup.domain.categories import Category
     from numbergoup.domain.tasks import TaskState
+    from numbergoup.games.cabinets import Cabinet
     from numbergoup.palette import Palette
     from numbergoup.service.book import Book
     from numbergoup.sound import SoundPlayer
@@ -191,62 +192,22 @@ class TaproomHost(HasBook, Coloured, Feedback, Protocol):
     def close_taproom(self) -> None:
         """Go back from the Taproom page to the Tavern's panels."""
 
-    def open_garden(self) -> None:
-        """Show the Garden's page."""
-
-    def open_forge(self) -> None:
-        """Show the Forge's page."""
-
-    def open_library(self) -> None:
-        """Show the Library's page."""
-
-    def open_observatory(self) -> None:
-        """Show the Observatory's page."""
-
-    def open_adventurers(self) -> None:
-        """Show the Adventurers' board's page."""
-
-    def open_hearth(self) -> None:
-        """Show the hearth fire's page."""
+    def open_game(self, cabinet: Cabinet) -> None:
+        """Show ``cabinet``'s game in place of the Tavern's panels (if it's been built)."""
 
 
-class GardenHost(HasBook, Coloured, Feedback, Protocol):
-    """What the Garden's page uses."""
+class ArcadeHost(HasBook, Coloured, Feedback, Protocol):
+    """What a game's page uses."""
 
-    def close_garden(self) -> None:
-        """Go back from the Garden to the Taproom."""
-
-
-class ForgeHost(HasBook, Coloured, Feedback, Protocol):
-    """What the Forge's page uses."""
-
-    def close_forge(self) -> None:
-        """Go back from the Forge to the Taproom."""
+    def close_game(self) -> None:
+        """Go back from a game to the Taproom."""
 
 
-class LibraryHost(HasBook, Coloured, Feedback, Protocol):
-    """What the Library's page uses."""
+class RoutineHost(HasBook, Coloured, Feedback, NewTasks, Protocol):
+    """What the Add tasks panel and the routine survey's page use."""
 
-    def close_library(self) -> None:
-        """Go back from the Library to the Taproom."""
+    def open_survey(self, key: str | None = None) -> None:
+        """Show the routine survey (all of it, or just question ``key``)."""
 
-
-class ObservatoryHost(HasBook, Coloured, Feedback, Protocol):
-    """What the Observatory's page uses."""
-
-    def close_observatory(self) -> None:
-        """Go back from the Observatory to the Taproom."""
-
-
-class AdventurersHost(HasBook, Coloured, Feedback, Protocol):
-    """What the Adventurers' board's page uses."""
-
-    def close_adventurers(self) -> None:
-        """Go back from the Adventurers' board to the Taproom."""
-
-
-class HearthHost(HasBook, Coloured, Feedback, Protocol):
-    """What the hearth fire's page uses."""
-
-    def close_hearth(self) -> None:
-        """Go back from the hearth fire to the Taproom."""
+    def close_survey(self) -> None:
+        """Go back from the routine survey to the Tavern's panels."""

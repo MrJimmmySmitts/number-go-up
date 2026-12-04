@@ -23,8 +23,7 @@ from checks import present
 
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
-from numbergoup.games.garden import Seed
-from numbergoup.games.taproom import Room
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.tavern import PanelKind
@@ -82,56 +81,23 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertFalse(panel.takings.collect.isEnabled())
         self.assertIn("Collected", present(self.window._status).text())
 
-    def test_the_page_opens_and_shows_every_room_open(self) -> None:
+    def test_the_page_opens_and_shows_every_game(self) -> None:
         present(self.window.taproom).open.click()
         page = present(self.window.taproom_page)
         self.assertTrue(self.window.taproom_open)
         self.assertTrue(page.isVisible())
         self.assertFalse(present(self.window.grid).isVisible(), "the page takes the panels' place")
-        self.assertEqual([card.room for card in page.cards], list(Room))
+        self.assertEqual([card.cabinet for card in page.cards], list(Cabinet))
         for card in page.cards:
-            self.assertEqual(card.enter.text(), "Enter ›", "every room has a game")
-            self.assertTrue(card.note.text())
+            self.assertFalse(card.play.isEnabled(), "being rebuilt")
+            self.assertEqual(card.note.text(), "Coming soon")
         self.assertIn("Upgrades raise it", page.rate.text())
 
-    def test_the_garden_opens_from_the_taproom(self) -> None:
+    def test_a_game_not_built_yet_says_so(self) -> None:
         self.window.open_taproom()
-        card = present(self.window.taproom_page).cards[0]
-        card.enter.click()
-        self.assertTrue(self.window.garden_open)
-        present(self.window.garden_page).back.click()
-        self.assertTrue(self.window.taproom_open, "back to the Taproom")
-        self.window.close_taproom()
-        panel = present(self.window.taproom)
-        self.assertTrue(panel.garden.isVisibleTo(panel))
-        panel.garden.click()
-        self.assertTrue(self.window.garden_open)
-
-    def test_planting_and_harvesting_on_the_garden_page(self) -> None:
-        self.window.open_garden()
-        page = present(self.window.garden_page)
-        self.assertEqual(len(page.cards), 12)
-        self.assertEqual(sum(1 for card in page.cards if card.state.open), 2)
-        self.assertFalse(page.seed_buttons[Seed.LAVENDER].isEnabled(), "needs Vigour 5")
-        self.assertTrue(page.seed_buttons[Seed.MINT].isChecked())
-        self.assertFalse(page.harvest_all.isEnabled())
-
-        present(page.cards[0].button).click()
-        self.assertIn("Planted mint", present(self.window._status).text())
-        self.assertIs(page.cards[0].state.seed, Seed.MINT)
-        self.assertIsNone(page.cards[0].button, "growing: nothing to do yet")
-        present(page.cards[1].button).click()
-
-        self.now += timedelta(hours=3)
-        page.refresh()
-        self.assertTrue(page.harvest_all.isEnabled())
-        self.assertIn("2", page.harvest_all.text())
-        present(page.cards[0].button).click()
-        self.assertIn("Harvested 1 mint", present(self.window._status).text())
-        page.harvest_all.click()
-        self.assertIn("Harvested 1 mint", present(self.window._status).text())
-        self.assertIn("+20%", page.kitchen_text.text())
-        self.assertIn("kitchen +20%", present(self.window.taproom)._subtitle.text())
+        self.window.open_game(Cabinet.SHED)
+        self.assertTrue(self.window.taproom_open, "stays on the Taproom")
+        self.assertIn("coming soon", present(self.window._status).text())
 
     def test_back_unlock_mode_and_a_new_theme_return_to_the_panels(self) -> None:
         self.window.open_taproom()

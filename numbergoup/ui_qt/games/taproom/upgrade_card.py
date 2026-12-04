@@ -9,13 +9,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLay
 from numbergoup.games.upgrades import Upgrade
 from numbergoup.service.taproom import UpgradeState
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.wording.taproom import (
-    blueprints_text,
-    coin_text,
-    fittings_text,
-    trophies_text,
-    warmth_text,
-)
+from numbergoup.wording.taproom import coin_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaproomHost
@@ -24,15 +18,8 @@ FITTED = "Fitted ✓"
 
 
 def price_text(upgrade: Upgrade) -> str:
-    """Return what ``upgrade`` costs, such as ``🪙 150  ·  🔩 6 fittings  ·  📜 3 blueprints``."""
-    parts = [coin_text(upgrade.price), fittings_text(upgrade.fittings)]
-    if upgrade.blueprints:
-        parts.append(blueprints_text(upgrade.blueprints))
-    if upgrade.trophies:
-        parts.append(trophies_text(upgrade.trophies))
-    if upgrade.warmth:
-        parts.append(warmth_text(upgrade.warmth))
-    return "  ·  ".join(parts)
+    """Return what ``upgrade`` costs, such as ``🪙 150``."""
+    return coin_text(upgrade.price)
 
 
 class UpgradeCard(QFrame):

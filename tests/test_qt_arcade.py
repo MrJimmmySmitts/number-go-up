@@ -1,0 +1,250 @@
+"""Tests for the game page and game view, with a small test game, run offscreen."""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import TYPE_CHECKING
+from unittest import mock
+
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+try:
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+    from qt_fakes import qt_app
+except ImportError:  # the Qt UI is optional
+    QApplication = None  # type: ignore[assignment,misc]
+
+from checks import present
+
+if TYPE_CHECKING:
+    from numbergoup.ui_qt.games.taproom.game_card import GameCard
+
+from numbergoup.games.arcade.collide import Ball, Post, Solid, Wall, move
+from numbergoup.games.arcade.core import STEP, ArcadeGame, Control, Phase
+from numbergoup.games.arcade.vector import Vec
+from numbergoup.games.cabinets import Cabinet
+from numbergoup.profiles import ProfileStore
+from numbergoup.service.book import Book
+from numbergoup.vault import ScryptCost
+
+CHEAP = ScryptCost(n=2**10)
+
+
+class Bounce(ArcadeGame):
+    """A test game: a ball bounces round a box; steer a bat; it's over when the ball sinks."""
+
+    width = 160.0
+    height = 100.0
+
+    def __init__(self, seed: int) -> None:
+        super().__init__(seed)
+        self.bat = 80.0
+        self.ball = Ball(Vec(80, 50), Vec(self.random.uniform(-1, 1), -1.2), 3)
+        self.clicked: list[tuple[float, float, bool]] = []
+
+    def pressed(self, control: Control) -> None:
+        self.start()
+
+    def pointed(self, x: float, y: float, *, alt: bool) -> None:
+        self.clicked.append((x, y, alt))
+        self.start()
+
+    def update(self) -> None:
+        self.bat += 2 * (self.held(Control.RIGHT) - self.held(Control.LEFT))
+        solids: list[Solid] = [
+            Wall(Vec(0, 0), Vec(160, 0)),
+            Wall(Vec(0, 0), Vec(0, 100)),
+            Wall(Vec(160, 0), Vec(160, 100)),
+            Post(Vec(80, 20), 6, tag="bumper"),
+        ]
+        for hit in move(self.ball, solids):
+            self.score += 10 if hit.solid.tag == "bumper" else 1
+        if self.ball.position.y > self.height:
+            self.end()
+
+
+def draw(sketch: object, game: Bounce) -> None:
+    from numbergoup.ui_qt.arcade.sketch import Sketch
+
+    assert isinstance(sketch, Sketch)
+    colours = sketch.colours
+    sketch.frame(0, 0, game.width, game.height)
+    sketch.placeholder(10, 10, 30, 20, "bat")
+    sketch.circle(Vec(80, 20), 6, line=colours.amber)
+    sketch.circle(game.ball.position, game.ball.radius, fill=colours.primary)
+    sketch.box(game.bat - 10, 92, 20, 3, fill=colours.text, radius=1)
+    sketch.line(Vec(0, 99), Vec(160, 99), colour=colours.red)
+    sketch.text(80, 60, "test", points=8, bold=True)
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class ArcadeTests(unittest.TestCase):
+    app: QApplication
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = qt_app()
+
+    def setUp(self) -> None:
+        from numbergoup.ui_qt.app import MainWindow
+        from numbergoup.ui_qt.arcade import shelf
+        from numbergoup.ui_qt.arcade.spec import GameSpec
+
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        store = ProfileStore(Path(self._dir.name), cost=CHEAP)
+        database, _ = store.create("Jim", "correct horse")
+        self.spec = GameSpec(
+            Cabinet.SNAKE, Bounce, draw, "Left and right steer", ready="Press a key to start"
+        )
+        patch = mock.patch.dict(shelf.SHELF, {Cabinet.SNAKE: self.spec})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.book = Book(database)
+        self.window = MainWindow(self.book)
+        self.window.resize(1600, 1000)
+        self.window.show()
+        self.addCleanup(lambda: self.window.close() if self.window.isVisible() else None)
+        self.app.processEvents()
+
+    def snake_card(self) -> GameCard:
+        cards = present(self.window.taproom_page).cards
+        return next(card for card in cards if card.cabinet is Cabinet.SNAKE)
+
+    def open(self) -> None:
+        self.window.open_taproom()
+        card = self.snake_card()
+        self.assertTrue(card.play.isEnabled())
+        self.assertEqual(card.note.text(), "Not played yet")
+        card.play.click()
+        self.app.processEvents()
+        self.page = present(self.window.game_page)
+        self.view = self.page.view
+
+    def game(self) -> Bounce:
+        game = self.view.game
+        assert isinstance(game, Bounce)
+        return game
+
+    def run_for(self, seconds: float) -> None:
+        self.view.tick(seconds)
+
+    def test_a_game_opens_from_its_card_and_waits_for_the_first_move(self) -> None:
+        self.open()
+        self.assertTrue(self.window.game_open)
+        self.assertIn("Snake", self.page.title.text())
+        self.assertEqual(self.page.stat.text(), "Hearth game")
+        self.assertIn("Left and right steer", self.page.controls.text())
+        self.assertEqual(self.view.note(), "Press a key to start")
+        self.run_for(1.0)
+        self.assertEqual(self.game().ticks, 0, "nothing moves before the first move")
+        self.assertIs(self.window.focusWidget(), self.view, "keys go to the game")
+
+    def test_keys_steer_and_time_moves_in_steps(self) -> None:
+        self.open()
+        QTest.keyPress(self.view, Qt.Key.Key_Right)
+        self.assertIs(self.game().phase, Phase.PLAYING)
+        self.assertTrue(self.game().held(Control.RIGHT))
+        self.run_for(STEP * 10)
+        self.assertEqual(self.game().ticks, 10)
+        self.assertEqual(self.game().bat, 100)
+        QTest.keyRelease(self.view, Qt.Key.Key_Right)
+        self.assertFalse(self.game().held(Control.RIGHT))
+        QTest.keyPress(self.view, Qt.Key.Key_D)  # the letters work too
+        self.assertTrue(self.game().held(Control.RIGHT))
+        self.assertEqual(self.view.note(), "")
+
+    def test_pausing_with_p_and_when_looking_away(self) -> None:
+        self.open()
+        QTest.keyPress(self.view, Qt.Key.Key_P)
+        self.assertFalse(self.view.paused, "nothing to pause before it starts")
+        QTest.keyPress(self.view, Qt.Key.Key_Left)
+        QTest.keyPress(self.view, Qt.Key.Key_P)
+        self.assertTrue(self.view.paused)
+        self.assertFalse(self.game().held(Control.LEFT), "keys are let go")
+        self.assertIn("Paused", self.view.note())
+        self.assertEqual(self.page.bar.pause.text(), "Carry on")
+        ticks = self.game().ticks
+        self.run_for(1.0)
+        self.assertEqual(self.game().ticks, ticks, "time stands still")
+        QTest.mouseClick(self.view, Qt.MouseButton.LeftButton)
+        self.assertFalse(self.view.paused, "a click carries on")
+        self.assertEqual(self.game().clicked, [], "without clicking in the game")
+        self.page.bar.pause.click()
+        self.assertTrue(self.view.paused)
+        self.page.bar.pause.click()
+        self.assertFalse(self.view.paused)
+        self.window.close_game()
+        self.assertTrue(self.view.paused, "leaving pauses it")
+        self.assertTrue(self.window.taproom_open)
+
+    def test_clicks_reach_the_game_in_its_units(self) -> None:
+        self.open()
+        fit = self.view.fit()
+        point = fit.to_screen(40, 25)
+        QTest.mouseClick(
+            self.view, Qt.MouseButton.RightButton, pos=QPoint(round(point.x()), round(point.y()))
+        )
+        ((x, y, alt),) = self.game().clicked
+        self.assertAlmostEqual(x, 40, delta=0.5)
+        self.assertAlmostEqual(y, 25, delta=0.5)
+        self.assertTrue(alt)
+        QTest.mouseClick(self.view, Qt.MouseButton.LeftButton, pos=QPoint(2, 2))
+        self.assertEqual(len(self.game().clicked), 1, "outside the play area")
+
+    def test_a_finished_game_is_noted_and_a_new_best_announced(self) -> None:
+        self.open()
+        QTest.keyPress(self.view, Qt.Key.Key_Space)
+        while not self.game().over:
+            self.run_for(0.2)
+        score = self.game().score
+        self.assertGreater(score, 0)
+        self.assertEqual(self.view.note(), "Game over · Enter for a new game")
+        self.assertEqual(self.book.arcade.best(Cabinet.SNAKE), score)
+        self.assertIn("New best", present(self.window._status).text())
+        self.assertEqual(self.page.bar.best.text(), f"{score:,}")
+        self.run_for(0.2)
+        self.assertEqual(self.book.arcade.scores().plays(Cabinet.SNAKE), 1, "noted once")
+
+        QTest.keyPress(self.view, Qt.Key.Key_Return)
+        self.assertFalse(self.game().over, "a new game")
+        self.assertEqual(self.page.bar.score.text(), "0")
+        self.page.bar.again.click()
+        self.assertIs(self.game().phase, Phase.READY)
+        QTest.keyPress(self.page, Qt.Key.Key_Escape)
+        self.assertTrue(self.window.taproom_open)
+        card = self.snake_card()
+        self.assertEqual(card.note.text(), f"Best {score:,}  ·  1 played")
+
+    def test_it_draws_in_both_themes(self) -> None:
+        self.open()
+        QTest.keyPress(self.view, Qt.Key.Key_Space)
+        self.run_for(0.5)
+        self.assertFalse(self.view.grab().isNull())
+        self.window.toggle_theme()
+        self.app.processEvents()
+        self.assertFalse(self.window.game_open, "a new theme rebuilds the window")
+        self.window.open_game(Cabinet.SNAKE)
+        self.assertTrue(present(self.window.game_page).isVisible())
+
+    def test_the_fit_keeps_the_shape_and_centres(self) -> None:
+        from numbergoup.ui_qt.arcade.sketch import MARGIN, Fit
+
+        fit = Fit.of(160, 100, 1000 + 2 * MARGIN, 300 + 2 * MARGIN)
+        self.assertEqual(fit.scale, 3.0)
+        self.assertEqual((fit.left, fit.top), ((1024 - 480) / 2, MARGIN))
+        back = fit.to_game(fit.to_screen(12, 34).x(), fit.to_screen(12, 34).y())
+        self.assertAlmostEqual(back.x, 12)
+        self.assertAlmostEqual(back.y, 34)
+
+
+if __name__ == "__main__":
+    unittest.main()

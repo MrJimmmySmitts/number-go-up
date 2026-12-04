@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 ALL_DONE_DAILY = "All done for today!\nThey'll be back tomorrow. Records lists what you did."
 ALL_DONE_DUTIES = "All caught up on this week's duties.\nEach comes back on its next due day."
 NO_DUTIES = "No weekly duties yet.\nRight-click any task  ›  Schedule to give it a day."
+NO_DAILY = "No daily tasks yet.\nThe Add tasks panel's routine survey helps you pick some."
 SEARCH_DELAY_MS = 220
 SEARCH_LIMIT = 60
 
@@ -130,6 +131,8 @@ class GalleryBoard(QFrame):
             self._fill_daily()
         else:
             self._fill_duties()
+        if self._search is not None:
+            self._search.setPlaceholderText(f"Search {self.book.tasks.catalogue_size()} tasks…")
         self.gallery.show_page(page, glide=False)
 
     def cards(self) -> list[TaskCard]:
@@ -156,6 +159,8 @@ class GalleryBoard(QFrame):
                 self._message(ALL_DONE_DAILY)
             elif done:
                 self._message(f"Everything matching “{query}” is done today.")
+            elif not query and self._category is None and self._rarity is None:
+                self._message(NO_DAILY)
             else:
                 self._message(
                     f"Nothing matches “{query}”." if query else "Nothing here with these filters.",

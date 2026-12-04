@@ -130,9 +130,9 @@ def prepare(connection: sqlite3.Connection) -> HybridClock:
                 connection.execute(
                     "UPDATE tasks SET starred = 1 WHERE archived = 0 AND kind = 'normal'"
                 )
-            if version < 4:
+            if 1 <= version < 4:
                 categorise(connection)
-                _fill_catalogue(connection, fresh=version == 0)
+                _fill_catalogue(connection)
             if version < 6:
                 connection.execute("UPDATE notes SET colour = 'blue' WHERE colour = 'yellow'")
                 connection.execute(
@@ -209,10 +209,11 @@ def categorise(connection: sqlite3.Connection) -> None:
     )
 
 
-def _fill_catalogue(connection: sqlite3.Connection, *, fresh: bool) -> None:
-    """Add the built-in catalogue, skipping anything already there by name.
+def _fill_catalogue(connection: sqlite3.Connection) -> None:
+    """Give a database from before the catalogue (schema 4) the default tasks.
 
-    On a brand-new database a starter set is put straight into My tasks.
+    Anything already there by name is skipped. A brand-new database starts with
+    no tasks: its owner picks them in the routine survey.
     """
     existing = {
         row[0].casefold()
@@ -220,8 +221,8 @@ def _fill_catalogue(connection: sqlite3.Connection, *, fresh: bool) -> None:
     }
     stamp = now_text()
     connection.executemany(
-        "INSERT INTO tasks (uid, title, rarity, skills, created_at, category, starred)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO tasks (uid, title, rarity, skills, created_at, category)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
         [
             (
                 catalogue_uid(item.title),
@@ -230,7 +231,6 @@ def _fill_catalogue(connection: sqlite3.Connection, *, fresh: bool) -> None:
                 skills_to_text(item.skills),
                 stamp,
                 item.category.value,
-                int(fresh and item.starter),
             )
             for item in CATALOGUE
             if item.title.casefold() not in existing

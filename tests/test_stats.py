@@ -12,7 +12,7 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.catalogue import CATALOGUE, catalogue_uid
+from numbergoup.catalogue import CATALOGUE, fixed_uid
 from numbergoup.domain.journal import JOURNAL_SKILLS
 from numbergoup.domain.skills import (
     DEFAULT_SKILL,
@@ -59,9 +59,9 @@ class StatTests(unittest.TestCase):
     def test_every_catalogue_task_has_a_stat(self) -> None:
         self.assertTrue(all(item.skills for item in CATALOGUE))
         by_title = {item.title: item for item in CATALOGUE}
-        self.assertEqual(by_title["Check the budget"].skills, (S.HEARTH,))
-        self.assertEqual(by_title["Meditate for 10 minutes"].skills, (S.SPIRIT,))
-        self.assertEqual(by_title["Sketch for 10 minutes"].skills, (S.SPIRIT,))
+        self.assertEqual(by_title["Check your budget and spending"].skills, (S.HEARTH,))
+        self.assertEqual(by_title["Meditate for ten minutes"].skills, (S.SPIRIT,))
+        self.assertEqual(by_title["Do something creative"].skills, (S.SPIRIT,))
         self.assertEqual(by_title["Do the dishes"].skills, (S.HEARTH,))
 
 
@@ -77,18 +77,15 @@ class RetagTests(unittest.TestCase):
         text = resources.files("numbergoup").joinpath("data", RETAG_FILE).read_text("utf-8")
         return parse_retags(text)
 
-    def test_the_retag_list_matches_the_catalogue(self) -> None:
-        by_title = {item.title: item for item in CATALOGUE}
+    def test_the_retag_list_changes_every_task_it_names(self) -> None:
         retags = self.retags()
         self.assertGreater(len(retags), 100)
         for title, before, after in retags:
-            self.assertIn(title, by_title)
-            self.assertEqual(by_title[title].skills, after, title)
             self.assertNotEqual(before, frozenset(after), title)
 
     def skills_of(self, database: Database, title: str) -> tuple[Skill, ...]:
         row = database._conn.execute(
-            "SELECT skills FROM tasks WHERE uid = ?", (catalogue_uid(title),)
+            "SELECT skills FROM tasks WHERE uid = ?", (fixed_uid(title),)
         ).fetchone()
         return skills_from_text(row[0])
 
@@ -100,10 +97,12 @@ class RetagTests(unittest.TestCase):
             "Sketch for 10 minutes": "dexterity",  # Dexterity then: Spirit now
             "Play a sport for an hour": "charisma",  # changed by the user: kept
         }
-        with conn:
+        with conn:  # built-in tasks of the time, which have since left the default tasks
             for title, skills in old.items():
                 conn.execute(
-                    "UPDATE tasks SET skills = ? WHERE uid = ?", (skills, catalogue_uid(title))
+                    "INSERT INTO tasks (uid, title, rarity, skills, created_at)"
+                    " VALUES (?, ?, 'common', ?, '2026-11-01T09:00:00')",
+                    (fixed_uid(title), title, skills),
                 )
             conn.execute("PRAGMA user_version = 7")
         database.close()

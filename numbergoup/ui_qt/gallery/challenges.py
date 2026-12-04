@@ -14,6 +14,10 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.host import ChallengeHost
 
 ALL_DONE = "Every challenge done today! New picks at midnight."
+NONE_YET = (
+    "Challenges are dealt from your tasks that aren't daily or weekly.\n"
+    "Add things you do now and then from the Add tasks panel."
+)
 
 
 class ChallengeStrip(QFrame):
@@ -70,8 +74,8 @@ class ChallengeStrip(QFrame):
         )
         for state in states:
             self.gallery.add(TaskCard(self.host, state))
-        if picks and not states:
-            message = QLabel(ALL_DONE)
+        if not states:
+            message = QLabel(ALL_DONE if picks else NONE_YET)
             message.setObjectName("faint")
             self.gallery.add(message, card=False)
         self.gallery.show_page(page, glide=False)

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
+
+if TYPE_CHECKING:
+    from numbergoup.service.book import Book
 
 T = TypeVar("T")
 
@@ -25,3 +28,19 @@ def of_type(value: object, kind: type[T]) -> T:
             f"expected a {kind.__name__}, got {type(value).__name__}"
         )
     return value
+
+
+def add_default_tasks(book: Book) -> None:
+    """Give a profile every default task, as profiles made before the routine survey had.
+
+    They're unscheduled and only the starters are pinned, so tests can schedule what they
+    need. Each has its fixed uid, so two devices filled this way match.
+    """
+    from numbergoup.catalogue import CATALOGUE  # after the tests set sys.path
+    from numbergoup.domain.routine import NOW_AND_THEN
+    from numbergoup.service.routine import Answer
+
+    book.routine.answer(NOW_AND_THEN.key, [Answer(item.title) for item in CATALOGUE])
+    for state in book.tasks.states():
+        if any(item.starter and item.title == state.task.title for item in CATALOGUE):
+            book.tasks.set_starred(state.task.id, True)

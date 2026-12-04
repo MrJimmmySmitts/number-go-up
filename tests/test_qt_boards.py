@@ -23,11 +23,13 @@ try:
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton, QWidget
     from qt_fakes import choosing, qt_app
+    from shiboken6 import isValid
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from checks import of_type, present
+from checks import add_default_tasks, of_type, present
 
+from numbergoup.catalogue import CATALOGUE
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
@@ -47,6 +49,9 @@ except ImportError:  # no PySide6
 CHEAP = ScryptCost(n=2**10)
 
 
+EVERYDAY_IDEAS = {item.title for item in CATALOGUE if item.question in ("every_day", "would_like")}
+
+
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class QtBoardTests(unittest.TestCase):
     app: QApplication
@@ -62,6 +67,10 @@ class QtBoardTests(unittest.TestCase):
         store = ProfileStore(Path(self._dir.name), cost=CHEAP)
         database, _ = store.create("Jim", "correct horse")
         self.book = Book(database)
+        add_default_tasks(self.book)
+        for state in self.book.tasks.states():  # enough cards for a few pages
+            if state.task.title in EVERYDAY_IDEAS:
+                self.book.tasks.set_starred(state.task.id, True)
         self.window = MainWindow(self.book)
         self.window.resize(1440, 900)
         self.window.show()
@@ -94,7 +103,8 @@ class QtBoardTests(unittest.TestCase):
         frozen = mock.Mock(monotonic=mock.Mock(return_value=later))
         with mock.patch.object(hold_module, "time", frozen):
             self.settle()
-        QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
+        if isValid(card):  # a completed card leaves the board (and may be gone already)
+            QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         self.settle()
 
     def titles(self, board: GalleryBoard | ChallengeStrip) -> list[str]:
@@ -198,10 +208,10 @@ class QtBoardTests(unittest.TestCase):
 
     def test_search_and_filters(self) -> None:
         search = present(self.daily._search)
-        QTest.keyClicks(search, "bird")
+        QTest.keyClicks(search, "bed")
         self.daily._search_now()
         self.assertTrue(self.titles(self.daily))
-        self.assertTrue(all("bird" in t.casefold() for t in self.titles(self.daily)))
+        self.assertTrue(all("bed" in t.casefold() for t in self.titles(self.daily)))
         self.assertIn("found", self.daily._subtitle.text())
         search.clear()
         self.daily._set_rarity(Rarity.LEGENDARY)
@@ -230,13 +240,21 @@ class QtBoardTests(unittest.TestCase):
     def test_empty_boards_without_a_search(self) -> None:
         from numbergoup.ui_qt.gallery import board
 
+        sweep = self.book.tasks.find("Sweep the floor")[0].task
+        self.book.tasks.set_schedule(sweep.id, 1 << 3)
         everything = self.book.tasks.daily("", None, None)
         finished = [replace(state, done_today=True) for state in everything]
-        for found, expected in ((finished, board.ALL_DONE_DAILY), ([], "these filters")):
+        for found, expected in ((finished, board.ALL_DONE_DAILY), ([], board.NO_DAILY)):
             with mock.patch.object(self.book.tasks, "daily", return_value=found):
                 self.daily.refresh()
             self.settle()
             self.assertTrue(any(expected in t for t in self.messages(self.daily)), expected)
+        self.daily._set_rarity(Rarity.LEGENDARY)
+        with mock.patch.object(self.book.tasks, "daily", return_value=[]):
+            self.daily.refresh()
+        self.settle()
+        self.assertTrue(any("these filters" in t for t in self.messages(self.daily)))
+        self.daily._set_rarity(None)
         with mock.patch.object(self.book.tasks, "weekly_duties", return_value=[]):
             self.duties.refresh()
         self.settle()

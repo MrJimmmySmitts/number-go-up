@@ -52,8 +52,8 @@ class PhoneTestCase(unittest.TestCase):
         self.host = FakeHost(self.companion)
 
     def make_profile(self, name: str = "Allo") -> str:
-        database, _code = self.companion.store.create(name, PASSWORD)
-        database.close()
+        self.companion.create(name, PASSWORD)  # made on the phone: it gets the starters
+        self.companion.lock()
         return next(p.id for p in self.companion.profiles() if p.name == name)
 
 

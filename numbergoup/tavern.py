@@ -80,6 +80,7 @@ class PanelKind(Enum):
     JOURNAL = ("journal", "Bullet journal")
     NOTES = ("notes", "Notes")
     TAPROOM = ("taproom", "Taproom")
+    ROUTINE = ("routine", "Add tasks")
 
     def __init__(self, key: str, label: str) -> None:
         """Unpack the member's value into named attributes."""
@@ -192,7 +193,8 @@ def make(placements: Iterable[Placement]) -> Layout:
 DEFAULT = make(
     (
         Placement(PanelKind.STATS, 0, 0, Size.WIDE),
-        Placement(PanelKind.TAPROOM, 2, 0, Size.WIDE),
+        Placement(PanelKind.TAPROOM, 2, 0, Size.SMALL),
+        Placement(PanelKind.ROUTINE, 3, 0, Size.SMALL),
         Placement(PanelKind.DAILY, 0, 1, Size.SQUARE),
         Placement(PanelKind.JOURNAL, 2, 1, Size.WIDE),
         Placement(PanelKind.NOTES, 2, 2, Size.WIDE),

@@ -24,7 +24,7 @@ try:
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from checks import of_type, present
+from checks import add_default_tasks, of_type, present
 
 from numbergoup.domain.corner import Corner
 from numbergoup.domain.rarity import Rarity
@@ -58,6 +58,7 @@ class QtWindowTests(unittest.TestCase):
         database, _ = self.store.create("Jim", "correct horse")
         self.profile_id = self.store.profiles()[0].id
         self.book = Book(database)
+        add_default_tasks(self.book)
         self.window = MainWindow(self.book)
         self.window.show()
         self.settle()
