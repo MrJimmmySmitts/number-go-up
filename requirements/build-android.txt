@@ -1,0 +1,4 @@
+# Building the Android app (tools/build_android.py); the versions match mobile/pyproject.toml.
+cryptography>=42
+flet[all]==1.1.4
+flet-audio==1.1.4

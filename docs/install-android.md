@@ -100,6 +100,34 @@ update must be signed with the same key.
 
    It stops straight away if a setting is missing or the keystore isn't there.
 
+   For the Play Store, add `--aab`: it builds an Android App Bundle in `mobile/build/aab`
+   instead of an APK.
+
+### Building on GitHub
+
+The release workflow (`.github/workflows/release.yml`) builds the signed bundle and APK
+for each version tag. It needs the upload key as four of the repository's Actions secrets.
+Add them once on GitHub: the repository's **Settings**, **Secrets and variables**,
+**Actions**, **New repository secret**.
+
+| Secret | What it holds |
+| --- | --- |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64` | The `.jks` file as text (below) |
+| `ANDROID_UPLOAD_KEY_ALIAS` | `upload` (the alias you chose) |
+| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | The keystore password |
+| `ANDROID_UPLOAD_KEY_PASSWORD` | The key password |
+
+To turn the key file into text, this copies it to the clipboard; paste it as the first
+secret's value:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\numbergoup-upload.jks")) | Set-Clipboard
+```
+
+GitHub keeps secrets encrypted and hides them in the build logs; only the Android job
+sees them, and it deletes the key file when it's done. Without them the release still
+happens, with only the desktop downloads.
+
 ### Or start on the phone
 
 - With no profiles yet, the phone offers **Create a profile**: a name, a password, then a

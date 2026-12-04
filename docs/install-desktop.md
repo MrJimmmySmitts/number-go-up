@@ -55,7 +55,7 @@ Number Go Up may use the network, allow it on private networks (it listens on TC
 another system). It needs the app's packages plus PyInstaller:
 
 ```
-python -m pip install cryptography PySide6-Essentials qrcode pyinstaller
+python -m pip install -r requirements/build-desktop.txt
 python tools/build_desktop.py
 ```
 

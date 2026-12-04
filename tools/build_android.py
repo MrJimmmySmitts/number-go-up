@@ -3,8 +3,10 @@
     python tools/build_android.py                     # all phone CPU types, debug-signed
     python tools/build_android.py x86_64              # just the emulator's, quicker
     python tools/build_android.py --release arm64-v8a # signed with your own key
+    python tools/build_android.py --release --aab     # the bundle for the Play Store
 
-The APK lands in mobile/build/apk. The desktop UI (ui_qt) isn't copied; the phone
+The APK lands in mobile/build/apk; with ``--aab``, an Android App Bundle (what
+the Play Store takes) lands in mobile/build/aab instead. The desktop UI (ui_qt) isn't copied; the phone
 never uses it. Its version is the project's (pyproject.toml), with a build number
 made from it, so a newer APK installs over an older one. Extra arguments are
 passed on to ``flet build``.
@@ -28,6 +30,8 @@ BUNDLED = MOBILE / "src" / "numbergoup"
 LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
 RELEASE = "--release"
+AAB = "--aab"
+OWN_FLAGS = {RELEASE, AAB}
 SIGNING_SETTINGS = (
     "FLET_ANDROID_SIGNING_KEY_STORE",
     "FLET_ANDROID_SIGNING_KEY_ALIAS",
@@ -66,8 +70,9 @@ def copy_core() -> None:
 
 def main(arguments: list[str]) -> int:
     release = RELEASE in arguments
+    target = "aab" if AAB in arguments else "apk"
     arches = [a for a in arguments if a in ARCHES]
-    extra = [a for a in arguments if a not in ARCHES and a != RELEASE]
+    extra = [a for a in arguments if a not in ARCHES and a not in OWN_FLAGS]
     if release:
         problem = signing_problem(dict(os.environ))
         if problem:
@@ -76,7 +81,7 @@ def main(arguments: list[str]) -> int:
     version = project_version()
     copy_core()
     command = [
-        "flet", "build", "apk", str(MOBILE), "--yes",
+        "flet", "build", target, str(MOBILE), "--yes",
         "--build-version", version, "--build-number", str(build_number(version)),
         *extra,
     ]  # fmt: skip

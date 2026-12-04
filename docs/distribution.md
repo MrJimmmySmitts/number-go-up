@@ -23,9 +23,9 @@ Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install
 - **Desktop:** runs from source only (`NumberGoUp.pyw` with Python and PySide6).
 - **Cross-platform:** data folders (`storage/files.py`) and profile locking (`profiles.py`)
   already handle Windows, macOS and Linux.
-- **Missing:** automated builds and the Play listing. (D1 added the licence, icons, privacy
-  policy and About; D2 lets the phone work on its own; D3 the desktop bundles and
-  installers.)
+- **Missing:** the Play listing. (D1 added the licence, icons, privacy policy and About;
+  D2 lets the phone work on its own; D3 the desktop bundles and installers; D4 the
+  automated builds.)
 
 ## 3. Phases
 
@@ -99,14 +99,28 @@ How to install and build: [install-desktop.md](install-desktop.md).
   copy's smoke test, and an uninstall that removes the program and shortcuts but leaves
   profiles. The macOS and Linux packaging first run on D4's build machines.
 
-### Phase D4: Automated builds
+### Phase D4: Automated builds (done)
 
-- **GitHub Actions:** the tests, ruff and mypy run on every push.
-- **On a version tag** (`v*`): builds on Windows, macOS and Linux runners, plus the Android
-  bundle (AAB), and attaches everything to a draft GitHub Release with notes from the
-  commits. You check the draft and publish it.
+- **Checks** (`.github/workflows/checks.yml`): on every push to `main` and every pull
+  request, the tests run on Linux and Windows, and ruff and mypy run once. The tools'
+  versions are pinned in `requirements/dev.txt`.
+- **Releases** (`.github/workflows/release.yml`): pushing a version tag (`v*`) builds
+  everything and makes a **draft** GitHub Release, with notes from the commits and a
+  `SHA256SUMS.txt`. You check the draft and publish it.
+  - First `tools/release_check.py` checks the tag matches the version in all three files,
+    so a tag pushed before the bump stops before anything is built.
+  - Desktop, with `tools/build_desktop.py` (each bundle smoke-tested): Windows (installer
+    and zip), macOS Apple Silicon and Intel (a `.dmg` each), and Linux (AppImage and
+    `.tar.gz`, built on Ubuntu 22.04 so it runs on newer systems too).
+  - Android: the signed App Bundle for the Play Store (`build_android.py --aab`) and a
+    signed APK for installing by hand.
+- **Trying the builds without a release:** Actions, **Release**, **Run workflow**. The
+  files are kept as that run's artifacts.
 - **Signing secrets:** the Android upload key and its passwords go into the repository's
-  Actions secrets, never into the repo.
+  Actions secrets, never into the repo (docs/install-android.md, "Building on GitHub").
+  Without them the release has only the desktop downloads.
+- **Cost:** free for a public repository. A private one uses the monthly free minutes, and
+  macOS minutes count ten times, so a release uses roughly 100–200 of the 2,000.
 
 ### Phase D5: The Play Store
 
@@ -130,9 +144,11 @@ How to install and build: [install-desktop.md](install-desktop.md).
 1. Bump the version in `pyproject.toml`, `mobile/pyproject.toml` and
    `numbergoup/domain/about.py` (pre-1.0 until the final release; the Android build number
    comes from it; `tests/test_release.py` fails if they differ).
-2. Commit and tag `vX.Y.Z`, then push the tag.
-3. Actions builds everything into a draft Release; check it and publish.
-4. Upload the AAB to the Play Console's testing track, then promote it.
+2. Commit and push, and wait for **Checks** to pass.
+3. Tag it and push the tag: `git tag v0.3.0`, then `git push origin v0.3.0`.
+4. Actions builds everything into a draft Release (about 30–60 minutes; the Android build
+   downloads Flutter each time). Check the files, edit the notes, and publish it.
+5. Upload the `.aab` to the Play Console's testing track, then promote it.
 
 ## 5. Costs
 

@@ -1,0 +1,172 @@
+"""The release tooling: the tag check, the Android bundle option, requirements and workflows."""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import os
+import re
+import tomllib
+import unittest
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+from unittest import mock
+
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")
+
+try:
+    import yaml
+except ImportError:  # only the workflow tests need it
+    yaml = None  # type: ignore[assignment]
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOWS = ROOT / ".github" / "workflows"
+
+
+def load_tool(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+release_check = load_tool("release_check")
+build_android = load_tool("build_android")
+
+
+def requirement_names(path: Path) -> dict[str, str]:
+    """Return each requirement in ``path`` (following ``-r``), name to the whole line."""
+    found: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#")[0].strip()
+        if line.startswith("-r "):
+            found |= requirement_names(path.parent / line[3:].strip())
+        elif line:
+            name = re.split(r"[<>=\[ ]", line)[0].lower()
+            found[name] = line
+    return found
+
+
+class ReleaseCheckTests(unittest.TestCase):
+    def test_the_tag_must_match_every_version(self) -> None:
+        found = release_check.versions()
+        version = found["pyproject.toml"]
+        self.assertEqual(set(found.values()), {version}, "one version everywhere")
+        self.assertEqual(release_check.problems(f"v{version}", found), [])
+        wrong = release_check.problems("v9.9.9", found)
+        self.assertEqual(len(wrong), 3)
+        self.assertIn(f"mobile/pyproject.toml says {version}, not 9.9.9.", wrong)
+        self.assertIn("isn't a version tag", release_check.problems("0.3.0", found)[0])
+        self.assertIn("isn't a version tag", release_check.problems("v0.3", found)[0])
+
+    def test_main_says_what_to_do(self) -> None:
+        version = release_check.versions()["pyproject.toml"]
+        with mock.patch("sys.stdout", io.StringIO()) as shown:
+            self.assertEqual(release_check.main([f"v{version}"]), 0)
+        self.assertIn("matches", shown.getvalue())
+        with mock.patch("sys.stderr", io.StringIO()) as shown:
+            self.assertEqual(release_check.main(["v9.9.9"]), 1)
+            self.assertEqual(release_check.main([]), 2)
+        self.assertIn("Bump the version", shown.getvalue())
+
+
+class AndroidBundleTests(unittest.TestCase):
+    def build(self, *arguments: str) -> list[str]:
+        with (
+            mock.patch.object(build_android, "copy_core"),
+            mock.patch.object(build_android.subprocess, "call", return_value=0) as call,
+            mock.patch("sys.stdout", io.StringIO()),
+        ):
+            self.assertEqual(build_android.main(list(arguments)), 0)
+        return list(call.call_args.args[0])
+
+    def test_aab_builds_the_play_store_bundle(self) -> None:
+        self.assertEqual(self.build()[:3], ["flet", "build", "apk"])
+        command = self.build("--aab", "arm64-v8a")
+        self.assertEqual(command[:3], ["flet", "build", "aab"])
+        self.assertNotIn("--aab", command, "it isn't passed on to flet")
+        self.assertEqual(command[-2:], ["--arch", "arm64-v8a"])
+
+
+class RequirementsTests(unittest.TestCase):
+    def test_the_app_requirements_match_pyproject(self) -> None:
+        with (ROOT / "pyproject.toml").open("rb") as stream:
+            declared = tomllib.load(stream)["project"]["dependencies"]
+        listed = requirement_names(ROOT / "requirements" / "app.txt")
+        self.assertEqual(sorted(listed.values()), sorted(declared))
+
+    def test_the_phone_versions_match_mobile_pyproject(self) -> None:
+        with (ROOT / "mobile" / "pyproject.toml").open("rb") as stream:
+            declared = tomllib.load(stream)["project"]["dependencies"]
+        pins = {re.split(r"[<>=]", d)[0].lower(): d for d in declared}
+        for name in ("build-android.txt", "dev.txt"):
+            listed = requirement_names(ROOT / "requirements" / name)
+            for package in ("flet", "flet-audio"):
+                with self.subTest(name, package=package):
+                    version = pins[package].split("==")[1]
+                    self.assertTrue(listed[package].endswith(f"=={version}"), listed[package])
+
+    def test_the_build_and_check_tools_are_pinned(self) -> None:
+        desktop = requirement_names(ROOT / "requirements" / "build-desktop.txt")
+        self.assertIn("==", desktop["pyinstaller"])
+        dev = requirement_names(ROOT / "requirements" / "dev.txt")
+        for tool in ("pytest", "ruff", "mypy", "pyyaml"):
+            self.assertIn("==", dev[tool], tool)
+
+
+@unittest.skipIf(yaml is None, "PyYAML isn't installed")
+class WorkflowTests(unittest.TestCase):
+    def load(self, name: str) -> dict[str, Any]:
+        loaded = yaml.safe_load((WORKFLOWS / name).read_text(encoding="utf-8"))
+        loaded["on"] = loaded.pop(True, loaded.get("on"))  # YAML reads a bare `on` as true
+        return loaded
+
+    def commands(self, job: dict[str, Any]) -> str:
+        return "\n".join(step.get("run", "") for step in job["steps"])
+
+    def test_checks_run_the_tests_ruff_and_mypy(self) -> None:
+        flow = self.load("checks.yml")
+        self.assertEqual(flow["on"]["push"]["branches"], ["main"])
+        self.assertIn("pull_request", flow["on"])
+        self.assertEqual(flow["permissions"], {"contents": "read"})
+        lint = self.commands(flow["jobs"]["lint"])
+        for command in ("ruff check .", "ruff format --check .", "mypy"):
+            self.assertIn(command, lint)
+        self.assertIn("pytest", self.commands(flow["jobs"]["test"]))
+        self.assertEqual(flow["env"]["NUMBERGOUP_SILENT"], "1")
+
+    def test_a_tag_builds_everything_into_a_draft(self) -> None:
+        flow = self.load("release.yml")
+        self.assertEqual(flow["on"]["push"]["tags"], ["v*"])
+        self.assertIn("workflow_dispatch", flow["on"])
+        jobs = flow["jobs"]
+        self.assertIn("tools/release_check.py", self.commands(jobs["check"]))
+        systems = {entry["os"] for entry in jobs["desktop"]["strategy"]["matrix"]["include"]}
+        self.assertTrue(any(s.startswith("windows") for s in systems))
+        self.assertTrue(any(s.startswith("ubuntu") for s in systems))
+        self.assertEqual(sum(s.startswith("macos") for s in systems), 2, "both Mac CPU types")
+        self.assertIn("tools/build_desktop.py", self.commands(jobs["desktop"]))
+        android = self.commands(jobs["android"])
+        self.assertIn("--release --aab", android)
+        self.assertIn('rm -f "$RUNNER_TEMP/upload.jks"', android)
+        release = jobs["release"]
+        self.assertEqual(release["permissions"], {"contents": "write"})
+        self.assertIn("--draft", self.commands(release))
+        self.assertEqual(flow["permissions"], {"contents": "read"}, "only the release writes")
+
+    def test_secrets_only_reach_the_android_job(self) -> None:
+        for name in ("checks.yml", "release.yml"):
+            text = (WORKFLOWS / name).read_text(encoding="utf-8")
+            flow = self.load(name)
+            for job_name, job in flow["jobs"].items():
+                if job_name != "android":
+                    with self.subTest(name, job=job_name):
+                        self.assertNotIn("secrets.", yaml.safe_dump(job))
+            if name == "checks.yml":
+                self.assertNotIn("secrets.", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

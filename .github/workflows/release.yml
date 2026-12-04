@@ -1,0 +1,172 @@
+# Builds every download and puts them in a draft GitHub Release.
+#
+# - Pushing a version tag (git tag v0.3.0; git push origin v0.3.0) builds everything and
+#   makes a draft release with notes from the commits. Check it, then publish it.
+# - Run it by hand (Actions, Release, Run workflow) to try the builds without a release:
+#   the files are kept as the run's artifacts instead.
+#
+# The Android builds need the upload key in the repository's Actions secrets
+# (docs/install-android.md, "Building on GitHub"). Without them the Android job says so
+# and the release has only the desktop downloads.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NUMBERGOUP_SILENT: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: python tools/release_check.py "${{ github.ref_name }}"
+
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: macOS Apple Silicon
+            os: macos-latest
+          - name: macOS Intel
+            os: macos-15-intel
+          - name: Linux
+            os: ubuntu-22.04  # an older Linux, so the AppImage runs on newer ones too
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/*.txt
+      - if: runner.os == 'Linux'
+        name: Install Qt's libraries and appimagetool
+        run: |
+          sh tools/install_linux_qt_libs.sh
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
+          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+      - if: runner.os == 'Windows'
+        name: Install Inno Setup (if the machine lacks it)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+      - run: python -m pip install -r requirements/build-desktop.txt
+      - run: python tools/build_desktop.py
+      - uses: actions/upload-artifact@v5
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/*.dmg
+            dist/*.AppImage
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  android:
+    name: Android
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+      FLET_ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+      FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+      FLET_ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+    steps:
+      - id: key
+        name: Look for the upload key
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No Android upload key in the Actions secrets, so no Android build."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.key.outputs.present == 'true'
+        uses: actions/checkout@v5
+      - if: steps.key.outputs.present == 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/*.txt
+      - if: steps.key.outputs.present == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - if: steps.key.outputs.present == 'true'
+        name: Unpack the upload key
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "FLET_ANDROID_SIGNING_KEY_STORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - if: steps.key.outputs.present == 'true'
+        run: python -m pip install -r requirements/build-android.txt
+      - if: steps.key.outputs.present == 'true'
+        name: Build the Play Store bundle and the APK
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          mkdir -p dist
+          python tools/build_android.py --release --aab
+          cp mobile/build/aab/*.aab "dist/NumberGoUp-$version-android.aab"
+          python tools/build_android.py --release
+          cp mobile/build/apk/*.apk "dist/NumberGoUp-$version-android.apk"
+      - if: always() && steps.key.outputs.present == 'true'
+        name: Remove the upload key
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - if: steps.key.outputs.present == 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: android
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Draft the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Make the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l dist
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          gh release create "$TAG" dist/* \
+            --repo "${{ github.repository }}" \
+            --draft --verify-tag --generate-notes \
+            --title "Number Go Up ${TAG#v}"

@@ -151,6 +151,10 @@ sounds/                       generated sound effects, shared
 ```
 
 ## Check
+The tools are pinned in `requirements/dev.txt` (`python -m pip install -r requirements/dev.txt`).
+GitHub Actions runs the tests (on Linux and Windows), ruff and mypy on every push to `main`
+and every pull request (`.github/workflows/checks.yml`).
+
 ```
 python -m unittest discover -s tests -v
 ruff check . && ruff format --check .
@@ -238,6 +242,12 @@ smoke-tests the bundle, then makes the installer in `dist/`: an Inno Setup `.exe
 Windows, a `.dmg` on macOS, an AppImage on Linux. Details and the tools each needs:
 [docs/install-desktop.md](docs/install-desktop.md). The packaging files are in
 `packaging/` (`numbergoup.spec`, `windows/numbergoup.iss`, `linux/`).
+
+## Releases
+Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows, macOS (Apple
+Silicon and Intel) and Linux downloads and the Android bundle and APK, and put them in a
+draft GitHub Release (`.github/workflows/release.yml`). The steps are in
+[docs/distribution.md](docs/distribution.md), section 4.
 
 ## Icons
 `tools/make_icons.py` draws the icon (three rising bars on indigo) and writes every size:

@@ -1,0 +1,9 @@
+# The tests, linting and type checks (what CI runs), with the phone's UI so its tests run too.
+-r app.txt
+flet==1.1.4
+flet-audio==1.1.4
+pytest==9.0.2
+coverage==7.18.0
+ruff==0.17.6
+mypy==2.4.1
+PyYAML==6.0.4  # the workflow tests read the workflows

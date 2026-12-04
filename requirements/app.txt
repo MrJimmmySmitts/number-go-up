@@ -1,0 +1,4 @@
+# What the desktop app needs to run (the same as pyproject.toml's dependencies).
+cryptography>=42
+PySide6-Essentials>=6.8
+qrcode>=7.4

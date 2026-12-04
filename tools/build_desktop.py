@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import tomllib
 import zipfile
 from pathlib import Path
@@ -208,22 +209,23 @@ def package_macos(stem: str) -> list[Path]:
         shutil.copytree(BUNDLES / f"{APP_NAME}.app", staging / f"{APP_NAME}.app", symlinks=True)
         (staging / "Applications").symlink_to("/Applications")
         target.unlink(missing_ok=True)
-        subprocess.run(
-            [
-                "hdiutil",
-                "create",
-                "-volname",
-                APP_NAME,
-                "-srcfolder",
-                str(staging),
-                "-format",
-                "UDZO",
-                "-ov",
-                str(target),
-            ],
-            check=True,
-        )
+        command = [
+            "hdiutil", "create", "-volname", APP_NAME, "-srcfolder", str(staging),
+            "-format", "UDZO", "-ov", str(target),
+        ]  # fmt: skip
+        run_with_retries(command)
     return [target]
+
+
+def run_with_retries(command: list[str], tries: int = 3, pause: float = 5.0) -> None:
+    """Run ``command``, trying again after a pause if it fails (hdiutil is sometimes busy)."""
+    for attempt in range(1, tries + 1):
+        if subprocess.run(command, check=False).returncode == 0:
+            return
+        if attempt < tries:
+            print(f"{command[0]} failed; trying again ({attempt + 1} of {tries})", flush=True)
+            time.sleep(pause)
+    raise SystemExit(f"{command[0]} failed {tries} times.")
 
 
 def make_appdir(appdir: Path) -> None:

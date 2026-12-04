@@ -1,0 +1,3 @@
+# Building the desktop bundles and installers (tools/build_desktop.py).
+-r app.txt
+pyinstaller==6.22.3
