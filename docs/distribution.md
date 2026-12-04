@@ -1,8 +1,10 @@
-# Distribution: the Play Store and desktop installers
+# Distribution: free downloads on GitHub Releases
 
 Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install:
 
-- **Android:** on the Google Play Store, and the phone app works on its own.
+- **Android:** a signed APK on each GitHub Release, installed by hand; the phone app
+  works on its own. **The Play Store is on hold** (decided 2026-12-04; phase D5 is
+  prepared for later).
 - **Desktop:** a download and installer for **Windows and Linux**, attached to each
   tagged GitHub Release (like `v0.2.0`). No Python needed.
 - **Price:** free everywhere. No payments, accounts, ads or tracking.
@@ -14,7 +16,8 @@ Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install
 | Phone without a computer | **Works on its own.** The phone can create a profile; linking a computer is optional. |
 | Desktop systems | Windows and Linux. **No macOS download** (decided 2026-12-04): a Mac needs a Mac to build and test on, and $99 a year to sign. The app still runs on a Mac from source. |
 | Where to download | GitHub Releases. **Unsigned at first**: Windows SmartScreen warns about an unknown publisher until signing is added (section 6). |
-| Price | Free. (A free Play listing can't later become paid; a paid edition would be a new listing.) |
+| Android | **A signed APK on GitHub Releases** for now. The Play Store (D5) is on hold for later: its listing, graphics and checklist are ready. |
+| Price | Free. (If it goes on Play later: a free Play listing can't become paid; a paid edition would be a new listing.) |
 
 ## 2. Where things stand (0.2.0)
 
@@ -23,9 +26,9 @@ Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install
 - **Desktop:** runs from source only (`NumberGoUp.pyw` with Python and PySide6).
 - **Cross-platform:** data folders (`storage/files.py`) and profile locking (`profiles.py`)
   already handle Windows, macOS and Linux.
-- **Missing:** the Play listing. (D1 added the licence, icons, privacy policy and About;
-  D2 lets the phone work on its own; D3 the desktop bundles and installers; D4 the
-  automated builds.)
+- **Missing:** nothing for GitHub downloads; the Play Console steps (D5) are on hold. (D1 added the licence, icons, privacy
+  policy and About; D2 lets the phone work on its own; D3 the desktop bundles and
+  installers; D4 the automated builds; D5 the listing and checks.)
 
 ## 3. Phases
 
@@ -108,32 +111,42 @@ How to install and build: [install-desktop.md](install-desktop.md).
   - Desktop, with `tools/build_desktop.py` (each bundle smoke-tested): Windows (installer
     and zip) and Linux (AppImage and
     `.tar.gz`, built on Ubuntu 22.04 so it runs on newer systems too).
-  - Android: the signed App Bundle for the Play Store (`build_android.py --aab`) and a
-    signed APK for installing by hand.
+  - Android: a signed APK for 64-bit phones, checked for the 16 KB page rule. (The Play
+    Store's App Bundle, `build_android.py --aab`, waits for D5.)
 - **Trying the builds without a release:** Actions, **Release**, **Run workflow**. The
   files are kept as that run's artifacts.
-- **Signing secrets:** the Android upload key and its passwords go into the repository's
+- **Signing secrets:** the Android signing key and its passwords go into the repository's
   Actions secrets, never into the repo (docs/install-android.md, "Building on GitHub").
   Without them the release has only the desktop downloads.
 - **Cost:** free for a public repository. A private one uses the monthly free minutes
   (2,000); a release uses well under 100 of them.
 
-### Phase D5: The Play Store
+### Phase D5: The Play Store (on hold; prepared for later)
 
-- **Account:** a Google Play Console developer account ($25 once). New personal accounts
-  must run a **closed test with at least 12 testers for 14 days** before going public, so
-  start this early.
-- **Build:** an Android App Bundle (`flet build aab`), signed with the upload key you
-  already have. Play App Signing holds the real app key.
-- **Listing:** name, short and full description, the 512 px icon, a 1024×500 feature
-  graphic, and phone screenshots (Today, Tavern, Records).
-- **Forms:** content rating (no violence, no user-generated content); Data safety (no data
-  collected or shared, data encrypted, can be deleted by uninstalling); target audience
-  (adults; not aimed at children); the privacy policy URL.
-- **Network permissions:** the app uses only the local Wi-Fi (UDP broadcast to find the
-  computer). The listing and Data safety form say no internet services are used.
-- **Rollout:** internal testing, then the closed test (12+ testers, 14 days), then
-  production.
+On hold since 2026-12-04: the phone app is a free APK on GitHub Releases instead
+([install-android.md](install-android.md)). What follows is ready for whenever it's
+picked up.
+
+The step-by-step checklist, with the answer to each Play Console form:
+[play-store.md](play-store.md).
+
+- **In the repository:**
+  - The listing text in `packaging/play/listing/en-US/` (title, short and full
+    description; a test keeps them within Play's limits and free of price claims).
+  - The 1024×500 feature graphic, `packaging/play/feature-graphic.png`, drawn from the
+    icon by `tools/make_store_art.py`. The 512 px icon was made in D1.
+  - `tools/check_android_build.py` checks an APK or AAB against Android's 16 KB memory
+    page rule (Play enforces it; newer phones need it); the release workflow runs it on
+    the APK. (0.1.0's APK passes, and
+    targets Android 16, SDK 36, as Play requires.)
+- **Still to do, by hand:**
+  - The developer account ($25 once). A **personal** account must run a closed test with
+    at least 12 testers for 14 days before going public; an **organisation** account
+    (needs a D-U-N-S number for AlloWorld Inc) skips that.
+  - Phone screenshots, from a demo profile.
+  - The forms: content rating, Data safety (no data collected or shared), target
+    audience (18+), ads (none), app access (no restrictions).
+  - Rollout: internal testing, then the closed test, then production.
 
 ## 4. Releasing a version
 
@@ -142,9 +155,8 @@ How to install and build: [install-desktop.md](install-desktop.md).
    comes from it; `tests/test_release.py` fails if they differ).
 2. Commit and push, and wait for **Checks** to pass.
 3. Tag it and push the tag: `git tag v0.3.0`, then `git push origin v0.3.0`.
-4. Actions builds everything into a draft Release (about 30–60 minutes; the Android build
+4. Actions builds everything into a draft Release (about 30–45 minutes; the Android build
    downloads Flutter each time). Check the files, edit the notes, and publish it.
-5. Upload the `.aab` to the Play Console's testing track, then promote it.
 
 ## 5. Costs
 

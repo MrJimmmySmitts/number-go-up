@@ -1,0 +1,23 @@
+Turn your day into a role-playing game. Every real task you finish, from a workout to the washing up, earns XP, trains your stats and levels up your character.
+
+LEVEL UP YOUR LIFE
+• A built-in library of everyday tasks, each with a rarity from Common to Legendary: harder tasks give more XP.
+• Six stats for six areas of life: Might (exercise), Vigour (sleep, food and health), Wits (work and study), Hearth (chores and errands), Spirit (rest and hobbies) and Kinship (friends and family).
+• Press and hold a task to complete it, with a satisfying sound.
+• Add your own tasks, and a line to today's journal.
+• Records show your levels, streaks and history.
+
+THE TAVERN
+Your progress keeps a tavern running. Collect the takings in coin, plant and harvest the Garden, and keep the hearth fire warm.
+
+PRIVATE BY DESIGN
+• No account, no ads, no tracking. The app collects nothing.
+• Each profile is encrypted with its own password, and a recovery key you keep.
+• Works fully offline. Your data stays on your phone.
+
+EVEN MORE ON A COMPUTER (OPTIONAL)
+Number Go Up is also free for Windows and Linux, with more: task boards, notes, challenges and more Tavern games. Link your phone to it over your own Wi-Fi and the two keep each other up to date, directly, with no cloud in between. Profiles can move either way: start on the phone and add it to the computer later, or the other way round.
+
+The phone app doesn't have boards, notes, challenges or the computer's other Tavern games yet.
+
+Free and open source (MIT licence).

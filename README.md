@@ -10,7 +10,9 @@ installers are in [docs/distribution.md](docs/distribution.md).
 ## Install
 Windows and Linux downloads (no Python needed), and how to build them:
 [docs/install-desktop.md](docs/install-desktop.md). The Android app:
-[docs/install-android.md](docs/install-android.md).
+[docs/install-android.md](docs/install-android.md): a signed APK on each GitHub Release.
+The Play Store is on hold; its checklist is ready in [docs/play-store.md](docs/play-store.md)
+(the listing and graphics are in `packaging/play/`).
 
 ## Run from source
 Needs Python 3.11+ and:
@@ -245,7 +247,7 @@ Windows, an AppImage on Linux. Details and the tools each needs:
 
 ## Releases
 Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows and Linux
-downloads and the Android bundle and APK, and put them in a
+downloads and the signed Android APK, and put them in a
 draft GitHub Release (`.github/workflows/release.yml`). The steps are in
 [docs/distribution.md](docs/distribution.md), section 4.
 

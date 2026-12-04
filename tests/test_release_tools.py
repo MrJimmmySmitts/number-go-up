@@ -149,7 +149,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse(any(s.startswith("macos") for s in systems), "no macOS downloads")
         self.assertIn("tools/build_desktop.py", self.commands(jobs["desktop"]))
         android = self.commands(jobs["android"])
-        self.assertIn("--release --aab", android)
+        self.assertIn("build_android.py --release arm64-v8a", android)
+        self.assertIn("check_android_build.py", android)
+        self.assertNotIn("--aab", android, "the Play Store is on hold")
         self.assertIn('rm -f "$RUNNER_TEMP/upload.jks"', android)
         release = jobs["release"]
         self.assertEqual(release["permissions"], {"contents": "write"})

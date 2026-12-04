@@ -7,6 +7,22 @@ the two sync over Wi-Fi whenever both are open. Design notes are in
 
 ## 1. Install the app
 
+### From GitHub Releases (the usual way)
+
+1. On the phone, open the
+   [latest release](https://github.com/MrJimmmySmitts/number-go-up/releases/latest) and
+   download `NumberGoUp-<version>-android.apk`.
+2. Open the download. Android asks once to allow installing apps from your browser (or
+   Files): allow it, then **Install**. You can turn the permission off again afterwards.
+3. If **Play Protect** warns about an unknown app, choose **More details**, then **Install
+   anyway**. It does that for any app not from the Play Store; there's no need to send it
+   for scanning.
+
+It's for 64-bit phones (nearly every phone since 2017). **Updating:** download the newer
+release's APK and install it over the old one; your profiles stay.
+
+### A build of your own
+
 You need the APK, `mobile/build/apk/numbergoup.apk` (see [Building](#3-building-the-apk)).
 
 **With a USB cable (adb):**
@@ -105,8 +121,9 @@ update must be signed with the same key.
 
 ### Building on GitHub
 
-The release workflow (`.github/workflows/release.yml`) builds the signed bundle and APK
-for each version tag. It needs the upload key as four of the repository's Actions secrets.
+The release workflow (`.github/workflows/release.yml`) builds the signed APK for each
+version tag. It needs your release key as four of the repository's Actions secrets. Use
+the same key as the APKs you've already handed out, or they can't be updated in place.
 Add them once on GitHub: the repository's **Settings**, **Secrets and variables**,
 **Actions**, **New repository secret**.
 
