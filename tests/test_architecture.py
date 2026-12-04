@@ -12,8 +12,9 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
    ``sound``                      sound effects
 5. ``wording``                    the Tavern's words and icons, shared by both UIs
 6. ``ui_qt``, ``ui_mobile``       the Qt (PySide6) UI; the Android (Flet) UI
-7. ``main``                       start-up, wires everything together
-8. ``__main__``                   ``python -m numbergoup``, just runs ``main``
+7. ``smoke``                      ``--smoke-test``: checks an installed copy works
+8. ``main``                       start-up, wires everything together
+9. ``__main__``                   ``python -m numbergoup``, just runs ``main``
 
 Modules inside one package (such as ``storage.*`` or ``ui_qt.*``) may import each
 other, as long as there are no cycles. Imports under ``if TYPE_CHECKING:`` are
@@ -46,8 +47,9 @@ LAYERS = {
     "wording": 5,
     "ui_qt": 6,
     "ui_mobile": 6,
-    "main": 7,
-    "__main__": 8,
+    "smoke": 7,
+    "main": 8,
+    "__main__": 9,
 }
 
 
@@ -186,7 +188,11 @@ class ArchitectureTests(unittest.TestCase):
     def test_only_start_up_knows_the_main_window(self) -> None:
         """Components take a small host interface (``ui_qt.host``), not the window."""
         windows = {
-            "numbergoup.ui_qt.app": {"numbergoup.ui_qt.main", "numbergoup.ui_qt.app"},
+            "numbergoup.ui_qt.app": {
+                "numbergoup.ui_qt.main",
+                "numbergoup.ui_qt.app",
+                "numbergoup.ui_qt.smoke",
+            },
         }
         problems = []
         for name, path in all_modules().items():

@@ -23,8 +23,9 @@ Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install
 - **Desktop:** runs from source only (`NumberGoUp.pyw` with Python and PySide6).
 - **Cross-platform:** data folders (`storage/files.py`) and profile locking (`profiles.py`)
   already handle Windows, macOS and Linux.
-- **Missing:** desktop bundles, installers and automated builds. (D1 added the licence,
-  icons, privacy policy and About; D2 lets the phone work on its own.)
+- **Missing:** automated builds and the Play listing. (D1 added the licence, icons, privacy
+  policy and About; D2 lets the phone work on its own; D3 the desktop bundles and
+  installers.)
 
 ## 3. Phases
 
@@ -70,18 +71,33 @@ Each phase is its own release, built, tested and committed on its own.
 - **What the phone lacks:** boards, notes, challenges and the active games stay on the
   computer. The Play listing says so plainly, and says the computer app is free.
 
-### Phase D3: Desktop bundles and installers
+### Phase D3: Desktop bundles and installers (done)
+
+How to install and build: [install-desktop.md](install-desktop.md).
 
 - **Bundling:** PyInstaller, one folder (starts faster than one file, and antivirus flags it
-  less). A `tools/build_desktop.py` script builds the bundle for the system it runs on.
-- **Windows:** an Inno Setup installer (`NumberGoUp-0.3.0-setup.exe`). It installs per
-  user, with no admin rights; adds Start menu and optional desktop shortcuts; and has an
-  uninstaller that leaves profiles alone (they're in `%APPDATA%`).
-- **macOS:** `Number Go Up.app` in a `.dmg`, built for both Intel and Apple Silicon.
-  Unsigned, so the first open is right-click, then **Open**.
-- **Linux:** an AppImage (one file, runs on most distributions), plus a `.tar.gz`.
-- **Checks:** each bundle starts, opens a test profile and closes (a smoke run on each
-  system).
+  less), from `packaging/numbergoup.spec`. It leaves out the phone's UI, Flet, Pillow, Qt's
+  software OpenGL and its translations (about 84 MB on Windows). `tools/build_desktop.py`
+  builds the bundle for the system it runs on, then packages it.
+- **Smoke test:** every copy can check itself with `NumberGoUp --smoke-test [report]`
+  (`numbergoup/smoke.py`): a throwaway profile is made, locked and unlocked, and the main
+  window opens off screen and closes. The build script runs it on each bundle before
+  packaging, so a missing package, Qt plugin or data file stops the build.
+- **Windows:** an Inno Setup installer (`NumberGoUp-<version>-setup.exe`,
+  `packaging/windows/numbergoup.iss`). It installs per user, with no admin rights, into
+  `%LOCALAPPDATA%\Programs\Number Go Up`; adds a Start menu shortcut and an optional
+  desktop one; replaces older versions (a fixed AppId); and its uninstaller leaves profiles
+  alone (they're in `%APPDATA%`). Also a portable `.zip`.
+- **macOS:** `Number Go Up.app` in a `.dmg` (with an Applications shortcut to drag onto).
+  `NUMBERGOUP_TARGET_ARCH=universal2` builds for Intel and Apple Silicon in one. Unsigned,
+  so the first open is right-click, then **Open**. Its Info.plist explains the local
+  network use.
+- **Linux:** an AppImage (`packaging/linux/`: `AppRun` and the `.desktop` file), plus a
+  `.tar.gz`.
+- **Checked so far:** on Windows, the bundle (off screen and with a real window) and the
+  installer: a silent install with both shortcuts, installing again over it, the installed
+  copy's smoke test, and an uninstall that removes the program and shortcuts but leaves
+  profiles. The macOS and Linux packaging first run on D4's build machines.
 
 ### Phase D4: Automated builds
 

@@ -9,7 +9,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from numbergoup import smoke
 from numbergoup.domain.constants import APP_NAME
+from numbergoup.smoke import FLAG
 from numbergoup.storage.files import default_data_dir
 
 # The import name each needed package has, and the pip package that provides it.
@@ -37,7 +39,8 @@ def show_plain_error(text: str) -> None:
         with contextlib.suppress(AttributeError, OSError):
             ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, 0x10)  # MB_ICONERROR
             return
-    print(text, file=sys.stderr)  # noqa: T201 - no window to show it in
+    if sys.stderr is not None:  # a bundled, windowed app has none
+        print(text, file=sys.stderr)  # noqa: T201 - no window to show it in
 
 
 def run_qt(folder: Path) -> int:
@@ -52,8 +55,15 @@ def run_qt(folder: Path) -> int:
     return run(folder)
 
 
-def main() -> int:
-    """Open Number Go Up; return the exit code."""
+def main(argv: list[str] | None = None) -> int:
+    """Open Number Go Up; return the exit code.
+
+    ``--smoke-test [report]`` instead checks this copy works, with a throwaway
+    profile (see :mod:`numbergoup.smoke`).
+    """
+    argv = sys.argv[1:] if argv is None else argv
+    if FLAG in argv:
+        return smoke.run(argv)
     try:
         folder = default_data_dir()
     except OSError as error:

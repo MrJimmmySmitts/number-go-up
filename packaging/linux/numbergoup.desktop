@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Number Go Up
+GenericName=Life RPG
+Comment=Level up by doing real-life tasks
+Exec=NumberGoUp
+Icon=numbergoup
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=tasks;habits;journal;rpg;
+StartupWMClass=NumberGoUp

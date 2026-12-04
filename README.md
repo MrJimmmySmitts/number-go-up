@@ -7,7 +7,12 @@ Free and open source under the [MIT licence](LICENSE), by AlloWorld Inc. It coll
 nothing: see the [privacy policy](docs/privacy.md). Plans for the Play Store and desktop
 installers are in [docs/distribution.md](docs/distribution.md).
 
-## Run
+## Install
+Windows, macOS and Linux downloads (no Python needed), and how to build them:
+[docs/install-desktop.md](docs/install-desktop.md). The Android app:
+[docs/install-android.md](docs/install-android.md).
+
+## Run from source
 Needs Python 3.11+ and:
 ```
 python -m pip install cryptography PySide6-Essentials qrcode
@@ -176,9 +181,10 @@ another module's private names.
 | 4 | `service/` | One service per area: `journal`, `tasks`, `challenges`, `notes`, `progress`, `taproom` (coin, takings, upgrades), `garden`, `forge`, `library`, `observatory`, `adventurers`, `hearth`, sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
 | 5 | `wording/` | The Tavern's words and icons, shared by both UIs (no toolkit): `taproom` (coin, takings, materials), `garden`, `hearth` |
-| 6 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `library/` (`look`, `board`, `page`), `observatory/` (`look`, `sky`, `page`), `adventurers/` (`look`, `page`), `hearth/` (`page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
+| 6 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `smoke` (the window part of the smoke test), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`takings`, `panel`, `room_card`, `upgrade_card`, `page`), `garden/` (`plot_card`, `page`), `forge/` (`look`, `anvil`, `page`), `library/` (`look`, `board`, `page`), `observatory/` (`look`, `sky`, `page`), `adventurers/` (`look`, `page`), `hearth/` (`page`)), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
 | 6 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing, syncing and the Tavern's actions, no Flet), `autosync` (syncing by itself, no Flet), `today` and `tavern` (what the screens show, no Flet), `paths`, and `views/` (the Flet screens: `app`, `host`, `login_view`, `create_view`, `link_view`, `give_view`, `today_view`, `tavern_view`, `records_view`, `hold`, `sound_output`) |
-| 7 | `main` | Start-up: check the packages are installed, then open the Qt UI |
+| 7 | `smoke` | `--smoke-test`: checks an installed copy works (a throwaway profile, the main window off screen; its Qt part is `ui_qt/smoke`) |
+| 8 | `main` | Start-up: check the packages are installed, then open the Qt UI (or run the smoke test) |
 
 ## Adding a feature
 - Put it in its own module (or package) in the right layer, and connect it at one place.
@@ -225,6 +231,13 @@ building it: [docs/install-android.md](docs/install-android.md). The design:
   The APK lands in `mobile/build/apk`.
 - Install it on a running emulator or a phone with USB debugging on:
   `adb install -r mobile/build/apk/numbergoup.apk`.
+
+## Desktop builds
+`python tools/build_desktop.py` bundles the app with PyInstaller for the system it runs on,
+smoke-tests the bundle, then makes the installer in `dist/`: an Inno Setup `.exe` on
+Windows, a `.dmg` on macOS, an AppImage on Linux. Details and the tools each needs:
+[docs/install-desktop.md](docs/install-desktop.md). The packaging files are in
+`packaging/` (`numbergoup.spec`, `windows/numbergoup.iss`, `linux/`).
 
 ## Icons
 `tools/make_icons.py` draws the icon (three rising bars on indigo) and writes every size:

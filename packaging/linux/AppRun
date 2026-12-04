@@ -1,0 +1,4 @@
+#!/bin/sh
+# Starts Number Go Up inside its AppImage (the PyInstaller folder sits in usr/bin).
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/bin/NumberGoUp" "$@"
