@@ -1,10 +1,11 @@
 # The Tavern games: design
 
-Status (2026-12-05): **the games are being redone.** The first set (the Garden, the Forge,
+Status (2026-12-05): **the games have been redone.** The first set (the Garden, the Forge,
 the Library, the Observatory, the Adventurers' board and the hearth fire) was scaffolding
-and is gone. In its place come six well-known kinds of game, each done properly and fun in
-its own right, one per stat. Phase 0 (the shared arcade core) and phases 1 to 5 (Snake,
-Minesweeper, Brick Breaker, Pinball and the Garden Shed) are done; the other games follow, one per phase (section 7).
+and is gone. In its place are six well-known kinds of game, each done properly and fun in
+its own right, one per stat. Phase 0 (the shared arcade core) and phases 1 to 6 (Snake,
+Minesweeper, Brick Breaker, Pinball, the Garden Shed and the Storefront) are done; bringing
+them together (linking them to the Taproom and the stats) is next (section 7).
 
 Still standing from the first plan (decided 2026-12-03):
 
@@ -229,6 +230,36 @@ placeholders, no art:
   and nothing changing) is skipped ahead, so a year away costs about a millisecond.
 - The Taproom's card shows what's been harvested and what's growing.
 
+### Storefront (built)
+
+A day behind a shop counter, our own design inspired by the general loop of shopkeeping
+games (no names, layout or art from any). Only frames and placeholders:
+
+- **Layout:** four shelves behind the counter (bread 4c, cheese 6c, candles 9c, rope 12c),
+  each showing its stock as pips with an **Order** button below; the counter; the queue
+  of customers on the shop floor, each a placeholder box with what they want over it and a
+  patience bar; the deal at the front (what they want, what they offer, **Haggle** and
+  **Turn away**); the door; and a line with the till, the stars, what just happened and
+  the time to closing.
+- **Serving:** the customer at the front wants one good and makes an offer. Click its
+  shelf to sell it at that offer (or ← → to pick a shelf and Enter). The wrong shelf tries
+  their patience.
+- **Haggling** (↑ or the button) raises the offer by a fifth of the price, at a little
+  patience each time. Everyone has a limit they don't say: most open at the full price and
+  will go up to half as much again; some open low (half to four fifths) with a lower limit.
+  Asking past it sends them off without buying.
+- **Patience:** the front of the queue loses patience steadily, the rest half as fast. A
+  customer who runs out walks out and costs a star; at no stars of five the shop shuts
+  early. Turning someone away (X or the button, say when their good is sold out) costs
+  only the sale. A full queue (five) turns newcomers away.
+- **Stock:** shelves start with 4 of each and hold 8. A crate (↓ or Order) adds 4, costs
+  the shop about half their price up front, and arrives 3 seconds later; one at a time per shelf.
+- **The day** lasts 2½ minutes and gets busier: customers come every 4 seconds at opening
+  and every 1.1 by closing, and wait 12 seconds at opening and 7 by closing.
+- **Score:** the coin made over the day (the till at closing, less the 20 it opened with);
+  the record is the best day. A steady player makes about 200; haggling makes more, at the
+  risk of stars.
+
 ## 6. How it's built
 
 - **Rules** live in `numbergoup/games/` at layer 1, with no toolkit: one module per game,
@@ -280,7 +311,7 @@ phone) are done; its games were then replaced. The redo:
    and a multiplier, nudging and tilting, one simple table.
 5. **Garden Shed** (done): the simulation in real time, the wireframe layout, potting,
    watering, feeding, treating pests, harvesting.
-6. **Storefront**: a queue of customers with patience, stock and prices, serving,
+6. **Storefront** (done): a queue of customers with patience, stock and prices, serving,
    restocking, simple haggling.
 7. **Bringing it together**: link the games to the Taproom and the (reworked) stats, Tavern
    panels, theming, and which games go to the phone.

@@ -1,10 +1,9 @@
 """The Tavern's six games, one per stat (no toolkit).
 
-They're built one at a time, simplest first: Snake, Minesweeper, Brick
+They were built one at a time, simplest first: Snake, Minesweeper, Brick
 Breaker, Pinball, the Garden Shed, then the Storefront. Each game's rules live
-in its own module of :mod:`numbergoup.games`, built on the shared arcade core
-(:mod:`numbergoup.games.arcade`). Until a game is built, its cabinet says it's
-coming. See ``docs/tavern-games.md``.
+in its own module of :mod:`numbergoup.games`, most built on the shared arcade
+core (:mod:`numbergoup.games.arcade`). See ``docs/tavern-games.md``.
 """
 
 from __future__ import annotations

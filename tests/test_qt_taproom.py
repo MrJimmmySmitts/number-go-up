@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -89,15 +90,19 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertFalse(present(self.window.grid).isVisible(), "the page takes the panels' place")
         self.assertEqual([card.cabinet for card in page.cards], list(Cabinet))
         notes = dict.fromkeys(Cabinet, "Not played yet")
-        notes |= {Cabinet.SHED: "Nothing planted yet", Cabinet.STORE: "Coming soon"}
+        notes[Cabinet.SHED] = "Nothing planted yet"
         for card in page.cards:
-            self.assertEqual(card.play.isEnabled(), card.cabinet is not Cabinet.STORE)
+            self.assertTrue(card.play.isEnabled(), "every game is built")
             self.assertEqual(card.note.text(), notes[card.cabinet])
         self.assertIn("Upgrades raise it", page.rate.text())
 
     def test_a_game_not_built_yet_says_so(self) -> None:
+        from numbergoup.ui_qt.arcade import shelf
+
         self.window.open_taproom()
-        self.window.open_game(Cabinet.STORE)
+        with mock.patch.dict(shelf.SHELF):  # (every game is built now: take one off the shelf)
+            del shelf.SHELF[Cabinet.STORE]
+            self.window.open_game(Cabinet.STORE)
         self.assertTrue(self.window.taproom_open, "stays on the Taproom")
         self.assertIn("coming soon", present(self.window._status).text())
 
