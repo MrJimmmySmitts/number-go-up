@@ -2,9 +2,10 @@
 
 Each finished game adds a ``played`` entry to the ledger's ``arcade`` game,
 with the ``cabinet`` it was played on, its ``score``, its ``variant`` (such as
-a Minesweeper difficulty; empty if the game has none) and how many ``seconds``
-it lasted. Best scores are worked out from those, never stored, so two synced
-devices agree on them.
+a Minesweeper difficulty; empty if the game has none), how many ``seconds`` it
+lasted and whether it was ``won``. Records (the highest score, or the fastest
+win) are worked out from those, never stored, so two synced devices agree on
+them.
 """
 
 from __future__ import annotations
@@ -30,10 +31,11 @@ class Played:
     score: int
     seconds: float
     at: datetime
+    won: bool = False
 
 
 def played_data(
-    cabinet: Cabinet, score: int, variant: str = "", seconds: float = 0.0
+    cabinet: Cabinet, score: int, variant: str = "", seconds: float = 0.0, *, won: bool = False
 ) -> dict[str, Any]:
     """Return a ``played`` entry's data."""
     return {
@@ -41,6 +43,7 @@ def played_data(
         "variant": variant,
         "score": max(int(score), 0),
         "seconds": round(max(seconds, 0.0), 1),
+        "won": won,
     }
 
 
@@ -57,6 +60,7 @@ def _read(entry: Entry) -> Played | None:
         score,
         float(seconds) if isinstance(seconds, int | float) and seconds >= 0 else 0.0,
         entry.at,
+        entry.data.get("won") is True,
     )
 
 
@@ -77,6 +81,14 @@ class Scores:
     def best(self, cabinet: Cabinet, variant: str | None = None) -> int:
         """Return the best score on ``cabinet`` (just ``variant``'s, if given); 0 if unplayed."""
         return max((p.score for p in self.of(cabinet, variant)), default=0)
+
+    def fastest(self, cabinet: Cabinet, variant: str | None = None) -> float | None:
+        """Return the fastest win on ``cabinet`` (at ``variant``, if given), or ``None``."""
+        return min((p.seconds for p in self.of(cabinet, variant) if p.won), default=None)
+
+    def wins(self, cabinet: Cabinet) -> int:
+        """Return how many games on ``cabinet`` were won."""
+        return sum(1 for p in self.of(cabinet) if p.won)
 
     def plays(self, cabinet: Cabinet) -> int:
         """Return how many games have been finished on ``cabinet``."""

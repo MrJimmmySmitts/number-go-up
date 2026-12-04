@@ -87,7 +87,6 @@ class Snake(ArcadeGame):
         self.turns: deque[Way] = deque()
         self.apple: Cell | None = None
         self.crash: Crash | None = None
-        self.won = False
         self._since_move = 0
         self._place_apple()
 

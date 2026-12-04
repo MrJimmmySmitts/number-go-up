@@ -17,6 +17,7 @@ from numbergoup.ui_qt.style import rgba, set_kind
 from numbergoup.wording.taproom import GAME_ICONS
 
 if TYPE_CHECKING:
+    from numbergoup.games.arcade.scores import Scores
     from numbergoup.ui_qt.host import TaproomHost
 
 ICON_SIZE = 56
@@ -76,8 +77,15 @@ class GameCard(QFrame):
         bottom.addWidget(self.play, 0, Qt.AlignmentFlag.AlignBottom)
         box.addLayout(bottom)
 
-    def show_best(self, best: int, plays: int) -> None:
-        """Show the best score so far (once the game's been built)."""
+    def show_best(self, scores: Scores) -> None:
+        """Show the record so far (once the game's been built)."""
         if not self.play.isEnabled():
             return
-        self.note.setText(f"Best {best:,}  ·  {plays:,} played" if plays else "Not played yet")
+        cabinet = self.cabinet
+        plays = scores.plays(cabinet)
+        if not plays:
+            self.note.setText("Not played yet")
+        elif cabinet.timed:
+            self.note.setText(f"{scores.wins(cabinet):,} won  ·  {plays:,} played")
+        else:
+            self.note.setText(f"Best {scores.best(cabinet):,}  ·  {plays:,} played")

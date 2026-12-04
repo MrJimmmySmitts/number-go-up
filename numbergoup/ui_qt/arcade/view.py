@@ -37,6 +37,7 @@ FRAME_MS = 16
 PAUSED = "Paused · press Space or click to carry on"
 OVER = "Game over · Enter for a new game"
 BANNER_ALPHA = 0.94
+BANNER_DROP = 16  # pixels below the top of the play area
 
 
 class GameView(QWidget):
@@ -53,6 +54,7 @@ class GameView(QWidget):
         self.host = host
         self.spec: GameSpec[Any] | None = None
         self.game: ArcadeGame | None = None
+        self.variant = ""
         self._paused = False
         self._reported = False
         self._clock = QElapsedTimer()
@@ -66,10 +68,11 @@ class GameView(QWidget):
 
     # ----- the game -----
 
-    def load(self, spec: GameSpec[Any], seed: int | None = None) -> None:
-        """Start a new game of ``spec`` (from ``seed``, or a random one)."""
+    def load(self, spec: GameSpec[Any], seed: int | None = None, variant: str = "") -> None:
+        """Start a new game of ``spec`` at ``variant`` (from ``seed``, or a random one)."""
         self.spec = spec
-        self.game = spec.make(secrets.randbelow(2**31) if seed is None else seed)
+        self.variant = variant
+        self.game = spec.make(secrets.randbelow(2**31) if seed is None else seed, variant)
         self._paused = False
         self._reported = False
         self._stepper.reset()
@@ -79,9 +82,9 @@ class GameView(QWidget):
         self.changed.emit()
 
     def again(self) -> None:
-        """Start a new game of the same spec."""
+        """Start a new game of the same spec and variant."""
         if self.spec is not None:
-            self.load(self.spec)
+            self.load(self.spec, variant=self.variant)
 
     def stop(self) -> None:
         """Stop the clock (the page is leaving)."""
@@ -193,7 +196,11 @@ class GameView(QWidget):
         painter = QPainter(self)
         try:
             sketch = Sketch(painter, self.fit(), self.host.colours)
-            self.spec.draw(sketch, self.game)
+            if self._paused and self.spec.cabinet.timed:
+                # Against the clock, a pause hides the play: no thinking time off the clock.
+                sketch.frame(0, 0, self.game.width, self.game.height)
+            else:
+                self.spec.draw(sketch, self.game)
             note = self.note()
             if note:
                 self._banner(painter, note)
@@ -205,7 +212,7 @@ class GameView(QWidget):
         if self.game is None or self.spec is None:
             return ""
         if self.game.over:
-            return OVER
+            return OVER if self.spec.over_banner else ""
         if self._paused:
             return PAUSED
         if self.game.phase is Phase.READY:
@@ -220,7 +227,8 @@ class GameView(QWidget):
         painter.setFont(font)
         width = painter.fontMetrics().horizontalAdvance(words) + 48
         height = painter.fontMetrics().height() + 28
-        area = QRectF((self.width() - width) / 2, (self.height() - height) / 2, width, height)
+        top = self.fit().top + BANNER_DROP  # near the top, leaving the play in sight
+        area = QRectF((self.width() - width) / 2, top, width, height)
         backing = QColor(colours.raised)
         backing.setAlphaF(BANNER_ALPHA)
         painter.setBrush(backing)

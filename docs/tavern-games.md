@@ -3,8 +3,8 @@
 Status (2026-12-04): **the games are being redone.** The first set (the Garden, the Forge,
 the Library, the Observatory, the Adventurers' board and the hearth fire) was scaffolding
 and is gone. In its place come six well-known kinds of game, each done properly and fun in
-its own right, one per stat. Phase 0 (the shared arcade core) and phase 1 (Snake) are done;
-the other games follow, one per phase (section 7).
+its own right, one per stat. Phase 0 (the shared arcade core), phase 1 (Snake) and phase 2
+(Minesweeper) are done; the other games follow, one per phase (section 7).
 
 Still standing from the first plan (decided 2026-12-03):
 
@@ -129,6 +129,27 @@ body ends the game; filling every cell wins it.
 - **The tail moves first**: the head may move into the cell the tail is leaving, unless
   the snake is growing.
 
+### Minesweeper (built)
+
+Three difficulties, as in the original: Beginner (9 by 9, 10 mines), Intermediate (16 by
+16, 40) and Expert (30 by 16, 99), picked above the field; the last one picked is
+remembered. Click a square to uncover it, right-click to flag it. A number says how many of
+the eight squares around it are mines, and a square with none opens its neighbours too,
+spreading across the empty patch. Uncover every square that isn't a mine to win.
+
+- **The first click is never a mine:** the mines are laid only then, and the clock starts
+  then too (flagging first doesn't start it).
+- **Chording:** clicking an uncovered number with as many flags around it as its number
+  (either button) uncovers the rest of its neighbours; a wrong flag sets a mine off.
+- **The counter** shows the mines less the flags placed. Winning flags every mine; losing
+  shows them all, the one that went off on red, and marks wrong flags with a cross. No
+  banner covers the field when it's over (the result is on the status line).
+- **The record is the best time** at each difficulty, from wins only; a loss is still
+  counted as played. Cabinets that work this way are `timed`; their cards say how many
+  games were won.
+- **A pause hides the field** (for any timed game), so stopping the clock doesn't buy
+  thinking time.
+
 ### Garden Shed
 
 - **Layout** (the user's wireframe): seven plant stations in an arc (left, upper left, two
@@ -157,8 +178,8 @@ body ends the game; filling every cell wins it.
     and Pinball. A move goes in pieces no longer than half the ball's radius, so a fast
     ball can't pass through anything.
   - `scores`: each finished game is a `played` entry in the ledger (`arcade` game) with its
-    cabinet, score, variant (such as a difficulty) and length; best scores are worked out
-    from those, so they sync.
+    cabinet, score, variant (such as a difficulty), length and whether it was won; best scores (or, for a timed
+    game, best times) are worked out from those, so they sync.
   - `cabinets.Cabinet` names the six games, each with its stat.
 - **Storage:** the `ledger` table (schema 9), synced like logs. Nothing is updated in place.
 - **Service:** `book.arcade` notes finished games and reads best scores; `book.taproom`
@@ -168,7 +189,8 @@ body ends the game; filling every cell wins it.
   the game's units, pauses on Space and whenever it loses focus or is hidden, and starts again
   on Enter once a game is over. A `Sketch` draws frames, fills, circles, lines, text and
   labelled placeholder boxes in the theme's colours, scaled to fit. An `ArcadePage` holds
-  the way back, a score bar (score, best, time, Pause, New game) and the view. Each built
+  the way back, a score bar (the game's counter, best score or
+  time, time, any difficulties, Pause, New game) and the view. Each built
   game adds a `GameSpec` (how to make, draw and control it) to `shelf.SHELF`.
 - **Phone:** the Tavern tab has the Taproom's coin and takings only.
 
@@ -182,7 +204,8 @@ phone) are done; its games were then replaced. The redo:
    out, on the computer and the phone.
 1. **Snake** (done): the classic rules, queued turns, speeding up; plain cells on a chequered
    board.
-2. **Minesweeper**: the same.
+2. **Minesweeper** (done): the classic rules, three difficulties, chording, best times; a
+   pause hides the field.
 3. **Brick Breaker**: the same, and the first real use of the collisions.
 4. **Pinball**: gravity, flippers (the hardest part), plunger, bumpers and slingshots,
    drains, nudging, one simple table.

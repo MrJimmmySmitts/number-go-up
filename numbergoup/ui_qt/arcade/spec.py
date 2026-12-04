@@ -1,9 +1,10 @@
 """What the UI needs to know to put a game on screen: a :class:`GameSpec`.
 
-Each game's spec says how to make a game from a seed, how to draw it with a
-:class:`~numbergoup.ui_qt.arcade.sketch.Sketch`, which keys do what and what
-to tell the player. The shelf (:mod:`numbergoup.ui_qt.arcade.shelf`) holds
-the spec of every game that's been built.
+Each game's spec says how to make a game from a seed (and a variant, such as a
+difficulty), how to draw it with a
+:class:`~numbergoup.ui_qt.arcade.sketch.Sketch`, which keys do what, what to
+tell the player, and what the score bar's counter shows. The shelf
+(:mod:`numbergoup.ui_qt.arcade.shelf`) holds the spec of every built game.
 """
 
 from __future__ import annotations
@@ -37,9 +38,9 @@ PAUSE_KEY = Key.Key_Space
 AGAIN_KEYS = (Key.Key_Return, Key.Key_Enter)
 
 
-def no_variant(_game: ArcadeGame) -> str:
-    """Return the variant of a game that has none."""
-    return ""
+def score_of(game: ArcadeGame) -> int:
+    """Return a game's score (what the counter shows, for most games)."""
+    return game.score
 
 
 @dataclass(frozen=True)
@@ -47,9 +48,12 @@ class GameSpec(Generic[G]):
     """One game, as the UI shows it."""
 
     cabinet: Cabinet
-    make: Callable[[int], G]
+    make: Callable[[int, str], G]  # from a seed and a variant ("" if it has none)
     draw: Callable[[Sketch, G], None]
     controls: str  # how to play, such as "Arrow keys steer"
-    ready: str = "Press an arrow key to start"
+    ready: str = "Press an arrow key to start"  # over the game until it starts ("": nothing)
     keys: Mapping[Key, Control] = field(default_factory=lambda: DEFAULT_KEYS)
-    variant: Callable[[G], str] = no_variant  # such as a difficulty
+    variants: tuple[tuple[str, str], ...] = ()  # (key, name), such as difficulties
+    counter: str = "SCORE"  # the score bar's first figure
+    shown: Callable[[G], int] = score_of  # what it shows
+    over_banner: bool = True  # say "Game over" over the play (False: leave the field in sight)

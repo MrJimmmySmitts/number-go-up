@@ -17,6 +17,7 @@ from numbergoup.games.arcade.vector import Vec
 from numbergoup.palette import Palette
 
 MARGIN = 12  # pixels round the play area
+POINTS_PER_PIXEL = 0.75  # a font's size in points, for text so many pixels tall
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,10 @@ class Sketch:
         """Draw a line ``width`` pixels thick."""
         self.painter.setPen(self._pen(colour or self.colours.text, width))
         self.painter.drawLine(self.fit.to_screen(a.x, a.y), self.fit.to_screen(b.x, b.y))
+
+    def points(self, units: float) -> float:
+        """Return the font size (points) of text about ``units`` of the game tall."""
+        return max(units * self.fit.scale * POINTS_PER_PIXEL, 1.0)
 
     def text(
         self,

@@ -41,7 +41,7 @@ def draw(sketch: Sketch, game: Snake) -> None:
 
 SPEC = GameSpec(
     Cabinet.SNAKE,
-    Snake,
+    lambda seed, _variant: Snake(seed),
     draw,
     "Arrow keys or WASD steer",
     ready="Press an arrow key to set off",

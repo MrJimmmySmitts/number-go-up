@@ -109,7 +109,11 @@ class ArcadeTests(unittest.TestCase):
         store = ProfileStore(Path(self._dir.name), cost=CHEAP)
         database, _ = store.create("Jim", "correct horse")
         self.spec = GameSpec(
-            Cabinet.SNAKE, Bounce, draw, "Left and right steer", ready="Press a key to start"
+            Cabinet.SNAKE,
+            lambda seed, _variant: Bounce(seed),
+            draw,
+            "Left and right steer",
+            ready="Press a key to start",
         )
         patch = mock.patch.dict(shelf.SHELF, {Cabinet.SNAKE: self.spec})
         patch.start()

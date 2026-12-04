@@ -80,6 +80,7 @@ class ArcadeGame:
         self.random = random.Random(seed)  # noqa: S311 - a game, not a secret: replays need the seed
         self.ticks = 0
         self.score = 0
+        self.won = False  # set by a game that can be won, before it ends
         self.phase = Phase.READY
         self.inputs: list[Input] = []
         self._held: set[Control] = set()

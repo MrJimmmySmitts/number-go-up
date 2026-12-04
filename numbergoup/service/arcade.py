@@ -20,14 +20,23 @@ from numbergoup.storage.ledger import LedgerStore
 
 @dataclass(frozen=True)
 class Finished:
-    """A game just finished: its score, and the best before it."""
+    """A game just finished, and the records before it."""
 
+    cabinet: Cabinet
     score: int
-    best_before: int
+    seconds: float
+    won: bool
+    best_before: int  # the highest score
+    fastest_before: float | None  # the fastest win (for a game against the clock)
 
     @property
     def new_best(self) -> bool:
-        """Return whether it beat the best (a first game that scored counts)."""
+        """Return whether it set a record (a first game that scored, or a first win, counts).
+
+        Against the clock that's a win faster than any before; otherwise a higher score.
+        """
+        if self.cabinet.timed:
+            return self.won and (self.fastest_before is None or self.seconds < self.fastest_before)
         return self.score > self.best_before
 
 
@@ -44,16 +53,33 @@ class ArcadeService:
         """Return every finished game."""
         return build(self._store.entries(GAME))
 
+    def fastest(self, cabinet: Cabinet, variant: str = "") -> float | None:
+        """Return the fastest win on ``cabinet`` at ``variant`` (``None`` before the first)."""
+        return self.scores().fastest(cabinet, variant)
+
     def best(self, cabinet: Cabinet, variant: str = "") -> int:
         """Return the best score on ``cabinet`` at ``variant`` (0 before the first game)."""
         return self.scores().best(cabinet, variant)
 
     def finish(
-        self, cabinet: Cabinet, score: int, variant: str = "", seconds: float = 0.0
+        self,
+        cabinet: Cabinet,
+        score: int,
+        variant: str = "",
+        seconds: float = 0.0,
+        *,
+        won: bool = False,
     ) -> Finished:
-        """Note a finished game; return its score and the best before it."""
-        before = self.best(cabinet, variant)
-        data = played_data(cabinet, score, variant, seconds)
+        """Note a finished game; return it with the records before it."""
+        scores = self.scores()
+        data = played_data(cabinet, score, variant, seconds, won=won)
         self._store.add(GAME, PLAYED, self._now(), data)
         self._hub.notify(TOPIC_ARCADE)
-        return Finished(data["score"], before)
+        return Finished(
+            cabinet,
+            data["score"],
+            data["seconds"],
+            won,
+            scores.best(cabinet, variant),
+            scores.fastest(cabinet, variant),
+        )

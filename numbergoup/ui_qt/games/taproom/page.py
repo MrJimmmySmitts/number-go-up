@@ -163,7 +163,7 @@ class TaproomPage(QWidget):
         scores = self.host.call(self.host.book.arcade.scores)
         if scores is not None:
             for card in self.cards:
-                card.show_best(scores.best(card.cabinet), scores.plays(card.cabinet))
+                card.show_best(scores)
 
     def _show_upgrades(self, state: TaproomState) -> None:
         if state.upgrades == self._upgrades_shown:
