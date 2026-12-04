@@ -92,7 +92,7 @@ update must be signed with the same key.
    `keytool` comes with Android Studio, in its `jbr\bin` folder:
 
    ```powershell
-   & "$env:ProgramFiles\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$env:USERPROFILE\numbergoup-upload.jks" -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$env:USERPROFILE\numbergoup-upload.jks" -keyalg RSA -keysize 2048 -validity 10000 -alias upload
    ```
 
    Keep the `.jks` file outside the project (`.gitignore` refuses `*.jks` anyway) and back
