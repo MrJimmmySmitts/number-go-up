@@ -3,8 +3,8 @@
 Status (2026-12-04): **the games are being redone.** The first set (the Garden, the Forge,
 the Library, the Observatory, the Adventurers' board and the hearth fire) was scaffolding
 and is gone. In its place come six well-known kinds of game, each done properly and fun in
-its own right, one per stat. Phase 0 (the shared arcade core), phase 1 (Snake) and phase 2
-(Minesweeper) are done; the other games follow, one per phase (section 7).
+its own right, one per stat. Phase 0 (the shared arcade core) and phases 1 to 3 (Snake,
+Minesweeper and Brick Breaker) are done; the other games follow, one per phase (section 7).
 
 Still standing from the first plan (decided 2026-12-03):
 
@@ -107,7 +107,7 @@ and takings are worked out from the time since the last collection (also a ledge
 |---|---|---|---|
 | Snake | Hearth | `snake` | The classic: eat, grow, don't run into yourself. |
 | Minesweeper | Wits | `mines` | The classic: first click is never a mine, clearing spreads, flags, chording, three difficulties. |
-| Brick Breaker | Might | `bricks` | The classic: the paddle's angle steers the bounce, brick layouts, lives. |
+| Brick Breaker | Might | `bricks` | The classic: where the ball meets the paddle sets its angle, two walls, three balls. |
 | Pinball | Spirit | `pinball` | One simple table of our own (inspired by the space pinball of the Minesweeper era, not a copy): flippers, plunger, bumpers, slingshots, nudging. |
 | Garden Shed | Vigour | `shed` | Full screen: pot seeds, water, keep the soil's three nutrients up, manage weeds and bugs. |
 | Storefront | Kinship | `store` | A simple shop: customers visit and need serving (inspired by the general loop of *Probably Stolen*). |
@@ -150,6 +150,26 @@ spreading across the empty patch. Uncover every square that isn't a mine to win.
 - **A pause hides the field** (for any timed game), so stopping the clock doesn't buy
   thinking time.
 
+### Brick Breaker (built)
+
+A tall field (28 by 36 units) with a wall of 14 by 8 bricks near the top, a gap above
+it, and the paddle near the bottom. The ball waits on the paddle until it's served
+(Enter, up or a click), at the start and after each ball is lost. A ball that gets past
+the paddle is lost; losing the third ends the game. Clear the wall and a second is built;
+clearing that wins.
+
+- **Rows score by height:** two rows each of yellow (1), green (3), orange (5) and red (7),
+  so two walls are worth 896.
+- **The paddle steers:** straight up off its middle, up to 60 degrees off at its ends,
+  at the same speed. A ball never travels flatter than 20 degrees, so it can't bounce
+  side to side for ever.
+- **Speeding up:** from 15 units a second, one step faster (to 29 at most) after 4 brick
+  hits, after 12, and on the first orange brick and the first red one.
+- **The paddle shrinks to half** the first time the ball reaches the back wall.
+- **The paddle moves** with the arrow keys or A and D, or follows the mouse (quickly,
+  but not instantly). The mouse's moves are recorded inputs (`aim`), so replays hold.
+- Only the bricks near the ball are tested each step, so a whole game costs little.
+
 ### Garden Shed
 
 - **Layout** (the user's wireframe): seven plant stations in an arc (left, upper left, two
@@ -191,7 +211,9 @@ spreading across the empty patch. Uncover every square that isn't a mine to win.
   labelled placeholder boxes in the theme's colours, scaled to fit. An `ArcadePage` holds
   the way back, a score bar (the game's counter, best score or
   time, time, any difficulties, Pause, New game) and the view. Each built
-  game adds a `GameSpec` (how to make, draw and control it) to `shelf.SHELF`.
+  game adds a `GameSpec` (how to make, draw and control it) to `shelf.SHELF`. A spec can
+  also say when its note shows (`waiting`, such as a ball waiting to be served) and where
+  (`banner_at`), and whether the game follows the mouse (`follows_mouse`).
 - **Phone:** the Tavern tab has the Taproom's coin and takings only.
 
 ## 7. Phases
@@ -206,7 +228,8 @@ phone) are done; its games were then replaced. The redo:
    board.
 2. **Minesweeper** (done): the classic rules, three difficulties, chording, best times; a
    pause hides the field.
-3. **Brick Breaker**: the same, and the first real use of the collisions.
+3. **Brick Breaker** (done): the classic rules, two walls, speeding up, the shrinking
+   paddle; keys or the mouse; the first real use of the collisions.
 4. **Pinball**: gravity, flippers (the hardest part), plunger, bumpers and slingshots,
    drains, nudging, one simple table.
 5. **Garden Shed**: the simulation in real time, the wireframe layout, potting, watering,

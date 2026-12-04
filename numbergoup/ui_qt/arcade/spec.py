@@ -15,7 +15,7 @@ from typing import Generic, TypeVar
 
 from PySide6.QtCore import Qt
 
-from numbergoup.games.arcade.core import ArcadeGame, Control
+from numbergoup.games.arcade.core import ArcadeGame, Control, Phase
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.ui_qt.arcade.sketch import Sketch
 
@@ -43,6 +43,11 @@ def score_of(game: ArcadeGame) -> int:
     return game.score
 
 
+def not_started(game: ArcadeGame) -> bool:
+    """Return whether a game waits for its first move (when most games say how to start)."""
+    return game.phase is Phase.READY
+
+
 @dataclass(frozen=True)
 class GameSpec(Generic[G]):
     """One game, as the UI shows it."""
@@ -51,9 +56,12 @@ class GameSpec(Generic[G]):
     make: Callable[[int, str], G]  # from a seed and a variant ("" if it has none)
     draw: Callable[[Sketch, G], None]
     controls: str  # how to play, such as "Arrow keys steer"
-    ready: str = "Press an arrow key to start"  # over the game until it starts ("": nothing)
+    ready: str = "Press an arrow key to start"  # over the game while it waits ("": nothing)
+    waiting: Callable[[G], bool] = not_started  # when it shows
     keys: Mapping[Key, Control] = field(default_factory=lambda: DEFAULT_KEYS)
     variants: tuple[tuple[str, str], ...] = ()  # (key, name), such as difficulties
     counter: str = "SCORE"  # the score bar's first figure
     shown: Callable[[G], int] = score_of  # what it shows
     over_banner: bool = True  # say "Game over" over the play (False: leave the field in sight)
+    follows_mouse: bool = False  # pass the mouse's moves to the game (to steer by)
+    banner_at: float | None = None  # how far down the play its notes sit (None: near the top)

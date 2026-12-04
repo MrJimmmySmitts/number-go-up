@@ -48,9 +48,10 @@ class Phase(Enum):
 class Input:
     """One input, and the step it arrived on.
 
-    ``kind`` is ``press``, ``release`` or ``point``. For a press or release,
-    ``control`` says which; a ``point`` (a click, in the game's own units) has
-    ``x``, ``y`` and ``alt`` (the second mouse button).
+    ``kind`` is ``press``, ``release``, ``point`` or ``aim``. For a press or
+    release, ``control`` says which; a ``point`` (a click, in the game's own
+    units) has ``x``, ``y`` and ``alt`` (the second mouse button); an ``aim``
+    (the mouse moving, for games steered by it) has ``x`` and ``y``.
     """
 
     tick: int
@@ -122,6 +123,13 @@ class ArcadeGame:
         self.inputs.append(Input(self.ticks, "point", x=x, y=y, alt=alt))
         self.pointed(x, y, alt=alt)
 
+    def aim(self, x: float, y: float) -> None:
+        """Note the mouse moving to (``x``, ``y``), in the game's units."""
+        if self.over:
+            return
+        self.inputs.append(Input(self.ticks, "aim", x=x, y=y))
+        self.aimed(x, y)
+
     def step(self) -> None:
         """Move the game on by one step, if it's being played (time stands still otherwise)."""
         if self.phase is not Phase.PLAYING:
@@ -158,6 +166,9 @@ class ArcadeGame:
     def pointed(self, x: float, y: float, *, alt: bool) -> None:
         """React to a click at (``x``, ``y``)."""
 
+    def aimed(self, x: float, y: float) -> None:
+        """React to the mouse moving to (``x``, ``y``) (most games ignore it)."""
+
 
 G = TypeVar("G", bound=ArcadeGame)
 
@@ -182,6 +193,8 @@ def replay(make: Callable[[int], G], seed: int, inputs: Iterable[Input], ticks: 
 def _apply(game: ArcadeGame, entry: Input) -> None:
     if entry.kind == "point":
         game.point(entry.x, entry.y, alt=entry.alt)
+    elif entry.kind == "aim":
+        game.aim(entry.x, entry.y)
     elif entry.control is not None and entry.kind == "press":
         game.press(entry.control)
     elif entry.control is not None:

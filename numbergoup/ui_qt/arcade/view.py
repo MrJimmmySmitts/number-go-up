@@ -72,6 +72,7 @@ class GameView(QWidget):
         """Start a new game of ``spec`` at ``variant`` (from ``seed``, or a random one)."""
         self.spec = spec
         self.variant = variant
+        self.setMouseTracking(spec.follows_mouse)
         self.game = spec.make(secrets.randbelow(2**31) if seed is None else seed, variant)
         self._paused = False
         self._reported = False
@@ -170,6 +171,15 @@ class GameView(QWidget):
             self.game.point(at.x, at.y, alt=alt)
             self.update()
 
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Pass the mouse's moves to a game steered by it (not while paused)."""
+        if self.game is None or self.spec is None or not self.spec.follows_mouse:
+            return
+        if self._paused:
+            return
+        at = self.fit().to_game(event.position().x(), event.position().y())
+        self.game.aim(at.x, at.y)
+
     def focusOutEvent(self, event: QFocusEvent) -> None:  # noqa: N802 - Qt's name
         """Pause when the player looks away."""
         self.set_paused(True)
@@ -215,7 +225,7 @@ class GameView(QWidget):
             return OVER if self.spec.over_banner else ""
         if self._paused:
             return PAUSED
-        if self.game.phase is Phase.READY:
+        if self.spec.waiting(self.game):
             return self.spec.ready
         return ""
 
@@ -227,7 +237,11 @@ class GameView(QWidget):
         painter.setFont(font)
         width = painter.fontMetrics().horizontalAdvance(words) + 48
         height = painter.fontMetrics().height() + 28
-        top = self.fit().top + BANNER_DROP  # near the top, leaving the play in sight
+        fit = self.fit()
+        if self.spec is not None and self.spec.banner_at is not None:
+            top = fit.to_screen(0, self.spec.banner_at).y() - height / 2
+        else:
+            top = fit.top + BANNER_DROP  # near the top, leaving the play in sight
         area = QRectF((self.width() - width) / 2, top, width, height)
         backing = QColor(colours.raised)
         backing.setAlphaF(BANNER_ALPHA)
