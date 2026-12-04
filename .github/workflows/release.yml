@@ -43,10 +43,6 @@ jobs:
         include:
           - name: Windows
             os: windows-latest
-          - name: macOS Apple Silicon
-            os: macos-latest
-          - name: macOS Intel
-            os: macos-15-intel
           - name: Linux
             os: ubuntu-22.04  # an older Linux, so the AppImage runs on newer ones too
     runs-on: ${{ matrix.os }}
@@ -83,7 +79,6 @@ jobs:
           path: |
             dist/*.exe
             dist/*.zip
-            dist/*.dmg
             dist/*.AppImage
             dist/*.tar.gz
           if-no-files-found: error

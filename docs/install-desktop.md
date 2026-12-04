@@ -1,10 +1,10 @@
 # Installing and building the desktop app
 
-Number Go Up is free for Windows, macOS and Linux. Each release on
+Number Go Up is free for Windows and Linux. Each release on
 [GitHub Releases](https://github.com/MrJimmmySmitts/number-go-up/releases) has the
 downloads. They don't need Python.
 
-The installers aren't signed yet, so Windows and macOS warn about an unknown publisher the
+The installers aren't signed yet, so Windows warns about an unknown publisher the
 first time. That's expected; the steps below get past it.
 
 ## Installing
@@ -24,15 +24,8 @@ anywhere and run `NumberGoUp.exe`.
 
 ### macOS
 
-1. Download `NumberGoUp-<version>-macos-<type>.dmg` (`arm64` for Apple Silicon, `x86_64` for
-   Intel; `universal2` runs on both) and open it.
-2. Drag **Number Go Up** onto **Applications**.
-3. The first time, right-click (or Control-click) it in Applications and choose **Open**,
-   then **Open** again. After that it opens normally. (On recent macOS: if there's no Open
-   button, go to System Settings, Privacy & Security, and choose **Open Anyway**.)
-4. When it asks to find devices on your local network, allow it if you'll sync a phone.
-
-Profiles are in `~/Library/Application Support/NumberGoUp`.
+There's no macOS download. Number Go Up runs on a Mac from source: see "Run from source"
+in the [README](../README.md).
 
 ### Linux
 
@@ -68,9 +61,6 @@ python tools/build_desktop.py
    - **Windows:** `NumberGoUp-<version>-setup.exe` with
      [Inno Setup 6](https://jrsoftware.org/isdl.php) (`winget install JRSoftware.InnoSetup`;
      the script is `packaging/windows/numbergoup.iss`), plus the zip.
-   - **macOS:** the `.dmg`, with `hdiutil` (part of macOS). Set
-     `NUMBERGOUP_TARGET_ARCH=universal2` for Intel and Apple Silicon in one app; that needs
-     the universal2 Python from python.org.
    - **Linux:** the AppImage, with
      [appimagetool](https://github.com/AppImage/appimagetool/releases) on PATH (or the
      `APPIMAGETOOL` environment variable naming it), plus the `.tar.gz`. Build on an older

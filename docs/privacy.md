@@ -1,6 +1,6 @@
 # Number Go Up: privacy policy
 
-*Effective 4 December 2026. Applies to the Number Go Up desktop app (Windows, macOS, Linux)
+*Effective 4 December 2026. Applies to the Number Go Up desktop app (Windows, Linux)
 and the Android app, made by AlloWorld Inc.*
 
 ## The short version

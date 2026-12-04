@@ -32,7 +32,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(about.MAKER, (ROOT / "LICENSE").read_text(encoding="utf-8"))
         icon = resources.files("numbergoup").joinpath("data", "icon.png").read_bytes()
         self.assertTrue(icon.startswith(b"\x89PNG"))
-        for name in ("numbergoup.ico", "numbergoup.icns", "play-store-512.png"):
+        for name in ("numbergoup.ico", "play-store-512.png"):
             self.assertTrue((ROOT / "packaging" / "icons" / name).is_file(), name)
         self.assertTrue((ROOT / "mobile" / "src" / "assets" / "icon.png").is_file())
 

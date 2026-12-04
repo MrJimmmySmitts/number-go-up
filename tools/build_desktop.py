@@ -7,9 +7,6 @@ What lands in dist/ (the version comes from pyproject.toml):
 
 - Windows: NumberGoUp-<version>-setup.exe (Inno Setup; its ISCC.exe on PATH or
   installed in the usual place) and NumberGoUp-<version>-windows-x64.zip.
-- macOS: NumberGoUp-<version>-macos-<arch>.dmg holding "Number Go Up.app". Set
-  NUMBERGOUP_TARGET_ARCH=universal2 for Intel and Apple Silicon in one (it needs a
-  universal2 Python).
 - Linux: NumberGoUp-<version>-linux-<arch>.AppImage (appimagetool on PATH, or the
   APPIMAGETOOL environment variable naming it) and a .tar.gz of the same folder.
 
@@ -25,7 +22,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import time
 import tomllib
 import zipfile
 from pathlib import Path
@@ -50,20 +46,16 @@ def project_version() -> str:
 
 
 def system_name(platform_name: str = sys.platform) -> str:
-    """Return ``windows``, ``macos`` or ``linux`` for ``sys.platform``."""
+    """Return ``windows`` or ``linux`` for ``sys.platform`` (the systems with downloads)."""
     if platform_name == "win32":
         return "windows"
-    if platform_name == "darwin":
-        return "macos"
     if platform_name.startswith("linux"):
         return "linux"
-    raise SystemExit(f"Can't build for {platform_name}: only Windows, macOS and Linux.")
+    raise SystemExit(f"Can't build for {platform_name}: only Windows and Linux.")
 
 
-def arch_name(system: str, machine: str = "", target: str = "") -> str:
-    """Return the CPU type for file names: x64 on Windows, else x86_64, arm64 or universal2."""
-    if system == "macos" and target:
-        return target
+def arch_name(system: str, machine: str = "") -> str:
+    """Return the CPU type for file names: x64 on Windows, else x86_64 or arm64."""
     machine = (machine or platform.machine()).lower()
     if machine in {"amd64", "x86_64", "x64"}:
         return "x64" if system == "windows" else "x86_64"
@@ -79,8 +71,6 @@ def file_stem(version: str, system: str, arch: str) -> str:
 
 def executable(system: str) -> Path:
     """Return where the built bundle's program is."""
-    if system == "macos":
-        return BUNDLES / f"{APP_NAME}.app" / "Contents" / "MacOS" / EXE_NAME
     return BUNDLES / EXE_NAME / (f"{EXE_NAME}.exe" if system == "windows" else EXE_NAME)
 
 
@@ -119,8 +109,6 @@ def missing_tool(system: str, environ: dict[str, str]) -> str:
             " https://jrsoftware.org/isdl.php (or: winget install JRSoftware.InnoSetup),"
             f" or run with {BUNDLE_ONLY}."
         )
-    if system == "macos" and shutil.which("hdiutil") is None:
-        return "hdiutil isn't here (it comes with macOS)."
     if system == "linux" and find_appimagetool(environ) is None:
         return (
             "appimagetool isn't on PATH (or set APPIMAGETOOL to it), so there's no AppImage."
@@ -200,34 +188,6 @@ def package_windows(version: str, stem: str, environ: dict[str, str]) -> list[Pa
     return [DIST / f"{EXE_NAME}-{version}-setup.exe", portable]
 
 
-def package_macos(stem: str) -> list[Path]:
-    """Make a .dmg with the app and a shortcut to Applications to drag it into."""
-    target = DIST / f"{stem}.dmg"
-    with tempfile.TemporaryDirectory() as folder:
-        staging = Path(folder) / APP_NAME
-        staging.mkdir()
-        shutil.copytree(BUNDLES / f"{APP_NAME}.app", staging / f"{APP_NAME}.app", symlinks=True)
-        (staging / "Applications").symlink_to("/Applications")
-        target.unlink(missing_ok=True)
-        command = [
-            "hdiutil", "create", "-volname", APP_NAME, "-srcfolder", str(staging),
-            "-format", "UDZO", "-ov", str(target),
-        ]  # fmt: skip
-        run_with_retries(command)
-    return [target]
-
-
-def run_with_retries(command: list[str], tries: int = 3, pause: float = 5.0) -> None:
-    """Run ``command``, trying again after a pause if it fails (hdiutil is sometimes busy)."""
-    for attempt in range(1, tries + 1):
-        if subprocess.run(command, check=False).returncode == 0:
-            return
-        if attempt < tries:
-            print(f"{command[0]} failed; trying again ({attempt + 1} of {tries})", flush=True)
-            time.sleep(pause)
-    raise SystemExit(f"{command[0]} failed {tries} times.")
-
-
 def make_appdir(appdir: Path) -> None:
     """Lay out an AppDir: the bundle in usr/bin, AppRun, the .desktop file and the icon."""
     shutil.copytree(BUNDLES / EXE_NAME, appdir / "usr" / "bin", symlinks=True)
@@ -266,7 +226,7 @@ def main(arguments: list[str]) -> int:
         print(problem, file=sys.stderr)
         return 2
     version = project_version()
-    arch = arch_name(system, target=environ.get("NUMBERGOUP_TARGET_ARCH", ""))
+    arch = arch_name(system)
     stem = file_stem(version, system, arch)
     build_bundle()
     smoke_test(executable(system))
@@ -275,8 +235,6 @@ def main(arguments: list[str]) -> int:
         return 0
     if system == "windows":
         made = package_windows(version, stem, environ)
-    elif system == "macos":
-        made = package_macos(stem)
     else:
         made = package_linux(stem, arch, environ)
     for path in made:

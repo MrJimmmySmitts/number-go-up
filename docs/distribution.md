@@ -3,7 +3,7 @@
 Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install:
 
 - **Android:** on the Google Play Store, and the phone app works on its own.
-- **Desktop:** a download and installer for **Windows, macOS and Linux**, attached to each
+- **Desktop:** a download and installer for **Windows and Linux**, attached to each
   tagged GitHub Release (like `v0.2.0`). No Python needed.
 - **Price:** free everywhere. No payments, accounts, ads or tracking.
 
@@ -12,8 +12,8 @@ Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install
 | Question | Decision |
 | --- | --- |
 | Phone without a computer | **Works on its own.** The phone can create a profile; linking a computer is optional. |
-| Desktop systems | Windows, macOS and Linux. |
-| Where to download | GitHub Releases. **Unsigned at first**: Windows SmartScreen and macOS Gatekeeper warn about an unknown publisher until signing is added (section 6). |
+| Desktop systems | Windows and Linux. **No macOS download** (decided 2026-12-04): a Mac needs a Mac to build and test on, and $99 a year to sign. The app still runs on a Mac from source. |
+| Where to download | GitHub Releases. **Unsigned at first**: Windows SmartScreen warns about an unknown publisher until signing is added (section 6). |
 | Price | Free. (A free Play listing can't later become paid; a paid edition would be a new listing.) |
 
 ## 2. Where things stand (0.2.0)
@@ -34,7 +34,7 @@ Each phase is its own release, built, tested and committed on its own.
 ### Phase D1: Groundwork (done)
 
 - **Licence:** MIT (`LICENSE`, decided 2026-12-04), declared in both `pyproject.toml` files.
-- **Icons:** one source image, made into every size: Windows `.ico`, macOS `.icns`, Linux
+- **Icons:** one source image, made into every size: Windows `.ico`, Linux
   `.png`, the Android adaptive icon (foreground and background) and the Play Store's 512 px
   icon. `tools/make_icons.py` generates them so they never drift apart. The desktop
   windows and the Windows taskbar use it (`ui_qt/app_icon.py`).
@@ -88,16 +88,12 @@ How to install and build: [install-desktop.md](install-desktop.md).
   `%LOCALAPPDATA%\Programs\Number Go Up`; adds a Start menu shortcut and an optional
   desktop one; replaces older versions (a fixed AppId); and its uninstaller leaves profiles
   alone (they're in `%APPDATA%`). Also a portable `.zip`.
-- **macOS:** `Number Go Up.app` in a `.dmg` (with an Applications shortcut to drag onto).
-  `NUMBERGOUP_TARGET_ARCH=universal2` builds for Intel and Apple Silicon in one. Unsigned,
-  so the first open is right-click, then **Open**. Its Info.plist explains the local
-  network use.
 - **Linux:** an AppImage (`packaging/linux/`: `AppRun` and the `.desktop` file), plus a
   `.tar.gz`.
 - **Checked so far:** on Windows, the bundle (off screen and with a real window) and the
   installer: a silent install with both shortcuts, installing again over it, the installed
   copy's smoke test, and an uninstall that removes the program and shortcuts but leaves
-  profiles. The macOS and Linux packaging first run on D4's build machines.
+  profiles. The Linux packaging first runs on D4's build machine.
 
 ### Phase D4: Automated builds (done)
 
@@ -110,7 +106,7 @@ How to install and build: [install-desktop.md](install-desktop.md).
   - First `tools/release_check.py` checks the tag matches the version in all three files,
     so a tag pushed before the bump stops before anything is built.
   - Desktop, with `tools/build_desktop.py` (each bundle smoke-tested): Windows (installer
-    and zip), macOS Apple Silicon and Intel (a `.dmg` each), and Linux (AppImage and
+    and zip) and Linux (AppImage and
     `.tar.gz`, built on Ubuntu 22.04 so it runs on newer systems too).
   - Android: the signed App Bundle for the Play Store (`build_android.py --aab`) and a
     signed APK for installing by hand.
@@ -119,8 +115,8 @@ How to install and build: [install-desktop.md](install-desktop.md).
 - **Signing secrets:** the Android upload key and its passwords go into the repository's
   Actions secrets, never into the repo (docs/install-android.md, "Building on GitHub").
   Without them the release has only the desktop downloads.
-- **Cost:** free for a public repository. A private one uses the monthly free minutes, and
-  macOS minutes count ten times, so a release uses roughly 100–200 of the 2,000.
+- **Cost:** free for a public repository. A private one uses the monthly free minutes
+  (2,000); a release uses well under 100 of them.
 
 ### Phase D5: The Play Store
 
@@ -157,13 +153,13 @@ How to install and build: [install-desktop.md](install-desktop.md).
 | Google Play Console | $25 once | Phase D5 |
 | GitHub Releases and Actions | Free (public repo) or free minutes (private) | Phase D4 |
 | Windows code signing | About $10 a month (Azure Trusted Signing) or $200–400 a year | Later, optional |
-| Apple Developer Program (signing and notarising for macOS) | $99 a year | Later, optional |
 
 ## 6. Later
 
-- **Signing the desktop installers**, so Windows and macOS stop warning about an unknown
+- **Signing the desktop installers**, so Windows stops warning about an unknown
   publisher.
 - **Updates:** the desktop app checks GitHub Releases for a newer version and offers the
   download (opt-in, since the app otherwise never goes online).
-- The Microsoft Store, the Mac App Store and Flathub, if wanted.
+- The Microsoft Store and Flathub, if wanted.
+- A macOS download, if a Mac to build and test on turns up.
 - The phone's missing parts (boards, notes, upgrades, active games).

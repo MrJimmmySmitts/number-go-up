@@ -8,7 +8,7 @@ nothing: see the [privacy policy](docs/privacy.md). Plans for the Play Store and
 installers are in [docs/distribution.md](docs/distribution.md).
 
 ## Install
-Windows, macOS and Linux downloads (no Python needed), and how to build them:
+Windows and Linux downloads (no Python needed), and how to build them:
 [docs/install-desktop.md](docs/install-desktop.md). The Android app:
 [docs/install-android.md](docs/install-android.md).
 
@@ -239,20 +239,20 @@ building it: [docs/install-android.md](docs/install-android.md). The design:
 ## Desktop builds
 `python tools/build_desktop.py` bundles the app with PyInstaller for the system it runs on,
 smoke-tests the bundle, then makes the installer in `dist/`: an Inno Setup `.exe` on
-Windows, a `.dmg` on macOS, an AppImage on Linux. Details and the tools each needs:
+Windows, an AppImage on Linux. Details and the tools each needs:
 [docs/install-desktop.md](docs/install-desktop.md). The packaging files are in
 `packaging/` (`numbergoup.spec`, `windows/numbergoup.iss`, `linux/`).
 
 ## Releases
-Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows, macOS (Apple
-Silicon and Intel) and Linux downloads and the Android bundle and APK, and put them in a
+Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows and Linux
+downloads and the Android bundle and APK, and put them in a
 draft GitHub Release (`.github/workflows/release.yml`). The steps are in
 [docs/distribution.md](docs/distribution.md), section 4.
 
 ## Icons
 `tools/make_icons.py` draws the icon (three rising bars on indigo) and writes every size:
-`numbergoup/data/icon.png` (the window icon), `packaging/icons/` (Windows `.ico`, macOS
-`.icns`, the Play Store's 512 px PNG) and `mobile/src/assets/icon.png` (the phone's glyph;
+`numbergoup/data/icon.png` (the window icon), `packaging/icons/` (Windows `.ico`, the Play
+Store's 512 px PNG) and `mobile/src/assets/icon.png` (the phone's glyph;
 its background colour is in `mobile/pyproject.toml`). Change the drawing there and rerun it
 (needs Pillow).
 

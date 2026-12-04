@@ -146,7 +146,7 @@ class WorkflowTests(unittest.TestCase):
         systems = {entry["os"] for entry in jobs["desktop"]["strategy"]["matrix"]["include"]}
         self.assertTrue(any(s.startswith("windows") for s in systems))
         self.assertTrue(any(s.startswith("ubuntu") for s in systems))
-        self.assertEqual(sum(s.startswith("macos") for s in systems), 2, "both Mac CPU types")
+        self.assertFalse(any(s.startswith("macos") for s in systems), "no macOS downloads")
         self.assertIn("tools/build_desktop.py", self.commands(jobs["desktop"]))
         android = self.commands(jobs["android"])
         self.assertIn("--release --aab", android)

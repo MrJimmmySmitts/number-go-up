@@ -26,15 +26,14 @@ _spec.loader.exec_module(build)
 class NamingTests(unittest.TestCase):
     def test_systems_and_cpu_types(self) -> None:
         self.assertEqual(build.system_name("win32"), "windows")
-        self.assertEqual(build.system_name("darwin"), "macos")
         self.assertEqual(build.system_name("linux"), "linux")
-        with self.assertRaises(SystemExit):
-            build.system_name("freebsd14")
+        for other in ("darwin", "freebsd14"):  # no macOS downloads
+            with self.assertRaises(SystemExit):
+                build.system_name(other)
         self.assertEqual(build.arch_name("windows", "AMD64"), "x64")
         self.assertEqual(build.arch_name("linux", "x86_64"), "x86_64")
         self.assertEqual(build.arch_name("linux", "aarch64"), "arm64")
-        self.assertEqual(build.arch_name("macos", "arm64"), "arm64")
-        self.assertEqual(build.arch_name("macos", "arm64", "universal2"), "universal2")
+        self.assertEqual(build.arch_name("windows", "ARM64"), "arm64")
         self.assertEqual(build.arch_name("linux", "riscv64"), "riscv64")
 
     def test_file_names_and_where_the_program_is(self) -> None:
@@ -43,7 +42,6 @@ class NamingTests(unittest.TestCase):
         self.assertRegex(build.project_version(), r"^\d+\.\d+\.\d+$")
         self.assertEqual(build.executable("windows").name, "NumberGoUp.exe")
         self.assertEqual(build.executable("linux").name, "NumberGoUp")
-        self.assertIn("Number Go Up.app", build.executable("macos").parts)
 
 
 class ToolTests(unittest.TestCase):
@@ -72,7 +70,6 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(build.find_appimagetool({"APPIMAGETOOL": str(tool)}), tool)
         with mock.patch.object(build.shutil, "which", return_value="/usr/bin/appimagetool"):
             self.assertEqual(build.missing_tool("linux", {}), "")
-        self.assertIn("hdiutil", build.missing_tool("macos", {}))
 
     def test_archives_keep_one_top_folder(self) -> None:
         bundle = self.folder / "NumberGoUp"
@@ -121,7 +118,7 @@ class PackagingFileTests(unittest.TestCase):
         text = (ROOT / "packaging" / "numbergoup.spec").read_text(encoding="utf-8")
         self.assertIn('"numbergoup/data"', text)
         self.assertIn('"numbergoup.ui_mobile"', text)
-        self.assertIn("com.alloworld.numbergoup", text)
+        self.assertNotIn("BUNDLE(", text, "no macOS app")
         self.assertTrue(re.search(r"console=False", text))
 
 

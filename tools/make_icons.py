@@ -8,7 +8,6 @@ It writes, all from one drawing:
 
 - ``numbergoup/data/icon.png``: the desktop window icon (256 px), also Linux's.
 - ``packaging/icons/numbergoup.ico``: Windows (16 to 256 px in one file).
-- ``packaging/icons/numbergoup.icns``: macOS.
 - ``packaging/icons/play-store-512.png``: the Play Store listing's icon (a full square;
   Google rounds it).
 - ``mobile/src/assets/icon.png``: the phone's glyph on transparent (1024 px); Flet frames
@@ -91,7 +90,6 @@ def main() -> None:
     large = tile(1024)
     tile(256).save(ROOT / "numbergoup" / "data" / "icon.png")
     large.save(PACKAGING / "numbergoup.ico", sizes=[(s, s) for s in ICO_SIZES])
-    large.save(PACKAGING / "numbergoup.icns")
     tile(512, rounded=False).convert("RGB").save(PACKAGING / "play-store-512.png")
     glyph(1024).save(ROOT / "mobile" / "src" / "assets" / "icon.png")
     print("Icons written.")
