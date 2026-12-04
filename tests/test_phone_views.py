@@ -293,6 +293,18 @@ class PhoneAppTests(PhoneTestCase):
         self.app._lifecycle(mock.Mock(state=ft.AppLifecycleState.RESUME))
         auto.now.assert_not_called()
 
+    def test_about(self) -> None:
+        from numbergoup.domain.about import VERSION
+
+        self.companion.unlock(self.make_profile(), PASSWORD)
+        self.app.show_main()
+        self.page.appbar.actions[-1].on_click(None)
+        dialog = self.page.show_dialog.call_args.args[0]
+        self.assertEqual(dialog.title.value, f"Number Go Up {VERSION}")
+        self.assertTrue(any("MIT" in text for text in texts(dialog.content)))
+        dialog.actions[0].on_click(None)
+        self.page.pop_dialog.assert_called_once()
+
     def test_the_sound_button(self) -> None:
         self.companion.unlock(self.make_profile(), PASSWORD)
         self.app.show_main()

@@ -1,4 +1,4 @@
-"""The title bar's Settings button: sound, volume, light or dark, and linking a phone."""
+"""The title bar's Settings button: sound, volume, light or dark, linking a phone, About."""
 
 from __future__ import annotations
 
@@ -10,12 +10,15 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMenu,
+    QMessageBox,
     QPushButton,
     QSlider,
     QWidget,
     QWidgetAction,
 )
 
+from numbergoup.domain.about import about_lines, title_text
+from numbergoup.domain.constants import APP_NAME
 from numbergoup.palette import DARK
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, clamp_volume
 from numbergoup.ui_qt.style import set_kind
@@ -71,8 +74,16 @@ class SettingsButton(QPushButton):
         if host.can_link:
             self.link_action = menu.addAction("Link a phone…")
             self.link_action.triggered.connect(lambda _checked=False: host.open_link())
+        menu.addSeparator()
+        self.about_action = menu.addAction(f"About {APP_NAME}…")
+        self.about_action.triggered.connect(lambda _checked=False: self.show_about())
         self.setMenu(menu)
         self._paint()
+
+    def show_about(self) -> None:
+        """Show the version, the maker, the licence and the privacy promise."""
+        body = "".join(f"<p>{line}</p>" for line in about_lines())
+        QMessageBox.about(self.window(), f"About {APP_NAME}", f"<h3>{title_text()}</h3>{body}")
 
     def toggle_sound(self) -> None:
         """Turn sound off, or back on (at half volume if it was at 0)."""

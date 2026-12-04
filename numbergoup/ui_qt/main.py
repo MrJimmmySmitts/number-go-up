@@ -17,6 +17,7 @@ from numbergoup.profiles import ProfileStore, find_unencrypted_data
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.ui_qt.app import MainWindow
+from numbergoup.ui_qt.app_icon import use_app_icon
 from numbergoup.ui_qt.phone_link import PhoneLink
 from numbergoup.ui_qt.windows.login import LoginWindow
 
@@ -66,6 +67,7 @@ def run(folder: Path, *, legacy: Iterable[Path] | None = None) -> int:
     """Run the Qt UI on the profiles in ``folder`` until the windows close."""
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME)
+    use_app_icon()
     try:
         session = QtSession(ProfileStore(folder), legacy=legacy)
     except (UserError, OSError, sqlite3.Error) as error:

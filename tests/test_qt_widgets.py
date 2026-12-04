@@ -20,7 +20,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtCore import QDate, QPoint, Qt
+    from PySide6.QtCore import QDate, QEvent, QPoint, Qt
     from PySide6.QtGui import QColor
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QLabel, QWidget
@@ -136,8 +136,11 @@ class RewardTests(WidgetTestCase):
             self.assertTrue(toast.isVisible())
             destroyed: list[bool] = []
             toast.destroyed.connect(lambda: destroyed.append(True))
-            QTest.qWait(60)
-            QApplication.sendPostedEvents(None, 0)  # run the deferred delete
+            for _ in range(100):  # up to a second: the 30 ms timer, then its deferred delete
+                QTest.qWait(10)
+                QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                if destroyed:
+                    break
         self.assertEqual(destroyed, [True])
 
     def test_rare_loot_leads_the_toast_in_its_colour(self) -> None:

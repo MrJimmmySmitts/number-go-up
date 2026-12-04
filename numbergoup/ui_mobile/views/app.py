@@ -19,6 +19,7 @@ from typing import Any
 
 import flet as ft
 
+from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.palette import DARK, LIGHT, Palette
@@ -178,6 +179,9 @@ class PhoneApp:
                 self._sound_button(),
                 ft.IconButton(ft.Icons.SYNC, tooltip="Sync", on_click=lambda _e: self.sync()),
                 ft.IconButton(ft.Icons.LOCK, tooltip="Lock", on_click=lambda _e: self.lock()),
+                ft.IconButton(
+                    ft.Icons.INFO_OUTLINE, tooltip="About", on_click=lambda _e: self.about()
+                ),
             ],
         )
         self._page.navigation_bar = ft.NavigationBar(
@@ -271,6 +275,19 @@ class PhoneApp:
     def _redraw(self) -> None:
         index = self._page.navigation_bar.selected_index if self._page.navigation_bar else 0
         self._tab(int(index))
+
+    def about(self) -> None:
+        """Show the version, the maker, the licence and the privacy promise."""
+        dialog = ft.AlertDialog(
+            title=ft.Text(title_text()),
+            content=ft.Column(
+                [ft.Text(line, size=13, selectable=True) for line in about_lines()],
+                tight=True,
+                spacing=10,
+            ),
+            actions=[ft.TextButton("Close", on_click=lambda _e: self._page.pop_dialog())],
+        )
+        self._page.show_dialog(dialog)
 
     def lock(self) -> None:
         """Close the profile and go back to the login screen, with it still chosen."""

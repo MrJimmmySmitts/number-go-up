@@ -82,6 +82,28 @@ class QtMainWindowTests(unittest.TestCase):
     def settings(self) -> Any:
         return present(self.window.title_bar).settings
 
+    def test_about_shows_the_version_and_the_window_has_the_icon(self) -> None:
+        from numbergoup.domain.about import VERSION
+
+        with mock.patch("numbergoup.ui_qt.tavern.settings_menu.QMessageBox.about") as about:
+            self.settings().about_action.trigger()
+        self.assertIn(VERSION, about.call_args.args[2])
+        self.assertIn("MIT", about.call_args.args[2])
+        from numbergoup.ui_qt.app_icon import app_icon, use_app_icon
+
+        self.assertFalse(app_icon().isNull())
+        # Patched: the real calls change the whole test process (every later window).
+        with (
+            mock.patch("numbergoup.ui_qt.app_icon.QApplication.setWindowIcon") as set_icon,
+            mock.patch("numbergoup.ui_qt.app_icon.ctypes") as windows,
+            mock.patch("numbergoup.ui_qt.app_icon.sys.platform", "win32"),
+        ):
+            use_app_icon()
+        self.assertFalse(set_icon.call_args.args[0].isNull())
+        windows.windll.shell32.SetCurrentProcessExplicitAppUserModelID.assert_called_once_with(
+            "AlloWorld.NumberGoUp"
+        )
+
     def test_theme_toggle_rebuilds_and_is_remembered(self) -> None:
         self.assertIn("Dark mode", self.settings().theme_action.text())
         self.settings().theme_action.trigger()

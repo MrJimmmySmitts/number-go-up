@@ -1,0 +1,60 @@
+# Number Go Up: privacy policy
+
+*Effective 4 December 2026. Applies to the Number Go Up desktop app (Windows, macOS, Linux)
+and the Android app, made by AlloWorld Inc.*
+
+## The short version
+
+Number Go Up collects nothing. It has no accounts, no servers, no ads, no analytics and no
+tracking. Everything you put in it stays on your own devices, encrypted.
+
+## What the app keeps, and where
+
+- Your **profiles** (tasks, journal, notes, progress and the Tavern) are kept only on the
+  device you use, in the app's own folder. Each profile is encrypted with a key that only
+  your password (or your recovery code) can unlock. Its backups are encrypted the same way.
+- AlloWorld Inc never receives any of it, and can't read it or recover it for you. If you
+  lose both your password and your recovery code, the profile can't be opened.
+- Some **settings** (such as light or dark mode and sound) are kept on the device with the
+  profile.
+
+## Syncing between your devices
+
+- You can link your phone and your computer to keep a profile the same on both. Syncing
+  happens **directly between your devices over your local Wi-Fi**. It never goes through
+  the internet or any server.
+- To find each other, the devices send a short message on the local network. They then
+  connect directly, and everything they exchange is encrypted with your profile's key.
+- When you link a phone, it tells the computer its model name (for example "Pixel 8") so
+  the computer can list it under linked phones. Nothing else about the phone is shared.
+- You can unlink a device at any time from the computer.
+
+## What the app doesn't do
+
+- No personal information is collected, sold or shared with anyone.
+- No advertising, analytics, crash reporting or third-party services are included.
+- The app doesn't use your location, contacts, camera, microphone or files outside its own
+  folder.
+- The app doesn't connect to the internet.
+
+## Children
+
+Number Go Up is a general-audience app and isn't aimed at children. It collects no
+information from anyone, of any age.
+
+## Deleting your data
+
+- **On a computer:** choose **Delete** beside a profile on the login screen. Uninstalling the
+  app leaves your profiles in its folder until you delete that folder yourself:
+  `%APPDATA%\NumberGoUp` on Windows, `~/Library/Application Support/NumberGoUp` on macOS,
+  and `~/.local/share/numbergoup` on Linux.
+- **On Android:** uninstall the app. That removes all of its data from the phone.
+
+## Changes
+
+If this policy changes, the new version will be published here with a new effective date.
+
+## Contact
+
+Questions about this policy: open an issue at
+<https://github.com/MrJimmmySmitts/number-go-up/issues>.

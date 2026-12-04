@@ -1,0 +1,127 @@
+# Distribution: the Play Store and desktop installers
+
+Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install:
+
+- **Android:** on the Google Play Store, and the phone app works on its own.
+- **Desktop:** a download and installer for **Windows, macOS and Linux**, attached to each
+  tagged GitHub Release (like `v0.2.0`). No Python needed.
+- **Price:** free everywhere. No payments, accounts, ads or tracking.
+
+## 1. Decisions
+
+| Question | Decision |
+| --- | --- |
+| Phone without a computer | **Works on its own.** The phone can create a profile; linking a computer is optional. |
+| Desktop systems | Windows, macOS and Linux. |
+| Where to download | GitHub Releases. **Unsigned at first**: Windows SmartScreen and macOS Gatekeeper warn about an unknown publisher until signing is added (section 6). |
+| Price | Free. (A free Play listing can't later become paid; a paid edition would be a new listing.) |
+
+## 2. Where things stand (0.2.0)
+
+- **Android:** the app id is `com.alloworld.numbergoup` (`mobile/pyproject.toml`). Signed
+  release APKs work (`tools/build_android.py --release`; docs/install-android.md).
+- **Desktop:** runs from source only (`NumberGoUp.pyw` with Python and PySide6).
+- **Cross-platform:** data folders (`storage/files.py`) and profile locking (`profiles.py`)
+  already handle Windows, macOS and Linux.
+- **Missing:** a phone-made profile, desktop bundles, installers and automated builds.
+  (D1 added the licence, icons, privacy policy and About.)
+
+## 3. Phases
+
+Each phase is its own release, built, tested and committed on its own.
+
+### Phase D1: Groundwork (done)
+
+- **Licence:** MIT (`LICENSE`, decided 2026-12-04), declared in both `pyproject.toml` files.
+- **Icons:** one source image, made into every size: Windows `.ico`, macOS `.icns`, Linux
+  `.png`, the Android adaptive icon (foreground and background) and the Play Store's 512 px
+  icon. `tools/make_icons.py` generates them so they never drift apart. The desktop
+  windows and the Windows taskbar use it (`ui_qt/app_icon.py`).
+- **Privacy policy:** a short page saying the app collects nothing, has no accounts or
+  servers, keeps profiles encrypted on the device, and syncs only over the local Wi-Fi to
+  computers you link: `docs/privacy.md`. Play requires a public URL: the file's GitHub page
+  works while the repository is public; otherwise GitHub Pages or another site.
+- **A version shown in the app:** **About** (desktop Settings; the phone's info button)
+  shows the version, maker, licence and the privacy promise. The version lives in
+  `domain/about.py` (a bundled app can't read `pyproject.toml`); a test keeps it equal to
+  both `pyproject.toml` files.
+
+### Phase D2: The phone on its own
+
+- **Welcome screen:** **Create a profile** or **Link to a computer**.
+- **Creating:** name and password, then the recovery code to write down, as on the desktop
+  (`ProfileStore.create` already does the work; only the screen is new).
+- **Linking a phone-made profile to a computer later:** pairing today copies a profile
+  *from* the computer *to* the phone. A phone-made profile needs the other direction: the
+  computer shows **Add a profile from a phone**, the phone shows a code, and the computer
+  copies the phone's profile (same password). After that, syncing works as it does now.
+  This reverses the pairing handshake's direction; the sealed channel and the bundle stay
+  the same.
+- **What the phone lacks:** boards, notes, challenges and the active games stay on the
+  computer. The Play listing says so plainly, and says the computer app is free.
+
+### Phase D3: Desktop bundles and installers
+
+- **Bundling:** PyInstaller, one folder (starts faster than one file, and antivirus flags it
+  less). A `tools/build_desktop.py` script builds the bundle for the system it runs on.
+- **Windows:** an Inno Setup installer (`NumberGoUp-0.3.0-setup.exe`). It installs per
+  user, with no admin rights; adds Start menu and optional desktop shortcuts; and has an
+  uninstaller that leaves profiles alone (they're in `%APPDATA%`).
+- **macOS:** `Number Go Up.app` in a `.dmg`, built for both Intel and Apple Silicon.
+  Unsigned, so the first open is right-click, then **Open**.
+- **Linux:** an AppImage (one file, runs on most distributions), plus a `.tar.gz`.
+- **Checks:** each bundle starts, opens a test profile and closes (a smoke run on each
+  system).
+
+### Phase D4: Automated builds
+
+- **GitHub Actions:** the tests, ruff and mypy run on every push.
+- **On a version tag** (`v*`): builds on Windows, macOS and Linux runners, plus the Android
+  bundle (AAB), and attaches everything to a draft GitHub Release with notes from the
+  commits. You check the draft and publish it.
+- **Signing secrets:** the Android upload key and its passwords go into the repository's
+  Actions secrets, never into the repo.
+
+### Phase D5: The Play Store
+
+- **Account:** a Google Play Console developer account ($25 once). New personal accounts
+  must run a **closed test with at least 12 testers for 14 days** before going public, so
+  start this early.
+- **Build:** an Android App Bundle (`flet build aab`), signed with the upload key you
+  already have. Play App Signing holds the real app key.
+- **Listing:** name, short and full description, the 512 px icon, a 1024×500 feature
+  graphic, and phone screenshots (Today, Tavern, Records).
+- **Forms:** content rating (no violence, no user-generated content); Data safety (no data
+  collected or shared, data encrypted, can be deleted by uninstalling); target audience
+  (adults; not aimed at children); the privacy policy URL.
+- **Network permissions:** the app uses only the local Wi-Fi (UDP broadcast to find the
+  computer). The listing and Data safety form say no internet services are used.
+- **Rollout:** internal testing, then the closed test (12+ testers, 14 days), then
+  production.
+
+## 4. Releasing a version
+
+1. Bump the version in `pyproject.toml`, `mobile/pyproject.toml` and
+   `numbergoup/domain/about.py` (pre-1.0 until the final release; the Android build number
+   comes from it; `tests/test_release.py` fails if they differ).
+2. Commit and tag `vX.Y.Z`, then push the tag.
+3. Actions builds everything into a draft Release; check it and publish.
+4. Upload the AAB to the Play Console's testing track, then promote it.
+
+## 5. Costs
+
+| Item | Cost | When |
+| --- | --- | --- |
+| Google Play Console | $25 once | Phase D5 |
+| GitHub Releases and Actions | Free (public repo) or free minutes (private) | Phase D4 |
+| Windows code signing | About $10 a month (Azure Trusted Signing) or $200–400 a year | Later, optional |
+| Apple Developer Program (signing and notarising for macOS) | $99 a year | Later, optional |
+
+## 6. Later
+
+- **Signing the desktop installers**, so Windows and macOS stop warning about an unknown
+  publisher.
+- **Updates:** the desktop app checks GitHub Releases for a newer version and offers the
+  download (opt-in, since the app otherwise never goes online).
+- The Microsoft Store, the Mac App Store and Flathub, if wanted.
+- The phone's missing parts (boards, notes, upgrades, active games).

@@ -1,0 +1,33 @@
+"""What About says, on the desktop and the phone: the version, the maker and the licence.
+
+``VERSION`` must match ``pyproject.toml`` and ``mobile/pyproject.toml`` (a test checks):
+a bundled app can't read those files, so the version it shows lives here.
+"""
+
+from __future__ import annotations
+
+from numbergoup.domain.constants import APP_NAME
+
+VERSION = "0.2.0"
+MAKER = "AlloWorld Inc"
+YEAR = 2026
+LICENCE = "MIT"
+PRIVACY_URL = "https://github.com/MrJimmmySmitts/number-go-up/blob/main/docs/privacy.md"
+SOURCE_URL = "https://github.com/MrJimmmySmitts/number-go-up"
+
+
+def title_text() -> str:
+    """Return the name and version, such as ``Number Go Up 0.2.0``."""
+    return f"{APP_NAME} {VERSION}"
+
+
+def about_lines() -> list[str]:
+    """Return what About says under the title, one paragraph a line."""
+    return [
+        "Level up by doing real-life tasks.",
+        f"© {YEAR} {MAKER}. Free and open source under the {LICENCE} licence.",
+        "Collects nothing: no accounts, no servers, no tracking. Your profiles stay on your"
+        " own devices, encrypted, and sync only over your Wi-Fi.",
+        f"Privacy policy: {PRIVACY_URL}",
+        f"Source code: {SOURCE_URL}",
+    ]

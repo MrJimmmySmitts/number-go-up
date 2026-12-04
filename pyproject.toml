@@ -3,6 +3,8 @@ name = "number-go-up"
 version = "0.2.0"
 description = "RPG-style life task tracker, bullet journal and note taker"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["cryptography>=42", "PySide6-Essentials>=6.8", "qrcode>=7.4"]
 
 # Style: PEP 8, with the team line length it allows (99) for code, docstrings
