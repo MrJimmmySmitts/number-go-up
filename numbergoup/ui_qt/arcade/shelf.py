@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.ui_qt.arcade import bricks, mines, snake
+from numbergoup.ui_qt.arcade import bricks, mines, pinball, snake
 from numbergoup.ui_qt.arcade.spec import GameSpec
 
 SHELF: dict[Cabinet, GameSpec[Any]] = {
     Cabinet.SNAKE: snake.SPEC,
     Cabinet.MINES: mines.SPEC,
     Cabinet.BRICKS: bricks.SPEC,
+    Cabinet.PINBALL: pinball.SPEC,
 }
 """The built games' specs; each phase of the games' redo adds one."""
 COMING = "Coming soon"

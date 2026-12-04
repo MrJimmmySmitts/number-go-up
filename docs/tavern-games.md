@@ -3,8 +3,8 @@
 Status (2026-12-04): **the games are being redone.** The first set (the Garden, the Forge,
 the Library, the Observatory, the Adventurers' board and the hearth fire) was scaffolding
 and is gone. In its place come six well-known kinds of game, each done properly and fun in
-its own right, one per stat. Phase 0 (the shared arcade core) and phases 1 to 3 (Snake,
-Minesweeper and Brick Breaker) are done; the other games follow, one per phase (section 7).
+its own right, one per stat. Phase 0 (the shared arcade core) and phases 1 to 4 (Snake,
+Minesweeper, Brick Breaker and Pinball) are done; the other games follow, one per phase (section 7).
 
 Still standing from the first plan (decided 2026-12-03):
 
@@ -170,6 +170,31 @@ clearing that wins.
   but not instantly). The mouse's moves are recorded inputs (`aim`), so replays hold.
 - Only the bricks near the ball are tested each step, so a whole game costs little.
 
+### Pinball (built)
+
+One table of our own, 20 by 36 units, inspired by the space pinball of the Minesweeper era
+but not a copy (no names, layout or art from it):
+
+- **Layout:** rounded top corners; a plunger lane down the right with a one-way gate at its
+  top; three pop bumpers in the upper middle; a bank of three targets on the left wall; two
+  slingshots above the flippers, with an inlane between each and the side; slopes down to
+  the flippers; and the drain between them (about two balls wide, as on a real table).
+- **Plunger:** hold down or Enter to pull it back (fully in a second) and let go to launch.
+  A weak launch rolls back to try again.
+- **Flippers** (left: ←, A or Z; right: →, D or /) swing up in about 0.04 seconds and fall
+  back more slowly. They're moving bars (`games/arcade/flipper.py`): the ball bounces off
+  them relative to their motion where it meets them, so the tip hits hardest, and they turn
+  in the same small pieces the ball moves in, so a swing can't pass through the ball.
+  Holding one up cradles the ball.
+- **Scoring:** bumpers 100 and a kick; slingshots 10 and a kick (only on a real hit, not a
+  ball rolling down them); targets 500, and lighting all three scores 5,000 and raises the
+  multiplier (up to 5x) for the rest of that ball. Three balls; the record is the best score.
+- **Nudging** (↑ or W) jolts the ball up and a little to one side. Two nudges close together
+  warn ("Careful!"); a third tilts the table: dead flippers, no kicks and no points until
+  that ball drains. Each nudge counts for two seconds.
+- Gravity is 50 units a second each second, a little livelier than a real table; the ball
+  never goes faster than 120. A long game costs about 2.5% of one core.
+
 ### Garden Shed
 
 - **Layout** (the user's wireframe): seven plant stations in an arc (left, upper left, two
@@ -197,6 +222,7 @@ clearing that wins.
   - `collide`: a ball against walls (segments), boxes and round posts, for Brick Breaker
     and Pinball. A move goes in pieces no longer than half the ball's radius, so a fast
     ball can't pass through anything.
+  - `flipper`: Pinball's moving flippers.
   - `scores`: each finished game is a `played` entry in the ledger (`arcade` game) with its
     cabinet, score, variant (such as a difficulty), length and whether it was won; best scores (or, for a timed
     game, best times) are worked out from those, so they sync.
@@ -230,8 +256,8 @@ phone) are done; its games were then replaced. The redo:
    pause hides the field.
 3. **Brick Breaker** (done): the classic rules, two walls, speeding up, the shrinking
    paddle; keys or the mouse; the first real use of the collisions.
-4. **Pinball**: gravity, flippers (the hardest part), plunger, bumpers and slingshots,
-   drains, nudging, one simple table.
+4. **Pinball** (done): gravity, moving flippers, the plunger, bumpers, slingshots, targets
+   and a multiplier, nudging and tilting, one simple table.
 5. **Garden Shed**: the simulation in real time, the wireframe layout, potting, watering,
    feeding, treating pests, harvesting.
 6. **Storefront**: a queue of customers with patience, stock and prices, serving,

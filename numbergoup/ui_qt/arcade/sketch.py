@@ -108,8 +108,10 @@ class Sketch:
         self.painter.drawEllipse(self.fit.to_screen(centre.x, centre.y), pixels, pixels)
 
     def line(self, a: Vec, b: Vec, *, colour: str | None = None, width: float = 2.0) -> None:
-        """Draw a line ``width`` pixels thick."""
-        self.painter.setPen(self._pen(colour or self.colours.text, width))
+        """Draw a line ``width`` pixels thick, with rounded ends."""
+        pen = self._pen(colour or self.colours.text, width)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        self.painter.setPen(pen)
         self.painter.drawLine(self.fit.to_screen(a.x, a.y), self.fit.to_screen(b.x, b.y))
 
     def points(self, units: float) -> float:

@@ -89,7 +89,7 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertFalse(present(self.window.grid).isVisible(), "the page takes the panels' place")
         self.assertEqual([card.cabinet for card in page.cards], list(Cabinet))
         for card in page.cards:
-            built = card.cabinet in {Cabinet.SNAKE, Cabinet.MINES, Cabinet.BRICKS}
+            built = card.cabinet in {Cabinet.SNAKE, Cabinet.MINES, Cabinet.BRICKS, Cabinet.PINBALL}
             self.assertEqual(card.play.isEnabled(), built)
             self.assertEqual(card.note.text(), "Not played yet" if built else "Coming soon")
         self.assertIn("Upgrades raise it", page.rate.text())
