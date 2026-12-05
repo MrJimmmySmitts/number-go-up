@@ -371,8 +371,19 @@ Decided (2026-12-05):
 
 To build, in steps:
 
-1. **The rules**, toolkit-free and tested: the stats from Might's level, the cast,
-   quality and grades, heat and quench, the handmade commissions, generated walls.
+1. **The rules** (done): `numbergoup/games/forge/`, toolkit-free and tested, on a court
+   shared with the classic (`games/brick_court`: the field, the paddle, the ball and its
+   bounces; the classic's rules are now just its bricks, rows and shrinking paddle).
+   The stats from a Might level (`stats`, raised in turn like Snake's, through the shared
+   `arcade/growth`): Arm +1 damage, Grip +0.8 paddle, Temper +0.5 s a heat level, Eye
+   (1: rust's next spread, 2: cracks' too), Stamina +1 ball, each up to 2. The cast
+   (`blocks`), quality, grades and heat (`blade`), five handmade commissions drawn as
+   text maps (`commissions`: a farmer's sickle, a kitchen knife, a carpenter's chisel, a
+   guard's spear, the captain's sword), generated walls after them (`generate`: deeper,
+   cracks from the second, rust from the third, anvil stone in short runs that can't shut
+   a block in) and the game (`game`). Where a crack or rust spreads next is chosen ahead,
+   so Eye can show it; rust spreads every 6 s with the ball in play. Quench is the down
+   key.
 2. **On screen**: Classic and Forge as variants on both UIs, the blocks as placeholders,
    the blade's quality and grade, the ball's heat, quench (a key, and a phone button).
 3. **Might's level** gives the stats (each game already gets its `Player`).

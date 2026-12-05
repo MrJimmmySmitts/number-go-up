@@ -8,9 +8,11 @@ picked within a run or used up, so the same Hearth level always plays the same.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from arcadekit.core import STEPS_A_SECOND
+
+from numbergoup.games.arcade.growth import raise_in_turn
 
 ORDER = ("bite", "hide", "reflex", "appetite", "nerve")
 """The stats in the order Hearth levels raise them."""
@@ -71,13 +73,4 @@ class SnakeStats:
 
 def for_level(level: int) -> SnakeStats:
     """Return the stats Hearth ``level`` gives (level 1 or below: the plain snake)."""
-    stats = SnakeStats()
-    points = max(level - 1, 0)
-    turn = 0
-    while points and any(getattr(stats, name) < MOST[name] for name in ORDER):
-        name = ORDER[turn % len(ORDER)]
-        turn += 1
-        if getattr(stats, name) < MOST[name]:
-            stats = replace(stats, **{name: getattr(stats, name) + 1})
-            points -= 1
-    return replace(stats, hearth=max(level, 1))
+    return SnakeStats(**raise_in_turn(level, ORDER, MOST), hearth=max(level, 1))

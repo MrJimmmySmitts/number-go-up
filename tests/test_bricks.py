@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from arcadekit.core import STEP, STEPS_A_SECOND, Control, Phase, replay
 from arcadekit.vector import Vec
 
-from numbergoup.games.bricks import (
+from numbergoup.games.brick_court import (
     BALL_RADIUS,
     BALLS,
     COLUMNS,
@@ -24,15 +24,12 @@ from numbergoup.games.bricks import (
     PADDLE_TOP,
     PADDLE_WIDTH,
     ROWS,
-    SHRUNK_WIDTH,
     SPEEDS,
     STEEPEST,
     WALL_TOP,
     WIDTH,
-    Bricks,
-    Colour,
-    row_colour,
 )
+from numbergoup.games.bricks import SHRUNK_WIDTH, Bricks, Colour, row_colour
 
 
 def served(seed: int = 1) -> Bricks:

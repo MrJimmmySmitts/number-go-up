@@ -26,7 +26,8 @@ from arcadekit.vector import Vec
 from checks import present
 from sealbox.keys import ScryptCost
 
-from numbergoup.games.bricks import HEIGHT, PADDLE_TOP, Bricks
+from numbergoup.games.brick_court import HEIGHT, PADDLE_TOP
+from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book

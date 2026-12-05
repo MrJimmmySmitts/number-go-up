@@ -6,7 +6,7 @@ from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
-from numbergoup.games.bricks import (
+from numbergoup.games.brick_court import (
     BALL_RADIUS,
     BRICK_HEIGHT,
     BRICK_WIDTH,
@@ -14,11 +14,9 @@ from numbergoup.games.bricks import (
     PADDLE_HEIGHT,
     PADDLE_TOP,
     WALL_TOP,
-    WALLS,
     WIDTH,
-    Bricks,
-    Colour,
 )
+from numbergoup.games.bricks import WALLS, Bricks, Colour
 
 GAP = 0.08  # round each brick, in units
 SPARE = 0.25  # the radius of a spare ball in the corner
