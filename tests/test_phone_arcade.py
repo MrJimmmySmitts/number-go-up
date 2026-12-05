@@ -417,6 +417,23 @@ class GameScreenTests(PhoneTestCase):
         self.host.page.pop_dialog.assert_called_once()
         self.screen.stop()
 
+    def test_snake_levels_take_the_snake_from_hearth(self) -> None:
+        from unittest import mock
+
+        from numbergoup.games.snake_levels.game import SnakeLevels
+        from numbergoup.games.snake_levels.modes import LEVELS
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        self.assertEqual(self.companion.stat_level(Cabinet.SNAKE), 1)
+        self.companion.set_variant(Cabinet.SNAKE, LEVELS)
+        with mock.patch.object(self.companion, "stat_level", return_value=3):
+            screen = GameScreen(self.host, SNAKE, seed=1)
+            game = screen.play.game
+            assert isinstance(game, SnakeLevels)
+            self.assertEqual(game.stats.hearth, 3)
+            screen.new_game()
+            self.assertIsInstance(screen.play.game, SnakeLevels, "still Levels")
+
     def test_the_arrows_play_and_the_end_is_noted(self) -> None:
         play = self.screen.play
         pad = self.screen.pad

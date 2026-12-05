@@ -89,7 +89,7 @@ class ArcadePage(QWidget):
         self.bar.set_captions(spec.counter, timed=cabinet.timed)
         variant = self._remembered(spec)
         self.bar.set_variants(spec.variants, variant, self.pick)
-        self.view.load(spec, seed, variant)
+        self.view.load(spec, seed, variant, self._stat_level(spec))
         self._read_best()
 
     def pick(self, variant: str) -> None:
@@ -100,7 +100,7 @@ class ArcadePage(QWidget):
         self.host.call(self.host.book.set_setting, variant_setting(spec.cabinet), variant)
         if variant in self.bar.variant_buttons:
             self.bar.variant_buttons[variant].setChecked(True)
-        self.view.load(spec, variant=variant)
+        self.view.load(spec, variant=variant, level=self._stat_level(spec))
         self._read_best()
         self.view.setFocus()
 
@@ -113,7 +113,8 @@ class ArcadePage(QWidget):
 
     def new_game(self) -> None:
         """Start again."""
-        self.view.again()
+        spec = self.view.spec
+        self.view.again(self._stat_level(spec) if spec is not None else None)
         self._read_best()
         self.view.setFocus()
 
@@ -129,6 +130,10 @@ class ArcadePage(QWidget):
     def _toggle_pause(self) -> None:
         self.view.set_paused(not self.view.paused)
         self.view.setFocus()
+
+    def _stat_level(self, spec: GameSpec[Any]) -> int:
+        """Return the level of the game's stat now (1 if it can't be read)."""
+        return self.host.call(self.host.book.arcade.stat_level, spec.cabinet) or 1
 
     def _read_best(self) -> None:
         spec = self.view.spec

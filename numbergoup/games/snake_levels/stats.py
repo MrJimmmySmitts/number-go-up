@@ -31,6 +31,17 @@ class SnakeStats:
     reflex: int = 0
     appetite: int = 0
     nerve: int = 0
+    hearth: int = 1  # the Hearth level they come from
+
+    @property
+    def summary(self) -> str:
+        """Return what Hearth gives the snake, in words, for showing under the board."""
+        raised = [
+            f"{name.capitalize()} +{getattr(self, name)}" for name in ORDER if getattr(self, name)
+        ]
+        if not raised:
+            return f"Hearth {self.hearth}: the plain snake. Hearth tasks make it stronger"
+        return f"Hearth {self.hearth}: " + " · ".join(raised)
 
     @property
     def damage(self) -> int:
@@ -69,4 +80,4 @@ def for_level(level: int) -> SnakeStats:
         if getattr(stats, name) < MOST[name]:
             stats = replace(stats, **{name: getattr(stats, name) + 1})
             points -= 1
-    return stats
+    return replace(stats, hearth=max(level, 1))

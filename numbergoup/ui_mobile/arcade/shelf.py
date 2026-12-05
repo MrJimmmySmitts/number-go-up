@@ -52,7 +52,7 @@ class PhoneSpec(Generic[G]):
     """One game, as the phone shows it."""
 
     cabinet: Cabinet
-    make: Callable[[int, str], G]  # from a seed and a variant ("" if it has none)
+    make: Callable[[int, str, int], G]  # from a seed, a variant ("" if none), its stat's level
     draw: Callable[[Sketch, G], None]
     controls: tuple[str, ...]  # how to play, a line each (shown by the help button)
     ready: str  # over the game while it waits ("": nothing)
@@ -96,8 +96,9 @@ SNAKE = PhoneSpec(
 )
 
 
-def make_mines(seed: int, variant: str) -> Mines:
-    """Return a new Minesweeper at the difficulty ``variant``."""
+def make_mines(seed: int, variant: str, level: int) -> Mines:
+    """Return a new Minesweeper at the difficulty ``variant`` (Wits' ``level`` isn't used yet)."""
+    del level
     return Mines(seed, Level.from_key(variant))
 
 
@@ -125,7 +126,7 @@ MINES = PhoneSpec(
 
 BRICKS = PhoneSpec(
     Cabinet.BRICKS,
-    lambda seed, _variant: Bricks(seed),
+    lambda seed, _variant, _level: Bricks(seed),
     bricks.draw,
     (
         "Slide a finger along the strip under the play area to move the paddle.",
@@ -144,7 +145,7 @@ BRICKS = PhoneSpec(
 
 PINBALL = PhoneSpec(
     Cabinet.PINBALL,
-    lambda seed, _variant: Pinball(seed),
+    lambda seed, _variant, _level: Pinball(seed),
     pinball.draw,
     (
         "Hold the left or right half of the table to flip that flipper; two fingers hold both.",
@@ -159,9 +160,9 @@ PINBALL = PhoneSpec(
 )
 
 
-def make_store(seed: int, variant: str) -> Store:
-    """Return a new day at the shop, laid out upright (the shop has no variants)."""
-    del variant
+def make_store(seed: int, variant: str, level: int) -> Store:
+    """Return a new day at the shop, laid out upright (no variants; Kinship isn't used yet)."""
+    del variant, level
     return Store(seed, TALL)
 
 

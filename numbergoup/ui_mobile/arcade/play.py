@@ -37,12 +37,14 @@ def along(fraction: float) -> float:
 class PhonePlay:
     """One game of ``spec``, moved on by the screen's frames."""
 
-    def __init__(self, spec: PhoneSpec[Any], seed: int | None = None, variant: str = "") -> None:
-        """Start a game of ``spec`` (from ``seed``, or a random one)."""
+    def __init__(
+        self, spec: PhoneSpec[Any], seed: int | None = None, variant: str = "", level: int = 1
+    ) -> None:
+        """Start a game of ``spec``, its stat at ``level`` (from ``seed``, or a random one)."""
         self.spec = spec
         self.variant = variant
         self.game: ArcadeGame = spec.make(
-            secrets.randbelow(2**31) if seed is None else seed, variant
+            secrets.randbelow(2**31) if seed is None else seed, variant, level
         )
         self.paused = False
         self.reported = False

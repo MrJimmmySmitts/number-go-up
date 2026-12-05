@@ -30,6 +30,10 @@ class Games(OpenProfile):
         """Return the games' records (from every device that's synced)."""
         return self._with_book(lambda book: book.arcade.scores())
 
+    def stat_level(self, cabinet: Cabinet) -> int:
+        """Return the level of ``cabinet``'s stat (Hearth's, for Snake)."""
+        return self._with_book(lambda book: book.arcade.stat_level(cabinet))
+
     def variant(self, cabinet: Cabinet, keys: list[str]) -> str:
         """Return the variant last picked for ``cabinet``: one of ``keys``, at first the first."""
         if not keys:

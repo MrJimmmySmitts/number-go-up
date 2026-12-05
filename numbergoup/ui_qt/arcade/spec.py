@@ -1,9 +1,9 @@
 """What the UI needs to know to put a game on screen: a :class:`GameSpec`.
 
-Each game's spec says how to make a game from a seed (and a variant, such as a
-difficulty), how to draw it with a
-:class:`~sketchkit.qt.sketch.QtSketch`, which keys do what, what to
-tell the player, and what the score bar's counter shows. The shelf
+Each game's spec says how to make a game from a seed, a variant (such as a
+difficulty) and the level of the game's stat (which only Snake's levels use yet),
+how to draw it with a :class:`~sketchkit.qt.sketch.QtSketch`, which keys do
+what, what to tell the player, and what the score bar's counter shows. The shelf
 (:mod:`numbergoup.ui_qt.arcade.shelf`) holds the spec of every built game.
 """
 
@@ -53,7 +53,7 @@ class GameSpec(Generic[G]):
     """One game, as the UI shows it."""
 
     cabinet: Cabinet
-    make: Callable[[int, str], G]  # from a seed and a variant ("" if it has none)
+    make: Callable[[int, str, int], G]  # from a seed, a variant ("" if none), its stat's level
     draw: Callable[[Sketch, G], None]
     controls: str  # how to play, such as "Arrow keys steer"
     ready: str = "Press an arrow key to start"  # over the game while it waits ("": nothing)

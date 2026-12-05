@@ -8,9 +8,9 @@ from numbergoup.games.store import Store
 from numbergoup.ui_qt.arcade.spec import GameSpec
 
 
-def make(seed: int, variant: str) -> Store:
-    """Return a new day (the shop has no variants)."""
-    del variant
+def make(seed: int, variant: str, level: int) -> Store:
+    """Return a new day (the shop has no variants; Kinship's ``level`` isn't used yet)."""
+    del variant, level
     return Store(seed)
 
 

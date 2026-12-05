@@ -1,8 +1,9 @@
 """Snake's levels drawn: placeholder shapes for the cast until the art comes (no toolkit).
 
 A line above the board says the level, the goal and how far along it is, and
-the length. Each thing is a plain shape in a colour, with a letter for an enemy
-and dots for health still to take, so the cast reads at a glance on a phone.
+the length; a line under it, what Hearth gives the snake. Each thing is a plain
+shape in a colour, with a letter for an enemy and dots for health still to take,
+so the cast reads at a glance on a phone.
 The snake shows where it's stalled. :func:`draw_snake` draws either of Snake's
 variants, for the UIs' specs.
 """
@@ -15,7 +16,7 @@ from sketchkit.sketch import XY, Sketch
 
 from numbergoup.drawing import snake as classic
 from numbergoup.games.snake import COLUMNS, ROWS, Snake
-from numbergoup.games.snake_levels.game import TOP, SnakeLevels
+from numbergoup.games.snake_levels.game import BOTTOM, TOP, SnakeLevels
 from numbergoup.games.snake_levels.rooms import Goal
 from numbergoup.games.snake_levels.things import Kind, Thing
 
@@ -42,6 +43,13 @@ def draw(sketch: Sketch, game: SnakeLevels) -> None:
     """Draw the line above the board, the board, its things, the apples and the snake."""
     colours = sketch.colours
     _header(sketch, game)
+    sketch.text(
+        COLUMNS / 2,
+        TOP + ROWS + BOTTOM / 2,
+        game.stats.summary,
+        colour=colours.muted,
+        points=sketch.points(0.5),
+    )
     sketch.frame(0, TOP, COLUMNS, ROWS)
     shade = mix(colours.surface, colours.track, 0.5)
     for row in range(ROWS):

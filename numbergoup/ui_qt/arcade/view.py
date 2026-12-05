@@ -56,6 +56,7 @@ class GameView(QWidget):
         self.spec: GameSpec[Any] | None = None
         self.game: ArcadeGame | None = None
         self.variant = ""
+        self.level = 1  # the game's stat's level
         self._paused = False
         self._reported = False
         self._clock = QElapsedTimer()
@@ -69,12 +70,19 @@ class GameView(QWidget):
 
     # ----- the game -----
 
-    def load(self, spec: GameSpec[Any], seed: int | None = None, variant: str = "") -> None:
-        """Start a new game of ``spec`` at ``variant`` (from ``seed``, or a random one)."""
+    def load(
+        self, spec: GameSpec[Any], seed: int | None = None, variant: str = "", level: int = 1
+    ) -> None:
+        """Start a new game of ``spec`` at ``variant``, its stat at ``level``.
+
+        It's played from ``seed``, or a random one.
+        """
         self.spec = spec
         self.variant = variant
+        self.level = level
         self.setMouseTracking(spec.follows_mouse)
-        self.game = spec.make(secrets.randbelow(2**31) if seed is None else seed, variant)
+        seed = secrets.randbelow(2**31) if seed is None else seed
+        self.game = spec.make(seed, variant, level)
         self._paused = False
         self._reported = False
         self._stepper.reset()
@@ -83,10 +91,12 @@ class GameView(QWidget):
         self.update()
         self.changed.emit()
 
-    def again(self) -> None:
-        """Start a new game of the same spec and variant."""
+    def again(self, level: int | None = None) -> None:
+        """Start a new game of the same spec and variant (its stat at ``level``, if given)."""
         if self.spec is not None:
-            self.load(self.spec, variant=self.variant)
+            self.load(
+                self.spec, variant=self.variant, level=self.level if level is None else level
+            )
 
     def stop(self) -> None:
         """Stop the clock (the page is leaving)."""

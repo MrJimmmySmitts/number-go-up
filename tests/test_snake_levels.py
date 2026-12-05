@@ -57,14 +57,22 @@ class StatsTests(unittest.TestCase):
     def test_hearth_level_one_is_the_plain_snake(self) -> None:
         plain = for_level(1)
         self.assertEqual(plain, SnakeStats())
-        self.assertEqual(for_level(0), plain)
+        self.assertEqual(for_level(0), plain, "never below level 1")
         self.assertEqual((plain.damage, plain.save_chance, plain.growth), (1, 0, 1))
         self.assertEqual(plain.window, WINDOW)
 
     def test_each_level_raises_the_next_stat_in_turn(self) -> None:
-        self.assertEqual(for_level(2), SnakeStats(bite=1))
-        self.assertEqual(for_level(6), SnakeStats(1, 1, 1, 1, 1))
-        self.assertEqual(for_level(7), SnakeStats(bite=2, hide=1, reflex=1, appetite=1, nerve=1))
+        self.assertEqual(for_level(2), SnakeStats(bite=1, hearth=2))
+        self.assertEqual(for_level(6), SnakeStats(1, 1, 1, 1, 1, hearth=6))
+        self.assertEqual(
+            for_level(7), SnakeStats(bite=2, hide=1, reflex=1, appetite=1, nerve=1, hearth=7)
+        )
+
+    def test_the_summary_says_what_hearth_gives(self) -> None:
+        self.assertEqual(
+            for_level(1).summary, "Hearth 1: the plain snake. Hearth tasks make it stronger"
+        )
+        self.assertEqual(for_level(3).summary, "Hearth 3: Bite +1 · Hide +1")
 
     def test_stats_stop_at_their_most(self) -> None:
         top = for_level(99)

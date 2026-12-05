@@ -111,7 +111,7 @@ class ArcadeTests(unittest.TestCase):
         database, _ = store.create("Jim", "correct horse")
         self.spec = GameSpec(
             Cabinet.SNAKE,
-            lambda seed, _variant: Bounce(seed),
+            lambda seed, _variant, _level: Bounce(seed),
             draw,
             "Left and right steer",
             ready="Press a key to start",
@@ -247,6 +247,26 @@ class ArcadeTests(unittest.TestCase):
         self.assertFalse(self.window.game_open, "a new theme rebuilds the window")
         self.window.open_game(Cabinet.SNAKE)
         self.assertTrue(present(self.window.pages).game.isVisible())
+
+    def test_snake_levels_take_the_snake_from_hearth(self) -> None:
+        from numbergoup.games.snake_levels.game import SnakeLevels
+        from numbergoup.games.snake_levels.modes import LEVELS
+        from numbergoup.service.arcade import variant_setting
+        from numbergoup.ui_qt.arcade import snake
+
+        self.book.set_setting(variant_setting(Cabinet.SNAKE), LEVELS)
+        level = mock.patch.object(self.book.arcade, "stat_level", return_value=4)
+        with mock.patch.dict(shelf_of(), {Cabinet.SNAKE: snake.SPEC}), level as asked:
+            self.open()
+            game = self.view.game
+            assert isinstance(game, SnakeLevels)
+            self.assertEqual(game.stats.hearth, 4)
+            asked.return_value = 5
+            self.page.new_game()
+            again = self.view.game
+            assert isinstance(again, SnakeLevels)
+            self.assertEqual(again.stats.hearth, 5, "read again for each new game")
+        asked.assert_called_with(Cabinet.SNAKE)
 
     def test_snake_is_on_the_shelf_and_plays(self) -> None:
         from numbergoup.games.snake import Snake

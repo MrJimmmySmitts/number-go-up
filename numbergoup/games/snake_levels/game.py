@@ -47,6 +47,8 @@ SLOW_MOVES = 4  # moves a cobweb slows the snake for
 SLOW_STEPS = 6  # extra steps a move takes while slowed
 TOP = 1
 """The rows above the board, for the level, the goal and the length (the board starts there)."""
+BOTTOM = 1
+"""The rows under the board, for what Hearth gives the snake."""
 
 
 def room_for(level: int, rng: random.Random, rooms: Sequence[Room] = HANDMADE) -> Room:
@@ -60,7 +62,7 @@ class SnakeLevels(ArcadeGame):
     """One run of Snake's levels, played with the snake's ``stats`` (from Hearth level)."""
 
     width = float(COLUMNS)
-    height = float(TOP + ROWS)
+    height = float(TOP + ROWS + BOTTOM)
 
     def __init__(
         self, seed: int, stats: SnakeStats | None = None, rooms: Sequence[Room] = HANDMADE

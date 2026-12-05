@@ -8,8 +8,9 @@ from numbergoup.games.mines import Level, Mines
 from numbergoup.ui_qt.arcade.spec import GameSpec
 
 
-def make(seed: int, variant: str) -> Mines:
-    """Return a new game at the difficulty ``variant``."""
+def make(seed: int, variant: str, level: int) -> Mines:
+    """Return a new game at the difficulty ``variant`` (Wits' ``level`` isn't used yet)."""
+    del level
     return Mines(seed, Level.from_key(variant))
 
 

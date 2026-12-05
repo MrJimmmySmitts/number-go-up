@@ -13,6 +13,8 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
 from numbergoup.games.arcade.scores import GAME, PLAYED, build
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import Entry
@@ -76,6 +78,15 @@ class ArcadeServiceTests(unittest.TestCase):
         book = Book(Database(Path(self._dir.name) / name), now=lambda: START)
         self.addCleanup(book.close)
         return book
+
+    def test_a_game_gets_the_level_of_its_stat(self) -> None:
+        self.assertEqual(self.book.arcade.stat_level(Cabinet.SNAKE), 1)
+        task = self.book.tasks.add("Clean the oven", Rarity.LEGENDARY, [Skill.HEARTH])
+        self.book.tasks.log(task.id)
+        hearth = self.book.progress.skills()[Skill.HEARTH].level
+        self.assertGreater(hearth, 1)
+        self.assertEqual(self.book.arcade.stat_level(Cabinet.SNAKE), hearth)
+        self.assertEqual(self.book.arcade.stat_level(Cabinet.BRICKS), 1, "Might's, not Hearth's")
 
     def test_finishing_games_keeps_the_best(self) -> None:
         first = self.book.arcade.finish(Cabinet.SNAKE, 30, seconds=41.27)

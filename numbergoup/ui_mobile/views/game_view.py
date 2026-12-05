@@ -52,7 +52,7 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
         """Build the screen with a new game of ``spec``."""
         self.host = host
         self.spec = spec
-        self.play = PhonePlay(spec, seed, self._remembered())
+        self.play = PhonePlay(spec, seed, self._remembered(), self._stat_level())
         self.best = 0
         self.fastest = None
         self._running = False
@@ -160,7 +160,11 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
     def new_game(self, variant: str | None = None) -> None:
         """Start again on the same play area (at ``variant``, or the same one)."""
         old = self.play
-        self.play = PhonePlay(self.spec, variant=old.variant if variant is None else variant)
+        self.play = PhonePlay(
+            self.spec,
+            variant=old.variant if variant is None else variant,
+            level=self._stat_level(),
+        )
         self.play.width, self.play.height = old.width, old.height
         self._read_best()
         self.redraw()

@@ -1,9 +1,9 @@
-"""A phone game's records: the best score or time, the variant picked, and noting a game.
+"""A phone game's records: the best score or time, the variant, the stat's level, a game.
 
 :class:`GameRecords` is the part of the game screen that reads the record to
 beat (from every device that's synced), remembers the variant last picked (such
-as a difficulty), and notes a finished game, which then syncs like everything
-else.
+as a difficulty), reads the level of the game's stat (a game is made with it),
+and notes a finished game, which then syncs like everything else.
 """
 
 from __future__ import annotations
@@ -34,6 +34,14 @@ class GameRecords(GameState):
         if self.variants is not None:
             self.variants.selected = [variant]
         self.new_game(variant)
+
+    def _stat_level(self) -> int:
+        """Return the level of the game's stat now (1 if it can't be read)."""
+        found: list[int] = []
+        companion = self.host.companion
+        if self.host.attempt(lambda: found.append(companion.stat_level(self.spec.cabinet))):
+            return found[0]
+        return 1
 
     def _remembered(self) -> str:
         """Return the variant last picked for this game (at first, its first)."""

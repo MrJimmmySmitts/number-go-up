@@ -1,8 +1,9 @@
-"""The Tavern's games: noting each finished game, and the best scores.
+"""The Tavern's games: noting each finished game, the best scores, and each game's stat.
 
-Games don't pay into the Taproom or use the stats yet: that link comes once the
-stats are reworked (see ``docs/tavern-games.md``). The scores are kept in the
-ledger (:mod:`numbergoup.games.arcade.scores`), so they sync.
+A game is made with the level of its stat (:meth:`ArcadeService.stat_level`):
+Snake's levels take the snake's stats from Hearth's. Games don't pay into the
+Taproom (see ``docs/tavern-games.md``). The scores are kept in the ledger
+(:mod:`numbergoup.games.arcade.scores`), so they sync.
 """
 
 from __future__ import annotations
@@ -11,11 +12,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
+from numbergoup.domain.progress import progress_for
 from numbergoup.games.arcade.scores import GAME, PLAYED, Scores, build, played_data
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import utc_now
 from numbergoup.service.hub import TOPIC_ARCADE, Hub
 from numbergoup.storage.ledger import LedgerStore
+from numbergoup.storage.logs import LogStore
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,11 @@ class ArcadeService:
         self._hub = hub
         self._now = now
         self._store = LedgerStore(hub.database)
+        self._logs = LogStore(hub.database)
+
+    def stat_level(self, cabinet: Cabinet) -> int:
+        """Return the level of ``cabinet``'s stat (Hearth's, for Snake), from the XP earned."""
+        return progress_for(self._logs.skill_xp()[cabinet.stat]).level
 
     def scores(self) -> Scores:
         """Return every finished game."""

@@ -225,7 +225,11 @@ Being built, in steps:
    r for a mouse, V), ringed red while it rests; dots under anything with more than 1
    health. The cell the snake is stalled on is outlined red and its head amber. Until
    step 3 every run plays as Hearth level 1. The frame benchmark has a `snake levels` case.
-3. **Hearth's level** given to the game, on the computer and the phone.
+3. **Hearth's level** (done): every game is now made from a seed, a variant and the level
+   of its stat (`ArcadeService.stat_level`, from the XP earned; the companion's
+   `stat_level` on the phone), read afresh for each new game. Only Snake's levels use it
+   yet: Hearth's level gives the snake its stats. A line under the board says what Hearth
+   gives ("Hearth 3: Bite +1 · Hide +1", or the plain snake at level 1).
 4. **Cosmetic loot boxes**: the catalogue of placeholders, boxes and shards in the ledger.
 
 Still open (ideas from 2026-12-05; nothing chosen yet):

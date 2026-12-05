@@ -22,6 +22,7 @@ from numbergoup.games.snake import Snake
 from numbergoup.games.snake_levels.game import TOP, SnakeLevels
 from numbergoup.games.snake_levels.modes import CLASSIC, LEVELS, MODES, make
 from numbergoup.games.snake_levels.rooms import HANDMADE, Goal, Room
+from numbergoup.games.snake_levels.stats import for_level
 from numbergoup.games.snake_levels.things import Kind, Thing, treasure_crate
 from numbergoup.palette import DARK, LIGHT
 from numbergoup.ui_mobile.arcade.shelf import SNAKE
@@ -68,6 +69,7 @@ class DrawingTests(unittest.TestCase):
             letters = set(sketch.words())
             self.assertTrue({"b", "B", "m", "r", "V"} <= letters, "a letter on each enemy")
             self.assertIn("Level 1: All", letters)
+            self.assertIn(SnakeLevels(1).stats.summary, letters, "under the board")
 
     def test_the_line_above_says_the_goal_so_far(self) -> None:
         game = everything()
@@ -109,6 +111,9 @@ class VariantTests(unittest.TestCase):
     def test_classic_and_levels(self) -> None:
         self.assertEqual([key for key, _ in MODES], [CLASSIC, LEVELS])
         self.assertIsInstance(make(1, LEVELS), SnakeLevels)
+        made = make(1, LEVELS, 4)
+        assert isinstance(made, SnakeLevels)
+        self.assertEqual(made.stats, for_level(4), "Hearth's level gives the snake its stats")
         for key in (CLASSIC, "", "anything else"):
             self.assertIsInstance(make(1, key), Snake)
 
@@ -118,7 +123,7 @@ class VariantTests(unittest.TestCase):
         for spec in (SPEC, SNAKE):
             with self.subTest(type(spec).__name__):
                 self.assertEqual(spec.variants, MODES)
-                self.assertIsInstance(spec.make(1, LEVELS), SnakeLevels)
+                self.assertIsInstance(spec.make(1, LEVELS, 1), SnakeLevels)
 
     def test_snake_games_from_before_count_as_classic(self) -> None:
         at = datetime(2026, 12, 5, tzinfo=UTC)
