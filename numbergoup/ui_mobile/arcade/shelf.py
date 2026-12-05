@@ -12,10 +12,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
 
-from numbergoup.drawing import snake
+from numbergoup.drawing import bricks, mines, snake
 from numbergoup.drawing.sketch import Sketch
 from numbergoup.games.arcade.core import ArcadeGame, Phase
+from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
+from numbergoup.games.mines import Level, Mines
 from numbergoup.games.snake import Snake
 
 G = TypeVar("G", bound=ArcadeGame)
@@ -44,6 +46,10 @@ class PhoneSpec(Generic[G]):
     waiting: Callable[[G], bool] = not_started
     swipes: bool = False  # a swipe presses the arrow it points along
     taps: bool = False  # a tap is a click, in the game's units
+    steers: bool = False  # a finger moving on the play area is the mouse moving (to steer by)
+    flags: bool = False  # a long press is the second button, and there's a Flag mode for taps
+    turns: bool = False  # drawn on its side when it's wider than tall (for the upright screen)
+    variants: tuple[tuple[str, str], ...] = ()  # (key, name), such as difficulties
     counter: str = "SCORE"
     shown: Callable[[G], int] = score_of
     over_banner: bool = True
@@ -59,7 +65,44 @@ SNAKE = PhoneSpec(
     swipes=True,
 )
 
-PHONE_SHELF: dict[Cabinet, PhoneSpec[Any]] = {Cabinet.SNAKE: SNAKE}
+
+def make_mines(seed: int, variant: str) -> Mines:
+    """Return a new Minesweeper at the difficulty ``variant``."""
+    return Mines(seed, Level.from_key(variant))
+
+
+MINES = PhoneSpec(
+    Cabinet.MINES,
+    make_mines,
+    mines.draw,
+    "Tap to uncover  ·  press and hold (or Flag mode) to flag  ·  tap a number to clear round it",
+    ready="",
+    taps=True,
+    flags=True,
+    turns=True,
+    variants=tuple((level.key, level.label) for level in Level),
+    counter="MINES LEFT",
+    shown=mines.mines_left,
+    over_banner=False,
+)
+
+BRICKS = PhoneSpec(
+    Cabinet.BRICKS,
+    lambda seed, _variant: Bricks(seed),
+    bricks.draw,
+    "Slide a finger anywhere to move the paddle  ·  tap to serve",
+    ready="Tap to serve",
+    waiting=bricks.waiting,
+    taps=True,
+    steers=True,
+    banner_at=bricks.BANNER_AT,
+)
+
+PHONE_SHELF: dict[Cabinet, PhoneSpec[Any]] = {
+    Cabinet.SNAKE: SNAKE,
+    Cabinet.MINES: MINES,
+    Cabinet.BRICKS: BRICKS,
+}
 """The games built for the phone so far; each phase adds one."""
 
 

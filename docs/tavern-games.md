@@ -339,6 +339,17 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   finished game through the companion. Play on the Tavern tab opens it, with a back arrow
   to the Tavern; it pauses when the app goes to the background. Snake is on the phone:
   swipe to set off and to turn (a long drag can make several turns).
+- **Built (phase 8):** Minesweeper on the phone. A tap uncovers (or chords, on a number);
+  a press and hold flags; the **Flag mode** switch makes taps flag instead (it stays on
+  for the next game). The three difficulties are buttons over the field, the one last
+  picked remembered on the phone (the same setting as the computer's). Expert, 30 by 16,
+  is drawn turned on its side: a `Turned` sketch (`drawing/sketch.py`) swaps across and
+  down, and taps are swapped back. A game against the clock shows its best time, as on
+  the computer, and a pause hides the field.
+- **Built (phase 9):** Brick Breaker on the phone. A finger sliding anywhere on the play
+  area moves the paddle to sit under it (only how far across counts, so the finger needn't
+  cover the paddle), as the mouse does on the computer; a tap serves (and moves the
+  paddle there). A spec says `steers` for a game a finger steers this way.
 
 ## 7. Phases
 
@@ -364,8 +375,8 @@ phone) are done; its games were then replaced. The redo:
    user's phone): shared drawing (the `Sketch` interface, Qt's moved
    onto it), the phone's game screen and loop, the Tavern tab's games, swipes; Snake on
    the phone, and the frame rate measured on the user's phone.
-8. **Phone Minesweeper**: taps, long-press flags, the Flag button, the Expert field turned.
-9. **Phone Brick Breaker**: dragging the paddle, tapping to serve.
+8. **Phone Minesweeper** (done): taps, long-press flags, the Flag button, the Expert field turned.
+9. **Phone Brick Breaker** (done): dragging the paddle, tapping to serve.
 10. **Phone Pinball**: the flipper halves, Launch and Nudge.
 11. **Phone Garden Shed**: its portrait layout and taps.
 12. **Phone Storefront**: its portrait layout (the Store's layout made a value) and taps.

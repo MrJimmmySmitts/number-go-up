@@ -65,3 +65,72 @@ class Sketch(Protocol):
         bold: bool = False,
     ) -> None:
         """Write ``words`` centred on (``x``, ``y``)."""
+
+
+class Turned:
+    """A sketch that draws a game turned on its side (across becomes down, for a tall screen).
+
+    Each point's ``x`` and ``y`` swap, so a game ``w`` by ``h`` units is drawn ``h``
+    by ``w``. Text stays upright. It suits a game whose layout reads the same either
+    way, such as Minesweeper's field.
+    """
+
+    def __init__(self, inner: Sketch) -> None:
+        """Draw on ``inner``, turned."""
+        self.inner = inner
+        self.colours = inner.colours
+
+    def box(
+        self,
+        x: float,
+        y: float,
+        width: float,
+        height: float,
+        *,
+        line: str | None = None,
+        fill: str | None = None,
+        radius: float = 0.0,
+    ) -> None:
+        """Draw a rectangle, turned."""
+        self.inner.box(y, x, height, width, line=line, fill=fill, radius=radius)
+
+    def frame(self, x: float, y: float, width: float, height: float) -> None:
+        """Draw the play area's frame, turned."""
+        self.inner.frame(y, x, height, width)
+
+    def placeholder(
+        self, x: float, y: float, width: float, height: float, label: str = ""
+    ) -> None:
+        """Draw a labelled stand-in, turned."""
+        self.inner.placeholder(y, x, height, width, label)
+
+    def circle(
+        self, centre: Vec, radius: float, *, line: str | None = None, fill: str | None = None
+    ) -> None:
+        """Draw a circle, turned."""
+        self.inner.circle(Vec(centre.y, centre.x), radius, line=line, fill=fill)
+
+    def line(self, a: Vec, b: Vec, *, colour: str | None = None, width: float = 2.0) -> None:
+        """Draw a line, turned."""
+        self.inner.line(Vec(a.y, a.x), Vec(b.y, b.x), colour=colour, width=width)
+
+    def pixels(self, units: float) -> float:
+        """Return how many pixels ``units`` take (the same either way)."""
+        return self.inner.pixels(units)
+
+    def points(self, units: float) -> float:
+        """Return the text size of text ``units`` tall (the same either way)."""
+        return self.inner.points(units)
+
+    def text(
+        self,
+        x: float,
+        y: float,
+        words: str,
+        *,
+        colour: str | None = None,
+        points: float = 10.0,
+        bold: bool = False,
+    ) -> None:
+        """Write ``words`` upright, at the turned point."""
+        self.inner.text(y, x, words, colour=colour, points=points, bold=bold)

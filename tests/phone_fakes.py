@@ -116,6 +116,17 @@ def find(control: object, kind: type, **attributes: object) -> Any:
     raise AssertionError(f"No {kind.__name__} with {attributes}")
 
 
+def check(control: object) -> None:
+    """Run Flet's own checks on ``control`` and everything in it, as the page does on update.
+
+    Raises:
+        ValueError: as Flet would on a real page, for a control it refuses.
+    """
+    for node in walk(control):
+        if isinstance(node, ft.BaseControl):
+            node._before_update_safe()
+
+
 def fire(handler: Any, event: Any = None) -> None:
     """Call a Flet event handler the way the page would (handlers are typed ``... | None``)."""
     handler(event)

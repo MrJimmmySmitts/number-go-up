@@ -16,6 +16,7 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.palette import skill_colour
+from numbergoup.service.arcade import variant_setting
 from numbergoup.ui_qt.arcade.score_bar import ScoreBar
 from numbergoup.ui_qt.arcade.spec import GameSpec
 from numbergoup.ui_qt.arcade.view import GameView
@@ -25,11 +26,6 @@ from numbergoup.wording.taproom import GAME_ICONS
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import ArcadeHost
-
-
-def variant_setting(spec: GameSpec[Any]) -> str:
-    """Return the setting that remembers the variant last picked for ``spec``'s game."""
-    return f"arcade.{spec.cabinet.key}.variant"
 
 
 class ArcadePage(QWidget):
@@ -101,7 +97,7 @@ class ArcadePage(QWidget):
         spec = self.view.spec
         if spec is None:
             return
-        self.host.call(self.host.book.set_setting, variant_setting(spec), variant)
+        self.host.call(self.host.book.set_setting, variant_setting(spec.cabinet), variant)
         if variant in self.bar.variant_buttons:
             self.bar.variant_buttons[variant].setChecked(True)
         self.view.load(spec, variant=variant)
@@ -112,7 +108,7 @@ class ArcadePage(QWidget):
         keys = [key for key, _name in spec.variants]
         if not keys:
             return ""
-        stored = self.host.book.setting(variant_setting(spec), keys[0])
+        stored = self.host.book.setting(variant_setting(spec.cabinet), keys[0])
         return stored if stored in keys else keys[0]
 
     def new_game(self) -> None:

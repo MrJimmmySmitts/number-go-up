@@ -40,6 +40,11 @@ class Finished:
         return self.score > self.best_before
 
 
+def variant_setting(cabinet: Cabinet) -> str:
+    """Return the setting that remembers the variant (such as a difficulty) last picked."""
+    return f"arcade.{cabinet.key}.variant"
+
+
 class ArcadeService:
     """Finished games and best scores."""
 

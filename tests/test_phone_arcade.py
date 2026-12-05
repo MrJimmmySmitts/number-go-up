@@ -11,25 +11,31 @@ import tempfile
 import unittest
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     import flet as ft
-    from phone_fakes import FakeHost, find, fire, texts
+    from phone_fakes import FakeHost, check, find, fire, texts
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
 from numbergoup.drawing.fit import Fit
+from numbergoup.drawing.sketch import Turned
 from numbergoup.games.arcade.core import Control, Phase
+from numbergoup.games.arcade.vector import Vec
+from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
+from numbergoup.games.mines import Level, Mines
 from numbergoup.games.snake import Snake
 from numbergoup.palette import DARK, LIGHT
 from numbergoup.ui_mobile.arcade.play import OVER, PAUSED, SWIPE, PhonePlay, swipe_control
-from numbergoup.ui_mobile.arcade.shelf import PHONE_SHELF, SNAKE, phone_spec_for
+from numbergoup.ui_mobile.arcade.shelf import BRICKS, MINES, PHONE_SHELF, SNAKE, phone_spec_for
 from numbergoup.ui_mobile.companion import Companion
 from numbergoup.vault import ScryptCost
+from numbergoup.wording.arcade import clock_text
 
 TODAY = date(2026, 12, 5)
 START = datetime(2026, 12, 5, 8, 0, tzinfo=UTC)
@@ -116,10 +122,151 @@ class PlayTests(unittest.TestCase):
 
 
 class ShelfTests(unittest.TestCase):
-    def test_snake_is_on_the_phone_so_far(self) -> None:
+    def test_three_games_are_on_the_phone_so_far(self) -> None:
         self.assertIs(phone_spec_for(Cabinet.SNAKE), SNAKE)
-        self.assertEqual(set(PHONE_SHELF), {Cabinet.SNAKE})
-        self.assertIsNone(phone_spec_for(Cabinet.MINES))
+        self.assertIs(phone_spec_for(Cabinet.MINES), MINES)
+        self.assertIs(phone_spec_for(Cabinet.BRICKS), BRICKS)
+        self.assertEqual(set(PHONE_SHELF), {Cabinet.SNAKE, Cabinet.MINES, Cabinet.BRICKS})
+        self.assertIsNone(phone_spec_for(Cabinet.PINBALL))
+
+
+class BricksPlayTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.play = PhonePlay(BRICKS, seed=2)
+        self.play.width, self.play.height = 360.0, 560.0
+        game = self.play.game
+        assert isinstance(game, Bricks)
+        self.game = game
+
+    def at(self, x: float, y: float = 30.0) -> tuple[float, float]:
+        return self.play.fit().to_screen(x, y)
+
+    def test_a_finger_moves_the_paddle_before_the_serve(self) -> None:
+        self.assertEqual(self.play.note(), "Tap to serve")
+        self.play.steer(*self.at(6.0))
+        self.assertAlmostEqual(self.game.paddle.x, 6.0, places=1)
+        self.assertIs(self.game.phase, Phase.READY, "steering doesn't serve")
+
+    def test_a_tap_serves_and_the_paddle_follows_the_finger(self) -> None:
+        self.play.tap(*self.at(14.0))
+        self.assertIs(self.game.phase, Phase.PLAYING)
+        self.assertFalse(self.game.serving)
+        self.assertEqual(self.play.note(), "")
+        self.play.steer(*self.at(22.0))
+        self.play.tick(0.5)
+        self.assertAlmostEqual(self.game.paddle.x, 22.0, delta=0.5)
+
+    def test_a_pause_ignores_the_finger(self) -> None:
+        self.play.tap(*self.at(14.0))
+        self.play.set_paused(True)
+        before = self.game.paddle.x
+        self.play.steer(*self.at(3.0))
+        self.play.tick(0.5)
+        self.assertEqual(self.game.paddle.x, before)
+        snake = snake_play()
+        snake.steer(10, 10)
+        self.assertEqual(snake.game.inputs, [], "Snake isn't steered by a finger")
+
+
+class Recorder:
+    """A sketch that notes what it's asked to draw."""
+
+    colours = LIGHT
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[object, ...]] = []
+
+    def box(self, x: float, y: float, width: float, height: float, **_: object) -> None:
+        self.calls.append(("box", x, y, width, height))
+
+    def frame(self, x: float, y: float, width: float, height: float) -> None:
+        self.calls.append(("frame", x, y, width, height))
+
+    def placeholder(
+        self, x: float, y: float, width: float, height: float, label: str = ""
+    ) -> None:
+        self.calls.append(("placeholder", x, y, width, height, label))
+
+    def circle(self, centre: Vec, radius: float, **_: object) -> None:
+        self.calls.append(("circle", centre, radius))
+
+    def line(self, a: Vec, b: Vec, **_: object) -> None:
+        self.calls.append(("line", a, b))
+
+    def pixels(self, units: float) -> float:
+        return units * 10
+
+    def points(self, units: float) -> float:
+        return units * 7.5
+
+    def text(self, x: float, y: float, words: str, **_: object) -> None:
+        self.calls.append(("text", x, y, words))
+
+
+class TurnedTests(unittest.TestCase):
+    def test_across_becomes_down(self) -> None:
+        inner = Recorder()
+        turned = Turned(inner)
+        turned.box(1, 2, 3, 4)
+        turned.frame(0, 0, 30, 16)
+        turned.placeholder(1, 2, 3, 4, "x")
+        turned.circle(Vec(5, 6), 1)
+        turned.line(Vec(1, 2), Vec(3, 4))
+        turned.text(7, 8, "3")
+        self.assertEqual(
+            inner.calls,
+            [
+                ("box", 2, 1, 4, 3),
+                ("frame", 0, 0, 16, 30),
+                ("placeholder", 2, 1, 4, 3, "x"),
+                ("circle", Vec(6, 5), 1),
+                ("line", Vec(2, 1), Vec(4, 3)),
+                ("text", 8, 7, "3"),
+            ],
+        )
+        self.assertEqual((turned.pixels(2), turned.points(2)), (20, 15))
+
+
+class MinesPlayTests(unittest.TestCase):
+    def play(self, level: Level) -> PhonePlay:
+        play = PhonePlay(MINES, seed=3, variant=level.key)
+        play.width, play.height = 360.0, 600.0
+        return play
+
+    def screen_of(self, play: PhonePlay, cell: tuple[int, int]) -> tuple[float, float]:
+        x, y = cell
+        across, down = (y, x) if play.turned else (x, y)
+        return play.fit().to_screen(across + 0.5, down + 0.5)
+
+    def test_expert_is_turned_on_its_side_and_taps_land_on_the_right_square(self) -> None:
+        play = self.play(Level.EXPERT)
+        self.assertTrue(play.turned)
+        self.assertEqual(play.shown_width, 16)
+        fit = play.fit()
+        self.assertAlmostEqual(fit.scale, min(344 / 16, 584 / 30))
+        play.tap(*self.screen_of(play, (25, 3)))
+        game = play.game
+        assert isinstance(game, Mines)
+        self.assertIn((25, 3), game.uncovered)
+
+    def test_smaller_fields_stay_as_they_are(self) -> None:
+        self.assertFalse(self.play(Level.BEGINNER).turned)
+        self.assertFalse(self.play(Level.INTERMEDIATE).turned)
+        self.assertFalse(snake_play().turned, "Snake never turns")
+
+    def test_a_hold_or_flag_mode_flags(self) -> None:
+        play = self.play(Level.BEGINNER)
+        game = play.game
+        assert isinstance(game, Mines)
+        play.hold(*self.screen_of(play, (2, 2)))
+        self.assertEqual(game.flags, {(2, 2)})
+        play.flagging = True
+        play.tap(*self.screen_of(play, (4, 4)))
+        self.assertEqual(game.flags, {(2, 2), (4, 4)})
+        self.assertFalse(game.uncovered)
+        snake = snake_play()
+        snake.hold(100, 100)
+        self.assertEqual(snake.game.inputs, [], "only a game with flags takes a hold")
 
 
 class PhoneTestCase(unittest.TestCase):
@@ -218,6 +365,70 @@ class GameScreenTests(PhoneTestCase):
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
+class EveryScreenTests(PhoneTestCase):
+    def test_every_phone_game_opens_and_flet_accepts_its_screen(self) -> None:
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.tavern_view import TavernScreen
+
+        host = FakeHost(self.companion)
+        for cabinet, spec in PHONE_SHELF.items():
+            screen = GameScreen(host, spec, seed=1)
+            screen.play.width, screen.play.height = 360.0, 560.0
+            screen.frame(1 / 60)
+            check(screen.control)  # (Flet refused an empty difficulty picker on Snake)
+            self.assertEqual(screen.variants is not None, bool(spec.variants), cabinet)
+        tavern = TavernScreen(host)
+        tavern.refresh()
+        check(tavern.control)
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class MinesScreenTests(PhoneTestCase):
+    def screen(self) -> Any:
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        screen = GameScreen(self.host, MINES, seed=5)
+        screen.play.width, screen.play.height = 360.0, 600.0
+        return screen
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.host = FakeHost(self.companion)
+
+    def test_a_difficulty_is_picked_and_remembered(self) -> None:
+        screen = self.screen()
+        self.assertEqual(screen.play.variant, "beginner")
+        self.assertIsNotNone(screen.variants)
+        screen.pick("expert")
+        self.assertEqual(screen.play.variant, "expert")
+        self.assertTrue(screen.play.turned)
+        self.assertEqual(screen.play.width, 360.0)
+        self.assertEqual(self.screen().play.variant, "expert", "a new screen starts there")
+
+    def test_flag_mode_and_the_best_time(self) -> None:
+        screen = self.screen()
+        self.assertIn(screen.flag_switch, screen.control.controls[4].controls)
+        screen.toggle_flagging()
+        self.assertTrue(screen.play.flagging)
+        screen.new_game()
+        self.assertTrue(screen.play.flagging, "Flag mode stays on for the next game")
+        screen.toggle_flagging()
+        self.assertEqual(screen.record_text(), "–", "no best time yet")
+        game = screen.play.game
+        assert isinstance(game, Mines)
+        game.uncover((0, 0))
+        for cell in game.cells():
+            if cell not in game.mines:
+                game.uncover(cell)
+        screen.frame(1.0)
+        self.assertTrue(game.won)
+        self.assertIn("Cleared in", self.host.toasts[-1])
+        self.assertEqual(screen.record.value, clock_text(game.seconds))
+        screen.frame(0.1)
+        self.assertGreater(len(screen.canvas.shapes), 81, "the field shows when it's won")
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
 class TavernGamesTests(PhoneTestCase):
     def test_the_games_are_listed_and_snake_plays(self) -> None:
         from numbergoup.ui_mobile.arcade.shelf import ON_THE_COMPUTER
@@ -234,7 +445,7 @@ class TavernGamesTests(PhoneTestCase):
         self.assertIn(f"Not played yet  ·  {ON_THE_COMPUTER}", shown)
         plays = [node for node in _all(screen.control) if isinstance(node, ft.FilledButton)]
         plays = [button for button in plays if button.content == "Play"]
-        self.assertEqual([button.disabled for button in plays], [False] + [True] * 5)
+        self.assertEqual([button.disabled for button in plays], [False] * 3 + [True] * 3)
         fire(plays[0].on_click)
         self.assertEqual(host.shown[-1], ("game", "snake"))
 

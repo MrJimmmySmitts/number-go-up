@@ -27,7 +27,7 @@ from numbergoup.games.arcade.scores import Scores
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import utc_now
 from numbergoup.profiles import Profile, ProfileStore
-from numbergoup.service.arcade import Finished
+from numbergoup.service.arcade import Finished, variant_setting
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
 from numbergoup.sound import MAX_VOLUME, clamp_volume
@@ -331,6 +331,17 @@ class Companion:
     def scores(self) -> Scores:
         """Return the games' records (from every device that's synced)."""
         return self._with_book(lambda book: book.arcade.scores())
+
+    def variant(self, cabinet: Cabinet, keys: list[str]) -> str:
+        """Return the variant last picked for ``cabinet``: one of ``keys``, at first the first."""
+        if not keys:
+            return ""
+        stored = self._with_book(lambda book: book.setting(variant_setting(cabinet), keys[0]))
+        return stored if stored in keys else keys[0]
+
+    def set_variant(self, cabinet: Cabinet, variant: str) -> None:
+        """Remember ``variant`` as the one picked for ``cabinet`` (on this phone)."""
+        self._with_book(lambda book: book.set_setting(variant_setting(cabinet), variant))
 
     def finish_game(
         self, cabinet: Cabinet, score: int, variant: str, seconds: float, *, won: bool

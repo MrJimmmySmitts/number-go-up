@@ -43,6 +43,7 @@ class PhonePlay:
         )
         self.paused = False
         self.reported = False
+        self.flagging = False  # Flag mode: taps flag instead of uncovering
         self.width = 0.0  # the play area's size, in pixels (the screen sets it)
         self.height = 0.0
         self.fps = 0.0  # frames drawn a second, lately
@@ -104,17 +105,47 @@ class PhonePlay:
 
     # ----- touches -----
 
+    @property
+    def turned(self) -> bool:
+        """Return whether the game is drawn on its side (it's wider than tall, and may turn)."""
+        return self.spec.turns and self.game.width > self.game.height
+
+    @property
+    def shown_width(self) -> float:
+        """Return how many units across the game is drawn (its height, if it's turned)."""
+        return self.game.height if self.turned else self.game.width
+
     def fit(self) -> Fit:
-        """Return how the game's units sit on the play area."""
+        """Return how the game's units, as drawn, sit on the play area."""
         width, height = max(self.width, 1.0), max(self.height, 1.0)
-        return Fit.of(self.game.width, self.game.height, width, height, MARGIN)
+        game = self.game
+        across, down = (game.height, game.width) if self.turned else (game.width, game.height)
+        return Fit.of(across, down, width, height, MARGIN)
 
     def tap(self, x: float, y: float) -> None:
-        """Pass on a tap at the pixel (``x``, ``y``), for a game played by taps."""
+        """Pass on a tap at the pixel (``x``, ``y``) (a flag, in Flag mode)."""
+        self._point(x, y, alt=self.flagging)
+
+    def hold(self, x: float, y: float) -> None:
+        """Pass on a press and hold at the pixel (``x``, ``y``): the second button (a flag)."""
+        if self.spec.flags:
+            self._point(x, y, alt=True)
+
+    def _point(self, x: float, y: float, *, alt: bool) -> None:
         if self.paused or not self.spec.taps:
             return
+        across, down = self._in_game(x, y)
+        self.game.point(across, down, alt=alt)
+
+    def steer(self, x: float, y: float) -> None:
+        """Follow a finger at the pixel (``x``, ``y``), for a game steered by it (the paddle)."""
+        if self.paused or not self.spec.steers:
+            return
+        self.game.aim(*self._in_game(x, y))
+
+    def _in_game(self, x: float, y: float) -> tuple[float, float]:
         at = self.fit().to_game(x, y)
-        self.game.point(at.x, at.y)
+        return (at.y, at.x) if self.turned else (at.x, at.y)
 
     def drag(self, dx: float, dy: float) -> None:
         """Follow a finger moving (``dx``, ``dy``) pixels: each swipe it makes presses an arrow."""
