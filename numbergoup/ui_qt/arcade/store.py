@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from numbergoup.drawing.store import BANNER_AT, draw
+from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.store import Store
 from numbergoup.ui_qt.arcade.spec import GameSpec
 
 
-def make(seed: int, variant: str, level: int) -> Store:
-    """Return a new day (the shop has no variants; Kinship's ``level`` isn't used yet)."""
-    del variant, level
+def make(seed: int, variant: str, player: Player) -> Store:
+    """Return a new day (the shop has no variants; ``player`` isn't used yet)."""
+    del variant, player
     return Store(seed)
 
 

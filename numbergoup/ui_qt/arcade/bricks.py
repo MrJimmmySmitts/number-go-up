@@ -9,7 +9,7 @@ from numbergoup.ui_qt.arcade.spec import GameSpec
 
 SPEC = GameSpec(
     Cabinet.BRICKS,
-    lambda seed, _variant, _level: Bricks(seed),
+    lambda seed, _variant, _player: Bricks(seed),
     draw,
     "Arrow keys, A and D, or the mouse move the paddle  ·  Enter, ↑ or a click serves",
     ready="Press Enter or ↑, or click, to serve",

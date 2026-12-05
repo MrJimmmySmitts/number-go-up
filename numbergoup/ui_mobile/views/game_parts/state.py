@@ -32,6 +32,8 @@ class GameState:
     fps: ft.Text
     pause_button: ft.OutlinedButton
     variants: ft.SegmentedButton | None  # only a game with variants has them
+    prizes_button: ft.TextButton | None  # only a game with prizes has it
     strip_width: float
     _pinch: float  # the pinch's scale so far
     _running: bool
+    _boxes: int  # the prize boxes the game has earned and were noted

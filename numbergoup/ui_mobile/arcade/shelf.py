@@ -17,11 +17,12 @@ from sketchkit.sketch import Sketch
 
 from numbergoup.drawing import bricks, mines, pinball, store
 from numbergoup.drawing.snake_levels import draw_snake
+from numbergoup.games.arcade.player import Player
 from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
 from numbergoup.games.pinball import Pinball
-from numbergoup.games.snake_levels.modes import MODES, make
+from numbergoup.games.snake_levels.modes import MODES, boxes_earned, make
 from numbergoup.games.store import Store
 from numbergoup.games.store_layout import TALL
 
@@ -31,6 +32,12 @@ G = TypeVar("G", bound=ArcadeGame)
 def score_of(game: ArcadeGame) -> int:
     """Return a game's score (what the counter shows, for most games)."""
     return game.score
+
+
+def no_prizes(game: ArcadeGame) -> int:
+    """Return the prize boxes a game has earned: none, for a game without prizes."""
+    del game
+    return 0
 
 
 def not_started(game: ArcadeGame) -> bool:
@@ -52,7 +59,7 @@ class PhoneSpec(Generic[G]):
     """One game, as the phone shows it."""
 
     cabinet: Cabinet
-    make: Callable[[int, str, int], G]  # from a seed, a variant ("" if none), its stat's level
+    make: Callable[[int, str, Player], G]  # from a seed, a variant ("" if none), the player
     draw: Callable[[Sketch, G], None]
     controls: tuple[str, ...]  # how to play, a line each (shown by the help button)
     ready: str  # over the game while it waits ("": nothing)
@@ -72,6 +79,7 @@ class PhoneSpec(Generic[G]):
     shown: Callable[[G], int] = score_of
     over_banner: bool = True
     banner_at: float | None = None
+    prizes: Callable[[G], int] = no_prizes  # the prize boxes the game has earned so far
 
 
 SNAKE = PhoneSpec(
@@ -93,12 +101,13 @@ SNAKE = PhoneSpec(
     restarts=True,
     new_label="Reset",
     variants=MODES,
+    prizes=boxes_earned,
 )
 
 
-def make_mines(seed: int, variant: str, level: int) -> Mines:
-    """Return a new Minesweeper at the difficulty ``variant`` (Wits' ``level`` isn't used yet)."""
-    del level
+def make_mines(seed: int, variant: str, player: Player) -> Mines:
+    """Return a new Minesweeper at the difficulty ``variant`` (``player`` isn't used yet)."""
+    del player
     return Mines(seed, Level.from_key(variant))
 
 
@@ -126,7 +135,7 @@ MINES = PhoneSpec(
 
 BRICKS = PhoneSpec(
     Cabinet.BRICKS,
-    lambda seed, _variant, _level: Bricks(seed),
+    lambda seed, _variant, _player: Bricks(seed),
     bricks.draw,
     (
         "Slide a finger along the strip under the play area to move the paddle.",
@@ -145,7 +154,7 @@ BRICKS = PhoneSpec(
 
 PINBALL = PhoneSpec(
     Cabinet.PINBALL,
-    lambda seed, _variant, _level: Pinball(seed),
+    lambda seed, _variant, _player: Pinball(seed),
     pinball.draw,
     (
         "Hold the left or right half of the table to flip that flipper; two fingers hold both.",
@@ -160,9 +169,9 @@ PINBALL = PhoneSpec(
 )
 
 
-def make_store(seed: int, variant: str, level: int) -> Store:
-    """Return a new day at the shop, laid out upright (no variants; Kinship isn't used yet)."""
-    del variant, level
+def make_store(seed: int, variant: str, player: Player) -> Store:
+    """Return a new day at the shop, laid out upright (no variants; ``player`` isn't used yet)."""
+    del variant, player
     return Store(seed, TALL)
 
 

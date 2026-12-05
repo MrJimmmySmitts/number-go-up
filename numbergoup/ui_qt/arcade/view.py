@@ -29,6 +29,7 @@ from PySide6.QtWidgets import QSizePolicy, QWidget
 from sketchkit.fit import Fit
 from sketchkit.qt.sketch import MARGIN, QtSketch
 
+from numbergoup.games.arcade.player import Player
 from numbergoup.ui_qt.arcade.spec import AGAIN_KEYS, PAUSE_KEY, GameSpec
 
 if TYPE_CHECKING:
@@ -56,7 +57,7 @@ class GameView(QWidget):
         self.spec: GameSpec[Any] | None = None
         self.game: ArcadeGame | None = None
         self.variant = ""
-        self.level = 1  # the game's stat's level
+        self.player = Player()  # the stat's level and what's worn
         self._paused = False
         self._reported = False
         self._clock = QElapsedTimer()
@@ -71,18 +72,22 @@ class GameView(QWidget):
     # ----- the game -----
 
     def load(
-        self, spec: GameSpec[Any], seed: int | None = None, variant: str = "", level: int = 1
+        self,
+        spec: GameSpec[Any],
+        seed: int | None = None,
+        variant: str = "",
+        player: Player | None = None,
     ) -> None:
-        """Start a new game of ``spec`` at ``variant``, its stat at ``level``.
+        """Start a new game of ``spec`` at ``variant``, for ``player``.
 
         It's played from ``seed``, or a random one.
         """
         self.spec = spec
         self.variant = variant
-        self.level = level
+        self.player = player or Player()
         self.setMouseTracking(spec.follows_mouse)
         seed = secrets.randbelow(2**31) if seed is None else seed
-        self.game = spec.make(seed, variant, level)
+        self.game = spec.make(seed, variant, self.player)
         self._paused = False
         self._reported = False
         self._stepper.reset()
@@ -91,12 +96,10 @@ class GameView(QWidget):
         self.update()
         self.changed.emit()
 
-    def again(self, level: int | None = None) -> None:
-        """Start a new game of the same spec and variant (its stat at ``level``, if given)."""
+    def again(self, player: Player | None = None) -> None:
+        """Start a new game of the same spec and variant (for ``player``, if given)."""
         if self.spec is not None:
-            self.load(
-                self.spec, variant=self.variant, level=self.level if level is None else level
-            )
+            self.load(self.spec, variant=self.variant, player=player or self.player)
 
     def stop(self) -> None:
         """Stop the clock (the page is leaving)."""

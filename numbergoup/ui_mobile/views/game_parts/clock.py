@@ -31,6 +31,9 @@ class GameClock(GameState):
         def _finished(self) -> None:
             """Note the finished game (``records``)."""
 
+        def _note_boxes(self) -> None:
+            """Note the prize boxes earned (``records``)."""
+
         def record_text(self) -> str:
             """The record to beat (``records``)."""
             raise NotImplementedError
@@ -58,6 +61,7 @@ class GameClock(GameState):
     def frame(self, seconds: float) -> None:
         """Move the game on by ``seconds`` and redraw it; note it once it's over."""
         self.play.tick(seconds)
+        self._note_boxes()
         if self.play.just_over:
             self._finished()
         self.redraw()

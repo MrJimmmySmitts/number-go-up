@@ -15,12 +15,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from arcadekit.core import Control
 
 from numbergoup.drawing.snake_levels import draw, draw_snake, header_text
+from numbergoup.drawing.snake_look import look_of
+from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.scores import GAME, PLAYED, build
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import Entry
+from numbergoup.games.prizes.catalogue import BY_KEY, CATALOGUE, Slot
 from numbergoup.games.snake import Snake
 from numbergoup.games.snake_levels.game import TOP, SnakeLevels
-from numbergoup.games.snake_levels.modes import CLASSIC, LEVELS, MODES, make
+from numbergoup.games.snake_levels.modes import CLASSIC, LEVELS, MODES, boxes_earned, make
 from numbergoup.games.snake_levels.rooms import HANDMADE, Goal, Room
 from numbergoup.games.snake_levels.stats import for_level
 from numbergoup.games.snake_levels.things import Kind, Thing, treasure_crate
@@ -107,15 +110,57 @@ class DrawingTests(unittest.TestCase):
             self.assertEqual(sketch.named("frame")[0][1], top)
 
 
+class LookTests(unittest.TestCase):
+    def test_what_is_worn_takes_the_place_of_the_theme(self) -> None:
+        plain = look_of({}, LIGHT)
+        self.assertEqual(plain.head, LIGHT.primary)
+        self.assertEqual(plain.apple, LIGHT.red)
+        self.assertIsNone(plain.trail)
+        worn = {c.slot: c for c in (BY_KEY["snake.gold"], BY_KEY["snake.slate"])}
+        look = look_of(worn, DARK)
+        self.assertEqual(look.body, BY_KEY["snake.gold"].colour)
+        self.assertNotIn(look.board, (plain.board, BY_KEY["snake.slate"].colour), "softened")
+
+    def test_both_variants_draw_in_what_is_worn(self) -> None:
+        worn = {slot: next(c for c in CATALOGUE if c.slot is slot) for slot in Slot}
+        for game in (Snake(1), SnakeLevels(1)):
+            with self.subTest(type(game).__name__):
+                game.worn = worn
+                sketch = Recorder()
+                draw_snake(sketch, game)  # type: ignore[arg-type]
+                used = {
+                    value
+                    for _, args, kwargs in sketch.marks
+                    for value in (*args, *kwargs.values())
+                    if isinstance(value, str)
+                }
+                for slot in (Slot.BODY, Slot.HEAD, Slot.APPLE, Slot.TRAIL):
+                    self.assertIn(worn[slot].colour, used, slot.label)
+                trail = [kw for name, _, kw in sketch.marks if name == "line"]
+                self.assertTrue(any(kw.get("colour") == worn[Slot.TRAIL].colour for kw in trail))
+
+
 class VariantTests(unittest.TestCase):
     def test_classic_and_levels(self) -> None:
         self.assertEqual([key for key, _ in MODES], [CLASSIC, LEVELS])
         self.assertIsInstance(make(1, LEVELS), SnakeLevels)
-        made = make(1, LEVELS, 4)
+        worn = {Slot.BODY: BY_KEY["snake.moss"]}
+        made = make(1, LEVELS, Player(4, worn))
         assert isinstance(made, SnakeLevels)
         self.assertEqual(made.stats, for_level(4), "Hearth's level gives the snake its stats")
+        self.assertEqual(made.worn, worn, "dressed in what's worn")
         for key in (CLASSIC, "", "anything else"):
-            self.assertIsInstance(make(1, key), Snake)
+            classic = make(1, key, Player(4, worn))
+            self.assertIsInstance(classic, Snake)
+            self.assertEqual(classic.worn, worn)
+
+    def test_a_box_for_each_level_cleared(self) -> None:
+        game = make(1, LEVELS)
+        assert isinstance(game, SnakeLevels)
+        self.assertEqual(boxes_earned(game), 0)
+        game.level = 3
+        self.assertEqual(boxes_earned(game), 2)
+        self.assertEqual(boxes_earned(make(1, CLASSIC)), 0, "Classic earns none")
 
     def test_both_uis_offer_them(self) -> None:
         from numbergoup.ui_qt.arcade.snake import SPEC
@@ -123,7 +168,7 @@ class VariantTests(unittest.TestCase):
         for spec in (SPEC, SNAKE):
             with self.subTest(type(spec).__name__):
                 self.assertEqual(spec.variants, MODES)
-                self.assertIsInstance(spec.make(1, LEVELS, 1), SnakeLevels)
+                self.assertIsInstance(spec.make(1, LEVELS, Player()), SnakeLevels)
 
     def test_snake_games_from_before_count_as_classic(self) -> None:
         at = datetime(2026, 12, 5, tzinfo=UTC)

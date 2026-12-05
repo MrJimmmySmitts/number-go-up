@@ -20,10 +20,13 @@ What makes it feel right:
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 
 from arcadekit.core import STEPS_A_SECOND, ArcadeGame, Control, Phase
+
+from numbergoup.games.prizes.catalogue import Cosmetic, Slot
 
 COLUMNS = 24
 ROWS = 16
@@ -87,6 +90,7 @@ class Snake(ArcadeGame):
         self.turns: deque[Way] = deque()
         self.apple: Cell | None = None
         self.crash: Crash | None = None
+        self.worn: Mapping[Slot, Cosmetic] = {}  # what it's drawn in (the rules don't read it)
         self._since_move = 0
         self._place_apple()
 

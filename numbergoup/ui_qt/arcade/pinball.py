@@ -31,7 +31,7 @@ KEYS: Mapping[Key, Control] = {
 
 SPEC = GameSpec(
     Cabinet.PINBALL,
-    lambda seed, _variant, _level: Pinball(seed),
+    lambda seed, _variant, _player: Pinball(seed),
     draw,
     "← and → (or Z and /) flip  ·  hold ↓ or Enter to pull the plunger, let go to launch"
     "  ·  ↑ nudges (not too often)",

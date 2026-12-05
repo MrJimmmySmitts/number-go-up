@@ -32,6 +32,7 @@ from typing import Any
 import flet as ft
 from arcadekit.core import Control
 
+from numbergoup.games.prizes.catalogue import has_prizes
 from numbergoup.palette import skill_colour
 from numbergoup.ui_mobile.arcade.board import Board
 from numbergoup.ui_mobile.arcade.play import PhonePlay
@@ -52,10 +53,11 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
         """Build the screen with a new game of ``spec``."""
         self.host = host
         self.spec = spec
-        self.play = PhonePlay(spec, seed, self._remembered(), self._stat_level())
+        self.play = PhonePlay(spec, seed, self._remembered(), self._player())
         self.best = 0
         self.fastest = None
         self._running = False
+        self._boxes = 0
         colours = host.colours
         cabinet = spec.cabinet
         self.score = ft.Text("0", size=22, weight=ft.FontWeight.W_700)
@@ -114,6 +116,12 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
             ],
             vertical_alignment=ft.CrossAxisAlignment.END,
         )
+        # Only a game with prizes gets the button.
+        self.prizes_button: ft.TextButton | None = None
+        if has_prizes(cabinet):
+            self.prizes_button = ft.TextButton("Prizes", on_click=lambda _e: self.show_prizes())
+            title.controls.append(self.prizes_button)
+            self._show_boxes()
         buttons = ft.Row(
             [
                 self.pause_button,
@@ -163,7 +171,7 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
         self.play = PhonePlay(
             self.spec,
             variant=old.variant if variant is None else variant,
-            level=self._stat_level(),
+            player=self._player(),
         )
         self.play.width, self.play.height = old.width, old.height
         self._read_best()

@@ -219,6 +219,38 @@ class BumpTests(unittest.TestCase):
         self.assertTrue(game.stalled)
         self.assertEqual(game.head, START_CELL)
 
+    def turned_into_a_stone(self, *turns: Control) -> SnakeLevels:
+        """Return a run heading right that turns (``turns``, quickly) up into a stone."""
+        board = tuple("     #" if y == 6 else "    S" if y == 7 else "" for y in range(ROWS))
+        game = SnakeLevels(1, rooms=[Room("Test", board, Goal.APPLES, apples=99, steps=4)])
+        game.apples = [OUT_OF_THE_WAY]
+        tap(game, Control.RIGHT)
+        steps(game, game.steps_per_move)  # one cell right: the neck is now to the left
+        for control in turns:
+            tap(game, control)
+        steps(game, game.steps_per_move)
+        self.assertTrue(game.stalled)
+        self.assertEqual(game.bumped, (5, 6))
+        return game
+
+    def test_after_turning_into_something_the_way_it_came_is_still_barred(self) -> None:
+        game = self.turned_into_a_stone(Control.UP)
+        tap(game, Control.LEFT)  # back into the neck, though it faces up now
+        steps(game, 1)
+        self.assertFalse(game.over)
+        self.assertTrue(game.stalled, "the press is ignored")
+        tap(game, Control.RIGHT)  # the way it came from is still a way out
+        steps(game, 1)
+        self.assertFalse(game.stalled)
+        self.assertEqual(game.head, (6, 7))
+
+    def test_a_queued_turn_back_is_dropped_after_a_bump(self) -> None:
+        game = self.turned_into_a_stone(Control.UP, Control.LEFT)
+        steps(game, 1)
+        self.assertFalse(game.over, "the left queued after up would have gone into the neck")
+        self.assertTrue(game.stalled)
+        self.assertEqual(game.length, START_LENGTH - 1, "and it didn't bash again at once")
+
     def test_a_wall_stalls_too(self) -> None:
         game = play("                       S")
         steps(game, game.steps_per_move)

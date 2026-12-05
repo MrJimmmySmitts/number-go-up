@@ -1,4 +1,4 @@
-"""The Tavern on the phone: the Taproom's takings, the games' records, and the Garden Shed.
+"""The Tavern on the phone: the Taproom's takings, the games' records and prizes, the Shed.
 
 :class:`Games` is the part of the companion the Tavern, game and Shed screens
 use. A finished game and the Shed's work are changes, so they sync like
@@ -7,10 +7,14 @@ everything else; the variant last picked for a game stays on this phone.
 
 from __future__ import annotations
 
+from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.scores import Scores
 from numbergoup.games.cabinets import Cabinet
+from numbergoup.games.prizes.catalogue import Cosmetic, Slot
+from numbergoup.games.prizes.collection import Collection
 from numbergoup.games.shed.shed import Act, Shed
 from numbergoup.service.arcade import Finished, variant_setting
+from numbergoup.service.prizes import Opened
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
 from numbergoup.ui_mobile.tavern import Tavern, tavern_of
 
@@ -30,9 +34,13 @@ class Games(OpenProfile):
         """Return the games' records (from every device that's synced)."""
         return self._with_book(lambda book: book.arcade.scores())
 
-    def stat_level(self, cabinet: Cabinet) -> int:
-        """Return the level of ``cabinet``'s stat (Hearth's, for Snake)."""
-        return self._with_book(lambda book: book.arcade.stat_level(cabinet))
+    def player(self, cabinet: Cabinet) -> Player:
+        """Return what the player brings to ``cabinet``'s game: its stat's level, what's worn."""
+        return self._with_book(
+            lambda book: Player(
+                book.arcade.stat_level(cabinet), book.prizes.collection().worn_in(cabinet)
+            )
+        )
 
     def variant(self, cabinet: Cabinet, keys: list[str]) -> str:
         """Return the variant last picked for ``cabinet``: one of ``keys``, at first the first."""
@@ -52,6 +60,42 @@ class Games(OpenProfile):
         return self._change(
             lambda book: book.arcade.finish(cabinet, score, variant, seconds, won=won)
         )
+
+    def prizes(self) -> Collection:
+        """Return the prize boxes, cosmetics, shards and what's worn (from every device)."""
+        return self._with_book(lambda book: book.prizes.collection())
+
+    def earn_box(self, cabinet: Cabinet) -> int:
+        """Note a prize box earned in ``cabinet``; return how many of its boxes wait."""
+        return self._change(lambda book: book.prizes.earn_box(cabinet))
+
+    def open_box(self, cabinet: Cabinet) -> Opened:
+        """Open one of ``cabinet``'s prize boxes; return what it held.
+
+        Raises:
+            UserError: if there's none to open.
+        """
+        return self._change(lambda book: book.prizes.open_box(cabinet))
+
+    def buy(self, cosmetic: Cosmetic) -> None:
+        """Buy ``cosmetic`` with shards.
+
+        Raises:
+            UserError: if it's owned, or there aren't enough shards.
+        """
+        self._change(lambda book: book.prizes.buy(cosmetic))
+
+    def wear(self, cosmetic: Cosmetic) -> None:
+        """Put ``cosmetic`` on.
+
+        Raises:
+            UserError: if it isn't owned.
+        """
+        self._change(lambda book: book.prizes.wear(cosmetic))
+
+    def take_off(self, cabinet: Cabinet, slot: Slot) -> None:
+        """Take off what's worn in ``cabinet``'s ``slot``."""
+        self._change(lambda book: book.prizes.take_off(cabinet, slot))
 
     def shed(self) -> Shed:
         """Return the Garden Shed as it is now."""

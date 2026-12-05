@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from numbergoup.drawing.mines import draw, mines_left
+from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
 from numbergoup.ui_qt.arcade.spec import GameSpec
 
 
-def make(seed: int, variant: str, level: int) -> Mines:
-    """Return a new game at the difficulty ``variant`` (Wits' ``level`` isn't used yet)."""
-    del level
+def make(seed: int, variant: str, player: Player) -> Mines:
+    """Return a new game at the difficulty ``variant`` (``player`` isn't used yet)."""
+    del player
     return Mines(seed, Level.from_key(variant))
 
 

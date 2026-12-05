@@ -6,10 +6,12 @@ turns, the tail moving first. What's new:
 * **Length is health.** Running into anything solid (a wall, an obstacle, an
   enemy, a locked door) doesn't end the game: the snake **stalls**, does its
   Bite to the thing and loses a cell (Hide may save it). A **grace window**
-  follows. Turning in it moves the snake off that way; pressing on, or doing
-  nothing until it ends, **bashes again**. A thing whose health runs out
-  breaks, and the snake goes on. Every bash does at least 1 damage, except to a
-  thing whose toughness is above the snake's Bite (a treasure crate).
+  follows. Turning in it moves the snake off that way (never back into its
+  neck, which is read from the body, since a snake that bumped faces the way it
+  bumped); pressing on, or doing nothing until it ends, **bashes again**. A
+  thing whose health runs out breaks, and the snake goes on. Every bash does at
+  least 1 damage, except to a thing whose toughness is above the snake's Bite
+  (a treasure crate).
 * **Enemies** move about (:mod:`numbergoup.games.snake_levels.enemies`); one
   that touches the snake bites a cell off its tail, then rests a while.
 * A snake with no length left, or that runs into itself, ends the game.
@@ -26,10 +28,11 @@ from __future__ import annotations
 
 import random
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from arcadekit.core import ArcadeGame, Control, Phase
 
+from numbergoup.games.prizes.catalogue import Cosmetic, Slot
 from numbergoup.games.snake import COLUMNS, MOST_QUEUED, ROWS, WAYS, Crash, Way
 from numbergoup.games.snake_levels.enemies import Sight, next_cell
 from numbergoup.games.snake_levels.generate import generate
@@ -73,6 +76,7 @@ class SnakeLevels(ArcadeGame):
         self.rooms = rooms
         self.level = 0
         self.crash: Crash | None = None
+        self.worn: Mapping[Slot, Cosmetic] = {}  # what it's drawn in (the rules don't read it)
         self.body: deque[Cell] = deque()
         self.grow = START_LENGTH
         # Each room sets these afresh (_next_level).
@@ -117,6 +121,17 @@ class SnakeLevels(ArcadeGame):
         """Return the enemies still on the board."""
         return [thing for thing in self.things if thing.kind.enemy]
 
+    def back(self, way: Way) -> bool:
+        """Return whether ``way`` leads straight back into the snake's neck.
+
+        After a bump the snake faces the way it bumped but hasn't moved, so the way
+        it came is read from its body, not from where it faces.
+        """
+        if len(self.body) < 2:
+            return False
+        (x, y), (neck_x, neck_y) = self.body[0], self.body[1]
+        return (way.across, way.down) == (neck_x - x, neck_y - y)
+
     def thing_at(self, cell: Cell) -> Thing | None:
         """Return the thing at ``cell``, or ``None``."""
         return next((thing for thing in self.things if thing.cell == cell), None)
@@ -139,6 +154,8 @@ class SnakeLevels(ArcadeGame):
         last = self.turns[-1] if self.turns else self.way
         if way is last or way.opposite(last) or len(self.turns) >= MOST_QUEUED:
             return
+        if not self.turns and self.back(way):
+            return
         self.turns.append(way)
 
     def pointed(self, x: float, y: float, *, alt: bool) -> None:
@@ -151,6 +168,7 @@ class SnakeLevels(ArcadeGame):
     def update(self) -> None:
         """Move the snake when it's time (or bash again), then the enemies."""
         if self.stalled:
+            self._drop_turns_back()
             if self.turns or self.bash_now or self.stall == 1:
                 self.stall = 0
                 self.move()
@@ -167,6 +185,7 @@ class SnakeLevels(ArcadeGame):
         """Move the snake one cell, or run into what's there."""
         self._since_move = 0
         self.bash_now = False
+        self._drop_turns_back()
         if self.turns:
             self.way = self.turns.popleft()
         x, y = self.head
@@ -197,6 +216,15 @@ class SnakeLevels(ArcadeGame):
             self.slow = SLOW_MOVES
         if ahead in self.apples:
             self._eat(ahead)
+
+    def _drop_turns_back(self) -> None:
+        """Drop queued turns that a bump left pointing back into the neck.
+
+        A turn queued after one that ran into something would follow a move that
+        never happened (up into a stone, then left: left is now the neck).
+        """
+        while self.turns and self.back(self.turns[0]):
+            self.turns.popleft()
 
     def _bump(self, cell: Cell, thing: Thing | None) -> None:
         """Run into ``thing`` (``None``: a wall): harm it, lose length, stall unless it broke."""

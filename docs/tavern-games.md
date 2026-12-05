@@ -200,7 +200,7 @@ Decided (2026-12-05):
   (the same five as tasks), with the odds shown openly. A cosmetic already owned turns
   into **shards**, and shards buy a cosmetic of the player's choosing, so no one chases
   one item for ever. Snake's slots: body skin, head, apple, board theme, trail, crash
-  animation, sound pack. Each cosmetic is a placeholder (a coloured swatch with a name,
+  animation (a sound pack waits until there are sounds to choose). Each cosmetic is a placeholder (a coloured swatch with a name,
   slot and rarity) in a catalogue, until artists draw them. Boxes opened and cosmetics
   owned are ledger rows like the Taproom's, worked out rather than stored, so they sync.
 
@@ -214,7 +214,9 @@ Being built, in steps:
    (`enemies`) and the game (`game`). A run starts 6 long, at the first room; a new room
    lays the snake out 3 cells long and it grows into the rest. A grace window is 0.3 s,
    and each point of Reflex adds 0.1 s. Each point of Hide is a quarter chance that a
-   bump costs nothing. Running into itself still ends the game, as in the classic.
+   bump costs nothing. Running into itself still ends the game, as in the classic,
+   but a stalled snake can't turn back into its neck, even after turning into something
+   (it faces the way it bumped, so the way it came is read from its body).
 2. **On screen** (done): Classic and Levels are Snake's two variants, picked above the
    board on the computer and the phone like Minesweeper's difficulties (`snake_levels.modes`),
    each with its own best; Snake's games noted before it had variants count as Classic's
@@ -230,14 +232,27 @@ Being built, in steps:
    `stat_level` on the phone), read afresh for each new game. Only Snake's levels use it
    yet: Hearth's level gives the snake its stats. A line under the board says what Hearth
    gives ("Hearth 3: Bite +1 · Hide +1", or the plain snake at level 1).
-4. **Cosmetic loot boxes**: the catalogue of placeholders, boxes and shards in the ledger.
+4. **Cosmetic loot boxes** (done): each room cleared in Snake's levels earns a box
+   (Classic earns none). `games/prizes/catalogue` holds 22 placeholder cosmetics for
+   Snake (a name, a slot, a rarity and a colour) across six slots: body, head, apple,
+   board, trail and crash. A box's odds, shown in the window: Common 60%, Uncommon 25%,
+   Rare 10%, Epic 4%, Legendary 1%; a rarity Snake has none of gives the nearest rarer
+   one. A duplicate turns into shards (1, 2, 5, 10 or 25 by rarity), and a cosmetic costs
+   five times that (5 to 125). `games/prizes/collection` works out the boxes waiting,
+   what's owned, the shards and what's worn from the ledger's `prizes` entries (`box`,
+   `open`, `buy`, `wear`), checking each, since they come from other devices too; two
+   devices opening the same box before they sync each get one. `service/prizes` adds the
+   entries (each after the last, so wearing then taking off keeps its order). A
+   **Prizes** button beside the game (with the boxes waiting) opens the window on the
+   computer and a pop-up on the phone: open a box, see what it held, and Wear, Take off
+   or Buy each cosmetic. Games are now made with a `Player` (the stat's level and what's
+   worn); `drawing/snake_look` draws both of Snake's variants in what's worn, from the
+   next game. A worn board is softened into the theme so the cells still read.
 
 Still open (ideas from 2026-12-05; nothing chosen yet):
 
 - **Where a run starts**: always at level 1, or at the furthest level reached (sessions
   are short).
-- **What earns a box**: score milestones, a level cleared, a rare drop in play; and how
-  many shards a duplicate gives and a chosen cosmetic costs.
 
 ### Minesweeper (built)
 

@@ -1,17 +1,23 @@
-"""A phone game's records: the best score or time, the variant, the stat's level, a game.
+"""A phone game's records: the best score or time, the variant, the player, and a game.
 
 :class:`GameRecords` is the part of the game screen that reads the record to
 beat (from every device that's synced), remembers the variant last picked (such
-as a difficulty), reads the level of the game's stat (a game is made with it),
+as a difficulty), reads the player (the stat's level and what's worn: a game is
+made for them),
 and notes a finished game, which then syncs like everything else.
 """
 
 from __future__ import annotations
 
+import contextlib
 from typing import TYPE_CHECKING, Any
 
+from numbergoup.games.arcade.player import Player
+from numbergoup.games.prizes.collection import Collection
 from numbergoup.ui_mobile.views.game_parts.state import GameState
+from numbergoup.ui_mobile.views.prizes_view import PrizesPopup
 from numbergoup.wording.arcade import clock_text, finished_text
+from numbergoup.wording.prizes import box_text, button_text
 
 
 class GameRecords(GameState):
@@ -35,13 +41,13 @@ class GameRecords(GameState):
             self.variants.selected = [variant]
         self.new_game(variant)
 
-    def _stat_level(self) -> int:
-        """Return the level of the game's stat now (1 if it can't be read)."""
-        found: list[int] = []
+    def _player(self) -> Player:
+        """Return the game's stat's level and what's worn in it now (plain, if unreadable)."""
+        found: list[Player] = []
         companion = self.host.companion
-        if self.host.attempt(lambda: found.append(companion.stat_level(self.spec.cabinet))):
+        if self.host.attempt(lambda: found.append(companion.player(self.spec.cabinet))):
             return found[0]
-        return 1
+        return Player()
 
     def _remembered(self) -> str:
         """Return the variant last picked for this game (at first, its first)."""
@@ -59,6 +65,38 @@ class GameRecords(GameState):
         if self.host.attempt(lambda: scores.append(self.host.companion.scores())):
             self.best = scores[0].best(self.spec.cabinet, self.play.variant)
             self.fastest = scores[0].fastest(self.spec.cabinet, self.play.variant)
+
+    def _note_boxes(self) -> None:
+        """Note each prize box the game has earned since the last look (a new game: none)."""
+        earned = self.spec.prizes(self.play.game)
+        if earned < self._boxes:  # a new game
+            self._boxes = 0
+        companion, cabinet = self.host.companion, self.spec.cabinet
+        waiting: list[int] = []
+        while self._boxes < earned:
+            if not self.host.attempt(lambda: waiting.append(companion.earn_box(cabinet))):
+                return
+            self._boxes += 1
+            self.host.toast(box_text(cabinet, waiting[-1]))
+            self._show_boxes()
+
+    def show_prizes(self) -> PrizesPopup:
+        """Pop up the game's prizes; return the pop-up."""
+        popup = PrizesPopup(self.host, self.spec.cabinet, closed=self._show_boxes)
+        popup.show()
+        return popup
+
+    def _show_boxes(self) -> None:
+        """Show how many prize boxes wait, on the Prizes button (if the game has one)."""
+        button = self.prizes_button
+        found: list[Collection] = []
+        if button is None or not self.host.attempt(
+            lambda: found.append(self.host.companion.prizes())
+        ):
+            return
+        button.content = button_text(found[0], self.spec.cabinet)
+        with contextlib.suppress(RuntimeError):  # not on the page yet
+            button.update()
 
     def _finished(self) -> None:
         game, variant = self.play.game, self.play.variant

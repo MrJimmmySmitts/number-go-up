@@ -7,6 +7,7 @@ variants were classic ones (:data:`numbergoup.games.arcade.scores.FIRST_VARIANT`
 
 from __future__ import annotations
 
+from numbergoup.games.arcade.player import Player
 from numbergoup.games.snake import Snake
 from numbergoup.games.snake_levels.game import SnakeLevels
 from numbergoup.games.snake_levels.stats import for_level
@@ -17,9 +18,18 @@ MODES = ((CLASSIC, "Classic"), (LEVELS, "Levels"))
 """(key, name) for each variant, the classic first."""
 
 
-def make(seed: int, variant: str, level: int = 1) -> Snake | SnakeLevels:
+def make(seed: int, variant: str, player: Player | None = None) -> Snake | SnakeLevels:
     """Return a new game of ``variant`` (the classic for anything but :data:`LEVELS`).
 
-    ``level`` is Hearth's: it gives the snake its stats in Levels (the classic has none).
+    ``player`` brings Hearth's level, which gives the snake its stats in Levels (the
+    classic has none), and the cosmetics it's drawn in, in either.
     """
-    return SnakeLevels(seed, for_level(level)) if variant == LEVELS else Snake(seed)
+    player = player or Player()
+    game = SnakeLevels(seed, for_level(player.level)) if variant == LEVELS else Snake(seed)
+    game.worn = player.worn
+    return game
+
+
+def boxes_earned(game: Snake | SnakeLevels) -> int:
+    """Return the prize boxes ``game`` has earned so far: one for each room cleared."""
+    return game.level - 1 if isinstance(game, SnakeLevels) else 0

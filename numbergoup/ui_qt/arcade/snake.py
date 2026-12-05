@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from numbergoup.drawing.snake_levels import draw_snake
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.snake_levels.modes import MODES, make
+from numbergoup.games.snake_levels.modes import MODES, boxes_earned, make
 from numbergoup.ui_qt.arcade.spec import GameSpec
 
 SPEC = GameSpec(
@@ -15,4 +15,5 @@ SPEC = GameSpec(
     " turn away, or keep going to bash it",
     ready="Press an arrow key to set off",
     variants=MODES,
+    prizes=boxes_earned,
 )

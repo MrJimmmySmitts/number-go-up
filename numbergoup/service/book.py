@@ -16,6 +16,7 @@ from numbergoup.service.hub import (
     TOPIC_JOURNAL,
     TOPIC_JOURNAL_XP,
     TOPIC_NOTES,
+    TOPIC_PRIZES,
     TOPIC_TAPROOM,
     TOPIC_TASKS,
     Hub,
@@ -23,6 +24,7 @@ from numbergoup.service.hub import (
 )
 from numbergoup.service.journal import JournalService
 from numbergoup.service.notes import NoteService
+from numbergoup.service.prizes import PrizeService
 from numbergoup.service.progress import ProgressService
 from numbergoup.service.routine import RoutineService
 from numbergoup.service.shed import ShedService
@@ -39,7 +41,8 @@ class Book:
 
     Each area has its own service: :attr:`journal`, :attr:`tasks`, :attr:`routine` (the
     routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`,
-    :attr:`arcade` (the games' scores) and :attr:`shed` (the Garden Shed). What they share
+    :attr:`arcade` (the games' scores), :attr:`prizes` (the games' cosmetic boxes) and
+    :attr:`shed` (the Garden Shed). What they share
     (today's date, change notifications and preferences) is here too.
     """
 
@@ -61,6 +64,7 @@ class Book:
         self.taproom = TaproomService(self._hub, self.progress, now)
         self.arcade = ArcadeService(self._hub, now)
         self.shed = ShedService(self._hub, now)
+        self.prizes = PrizeService(self._hub, now)
 
     @property
     def notice(self) -> str | None:
@@ -149,6 +153,7 @@ class Book:
                 TOPIC_NOTES,
                 TOPIC_TAPROOM,
                 TOPIC_ARCADE,
+                TOPIC_PRIZES,
             ):
                 self._hub.notify(topic)
         return result

@@ -111,7 +111,7 @@ class ArcadeTests(unittest.TestCase):
         database, _ = store.create("Jim", "correct horse")
         self.spec = GameSpec(
             Cabinet.SNAKE,
-            lambda seed, _variant, _level: Bounce(seed),
+            lambda seed, _variant, _player: Bounce(seed),
             draw,
             "Left and right steer",
             ready="Press a key to start",
@@ -267,6 +267,57 @@ class ArcadeTests(unittest.TestCase):
             assert isinstance(again, SnakeLevels)
             self.assertEqual(again.stats.hearth, 5, "read again for each new game")
         asked.assert_called_with(Cabinet.SNAKE)
+
+    def test_a_box_for_each_prize_the_game_earns(self) -> None:
+        from dataclasses import replace
+
+        from numbergoup.ui_qt.arcade import shelf
+
+        boxed = replace(self.spec, prizes=lambda game: game.score)
+        with mock.patch.dict(shelf.SHELF, {Cabinet.SNAKE: boxed}):
+            self.open()
+            self.assertTrue(self.page.prizes.isVisibleTo(self.page), "Snake has prizes")
+            self.assertEqual(self.page.prizes.text(), "Prizes")
+            self.game().score = 2
+            self.view.changed.emit()
+            self.view.changed.emit()
+            self.assertEqual(self.book.prizes.collection().boxes_for(Cabinet.SNAKE), 2)
+            self.assertEqual(self.page.prizes.text(), "Prizes (2)")
+            self.page.new_game()
+            self.game().score = 1
+            self.view.changed.emit()
+            self.assertEqual(self.book.prizes.collection().boxes_for(Cabinet.SNAKE), 3)
+            self.view.stop()
+
+    def test_the_prizes_window_opens_wears_and_buys(self) -> None:
+        from numbergoup.games.prizes.catalogue import BY_KEY
+        from numbergoup.ui_qt.arcade.prizes import PrizesDialog
+
+        moss, sand = BY_KEY["snake.moss"], BY_KEY["snake.sand"]
+        self.open()
+        self.view.stop()
+        dialog = PrizesDialog(self.page.host, Cabinet.SNAKE)
+        self.addCleanup(dialog.deleteLater)
+        self.assertFalse(dialog.open_button.isEnabled(), "no box yet")
+        for _ in range(6):
+            self.book.prizes.earn_box(Cabinet.SNAKE)
+        dialog.refresh()
+        with mock.patch("numbergoup.service.prizes.pick", return_value=moss):
+            dialog.open_button.click()
+            self.assertIn("You got Moss", dialog.held.text())
+            for _ in range(5):
+                dialog.open_button.click()
+        self.assertIn("+1 shard", dialog.held.text())
+        self.assertFalse(dialog.open_button.isEnabled(), "all opened")
+        self.assertEqual(dialog.buttons[sand.key].text(), "Buy · 5 shards")
+        dialog.buttons[sand.key].click()
+        self.assertEqual(dialog.buttons[sand.key].text(), "Wear")
+        dialog.buttons[sand.key].click()
+        self.assertEqual(self.book.prizes.collection().worn_in(Cabinet.SNAKE), {sand.slot: sand})
+        self.assertEqual(dialog.buttons[sand.key].text(), "Take off")
+        dialog.buttons[sand.key].click()
+        self.assertEqual(self.book.prizes.collection().worn_in(Cabinet.SNAKE), {})
+        self.assertFalse(dialog.buttons["snake.gold"].isEnabled(), "too dear")
 
     def test_snake_is_on_the_shelf_and_plays(self) -> None:
         from numbergoup.games.snake import Snake

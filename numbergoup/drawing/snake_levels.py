@@ -11,10 +11,11 @@ variants, for the UIs' specs.
 from __future__ import annotations
 
 from arcadekit.vector import Vec
-from sketchkit.palette import Palette, mix
+from sketchkit.palette import Palette
 from sketchkit.sketch import XY, Sketch
 
 from numbergoup.drawing import snake as classic
+from numbergoup.drawing.snake_look import SnakeLook, draw_trail, look_of
 from numbergoup.games.snake import COLUMNS, ROWS, Snake
 from numbergoup.games.snake_levels.game import BOTTOM, TOP, SnakeLevels
 from numbergoup.games.snake_levels.rooms import Goal
@@ -51,15 +52,15 @@ def draw(sketch: Sketch, game: SnakeLevels) -> None:
         points=sketch.points(0.5),
     )
     sketch.frame(0, TOP, COLUMNS, ROWS)
-    shade = mix(colours.surface, colours.track, 0.5)
+    look = look_of(game.worn, colours)
     for row in range(ROWS):
         for column in range(row % 2, COLUMNS, 2):  # a faint chequer to count cells by
-            sketch.box(column, TOP + row, 1, 1, fill=shade)
+            sketch.box(column, TOP + row, 1, 1, fill=look.board)
     for thing in game.things:
         _thing(sketch, thing, open_door=game.door_open)
     for x, y in game.apples:
-        sketch.circle(Vec(x + 0.5, TOP + y + 0.5), classic.APPLE, fill=colours.red)
-    _snake(sketch, game)
+        sketch.circle(Vec(x + 0.5, TOP + y + 0.5), classic.APPLE, fill=look.apple)
+    _snake(sketch, game, look)
 
 
 def header_text(game: SnakeLevels) -> tuple[str, str, str]:
@@ -137,14 +138,15 @@ def _pips(sketch: Sketch, thing: Thing, colour: str) -> None:
         sketch.circle(Vec(across, y + 0.9), PIP, fill=colour)
 
 
-def _snake(sketch: Sketch, game: SnakeLevels) -> None:
+def _snake(sketch: Sketch, game: SnakeLevels, look: SnakeLook) -> None:
     colours = sketch.colours
-    body = mix(colours.primary, colours.surface, 0.25)
     size = 1 - 2 * GAP
     for index, (x, y) in enumerate(reversed(game.body)):
         head = index == len(game.body) - 1
-        fill = colours.primary if head else body
+        fill = look.head if head else look.body
         sketch.box(x + GAP, TOP + y + GAP, size, size, fill=fill, radius=0.2)
+    if look.trail is not None:
+        draw_trail(sketch, game.body, TOP, look.trail)
     hx, hy = game.head
     if game.stalled and game.bumped is not None:
         bx, by = game.bumped
@@ -154,5 +156,5 @@ def _snake(sketch: Sketch, game: SnakeLevels) -> None:
     if game.crash is not None:
         if game.crash.into == "self":
             x, y = game.crash.cell
-            sketch.circle(Vec(x + 0.5, TOP + y + 0.5), 0.3, line=colours.red)
-        sketch.box(hx + GAP, TOP + hy + GAP, size, size, line=colours.red, radius=0.2)
+            sketch.circle(Vec(x + 0.5, TOP + y + 0.5), 0.3, line=look.crash)
+        sketch.box(hx + GAP, TOP + hy + GAP, size, size, line=look.crash, radius=0.2)

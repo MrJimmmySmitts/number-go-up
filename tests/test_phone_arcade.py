@@ -420,19 +420,72 @@ class GameScreenTests(PhoneTestCase):
     def test_snake_levels_take_the_snake_from_hearth(self) -> None:
         from unittest import mock
 
+        from numbergoup.games.arcade.player import Player
         from numbergoup.games.snake_levels.game import SnakeLevels
         from numbergoup.games.snake_levels.modes import LEVELS
         from numbergoup.ui_mobile.views.game_view import GameScreen
 
-        self.assertEqual(self.companion.stat_level(Cabinet.SNAKE), 1)
+        self.assertEqual(self.companion.player(Cabinet.SNAKE), Player(1, {}))
         self.companion.set_variant(Cabinet.SNAKE, LEVELS)
-        with mock.patch.object(self.companion, "stat_level", return_value=3):
+        with mock.patch.object(self.companion, "player", return_value=Player(3)):
             screen = GameScreen(self.host, SNAKE, seed=1)
             game = screen.play.game
             assert isinstance(game, SnakeLevels)
             self.assertEqual(game.stats.hearth, 3)
             screen.new_game()
             self.assertIsInstance(screen.play.game, SnakeLevels, "still Levels")
+
+    def test_a_box_for_each_prize_the_game_earns(self) -> None:
+        from dataclasses import replace
+
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        screen = GameScreen(self.host, replace(SNAKE, prizes=lambda game: game.score), seed=1)
+        button = screen.prizes_button
+        assert button is not None
+        self.assertEqual(button.content, "Prizes")
+        screen.play.game.score = 2
+        screen.frame(1 / 60)
+        screen.frame(1 / 60)
+        self.assertEqual(self.companion.prizes().boxes_for(Cabinet.SNAKE), 2)
+        self.assertEqual(button.content, "Prizes (2)")
+        self.assertIn("2 boxes to open", self.host.toasts[-1])
+        screen.new_game()
+        screen.play.game.score = 1
+        screen.frame(1 / 60)
+        self.assertEqual(self.companion.prizes().boxes_for(Cabinet.SNAKE), 3)
+
+    def test_a_game_without_prizes_has_no_button(self) -> None:
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        self.assertIsNone(GameScreen(self.host, MINES, seed=1).prizes_button)
+
+    def test_the_prizes_pop_up_opens_wears_and_buys(self) -> None:
+        from unittest import mock
+
+        from numbergoup.games.prizes.catalogue import BY_KEY
+
+        moss, sand = BY_KEY["snake.moss"], BY_KEY["snake.sand"]
+        for _ in range(6):
+            self.companion.earn_box(Cabinet.SNAKE)
+        popup = self.screen.show_prizes()
+        self.host.page.show_dialog.assert_called_once_with(popup.dialog)
+        with mock.patch("numbergoup.service.prizes.pick", return_value=moss):
+            for _ in range(6):
+                popup.open_box()
+        self.assertIn("+1 shard", popup.held.value)
+        self.assertTrue(popup.open_button.disabled, "all opened")
+        popup.open_box()
+        self.assertIn("no Snake box", self.host.toasts[-1], "none left to open")
+        fire(popup.buttons[sand.key].on_click)
+        fire(popup.buttons[sand.key].on_click)
+        self.assertEqual(self.companion.prizes().worn_in(Cabinet.SNAKE), {sand.slot: sand})
+        self.assertEqual(self.companion.player(Cabinet.SNAKE).worn, {sand.slot: sand})
+        fire(popup.buttons[sand.key].on_click)
+        self.assertEqual(self.companion.prizes().worn_in(Cabinet.SNAKE), {})
+        self.assertTrue(popup.buttons["snake.gold"].disabled, "too dear")
+        popup.close()
+        self.host.page.pop_dialog.assert_called_once()
 
     def test_the_arrows_play_and_the_end_is_noted(self) -> None:
         play = self.screen.play
