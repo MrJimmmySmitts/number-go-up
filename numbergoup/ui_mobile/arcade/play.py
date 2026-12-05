@@ -137,6 +137,20 @@ class PhonePlay:
         across, down = self._in_game(x, y)
         self.game.point(across, down, alt=alt)
 
+    def press(self, control: Control) -> None:
+        """Hold ``control`` down (a finger on a half of the table, or on a button)."""
+        if not self.paused:
+            self.game.press(control)
+
+    def release(self, control: Control) -> None:
+        """Let ``control`` go (the finger lifted)."""
+        self.game.release(control)
+
+    def tap_control(self, control: Control) -> None:
+        """Press and let go of ``control`` at once (a tapped button)."""
+        self.press(control)
+        self.release(control)
+
     def steer(self, x: float, y: float) -> None:
         """Follow a finger at the pixel (``x``, ``y``), for a game steered by it (the paddle)."""
         if self.paused or not self.spec.steers:

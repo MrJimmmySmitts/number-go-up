@@ -12,12 +12,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
 
-from numbergoup.drawing import bricks, mines, snake
+from numbergoup.drawing import bricks, mines, pinball, snake
 from numbergoup.drawing.sketch import Sketch
-from numbergoup.games.arcade.core import ArcadeGame, Phase
+from numbergoup.games.arcade.core import ArcadeGame, Control, Phase
 from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
+from numbergoup.games.pinball import Pinball
 from numbergoup.games.snake import Snake
 
 G = TypeVar("G", bound=ArcadeGame)
@@ -35,6 +36,15 @@ def not_started(game: ArcadeGame) -> bool:
 
 
 @dataclass(frozen=True)
+class TouchButton:
+    """A button under the play area that works a control: tapped, or held (``hold``)."""
+
+    label: str
+    control: Control
+    hold: bool = False  # pressed while a finger is on it, let go when it lifts
+
+
+@dataclass(frozen=True)
 class PhoneSpec(Generic[G]):
     """One game, as the phone shows it."""
 
@@ -47,6 +57,8 @@ class PhoneSpec(Generic[G]):
     swipes: bool = False  # a swipe presses the arrow it points along
     taps: bool = False  # a tap is a click, in the game's units
     steers: bool = False  # a finger moving on the play area is the mouse moving (to steer by)
+    halves: bool = False  # a finger on the play area's left or right half holds left or right
+    buttons: tuple[TouchButton, ...] = ()  # under the play area
     flags: bool = False  # a long press is the second button, and there's a Flag mode for taps
     turns: bool = False  # drawn on its side when it's wider than tall (for the upright screen)
     variants: tuple[tuple[str, str], ...] = ()  # (key, name), such as difficulties
@@ -98,10 +110,24 @@ BRICKS = PhoneSpec(
     banner_at=bricks.BANNER_AT,
 )
 
+PINBALL = PhoneSpec(
+    Cabinet.PINBALL,
+    lambda seed, _variant: Pinball(seed),
+    pinball.draw,
+    "Hold the left or right half of the table to flip  ·  hold Launch to pull the plunger,"
+    " let go to launch  ·  Nudge (not too often)",
+    ready="Hold Launch to pull the plunger, then let go",
+    waiting=pinball.waiting,
+    halves=True,
+    buttons=(TouchButton("Launch", Control.ACTION, hold=True), TouchButton("Nudge", Control.UP)),
+    banner_at=pinball.NOTE_Y,
+)
+
 PHONE_SHELF: dict[Cabinet, PhoneSpec[Any]] = {
     Cabinet.SNAKE: SNAKE,
     Cabinet.MINES: MINES,
     Cabinet.BRICKS: BRICKS,
+    Cabinet.PINBALL: PINBALL,
 }
 """The games built for the phone so far; each phase adds one."""
 

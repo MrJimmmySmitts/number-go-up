@@ -29,10 +29,18 @@ from numbergoup.games.arcade.vector import Vec
 from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
+from numbergoup.games.pinball import Pinball
 from numbergoup.games.snake import Snake
 from numbergoup.palette import DARK, LIGHT
 from numbergoup.ui_mobile.arcade.play import OVER, PAUSED, SWIPE, PhonePlay, swipe_control
-from numbergoup.ui_mobile.arcade.shelf import BRICKS, MINES, PHONE_SHELF, SNAKE, phone_spec_for
+from numbergoup.ui_mobile.arcade.shelf import (
+    BRICKS,
+    MINES,
+    PHONE_SHELF,
+    PINBALL,
+    SNAKE,
+    phone_spec_for,
+)
 from numbergoup.ui_mobile.companion import Companion
 from numbergoup.vault import ScryptCost
 from numbergoup.wording.arcade import clock_text
@@ -122,12 +130,13 @@ class PlayTests(unittest.TestCase):
 
 
 class ShelfTests(unittest.TestCase):
-    def test_three_games_are_on_the_phone_so_far(self) -> None:
+    def test_four_games_are_on_the_phone_so_far(self) -> None:
         self.assertIs(phone_spec_for(Cabinet.SNAKE), SNAKE)
         self.assertIs(phone_spec_for(Cabinet.MINES), MINES)
         self.assertIs(phone_spec_for(Cabinet.BRICKS), BRICKS)
-        self.assertEqual(set(PHONE_SHELF), {Cabinet.SNAKE, Cabinet.MINES, Cabinet.BRICKS})
-        self.assertIsNone(phone_spec_for(Cabinet.PINBALL))
+        self.assertIs(phone_spec_for(Cabinet.PINBALL), PINBALL)
+        self.assertEqual(len(PHONE_SHELF), 4)
+        self.assertIsNone(phone_spec_for(Cabinet.SHED))
 
 
 class BricksPlayTests(unittest.TestCase):
@@ -383,6 +392,62 @@ class EveryScreenTests(PhoneTestCase):
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
+class PinballScreenTests(PhoneTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        self.host = FakeHost(self.companion)
+        self.screen = GameScreen(self.host, PINBALL, seed=1)
+        self.screen.play.width, self.screen.play.height = 360.0, 560.0
+        game = self.screen.play.game
+        assert isinstance(game, Pinball)
+        self.game = game
+
+    def button(self, label: str) -> Any:
+        for node in _all(self.screen.game_buttons):
+            if isinstance(node, ft.GestureDetector) and label in texts(node):
+                return node
+            if isinstance(node, ft.FilledTonalButton) and node.content == label:
+                return node
+        raise AssertionError(label)
+
+    def test_each_half_holds_its_flipper_even_both_at_once(self) -> None:
+        left, right = self.screen.halves
+        fire(left.on_pan_down)
+        fire(right.on_pan_down)
+        self.assertTrue(self.game.left.held and self.game.right.held)
+        fire(left.on_pan_end)  # (a finger lifted after sliding)
+        self.assertFalse(self.game.left.held)
+        self.assertTrue(self.game.right.held)
+        fire(right.on_pan_cancel)  # (a finger lifted without moving)
+        self.assertFalse(self.game.right.held)
+
+    def test_launch_pulls_while_held_and_launches_on_letting_go(self) -> None:
+        self.assertEqual(self.screen.play.note(), PINBALL.ready)
+        launch = self.button("Launch")
+        fire(launch.on_pan_down)
+        self.screen.frame(0.5)
+        self.assertGreater(self.game.pull, 0)
+        self.assertEqual(self.screen.play.note(), "")
+        fire(launch.on_pan_end)
+        self.assertFalse(self.game.serving, "away it goes")
+
+    def test_nudge_and_pause(self) -> None:
+        nudge = self.button("Nudge")
+        fire(nudge.on_click)
+        self.assertEqual(self.game.phase, Phase.PLAYING)
+        self.assertEqual(self.game.inputs[-1].control, Control.UP)
+        left = self.screen.halves[0]
+        fire(left.on_pan_down)
+        self.screen.toggle_pause()
+        self.assertFalse(self.game.left.held, "a pause lets go")
+        fire(left.on_pan_down)
+        self.assertFalse(self.game.left.held, "and a paused table ignores fingers")
+        fire(left.on_pan_end)
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
 class MinesScreenTests(PhoneTestCase):
     def screen(self) -> Any:
         from numbergoup.ui_mobile.views.game_view import GameScreen
@@ -445,7 +510,7 @@ class TavernGamesTests(PhoneTestCase):
         self.assertIn(f"Not played yet  ·  {ON_THE_COMPUTER}", shown)
         plays = [node for node in _all(screen.control) if isinstance(node, ft.FilledButton)]
         plays = [button for button in plays if button.content == "Play"]
-        self.assertEqual([button.disabled for button in plays], [False] * 3 + [True] * 3)
+        self.assertEqual([button.disabled for button in plays], [False] * 4 + [True] * 2)
         fire(plays[0].on_click)
         self.assertEqual(host.shown[-1], ("game", "snake"))
 

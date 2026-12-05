@@ -350,6 +350,12 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   area moves the paddle to sit under it (only how far across counts, so the finger needn't
   cover the paddle), as the mouse does on the computer; a tap serves (and moves the
   paddle there). A spec says `steers` for a game a finger steers this way.
+- **Built (phase 10):** Pinball on the phone. Holding the left or right half of the table
+  holds that flipper; each half is its own gesture detector over the canvas, so two
+  fingers hold both flippers at once, and a finger that slides still holds (a pan's down,
+  end and cancel press and let go). Under the table, **Launch** pulls the plunger while
+  held and launches on letting go; **Nudge** nudges when tapped. A spec lists such
+  buttons (`TouchButton`: a label, a control, held or tapped) and says `halves`.
 
 ## 7. Phases
 
@@ -377,7 +383,7 @@ phone) are done; its games were then replaced. The redo:
    the phone, and the frame rate measured on the user's phone.
 8. **Phone Minesweeper** (done): taps, long-press flags, the Flag button, the Expert field turned.
 9. **Phone Brick Breaker** (done): dragging the paddle, tapping to serve.
-10. **Phone Pinball**: the flipper halves, Launch and Nudge.
+10. **Phone Pinball** (done): the flipper halves, Launch and Nudge.
 11. **Phone Garden Shed**: its portrait layout and taps.
 12. **Phone Storefront**: its portrait layout (the Store's layout made a value) and taps.
 13. **Bringing it together**: link the games to the Taproom and the (reworked) stats, Tavern

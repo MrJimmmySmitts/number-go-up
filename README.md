@@ -235,7 +235,8 @@ building it: [docs/install-android.md](docs/install-android.md). The design:
   it. Unlock it on the computer with the phone's password; then they sync.
 - The phone has Today (press and hold to complete), quick add, a journal line, level and XP;
   the Tavern (coin and takings with Collect, and the games: Snake (swiped), Minesweeper
-  (tap, press and hold to flag) and Brick Breaker (slide to move, tap to serve) so far; the rest are on the computer for now); and Records, with the desktop's sounds. It syncs by itself when opened and shortly after
+  (tap, press and hold to flag) Brick Breaker (slide to move, tap to serve) and
+  Pinball (hold either half of the table to flip, hold Launch, tap Nudge) so far; the rest are on the computer for now); and Records, with the desktop's sounds. It syncs by itself when opened and shortly after
   each change while Number Go Up is open on the computer; **Sync** in its top bar syncs now.
 
 - Needs Android Studio (for the SDK and emulator) and
