@@ -79,7 +79,7 @@ class QtLoginTests(unittest.TestCase):
         deadline = time.monotonic() + 3
         while time.monotonic() < deadline:
             self.app.processEvents()
-            if not self.window._busy:
+            if not self.window.busy:
                 time.sleep(0.03)
                 self.app.processEvents()
                 return

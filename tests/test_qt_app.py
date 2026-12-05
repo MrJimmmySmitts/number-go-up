@@ -269,7 +269,7 @@ class QtSessionTests(unittest.TestCase):
             for _ in range(300):  # creating a profile runs on a short timer
                 app.processEvents()
                 time.sleep(0.01)
-                if not login._busy and any(b.isVisible() for b in login.findChildren(QCheckBox)):
+                if not login.busy and any(b.isVisible() for b in login.findChildren(QCheckBox)):
                     break
             next(b for b in login.findChildren(QCheckBox) if b.isVisible()).setChecked(True)
             next(
