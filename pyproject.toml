@@ -72,6 +72,7 @@ source = ["numbergoup", "arcadekit", "sketchkit", "sealbox"]
 omit = ["numbergoup/__main__.py"]  # two lines that only call main()
 
 [tool.coverage.report]
+fail_under = 95  # measured at 96% (lines and branches); raise it, never lower it
 show_missing = true
 skip_covered = true
 exclude_also = [
