@@ -252,7 +252,66 @@ Being built, in steps:
 Still open (ideas from 2026-12-05; nothing chosen yet):
 
 - **Where a run starts**: always at level 1, or at the furthest level reached (sessions
-  are short).
+  are short). The open world below may settle it: a run always starts at the den.
+
+### Snake's open world (being built)
+
+Decided (2026-12-06): Snake's levels become a roguelike. Bumping, the grace window,
+length as health, Hearth's stats, the cast and the prizes stay; the board, the goals and
+what lies about change.
+
+- **The grid has no borders.** The world goes on in every way, made of 16 by 16
+  **chunks**. Each chunk is made from the run's seed and its own place, so it doesn't
+  matter which way the snake comes at it, and a game replays exactly. What changes in a
+  chunk (a crate broken, an apple eaten, an enemy moved) stays changed for the run.
+- **Never sealed in.** Stones come in clumps and never touch a chunk's edge, so every
+  chunk's edge is open and joins its neighbours'; a chunk is made again without a clump
+  that would cut any of it off.
+- **Harder further out.** A chunk's **ring** is how many chunks it is from the start
+  (the larger of across and down). The start is the **den**, a calm handmade chunk;
+  each ring further out brings more enemies, then tougher ones (bunnies first, then
+  moths and beetles, then mice, then the odd robot vacuum), more stones and fewer
+  apples. The snake quickens with the furthest ring it has reached.
+- **Food doesn't grow back.** A chunk has its own few apples (and a crate may drop one);
+  once eaten they're gone, so staying put slowly costs length, and the run moves out.
+  No hunger: length is lost only to bumps and bites.
+- **Only what is near moves.** Enemies move only within a chunk of the one the head is
+  in (the view and a margin); further off the world waits. The work each step stays
+  the same however far the run has gone.
+- **A run is how far out you get.** No rooms or goals: the score is apples, things
+  beaten, and 10 for each new ring reached. It ends as before: no length left, or
+  running into itself.
+- **Pickups are timed.** Besides apples (and bread crusts and golden apples, which only
+  add length and points), pickups give a short effect, never one for the whole run:
+  Hearth stays the only lasting strength. A chilli (bumps cost nothing and bite twice
+  as hard), a thimble (the next bites or bumps are blocked), cheese (mice and moths go
+  for it instead). Keys open locked doors and chests.
+- **Landmarks** take the place of the handmade rooms: set pieces at certain rings (the
+  robot vacuum's lair) with a chest. A **prize box** for each new ring reached and each
+  chest opened, instead of each room cleared.
+- **It replaces Levels.** The open world is Snake's main mode; Classic stays as a mode
+  of its own. Levels' bests count as the open world's.
+
+Being built, in phases:
+
+1. **The world's rules** (done), toolkit-free and tested: the snake's own rules split out of the
+   levels' game so both can use them (`crawl`), the den and chunk maps (`maps`), chunks
+   made by ring with the way-through check (`chunks`), the world keeping what changed
+   (`world`), and the game on it (`roam`): apples only, enemies near the head, rings
+   scored. A run starts 6 long in the den, at 14 steps a move, one fewer for each new
+   ring down to 8. A chunk has 2 to 4 crates, 1 to 3 dust piles, and from ring 2
+   cobwebs and the odd treasure crate; 4 or 5 apples in ring 1, one fewer every two
+   rings, down to 1 or 2; about one enemy for every two rings (at most 6): bunnies from
+   ring 1, moths and beetles from 2, mice from 3, and a robot vacuum in about one chunk
+   in seven from ring 4. Enemies move within a chunk of the head's.
+2. **On screen**: a view of 24 by 16 cells following the head with a little slack, the
+   ring and length above it, drawing only what's in view; the open world takes Levels'
+   place (and its bests) on the computer and the phone, with a box for each new ring; the
+   old rooms, goals and generator go. A frame benchmark case with the view moving.
+3. **Pickups**: bread, golden apples, chilli, thimble and cheese, spread by ring, with
+   their timers shown.
+4. **Landmarks, keys and chests**: the handmade set pieces placed at their rings, locked
+   doors and chests with their keys, and a box for each chest.
 
 ### Minesweeper (built)
 
