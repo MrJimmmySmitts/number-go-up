@@ -19,3 +19,10 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "*" = ["py.typed"]
+
+# The dependency check (deptry .): the imports against the declared packages.
+[tool.deptry]
+known_first_party = ["sketchkit"]
+
+[tool.deptry.package_module_name_map]
+PySide6-Essentials = "PySide6"

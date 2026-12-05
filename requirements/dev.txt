@@ -2,8 +2,14 @@
 -r app.txt
 flet==1.1.4
 flet-audio==1.1.4
-pytest==9.0.2
+pytest==9.0.3
 coverage==7.18.0
 ruff==0.17.6
 mypy==2.4.1
 PyYAML==6.0.4  # the workflow tests read the workflows
+# The audit (task audit): dead code, complexity, dependencies, known vulnerabilities, profiling.
+vulture==2.16
+radon==6.0.1
+deptry==0.25.1
+pip-audit==2.10.1
+pyinstrument==5.1.4

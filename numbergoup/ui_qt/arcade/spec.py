@@ -2,7 +2,7 @@
 
 Each game's spec says how to make a game from a seed (and a variant, such as a
 difficulty), how to draw it with a
-:class:`~numbergoup.ui_qt.arcade.sketch.Sketch`, which keys do what, what to
+:class:`~sketchkit.qt.sketch.QtSketch`, which keys do what, what to
 tell the player, and what the score bar's counter shows. The shelf
 (:mod:`numbergoup.ui_qt.arcade.shelf`) holds the spec of every built game.
 """

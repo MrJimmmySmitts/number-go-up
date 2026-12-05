@@ -122,7 +122,8 @@ class RequirementsTests(unittest.TestCase):
         desktop = requirement_names(ROOT / "requirements" / "build-desktop.txt")
         self.assertIn("==", desktop["pyinstaller"])
         dev = requirement_names(ROOT / "requirements" / "dev.txt")
-        for tool in ("pytest", "ruff", "mypy", "pyyaml"):
+        tools = ("pytest", "ruff", "mypy", "pyyaml", "vulture", "radon", "deptry", "pip-audit")
+        for tool in tools:
             self.assertIn("==", dev[tool], tool)
 
 

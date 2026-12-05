@@ -5,7 +5,7 @@ second over it, which fills the play area (and says its size, by
 ``on_resize``). A zoomed game is drawn from its corner on a canvas the game's
 size, moved to where the camera has it, so a drag moves the canvas and only
 squares coming into sight are new. Each canvas keeps last frame's shapes
-(:class:`~numbergoup.ui_mobile.arcade.shapes.ShapeCache`), so a still frame
+(:class:`~sketchkit.flet.shapes.ShapeCache`), so a still frame
 sends the phone nothing.
 """
 

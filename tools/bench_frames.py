@@ -1,0 +1,168 @@
+"""Measure what each phone game's frame costs: ``python tools/bench_frames.py [--profile NAME]``.
+
+Plays 60 frames of each case on the phone's game screen (no phone needed: Flet
+works out each frame's update the way it would for a real one) and prints the
+time a frame takes to draw and diff, and how much it would send the phone.
+Exits 1 if a case goes over its budget.
+
+The kilobytes are exact (the same every run), so their budgets are tight: a
+change that makes a still frame send something shows at once. The times
+depend on the computer, so their budgets are loose, there to catch a frame
+that has become many times slower (Minesweeper Expert once took over a
+second). ``--profile NAME`` runs one case under pyinstrument and prints where
+its time goes.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")
+
+import msgpack  # noqa: E402 - after the path and the silence are set
+from flet.controls.base_control import BaseControl  # noqa: E402
+from flet.controls.object_patch import ObjectPatch  # noqa: E402
+from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa: E402
+
+from numbergoup.palette import DARK  # noqa: E402
+from numbergoup.ui_mobile.arcade import shelf  # noqa: E402
+from numbergoup.ui_mobile.views.game_view import GameScreen  # noqa: E402
+
+FRAMES = 60
+FRAME = 1 / 60
+ENCODE = configure_encode_object_for_msgpack(BaseControl)
+
+
+class Host:
+    """Just enough of the phone app for a game screen."""
+
+    colours = DARK
+    page = mock.MagicMock()
+    companion = mock.MagicMock()
+
+    def attempt(self, work: object) -> bool:
+        """Do nothing (a finished game isn't saved here)."""
+        return False
+
+
+Act = Callable[[GameScreen, int], None]
+
+
+@dataclass(frozen=True)
+class Case:
+    """One thing to measure: a game, its size on screen, what the player does, its budget."""
+
+    name: str
+    spec: Any
+    variant: str
+    size: tuple[int, int]
+    act: Act
+    most_ms: float  # loose: catches a frame many times slower
+    most_kb: float  # tight: what a frame sends is exact
+
+
+def idle(screen: GameScreen, frame: int) -> None:
+    """Do nothing."""
+
+
+def snake_go(screen: GameScreen, frame: int) -> None:
+    """Start the snake moving."""
+    if frame == 0:
+        screen.play.tap(10, 10)
+
+
+def mines_start(screen: GameScreen, frame: int) -> None:
+    """Open a square in the middle, which starts the game."""
+    if frame == 0:
+        x, y = screen.play.fit().to_screen(15.5, 8.5)
+        screen.play.hold(x, y)
+
+
+def mines_pan(screen: GameScreen, frame: int) -> None:
+    """Start, then drag the board sideways every frame."""
+    mines_start(screen, frame)
+    if frame:
+        screen.play.pan(3, 0)
+
+
+CASES = [
+    Case("snake playing", shelf.SNAKE, "", (360, 360), snake_go, 25, 0.5),
+    Case("mines expert idle", shelf.MINES, "expert", (360, 560), mines_start, 30, 0.1),
+    Case("mines expert panning", shelf.MINES, "expert", (360, 560), mines_pan, 40, 2.0),
+    Case("mines beginner idle", shelf.MINES, "beginner", (360, 560), mines_start, 25, 0.1),
+    Case("pinball", shelf.PINBALL, "", (360, 560), idle, 25, 0.1),
+    Case("bricks", shelf.BRICKS, "", (360, 560), idle, 25, 0.1),
+]
+
+
+def pack(thing: object) -> bytes:
+    """Return ``thing`` as Flet would send it."""
+    return msgpack.packb(thing, default=ENCODE)
+
+
+def measure(case: Case) -> tuple[float, float]:
+    """Return (milliseconds, kilobytes) a frame of ``case`` takes, on average."""
+    screen = GameScreen(Host(), case.spec, seed=1)
+    if case.variant:
+        screen.play = type(screen.play)(case.spec, 1, case.variant)
+    screen.play.width, screen.play.height = case.size
+    case.act(screen, 0)
+    screen.frame(FRAME)
+    pack(screen.control)  # (Flet diffs against what it last sent)
+    seconds = 0.0
+    sent = 0
+    for frame in range(1, FRAMES + 1):
+        start = time.perf_counter()
+        case.act(screen, frame)
+        screen.frame(FRAME)
+        patch, _, _ = ObjectPatch.from_diff(
+            screen.control, screen.control, control_cls=BaseControl
+        )
+        message = pack(patch.to_message())
+        seconds += time.perf_counter() - start
+        sent += len(message)
+    return seconds / FRAMES * 1000, sent / FRAMES / 1024
+
+
+def profile(name: str) -> int:
+    """Run the case called ``name`` under pyinstrument and print where the time went."""
+    from pyinstrument import Profiler  # noqa: PLC0415 - only needed here
+
+    case = next((case for case in CASES if case.name == name), None)
+    if case is None:
+        print(f"No case called {name!r}: {', '.join(case.name for case in CASES)}")
+        return 1
+    with Profiler() as profiler:
+        measure(case)
+    print(profiler.output_text(unicode=False, color=False))
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if "--profile" in argv:
+        return profile(" ".join(argv[argv.index("--profile") + 1 :]))
+    over = 0
+    for case in CASES:
+        ms, kb = measure(case)
+        slow, heavy = ms > case.most_ms, kb > case.most_kb
+        over += slow or heavy
+        flag = " OVER BUDGET" if slow or heavy else ""
+        print(
+            f"{case.name:22s} {ms:6.2f} ms (at most {case.most_ms:g})"
+            f" {kb:6.2f} KB (at most {case.most_kb:g}){flag}"
+        )
+    print(f"{over} case(s) over budget" if over else "Every case is within budget.")
+    return 1 if over else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

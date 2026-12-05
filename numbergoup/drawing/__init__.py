@@ -1,1 +1,1 @@
-"""Each game drawn through a :class:`~numbergoup.drawing.sketch.Sketch`, shared by both UIs."""
+"""Each game drawn through a :class:`~sketchkit.sketch.Sketch`, shared by both UIs."""

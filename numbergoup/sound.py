@@ -215,7 +215,7 @@ class DesktopOutput:
             )
             if player:
                 # Fixed program and a path we generated ourselves; no shell involved.
-                self._process = subprocess.Popen(  # noqa: S603
+                self._process = subprocess.Popen(  # noqa: S603 - a fixed player program, no shell, our own file
                     [player, str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
                 )
 

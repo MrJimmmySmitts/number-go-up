@@ -1,7 +1,7 @@
 """The game view: runs a game in real time, draws it, and passes it the player's input.
 
 A timer wakes about 60 times a second; a
-:class:`~numbergoup.games.arcade.core.Stepper` turns the real time since the
+:class:`~arcadekit.core.Stepper` turns the real time since the
 last frame into the game's fixed steps. Keys map onto the game's controls
 (the spec's ``keys``); clicks go to the game in its own units. Space pauses and
 carries on, and so does losing focus (switching windows) or the view being

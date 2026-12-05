@@ -140,12 +140,15 @@ class KeyFile:
         )
 
     def open_with_password(self, password: str) -> bytes:
-        """Return the data key, or raise :class:`DecryptionError` if the password is wrong."""
+        """Return the data key.
+
+        Raises :class:`~sealbox.seal.DecryptionError` if the password is wrong.
+        """
         key = password_key(password, self.password_salt, self.cost)
         return unseal(key, self.password_sealed, _context("password", self.profile_id), self.fmt)
 
     def open_with_recovery(self, code: str) -> bytes:
-        """Return the data key, or raise :class:`DecryptionError` if the code is wrong.
+        """Return the data key; :class:`~sealbox.seal.DecryptionError` if the code is wrong.
 
         Raises ``ValueError`` if ``code`` isn't shaped like a recovery code.
         """

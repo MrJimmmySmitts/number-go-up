@@ -55,7 +55,7 @@ def give_to(
     """Give the computer at ``host``:``port`` (showing ``code``) a copy of a profile.
 
     ``name`` is this device's, shown on the computer. Returns the computer's
-    hello (its name). :class:`RefusedError` if it turned the copy away.
+    hello (its name). :class:`~numbergoup.sync.handshake.RefusedError` if it turned the copy away.
     """
     channel = _connect(host, port, timeout)
     try:

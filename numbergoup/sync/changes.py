@@ -86,7 +86,7 @@ def _rows(connection: sqlite3.Connection, since: str) -> list[Change]:
     for kind, (table, columns) in ROW_FIELDS.items():
         # Table and column names are the constants above, never outside input.
         query = (
-            f"SELECT uid, stamp, {', '.join(columns)} FROM {table} WHERE stamp > ? AND uid != ''"  # noqa: S608
+            f"SELECT uid, stamp, {', '.join(columns)} FROM {table} WHERE stamp > ? AND uid != ''"  # noqa: S608 - table and column names from ROW_FIELDS, never input
         )
         for row in connection.execute(query, (since,)):
             data = {name: row[index + 2] for index, name in enumerate(columns)}

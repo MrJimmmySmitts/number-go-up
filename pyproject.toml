@@ -7,6 +7,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["cryptography>=42", "PySide6-Essentials>=6.8", "qrcode>=7.4"]
 
+[project.optional-dependencies]
+phone = ["flet==1.1.4", "flet-audio==1.1.4"]  # the phone's UI (mobile/pyproject.toml builds it)
+
 # Style: PEP 8, with the team line length it allows (99) for code, docstrings
 # and comments alike; PEP 8's import order; PEP 257 docstrings (Google style).
 [tool.ruff]
@@ -50,6 +53,18 @@ ignore_missing_imports = true
 disallow_untyped_defs = true
 check_untyped_defs = true
 exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox)/"]
+
+# The dependency check (task audit:deps): the code's imports against the declared packages.
+[tool.deptry]
+known_first_party = ["numbergoup", "arcadekit", "sketchkit", "sealbox"]  # the libraries: libs/
+extend_exclude = ["mobile", "libs/.*/tests", "tools"]  # the build's copies; tests; dev tools
+
+[tool.deptry.package_module_name_map]
+PySide6-Essentials = "PySide6"
+flet-audio = "flet_audio"
+
+[tool.deptry.per_rule_ignores]
+DEP003 = ["shiboken6"]  # PySide6's own binding layer, installed and versioned with it
 
 [tool.coverage.run]
 branch = true

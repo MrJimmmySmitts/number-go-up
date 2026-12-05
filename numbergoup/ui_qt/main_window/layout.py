@@ -1,4 +1,7 @@
-"""The Tavern's saved layout, and Unlock Mode moving its panels (see :mod:`ui_qt.tavern`)."""
+"""The Tavern's saved layout, and Unlock Mode moving its panels.
+
+See :mod:`numbergoup.ui_qt.tavern`.
+"""
 
 from __future__ import annotations
 

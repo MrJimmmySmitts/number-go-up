@@ -4,7 +4,7 @@ The page in focus sits in the middle; faded glimpses of the pages either side
 show at the edges, each with a slim full-height arrow bar. Dots underneath show which
 page is in view. The arrows, the dots, the faded edges and the mouse wheel all
 turn the page; the cards themselves are left alone for pressing and holding.
-How the row splits into pages is worked out in :mod:`.paging`.
+How the row splits into pages is worked out in :mod:`~numbergoup.ui_qt.gallery.paging`.
 """
 
 from __future__ import annotations

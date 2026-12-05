@@ -37,9 +37,9 @@ def check(folder: Path) -> list[str]:
     Raises whatever goes wrong.
     """
     # Imported here: when one of these is missing, that's what the test reports.
-    from numbergoup.profiles import ProfileStore  # noqa: PLC0415
-    from numbergoup.service.book import Book  # noqa: PLC0415
-    from numbergoup.ui_qt.smoke import open_and_close  # noqa: PLC0415
+    from numbergoup.profiles import ProfileStore  # noqa: PLC0415 - imported once the packages are checked
+    from numbergoup.service.book import Book  # noqa: PLC0415 - imported once the packages are checked
+    from numbergoup.ui_qt.smoke import open_and_close  # noqa: PLC0415 - imported once the packages are checked
 
     done = [title_text()]
     store = ProfileStore(folder)

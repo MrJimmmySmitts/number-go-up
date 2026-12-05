@@ -1,4 +1,7 @@
-"""The Tavern's panels, built together and laid out in a grid (see :mod:`ui_qt.tavern`)."""
+"""The Tavern's panels, built together and laid out in a grid.
+
+See :mod:`numbergoup.ui_qt.tavern`.
+"""
 
 from __future__ import annotations
 

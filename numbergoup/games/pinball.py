@@ -10,7 +10,7 @@ between them. Three balls; the score is all there is.
   down the lane to try again. A one-way gate at the top of the lane keeps the
   ball on the table once it's out.
 * **Flippers** swing up fast while held and fall back when let go; the ball
-  picks up their motion where it meets them (:mod:`~numbergoup.games.arcade.flipper`).
+  picks up their motion where it meets them (:mod:`~arcadekit.flipper`).
 * **Bumpers** (100) kick the ball away; **slingshots** (10) kick it across.
   **Targets** (500 each) light up; lighting all three scores 5,000 and raises
   the multiplier (up to 5x) for the rest of that ball.

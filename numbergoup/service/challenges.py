@@ -33,7 +33,7 @@ class ChallengeService:
         ]
         seed = f"{self._hub.today().isoformat()}|{self._reroll_count()}"
         # Not security-sensitive: a repeatable shuffle for picking today's challenges.
-        generator = random.Random(seed)  # noqa: S311
+        generator = random.Random(seed)  # noqa: S311 - a game's picks, not a secret: seeded to repeat
         # By title, not id: ids differ between linked devices, titles don't.
         pool.sort(key=lambda state: (state.task.title.casefold(), state.task.title))
         keyed = [

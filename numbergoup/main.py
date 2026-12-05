@@ -57,7 +57,7 @@ def run_qt(folder: Path) -> int:
         show_plain_error(missing_message(missing))
         return 1
     # Imported here so missing packages are reported rather than crash.
-    from numbergoup.ui_qt.main import run  # noqa: PLC0415
+    from numbergoup.ui_qt.main import run  # noqa: PLC0415 - imported once the packages are checked
 
     return run(folder)
 

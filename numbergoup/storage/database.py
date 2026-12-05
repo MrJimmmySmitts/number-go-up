@@ -109,7 +109,10 @@ class Database:
         return latest_stamp(self._conn)
 
     def derive_key(self, salt: bytes, info: bytes) -> bytes:
-        """Return a key derived from the profile's data key (see :meth:`Sealer.derive`)."""
+        """Return a key derived from the profile's data key.
+
+        See :meth:`~sealbox.seal.Sealer.derive`.
+        """
         if self._sealer is None:
             raise UserError("Only an encrypted profile can be linked to another device.")
         return self._sealer.derive(salt, info)
