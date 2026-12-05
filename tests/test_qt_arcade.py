@@ -266,7 +266,9 @@ class ArcadeTests(unittest.TestCase):
         for _ in range(30):
             self.run_for(1 / 60)
         self.assertTrue(game.over, "into the wall")
-        self.assertIn("Game over", present(self.window._status).text())
+        # (The seed is random, so now and then the snake eats on its way up: a first best.)
+        said = "Game over" if game.score == 0 else f"New best: {game.score}!"
+        self.assertIn(said, present(self.window._status).text())
         self.assertFalse(self.view.grab().isNull(), "the crash draws too")
 
 
