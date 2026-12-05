@@ -183,8 +183,8 @@ class TitleHost(SettingsHost, Protocol):
         """Swap to the small always-on-top window."""
 
 
-class TaproomHost(HasBook, Coloured, Feedback, Protocol):
-    """What the Taproom's panel and page use."""
+class TaproomVisits(Protocol):
+    """Going into the Taproom and its games, and back out."""
 
     def open_taproom(self) -> None:
         """Show the full Taproom page in place of the Tavern's panels."""
@@ -196,6 +196,10 @@ class TaproomHost(HasBook, Coloured, Feedback, Protocol):
         """Show ``cabinet``'s game in place of the Tavern's panels (if it's been built)."""
 
 
+class TaproomHost(HasBook, Coloured, Feedback, TaproomVisits, Protocol):
+    """What the Taproom's panel and page use."""
+
+
 class ArcadeHost(HasBook, Coloured, Feedback, Protocol):
     """What a game's page uses."""
 
@@ -203,11 +207,37 @@ class ArcadeHost(HasBook, Coloured, Feedback, Protocol):
         """Go back from a game to the Taproom."""
 
 
-class RoutineHost(HasBook, Coloured, Feedback, NewTasks, Protocol):
-    """What the Add tasks panel and the routine survey's page use."""
+class SurveyVisits(Protocol):
+    """Opening the routine survey, and going back from it."""
 
     def open_survey(self, key: str | None = None) -> None:
         """Show the routine survey (all of it, or just question ``key``)."""
 
     def close_survey(self) -> None:
         """Go back from the routine survey to the Tavern's panels."""
+
+
+class RoutineHost(HasBook, Coloured, Feedback, NewTasks, SurveyVisits, Protocol):
+    """What the Add tasks panel and the routine survey's page use."""
+
+
+class PanelsHost(
+    HasBook, Coloured, Feedback, TaskMenus, Holds, NewTasks, TaproomVisits, SurveyVisits, Protocol
+):
+    """What The Tavern's panels use between them (each takes its own part of this)."""
+
+
+class PagesHost(TaproomHost, ArcadeHost, RoutineHost, Protocol):
+    """What the pages shown in the panels' place use between them."""
+
+
+class CompletionHost(HasBook, Coloured, Feedback, Protocol):
+    """What completing a held task uses (it logs it, then shows the reward)."""
+
+    @property
+    def sounds(self) -> SoundPlayer:
+        """The sound effects player."""
+        ...
+
+    def refresh(self, *, animate: bool = True) -> None:
+        """Redraw everything that depends on logged tasks and XP."""

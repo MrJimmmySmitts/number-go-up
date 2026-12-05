@@ -59,7 +59,7 @@ class ShedPageTests(unittest.TestCase):
         self.app.processEvents()
         self.window.open_game(Cabinet.SHED)
         self.app.processEvents()
-        self.page = present(self.window.shed_page)
+        self.page = present(self.window.pages).shed
         self.view = self.page.view
 
     def click(self, rect: Rect, *, right: bool = False) -> None:
@@ -125,7 +125,7 @@ class ShedPageTests(unittest.TestCase):
         self.assertIn("Harvested a lettuce", self.status())
         self.assertEqual(self.book.shed.state().total_harvested, 1)
         self.window.close_game()
-        cards = present(self.window.taproom_page).cards
+        cards = present(self.window.pages).taproom.cards
         card = next(card for card in cards if card.cabinet is Cabinet.SHED)
         self.assertEqual(card.note.text(), "1 harvested  ·  0 growing")
 

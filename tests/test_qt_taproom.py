@@ -63,15 +63,15 @@ class TaproomWindowTests(unittest.TestCase):
         self.window.call(self.book.tasks.log, task.id)
 
     def test_the_panel_is_in_the_tavern(self) -> None:
-        panel = present(self.window.taproom)
-        self.assertIs(present(self.window.grid).slots[PanelKind.TAPROOM].panel, panel)
+        panel = present(self.window.panels).taproom
+        self.assertIs(present(self.window.panels).grid.slots[PanelKind.TAPROOM].panel, panel)
         self.assertTrue(panel.isVisible())
         self.assertIn("0", panel.coin.text())
         self.earn("Swim across the bay")
         self.assertIn("40", panel.coin.text(), "finishing a task pays coin at once")
 
     def test_collecting_takings_from_the_panel(self) -> None:
-        panel = present(self.window.taproom)
+        panel = present(self.window.panels).taproom
         self.assertFalse(panel.takings.collect.isEnabled(), "nothing waiting yet")
         self.now += timedelta(hours=4)
         panel.refresh()
@@ -83,11 +83,13 @@ class TaproomWindowTests(unittest.TestCase):
         self.assertIn("Collected", present(self.window._status).text())
 
     def test_the_page_opens_and_shows_every_game(self) -> None:
-        present(self.window.taproom).open.click()
-        page = present(self.window.taproom_page)
+        present(self.window.panels).taproom.open.click()
+        page = present(self.window.pages).taproom
         self.assertTrue(self.window.taproom_open)
         self.assertTrue(page.isVisible())
-        self.assertFalse(present(self.window.grid).isVisible(), "the page takes the panels' place")
+        self.assertFalse(
+            present(self.window.panels).grid.isVisible(), "the page takes the panels' place"
+        )
         self.assertEqual([card.cabinet for card in page.cards], list(Cabinet))
         notes = dict.fromkeys(Cabinet, "Not played yet")
         notes[Cabinet.SHED] = "Nothing planted yet"
@@ -108,9 +110,9 @@ class TaproomWindowTests(unittest.TestCase):
 
     def test_back_unlock_mode_and_a_new_theme_return_to_the_panels(self) -> None:
         self.window.open_taproom()
-        present(self.window.taproom_page).back.click()
+        present(self.window.pages).taproom.back.click()
         self.assertFalse(self.window.taproom_open)
-        self.assertTrue(present(self.window.grid).isVisible())
+        self.assertTrue(present(self.window.panels).grid.isVisible())
         self.window.open_taproom()
         self.window.set_unlocked(True)
         self.assertFalse(self.window.taproom_open, "Unlock Mode arranges the panels")
@@ -119,7 +121,7 @@ class TaproomWindowTests(unittest.TestCase):
         self.window.toggle_theme()
         self.app.processEvents()
         self.assertFalse(self.window.taproom_open)
-        self.assertIsNotNone(self.window.taproom)
+        self.assertIsNotNone(self.window.panels)
 
     def test_old_pages_stop_ticking_on_a_new_theme_and_on_closing(self) -> None:
         from PySide6.QtCore import QTimer

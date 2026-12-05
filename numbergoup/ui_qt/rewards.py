@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from numbergoup.domain.progress import Outcome, character_title
 from numbergoup.domain.rarity import Rarity
 from numbergoup.palette import Palette, mix, rarity_colour, skill_colour, tint
+from numbergoup.sound import SoundPlayer
 from numbergoup.ui_qt.widgets.pill import Pill
 
 FLOAT_MS = 800
@@ -103,3 +104,26 @@ def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | 
     timer.timeout.connect(toast.deleteLater)
     timer.start(TOAST_MS)
     return toast
+
+
+def reward(
+    parent: QWidget,
+    origin: QPoint,
+    outcome: Outcome,
+    palette: Palette,
+    sounds: SoundPlayer,
+    *,
+    celebrate_after_ms: int = 0,
+) -> None:
+    """Play the reward sound, float the XP up from ``origin`` and celebrate anything big.
+
+    The celebration waits ``celebrate_after_ms`` (so it doesn't cover the chips at once).
+    """
+    sounds.play("level_up" if outcome.celebrated else "complete")
+    float_awards(parent, origin, outcome, palette)
+    if not outcome.celebrated:
+        return
+    if celebrate_after_ms:
+        QTimer.singleShot(celebrate_after_ms, parent, lambda: celebrate(parent, outcome, palette))
+    else:
+        celebrate(parent, outcome, palette)

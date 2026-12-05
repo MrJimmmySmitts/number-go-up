@@ -67,14 +67,14 @@ class TavernTests(unittest.TestCase):
         return self.open(Book(self.store.unlock(self.profile_id, PASSWORD)))
 
     def slot(self, kind: PanelKind):  # type: ignore[no-untyped-def]
-        return self.window.grid.slots[kind]
+        return present(self.window.panels).grid.slots[kind]
 
     def test_a_new_profile_shows_the_default_layout(self) -> None:
         self.assertEqual(self.window.layout_shown, DEFAULT)
         for kind in PanelKind:
             self.assertTrue(self.slot(kind).isVisible(), kind)
             self.assertFalse(self.slot(kind).cover.isVisible(), "covers only in Unlock Mode")
-        grid = self.window.grid
+        grid = present(self.window.panels).grid
         daily, journal = self.slot(K.DAILY).geometry(), self.slot(K.JOURNAL).geometry()
         self.assertLess(
             daily.right(), journal.left(), "Daily tasks on the left, the journal right"
@@ -88,22 +88,26 @@ class TavernTests(unittest.TestCase):
         self.assertEqual(grid.rows, 4)
 
     def test_every_panel_sits_in_its_cells(self) -> None:
-        grid = self.window.grid
+        grid = present(self.window.panels).grid
         for placement in self.window.layout_shown:
             self.assertEqual(grid.area(placement), self.slot(placement.kind).geometry())
             middle = grid.mapToGlobal(grid.area(placement).center())
             self.assertIs(self.window.layout_shown.at(*grid.cell_at(middle)), placement)
 
     def test_rows_are_a_quarter_of_the_screen_and_the_grid_grows_to_scroll(self) -> None:
-        grid = self.window.grid
+        grid = present(self.window.panels).grid
         view = grid.parentWidget().parentWidget()  # viewport, then the scroll area
         self.assertAlmostEqual(grid.height(), view.viewport().height(), delta=4, msg="fills it")
         self.window.set_unlocked(True)
-        self.window._arranger.choose_size(K.DAILY, Size.BANNER)  # pushes the rest down
+        self.window.tavern_layout.arranger.choose_size(
+            K.DAILY, Size.BANNER
+        )  # pushes the rest down
         self.app.processEvents()
         self.assertEqual(grid.rows, 5)
         self.assertGreater(grid.height(), view.viewport().height(), "taller: it scrolls")
-        self.window._arranger.choose_size(K.DAILY, Size.SQUARE)  # the others stay pushed
+        self.window.tavern_layout.arranger.choose_size(
+            K.DAILY, Size.SQUARE
+        )  # the others stay pushed
         self.assertEqual(grid.rows, 5)
         self.drag(K.CHALLENGES, onto_cell=(2, 1))  # back into the gap
         self.assertEqual(grid.rows, 4, "the emptied row goes")
@@ -115,9 +119,11 @@ class TavernTests(unittest.TestCase):
         self.assertTrue(all(self.slot(kind).cover.isVisible() for kind in PanelKind))
         self.assertIn("Lock layout", self.window.title_bar.unlock.text())
         self.assertTrue(self.window.title_bar.reset.isVisible())
-        self.assertEqual(self.window.grid.rows, 4, "no spare row until a panel is dragged")
+        self.assertEqual(
+            present(self.window.panels).grid.rows, 4, "no spare row until a panel is dragged"
+        )
 
-        self.window._arranger.choose_size(K.STATS, Size.WIDE)
+        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.WIDE)
         self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.WIDE)
         self.assertEqual(self.book_setting(), "", "not saved until locked")
         self.window.title_bar.unlock.click()
@@ -134,7 +140,7 @@ class TavernTests(unittest.TestCase):
     def drag(
         self, kind: PanelKind, onto: PanelKind | None = None, onto_cell: tuple[int, int] = (0, 0)
     ) -> None:
-        grid, cover = self.window.grid, self.slot(kind).cover
+        grid, cover = present(self.window.panels).grid, self.slot(kind).cover
         layout = self.window.layout_shown
         start = grid.mapToGlobal(
             grid.cell_rect(layout.get(kind).column, layout.get(kind).row).center()
@@ -162,12 +168,13 @@ class TavernTests(unittest.TestCase):
         self.assertGreater(layout.rows, 4, "something was pushed below the screen")
         for placement in layout:  # and every panel is drawn where it is
             self.assertEqual(
-                self.window.grid.area(placement), self.slot(placement.kind).geometry()
+                present(self.window.panels).grid.area(placement),
+                self.slot(placement.kind).geometry(),
             )
 
     def test_the_drop_outline_shows_where_it_lands(self) -> None:
         self.window.set_unlocked(True)
-        grid, cover = self.window.grid, self.slot(K.NOTES).cover
+        grid, cover = present(self.window.panels).grid, self.slot(K.NOTES).cover
         notes = self.window.layout_shown.get(K.NOTES)
         cover.drag_started.emit(grid.mapToGlobal(grid.area(notes).center()))
         self.assertEqual(grid.rows, 5, "a spare row to drop into")
@@ -180,7 +187,7 @@ class TavernTests(unittest.TestCase):
 
     def test_dragging_the_corner_snaps_to_a_size(self) -> None:
         self.window.set_unlocked(True)
-        grid, grip = self.window.grid, self.slot(K.STATS).cover.grip
+        grid, grip = present(self.window.panels).grid, self.slot(K.STATS).cover.grip
         self.assertTrue(grip.isVisible())
         grip.started.emit()
         grip.moved.emit(grid.mapToGlobal(grid.cell_rect(1, 0).center()))
@@ -199,7 +206,7 @@ class TavernTests(unittest.TestCase):
         from PySide6.QtTest import QTest
 
         self.window.set_unlocked(True)
-        grid, cover = self.window.grid, self.slot(K.NOTES).cover
+        grid, cover = present(self.window.panels).grid, self.slot(K.NOTES).cover
         before = self.window.layout_shown.get(K.NOTES)
         QTest.mouseClick(cover, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         QTest.mouseClick(cover, Qt.MouseButton.RightButton, pos=QPoint(20, 20))
@@ -218,7 +225,7 @@ class TavernTests(unittest.TestCase):
         from PySide6.QtTest import QTest
 
         self.window.set_unlocked(True)
-        grid, grip = self.window.grid, self.slot(K.STATS).cover.grip
+        grid, grip = present(self.window.panels).grid, self.slot(K.STATS).cover.grip
         target = grip.mapFromGlobal(grid.mapToGlobal(grid.cell_rect(1, 0).center()))
         QTest.mouseMove(grip, target)  # not pressed: nothing happens
         QTest.mousePress(grip, Qt.MouseButton.LeftButton, pos=QPoint(4, 4))
@@ -229,7 +236,7 @@ class TavernTests(unittest.TestCase):
 
     def test_places_that_dont_fit_are_outlined_and_refused(self) -> None:
         self.window.set_unlocked(True)
-        grid, cover = self.window.grid, self.slot(K.DAILY).cover
+        grid, cover = present(self.window.panels).grid, self.slot(K.DAILY).cover
         daily = self.window.layout_shown
         start = grid.mapToGlobal(grid.area(daily.get(K.DAILY)).center())
         far_right = grid.mapToGlobal(grid.cell_rect(3, 1).center())
@@ -239,7 +246,7 @@ class TavernTests(unittest.TestCase):
             cover.drag_moved.emit(far_right)
             self.assertTrue(grid._mark.isVisible())
             self.assertFalse(grid._mark.fits)
-            with mock.patch("numbergoup.ui_qt.app.QApplication.beep"):
+            with mock.patch("numbergoup.ui_qt.main_window.layout.QApplication.beep"):
                 cover.drag_ended.emit(far_right)
         self.assertIn("no room", self.window._status.text())
         self.assertEqual(self.window.layout_shown, daily)
@@ -253,9 +260,9 @@ class TavernTests(unittest.TestCase):
         self.window.set_unlocked(True)
         with (
             mock.patch("numbergoup.tavern.MAX_ROWS", 4),  # a grid that can't grow
-            mock.patch("numbergoup.ui_qt.app.QApplication.beep"),
+            mock.patch("numbergoup.ui_qt.main_window.layout.QApplication.beep"),
         ):
-            self.window._arranger.choose_size(K.NOTES, Size.BANNER)
+            self.window.tavern_layout.arranger.choose_size(K.NOTES, Size.BANNER)
         self.assertIn("no room left", self.window._status.text())
         self.assertEqual(self.window.layout_shown.get(K.NOTES).size, Size.WIDE)
 
@@ -274,28 +281,28 @@ class TavernTests(unittest.TestCase):
 
     def test_small_sizes_show_the_compact_panels(self) -> None:
         self.window.set_unlocked(True)
-        daily = self.window.boards[0]
+        daily = present(self.window.panels).boards[0]
         self.assertTrue(daily._filters.isVisibleTo(daily), "Square: search shown")
-        self.window._arranger.choose_size(K.DAILY, Size.WIDE)
+        self.window.tavern_layout.arranger.choose_size(K.DAILY, Size.WIDE)
         self.assertFalse(daily._filters.isVisibleTo(daily), "one row: no search")
-        self.window._arranger.choose_size(K.STATS, Size.SMALL)
-        strip = self.window.strip
+        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.SMALL)
+        strip = present(self.window.panels).strip
         self.assertFalse(strip._skill_box.isVisibleTo(strip), "one column: no skills")
-        self.window._arranger.choose_size(K.STATS, Size.BANNER)
+        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.BANNER)
         self.assertTrue(strip._skill_box.isVisibleTo(strip))
-        self.window._arranger.choose_size(K.NOTES, Size.SMALL)
-        notes = self.window.notes
+        self.window.tavern_layout.arranger.choose_size(K.NOTES, Size.SMALL)
+        notes = present(self.window.panels).notes
         self.assertFalse(notes._side.isVisibleTo(notes), "one column: no saved list")
 
     def test_reset_puts_the_default_back(self) -> None:
         self.window.set_unlocked(True)
-        self.window._arranger.choose_size(K.STATS, Size.WIDE)
+        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.WIDE)
         self.window.title_bar.reset.click()
         self.assertEqual(self.window.layout_shown, DEFAULT)
 
     def test_switching_theme_or_to_mini_view_locks_and_keeps_the_layout(self) -> None:
         self.window.set_unlocked(True)
-        self.window._arranger.choose_size(K.STATS, Size.WIDE)
+        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.WIDE)
         self.window.toggle_theme()
         self.app.processEvents()
         self.assertFalse(self.window.unlocked)

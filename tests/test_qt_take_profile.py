@@ -72,15 +72,15 @@ class TakeProfileTests(QtTestCase):
         self.app.processEvents()
 
     def code(self) -> str:
-        return normalise_code(self.window._code.text())
+        return normalise_code(self.window.take.code.text())
 
     def port(self) -> int:
         return self.takers[-1].port
 
     def test_a_phone_gives_its_profile_from_the_first_run_page(self) -> None:
         self.click("Made a profile on your phone? Add it")
-        self.assertIn("type its address there: 127.0.0.1", self.window._address.text())
-        self.assertIn("Works once", present(self.window._countdown).text())
+        self.assertIn("type its address there: 127.0.0.1", self.window.take.address.text())
+        self.assertIn("Works once", present(self.window.take.countdown).text())
         code, port = self.code(), self.port()
         name = self.in_background(lambda: give_to(LOCAL, port, code, self.bundle, "Pixel").name)
         self.assertEqual(name, "Desk")
@@ -99,20 +99,20 @@ class TakeProfileTests(QtTestCase):
         with self.assertRaises(ProtocolError):
             self.in_background(lambda: give_to(LOCAL, port, new_code(), self.bundle, "Guesser"))
         self.pump_until(lambda: "New code to try again" in self.window.message(), "the failure")
-        self.assertEqual(self.window._code.text(), "—")
+        self.assertEqual(self.window.take.code.text(), "—")
         self.click("New code")
-        self.assertNotEqual(self.window._code.text(), "—")
-        self.window._taker.failed.emit("Wobbly Wi-Fi.")  # type: ignore[union-attr]
+        self.assertNotEqual(self.window.take.code.text(), "—")
+        self.window.take.taker.failed.emit("Wobbly Wi-Fi.")  # type: ignore[union-attr]
         self.app.processEvents()
         self.assertEqual(self.window.message(), "Wobbly Wi-Fi.", "a code still showing stays")
         self.click("← Back")
-        self.assertIsNone(self.window._taker)
+        self.assertIsNone(self.window.take.taker)
         self.assertFalse(self.takers[-1].running)
 
     def test_the_code_expires_and_listening_can_fail(self) -> None:
         self.click("Made a profile on your phone? Add it")
         with mock.patch.object(type(self.takers[-1]), "seconds_left", 0.0):
-            self.window._show_countdown()
+            self.window.take.show_countdown()
         self.assertIn("expired", self.window.message())
         self.click("← Back")
         with mock.patch(
@@ -129,7 +129,7 @@ class TakeProfileTests(QtTestCase):
         self.assertTrue(self.takers[-1].running)
         self.window.close()
         self.assertFalse(self.takers[-1].running)
-        self.window._show_countdown()  # nothing showing: nothing to do
+        self.window.take.show_countdown()  # nothing showing: nothing to do
 
 
 if __name__ == "__main__":

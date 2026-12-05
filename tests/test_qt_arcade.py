@@ -126,7 +126,7 @@ class ArcadeTests(unittest.TestCase):
         self.app.processEvents()
 
     def snake_card(self) -> GameCard:
-        cards = present(self.window.taproom_page).cards
+        cards = present(self.window.pages).taproom.cards
         return next(card for card in cards if card.cabinet is Cabinet.SNAKE)
 
     def open(self) -> None:
@@ -136,7 +136,7 @@ class ArcadeTests(unittest.TestCase):
         self.assertEqual(card.note.text(), "Not played yet")
         card.play.click()
         self.app.processEvents()
-        self.page = present(self.window.game_page)
+        self.page = present(self.window.pages).game
         self.view = self.page.view
 
     def game(self) -> Bounce:
@@ -245,7 +245,7 @@ class ArcadeTests(unittest.TestCase):
         self.app.processEvents()
         self.assertFalse(self.window.game_open, "a new theme rebuilds the window")
         self.window.open_game(Cabinet.SNAKE)
-        self.assertTrue(present(self.window.game_page).isVisible())
+        self.assertTrue(present(self.window.pages).game.isVisible())
 
     def test_snake_is_on_the_shelf_and_plays(self) -> None:
         from numbergoup.games.snake import Snake

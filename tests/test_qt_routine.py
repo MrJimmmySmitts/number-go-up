@@ -62,7 +62,7 @@ class SurveyTests(unittest.TestCase):
         self.window.show()
         self.addCleanup(self.close)
         self.settle()
-        self.page = present(self.window.survey_page)
+        self.page = present(self.window.pages).survey
 
     def close(self) -> None:
         if self.window.isVisible():
@@ -191,14 +191,14 @@ class SurveyTests(unittest.TestCase):
     def test_an_existing_profile_opens_on_the_tavern(self) -> None:
         self.open(new=False)
         self.assertFalse(self.window.survey_open)
-        panel = present(self.window.routine_panel)
-        self.assertIs(present(self.window.grid).slots[PanelKind.ROUTINE].panel, panel)
+        panel = present(self.window.panels).routine
+        self.assertIs(present(self.window.panels).grid.slots[PanelKind.ROUTINE].panel, panel)
         self.assertTrue(panel.isVisible())
         self.assertEqual(panel._subtitle.text(), "0 tasks so far")
 
     def test_the_panel_runs_the_whole_survey_or_one_question(self) -> None:
         self.open(new=False)
-        panel = present(self.window.routine_panel)
+        panel = present(self.window.panels).routine
         panel.survey.click()
         self.assertTrue(self.window.survey_open)
         self.assertFalse(self.page.first_run)
@@ -224,11 +224,13 @@ class SurveyTests(unittest.TestCase):
         run = self.book.tasks.find("Go for a run")[0].task
         self.assertTrue(run.starred)
         self.assertEqual(panel._subtitle.text(), "1 task so far")
-        self.assertIn("Go for a run", [c.task.title for c in self.window.boards[0].cards()])
+        self.assertIn(
+            "Go for a run", [c.task.title for c in present(self.window.panels).boards[0].cards()]
+        )
 
     def test_the_panel_adds_your_own_task_and_fits_small(self) -> None:
         self.open(new=False)
-        panel = present(self.window.routine_panel)
+        panel = present(self.window.panels).routine
         with mock.patch.object(self.window, "new_task") as new_task:
             panel.own.click()
         new_task.assert_called_once_with()
@@ -242,7 +244,7 @@ class SurveyTests(unittest.TestCase):
         self.window.toggle_theme()
         self.settle()
         self.assertTrue(self.window.survey_open)
-        self.assertTrue(present(self.window.survey_page).first_run)
+        self.assertTrue(present(self.window.pages).survey.first_run)
 
     def test_daily_tasks_points_to_the_survey_when_empty(self) -> None:
         from numbergoup.ui_qt.gallery.board import NO_DAILY
@@ -254,7 +256,7 @@ class SurveyTests(unittest.TestCase):
         self.assertIn(NONE_YET, texts)
         self.book.routine.answer("every_day", [Answer("Feed the chooks")])
         self.settle()
-        daily = [card.task for card in self.window.boards[0].cards()]
+        daily = [card.task for card in present(self.window.panels).boards[0].cards()]
         self.assertEqual([(t.title, t.weekdays) for t in daily], [("Feed the chooks", EVERY_DAY)])
 
 
