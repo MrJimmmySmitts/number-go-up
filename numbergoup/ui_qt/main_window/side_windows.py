@@ -1,0 +1,116 @@
+"""The windows the main window opens beside itself: Records, Mini view and "Link a phone".
+
+:class:`SideWindows` is the part of the main window that opens and forgets them.
+Each lives in a :class:`~numbergoup.ui_qt.main_window.window_slot.WindowSlot`
+(the phones' window in :class:`~numbergoup.ui_qt.main_window.phones.Phones`).
+Mini view takes the main window's place until it closes.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, TypeVar
+
+if TYPE_CHECKING:
+    from numbergoup.service.book import Book
+    from numbergoup.ui_qt.main_window.phones import Phones
+    from numbergoup.ui_qt.main_window.window_slot import WindowSlot
+    from numbergoup.ui_qt.windows.link_window import LinkWindow
+    from numbergoup.ui_qt.windows.mini import MiniWindow
+    from numbergoup.ui_qt.windows.records import RecordsWindow
+
+T = TypeVar("T")
+
+
+class SideWindows:
+    """The main window's Records, Mini view and "Link a phone" windows (a mixin for it)."""
+
+    phones: Phones
+    _records: WindowSlot[RecordsWindow]
+    _mini: WindowSlot[MiniWindow]
+
+    if TYPE_CHECKING:  # what it uses from the rest of the window
+
+        @property
+        def book(self) -> Book:
+            """The open profile's services (the window itself)."""
+            raise NotImplementedError
+
+        def call(self, operation: Callable[..., T], *args: Any) -> T | None:
+            """Run a data operation, reporting problems (the window itself)."""
+
+        def save_pending(self) -> None:
+            """Save what's typed (:class:`~numbergoup.ui_qt.main_window.refreshing.Refreshing`)."""
+
+        def set_unlocked(self, on: bool) -> None:
+            """Turn Unlock Mode on or off (:mod:`numbergoup.ui_qt.main_window.unlocking`)."""
+
+        def refresh(self, *, animate: bool = True) -> None:
+            """Redraw what depends on tasks and XP (``Refreshing``)."""
+
+        def hide(self) -> None:
+            """Hide the window (Qt)."""
+
+        def showMaximized(self) -> None:  # noqa: N802 - Qt's name
+            """Show the window maximised (Qt)."""
+
+        def raise_(self) -> None:
+            """Bring the window to the front (Qt)."""
+
+    # ----- Records -----
+
+    @property
+    def records(self) -> RecordsWindow | None:
+        """Return the Records window, if it's open."""
+        return self._records.window
+
+    def open_records(self) -> None:
+        """Show the Records window."""
+        self._records.open()
+
+    def close_records(self) -> None:
+        """Forget the Records window once it has closed."""
+        self._records.forget()
+
+    # ----- Mini view -----
+
+    @property
+    def mini(self) -> MiniWindow | None:
+        """Return the small always-on-top window, if it's showing."""
+        return self._mini.window
+
+    def open_mini(self) -> None:
+        """Swap the full window for the small always-on-top one."""
+        self.save_pending()
+        self.set_unlocked(False)
+        mini = self._mini.get()
+        self.hide()
+        mini.show()
+        mini.place_in_corner()
+        mini.raise_()
+
+    def close_mini(self) -> None:
+        """Close the small window and bring back the full one."""
+        mini = self._mini.take()
+        if mini is not None:
+            self.call(self.book.set_setting, "mini.size", mini.size_text())
+            mini.hide()
+            mini.deleteLater()
+        self.showMaximized()
+        self.raise_()
+        self.refresh(animate=False)
+
+    # ----- "Link a phone" -----
+
+    @property
+    def link_window(self) -> LinkWindow | None:
+        """Return the "Link a phone" window, if it's open."""
+        return self.phones.window
+
+    def open_link(self) -> None:
+        """Show the "Link a phone" window."""
+        self.phones.open_window()
+
+    def close_link(self) -> None:
+        """Forget the "Link a phone" window once it has closed."""
+        self.phones.forget_window()

@@ -1,0 +1,160 @@
+"""Keeping the main window up to date: after each change to the profile, and at midnight.
+
+:class:`Refreshing` is the part of the main window that hears the profile's
+change notifications and redraws what each one touches (the panels, the open
+page, the title bar's summary and the side windows), saves what's typed, and
+rolls the window over to a new day. A journal reaching a rarer tier gets its
+reward here too.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import sqlite3
+from datetime import date
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import QPoint
+
+from numbergoup.service.hub import (
+    TOPIC_ARCADE,
+    TOPIC_JOURNAL_XP,
+    TOPIC_NOTES,
+    TOPIC_TAPROOM,
+    TOPIC_TASKS,
+)
+from numbergoup.ui_qt.main_window.frame import day_summary
+from numbergoup.ui_qt.rewards import reward
+
+if TYPE_CHECKING:
+    from PySide6.QtWidgets import QWidget
+    from sketchkit.palette import Palette
+
+    from numbergoup.service.book import Book
+    from numbergoup.sound import SoundPlayer
+    from numbergoup.ui_qt.main_window.days import JournalTierWatch
+    from numbergoup.ui_qt.main_window.pages import TavernPages
+    from numbergoup.ui_qt.main_window.panels import TavernPanels
+    from numbergoup.ui_qt.tavern.title_bar import TitleBar
+    from numbergoup.ui_qt.windows.mini import MiniWindow
+    from numbergoup.ui_qt.windows.records import RecordsWindow
+
+
+class Refreshing:
+    """The main window's redrawing after changes, and its day rolling over (a mixin for it)."""
+
+    panels: TavernPanels | None
+    pages: TavernPages | None
+    title_bar: TitleBar | None
+    sounds: SoundPlayer
+    _journal_day: date
+    _journal_tier: JournalTierWatch
+
+    if TYPE_CHECKING:  # what it uses from the rest of the window
+
+        @property
+        def book(self) -> Book:
+            """The open profile's services (the window itself)."""
+            raise NotImplementedError
+
+        @property
+        def colours(self) -> Palette:
+            """The current palette (the window itself)."""
+            raise NotImplementedError
+
+        @property
+        def records(self) -> RecordsWindow | None:
+            """The Records window (:mod:`numbergoup.ui_qt.main_window.side_windows`)."""
+            raise NotImplementedError
+
+        @property
+        def mini(self) -> MiniWindow | None:
+            """The Mini view window (:mod:`numbergoup.ui_qt.main_window.side_windows`)."""
+            raise NotImplementedError
+
+        def say(self, message: str, *, error: bool = False, seconds: int = 6) -> None:
+            """Show ``message`` in the status line (the window itself)."""
+
+        def centralWidget(self) -> QWidget:  # noqa: N802 - Qt's name
+            """The window's page (Qt)."""
+            raise NotImplementedError
+
+    # ----- after a change -----
+
+    def _on_change(self, topic: str) -> None:
+        if topic == TOPIC_TASKS:
+            self.refresh(animate=True)
+        elif topic in {TOPIC_TAPROOM, TOPIC_ARCADE}:
+            self._refresh_taproom()
+        elif topic == TOPIC_JOURNAL_XP:
+            self._journal_changed()
+        elif topic == TOPIC_NOTES and self.panels is not None:
+            self.panels.notes.refresh_list()
+
+    def refresh(self, *, animate: bool = True) -> None:
+        """Redraw everything that depends on logged tasks and XP."""
+        if self.panels is not None:
+            self.panels.refresh(animate=animate)
+        self._render_summary()
+        if self.pages is not None and self.pages.survey_open:
+            self.pages.survey.refresh()
+        self._refresh_taproom()
+        self._refresh_windows()
+
+    def _journal_changed(self) -> None:
+        """Light refresh after bullets change; reward the journal reaching a rarer tier."""
+        if self.panels is not None:
+            self.panels.strip.refresh(animate=True)
+        self._render_summary()
+        if self.panels is not None:
+            self.panels.journal.update_count()
+        self._refresh_windows()
+        rose = self._journal_tier.rose()
+        if rose is None:
+            return
+        state, outcome = rose
+        page = self.centralWidget()
+        if page is not None and self.panels is not None:
+            pill = self.panels.journal.tier_pill
+            origin = pill.mapTo(page, QPoint(0, pill.height() + 4))
+            reward(page, origin, outcome, self.colours, self.sounds)
+        if state.tier is not None:
+            self.say(f"Journal reached {state.tier.label} today.")
+
+    def _refresh_taproom(self) -> None:
+        """Show the latest coin (tasks earn it) and takings."""
+        if self.panels is not None:
+            self.panels.taproom.refresh()
+        if self.pages is not None:
+            self.pages.refresh_taproom()
+
+    def _refresh_windows(self) -> None:
+        for window in (self.records, self.mini):
+            if window is not None:
+                window.refresh()
+
+    def _render_summary(self) -> None:
+        if self.title_bar is not None:
+            self.title_bar.set_info(day_summary(self.book))
+
+    # ----- saving what's typed -----
+
+    def _save_note(self) -> None:
+        if self.panels is not None:
+            self.panels.notes.save()
+
+    def save_pending(self) -> None:
+        """Save journal bullets and any unsaved note now."""
+        if self.panels is not None:
+            self._journal_day = self.panels.save_pending()
+
+    # ----- a new day -----
+
+    def _new_day(self, previous: date, today: date) -> None:
+        """Roll over at midnight."""
+        if self.panels is not None and self.panels.journal.day == previous:
+            self.panels.journal.show_day(today)
+        self._journal_tier.reset()
+        with contextlib.suppress(OSError, sqlite3.Error):
+            self.book.back_up()
+        self.refresh(animate=False)
