@@ -26,7 +26,7 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import DARK, LIGHT, Palette
 from numbergoup.sound import SoundPlayer, volume_gain
 from numbergoup.sync.session import SyncResult
-from numbergoup.ui_mobile.arcade.shelf import phone_spec_for
+from numbergoup.ui_mobile.arcade.shelf import on_phone, phone_spec_for
 from numbergoup.ui_mobile.autosync import AutoSync
 from numbergoup.ui_mobile.companion import Companion
 from numbergoup.ui_mobile.paths import phone_data_dir
@@ -36,6 +36,7 @@ from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
 from numbergoup.ui_mobile.views.records_view import RecordsScreen
+from numbergoup.ui_mobile.views.shed_view import ShedScreen
 from numbergoup.ui_mobile.views.sound_output import FletOutput
 from numbergoup.ui_mobile.views.tavern_view import TavernScreen
 from numbergoup.ui_mobile.views.today_view import TodayScreen
@@ -66,7 +67,7 @@ class PhoneApp:
         self._companion = companion
         self._screens: list[TodayScreen | TavernScreen | RecordsScreen] = []  # by tab
         self._auto: AutoSync | None = None
-        self._game: GameScreen | None = None  # the game on screen, if one is
+        self._game: GameScreen | ShedScreen | None = None  # the game on screen, if one is
         # Full-volume files; FletOutput sets the volume. Made here, while Flet is
         # handling the page, so its audio is registered with it.
         self._sounds = SoundPlayer(companion.store.folder / "sounds", False)
@@ -229,8 +230,7 @@ class PhoneApp:
 
     def show_game(self, cabinet: Cabinet) -> None:
         """Open ``cabinet``'s game full screen; the back arrow returns to the Tavern tab."""
-        spec = phone_spec_for(cabinet)
-        if spec is None:
+        if not on_phone(cabinet):
             return
         self._page.navigation_bar = None
         self._page.appbar = ft.AppBar(
@@ -241,7 +241,8 @@ class PhoneApp:
             ),
             title=ft.Text("The Tavern"),
         )
-        screen = GameScreen(self, spec)
+        spec = phone_spec_for(cabinet)
+        screen = GameScreen(self, spec) if spec is not None else ShedScreen(self)
         self._show(ft.Container(screen.control, padding=12, expand=True))
         self._game = screen
         screen.start()

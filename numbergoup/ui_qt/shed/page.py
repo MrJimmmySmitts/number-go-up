@@ -14,12 +14,13 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from numbergoup.drawing.shed.layout import tool_for
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.shed.shed import HARVEST, Act
 from numbergoup.palette import skill_colour
-from numbergoup.ui_qt.shed.layout import TOOLS, Tool
 from numbergoup.ui_qt.shed.view import ShedView
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.shed import harvest_text
 from numbergoup.wording.taproom import GAME_ICONS
 
 if TYPE_CHECKING:
@@ -101,7 +102,7 @@ class ShedPage(QWidget):
     def pick_up(self, key: str) -> None:
         """Pick up the supply ``key`` (or put it down if it's already in hand)."""
         held = self.view.held
-        self.view.held = None if held is not None and held.key == key else _tool(key)
+        self.view.held = None if held is not None and held.key == key else tool_for(key)
         self.view.update()
 
     def put_down(self) -> None:
@@ -122,7 +123,7 @@ class ShedPage(QWidget):
         elif shed is not None and shed.pots[index].ripe:
             crop = shed.pots[index].crop
             if self._do(Act(HARVEST, index)) and crop is not None:
-                self.host.say(f"Harvested a {crop.label.lower()}, and two of its seeds.")
+                self.host.say(harvest_text(crop))
         self.view.update()
 
     def _do(self, act: Act) -> bool:
@@ -137,7 +138,3 @@ class ShedPage(QWidget):
             event.accept()
         else:
             super().keyPressEvent(event)
-
-
-def _tool(key: str) -> Tool | None:
-    return next((tool for tool in TOOLS if tool.key == key), None)

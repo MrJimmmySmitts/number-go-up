@@ -132,6 +132,15 @@ PHONE_SHELF: dict[Cabinet, PhoneSpec[Any]] = {
 """The games built for the phone so far; each phase adds one."""
 
 
+PHONE_PAGES = frozenset({Cabinet.SHED})
+"""The games on the phone with a screen of their own rather than a spec."""
+
+
 def phone_spec_for(cabinet: Cabinet) -> PhoneSpec[Any] | None:
-    """Return ``cabinet``'s phone game, or ``None`` if it's on the computer only."""
+    """Return ``cabinet``'s phone game spec (``None``: computer only, or a screen of its own)."""
     return PHONE_SHELF.get(cabinet)
+
+
+def on_phone(cabinet: Cabinet) -> bool:
+    """Return whether ``cabinet``'s game can be played on the phone."""
+    return cabinet in PHONE_SHELF or cabinet in PHONE_PAGES

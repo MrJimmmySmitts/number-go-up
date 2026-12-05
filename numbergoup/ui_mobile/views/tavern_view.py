@@ -9,14 +9,15 @@ from __future__ import annotations
 
 import flet as ft
 
-from numbergoup.games.arcade.scores import Scores
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import skill_colour
 from numbergoup.service.taproom import TaproomState
 from numbergoup.ui_mobile.arcade.shelf import ON_THE_COMPUTER as GAME_ON_THE_COMPUTER
-from numbergoup.ui_mobile.arcade.shelf import phone_spec_for
+from numbergoup.ui_mobile.arcade.shelf import on_phone
+from numbergoup.ui_mobile.tavern import Tavern
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.wording.arcade import record_note
+from numbergoup.wording.shed import shed_note
 from numbergoup.wording.taproom import (
     GAME_ICONS,
     TAVERN_ICON,
@@ -47,7 +48,7 @@ class TavernScreen:
             self._taproom(tavern.taproom),
             ft.Text(ON_THE_COMPUTER, size=12, color=self.host.colours.faint),
             ft.Text("Games", size=16, weight=ft.FontWeight.W_700),
-            *(self._game(cabinet, tavern.scores) for cabinet in Cabinet),
+            *(self._game(cabinet, tavern) for cabinet in Cabinet),
         ]
         self.host.page.update()
 
@@ -72,10 +73,11 @@ class TavernScreen:
         lines.append(ft.Row([self.collect_button], alignment=ft.MainAxisAlignment.END))
         return _card(ft.Column(lines, spacing=6), colours.primary_soft)
 
-    def _game(self, cabinet: Cabinet, scores: Scores) -> ft.Control:
+    def _game(self, cabinet: Cabinet, tavern: Tavern) -> ft.Control:
         colours = self.host.colours
-        ready = phone_spec_for(cabinet) is not None
-        note = record_note(scores, cabinet)
+        ready = on_phone(cabinet)
+        shed = cabinet is Cabinet.SHED
+        note = shed_note(tavern.shed) if shed else record_note(tavern.scores, cabinet)
         if not ready:
             note = f"{note}  ·  {GAME_ON_THE_COMPUTER}"
         words = ft.Column(

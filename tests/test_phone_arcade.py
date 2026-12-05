@@ -510,7 +510,7 @@ class TavernGamesTests(PhoneTestCase):
         self.assertIn(f"Not played yet  ·  {ON_THE_COMPUTER}", shown)
         plays = [node for node in _all(screen.control) if isinstance(node, ft.FilledButton)]
         plays = [button for button in plays if button.content == "Play"]
-        self.assertEqual([button.disabled for button in plays], [False] * 4 + [True] * 2)
+        self.assertEqual([button.disabled for button in plays], [False] * 5 + [True])
         fire(plays[0].on_click)
         self.assertEqual(host.shown[-1], ("game", "snake"))
 

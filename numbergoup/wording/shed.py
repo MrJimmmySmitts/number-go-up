@@ -15,6 +15,7 @@ NEEDS = {
     "bugs": "bug spray",
 }
 HINT = "Pick something up from the Supplies bench, then click a pot to use it."
+TAP_HINT = "Tap a supply below, then tap pots to use it. With empty hands, tap a pot to look."
 
 
 def stand_name(index: int) -> str:
@@ -29,12 +30,12 @@ def pot_title(pot: Pot) -> str:
     return "Soil, nothing planted" if pot.soil else "Empty pot"
 
 
-def pot_status(pot: Pot) -> str:
-    """Return how a pot's plant is doing, in a line."""
+def pot_status(pot: Pot, *, touch: bool = False) -> str:
+    """Return how a pot's plant is doing, in a line (said for a ``touch`` screen, or a mouse)."""
     if pot.crop is None:
         return "Plant some seeds here." if pot.soil else "Plant seeds: fresh soil comes with them."
     if pot.ripe:
-        return "Ripe! Click it with empty hands to harvest."
+        return f"Ripe! {'Tap' if touch else 'Click'} it with empty hands to harvest."
     state = "growing" if pot.speed() > 0 else "not growing"
     return f"{pot.growth:.0%} grown, {state}. Health {pot.health():.0%}."
 
@@ -65,6 +66,13 @@ def shed_note(shed: Shed) -> str:
     return f"{shed.total_harvested:,} harvested  ·  {shed.growing} growing"
 
 
-def holding_text(label: str) -> str:
-    """Return what's said about what's in hand."""
+def holding_text(label: str, *, touch: bool = False) -> str:
+    """Return what's said about what's in hand (with a mouse, or on a ``touch`` screen)."""
+    if touch:
+        return f"Holding: {label}. Tap pots to use it; tap it again to put it down."
     return f"Holding: {label}. Click pots to use it; right-click to put it down."
+
+
+def harvest_text(crop: Crop) -> str:
+    """Return what's said on harvesting ``crop``."""
+    return f"Harvested a {crop.label.lower()}, and two of its seeds."

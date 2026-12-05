@@ -26,6 +26,7 @@ from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
 from numbergoup.games.arcade.scores import Scores
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import utc_now
+from numbergoup.games.shed.shed import Act, Shed
 from numbergoup.profiles import Profile, ProfileStore
 from numbergoup.service.arcade import Finished, variant_setting
 from numbergoup.service.book import Book
@@ -350,6 +351,18 @@ class Companion:
         return self._change(
             lambda book: book.arcade.finish(cabinet, score, variant, seconds, won=won)
         )
+
+    def shed(self) -> Shed:
+        """Return the Garden Shed as it is now."""
+        return self._with_book(lambda book: book.shed.state())
+
+    def tend(self, act: Act) -> None:
+        """Do ``act`` in the Garden Shed now.
+
+        Raises:
+            UserError: if it can't be done now (saying why).
+        """
+        self._change(lambda book: book.shed.act(act))
 
     def _change(self, work: Callable[[Book], T]) -> T:
         result = self._with_book(work)

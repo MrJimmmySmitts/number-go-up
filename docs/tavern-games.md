@@ -356,6 +356,15 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   end and cancel press and let go). Under the table, **Launch** pulls the plunger while
   held and launches on letting go; **Nudge** nudges when tapped. A spec lists such
   buttons (`TouchButton`: a label, a control, held or tapped) and says `halves`.
+- **Built (phase 11):** the Garden Shed on the phone. Its layout and drawing moved to
+  `drawing/shed/` and became values: `WIDE` (the computer's arc, bench and words) and
+  `TALL` (the stands only, two to a row, the last in the middle). The phone's screen
+  (`views/shed_view.ShedScreen`, not a `PhoneSpec`: it has no game clock) says the
+  picked-out stand and what's in hand in words above that wrap, scrolls the stands, and
+  keeps the Supplies bench below as a grid of buttons. Tap a supply to pick it up (again
+  to put it down), then tap pots to use it; with empty hands a tap looks, or harvests a
+  ripe plant. It looks at the shed every second while it's up. The shelf lists it in
+  `PHONE_PAGES`, and the companion gains `shed()` and `tend(act)`.
 
 ## 7. Phases
 
@@ -384,7 +393,7 @@ phone) are done; its games were then replaced. The redo:
 8. **Phone Minesweeper** (done): taps, long-press flags, the Flag button, the Expert field turned.
 9. **Phone Brick Breaker** (done): dragging the paddle, tapping to serve.
 10. **Phone Pinball** (done): the flipper halves, Launch and Nudge.
-11. **Phone Garden Shed**: its portrait layout and taps.
+11. **Phone Garden Shed** (done): its portrait layout and taps.
 12. **Phone Storefront**: its portrait layout (the Store's layout made a value) and taps.
 13. **Bringing it together**: link the games to the Taproom and the (reworked) stats, Tavern
    panels and theming.
