@@ -9,7 +9,7 @@ import time
 import unittest
 from contextlib import AbstractContextManager
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -47,6 +47,7 @@ except ImportError:  # no PySide6
     hold_module = None  # type: ignore[assignment]
 
 CHEAP = ScryptCost(n=2**10)
+WEDNESDAY = date(2026, 12, 2)  # mid-week, so the week has days before and after it
 
 
 EVERYDAY_IDEAS = {item.title for item in CATALOGUE if item.question in ("every_day", "would_like")}
@@ -66,7 +67,11 @@ class QtBoardTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         store = ProfileStore(Path(self._dir.name), cost=CHEAP)
         database, _ = store.create("Jim", "correct horse")
-        self.book = Book(database)
+        self.book = Book(
+            database,
+            clock=lambda: WEDNESDAY,
+            now=lambda: datetime(2026, 12, 2, 12, tzinfo=UTC),
+        )
         add_default_tasks(self.book)
         for state in self.book.tasks.states():  # enough cards for a few pages
             if state.task.title in EVERYDAY_IDEAS:
@@ -195,15 +200,23 @@ class QtBoardTests(unittest.TestCase):
         self.settle()
         self.assertIn("Keep holding", self.status())
 
-    def test_future_duties_are_locked(self) -> None:
+    def hold_duty_due(self, day: date) -> TaskCard:
+        """Make Sweep the floor due on ``day`` only, and try holding its card."""
         task = self.book.tasks.find("Sweep the floor")[0].task
-        tomorrow = self.book.today() + timedelta(days=1)
-        self.book.tasks.set_schedule(task.id, 1 << tomorrow.weekday())
+        self.book.tasks.set_schedule(task.id, 1 << day.weekday())
         self.settle()
         card = next(c for c in self.duties.cards() if c.task.id == task.id)
-        self.assertIsNotNone(card.locked)
         self.window.begin_hold(card)
-        self.assertIn("is due", self.status())
+        return card
+
+    def test_future_duties_are_locked(self) -> None:
+        card = self.hold_duty_due(WEDNESDAY + timedelta(days=1))
+        self.assertEqual(self.status(), "Sweep the floor is due Thursday.")
+        self.assertEqual(card.orb.progress, 0)
+
+    def test_missed_duties_say_when_they_were_due(self) -> None:
+        card = self.hold_duty_due(WEDNESDAY - timedelta(days=1))
+        self.assertEqual(self.status(), "Sweep the floor was due Tuesday.")
         self.assertEqual(card.orb.progress, 0)
 
     def test_search_and_filters(self) -> None:
@@ -376,9 +389,9 @@ class QtBoardTests(unittest.TestCase):
         card.enterEvent(QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))
         self.assertIn("press and hold to complete", self.status())
         card.leaveEvent(None)
-        card.locked = "due Friday"
+        card.locked = "is due Friday"
         card.enterEvent(QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))
-        self.assertIn("due Friday", self.status())
+        self.assertIn("is due Friday", self.status())
         card.locked = None
         card.orb.set_done()
         card.enterEvent(QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))

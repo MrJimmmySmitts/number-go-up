@@ -62,7 +62,7 @@ class HoldController(QObject):
         if self._target is not None:
             return
         if target.locked:
-            self._say(f"{target.task.title} is {target.locked}.")
+            self._say(f"{target.task.title} {target.locked}.")
             return
         if target.done:
             self._say("Already done today. Records lists it, with undo.")

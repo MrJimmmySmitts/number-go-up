@@ -38,7 +38,8 @@ class TaskCard(QFrame):
             host: What the card may use from the window.
             state: The task and how it stands today.
             badge: Text and colour for a small tag, such as ``("TODAY", blue)``.
-            locked: If set, holding the card shows this message instead of completing it.
+            locked: If set, what holding the card says instead of completing it, after the
+                title ("is due Friday", "was due Monday").
             parent: The widget the card belongs to.
         """
         super().__init__(parent)

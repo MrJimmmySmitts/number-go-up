@@ -199,7 +199,7 @@ class GalleryBoard(QFrame):
                 badge = ("TODAY", palette.primary)
             elif duty.day > today:
                 badge = (name, palette.muted)
-                locked = f"due {duty.day:%A}"
+                locked = f"is due {duty.day:%A}"
             else:
                 badge = (f"MISSED {name}", palette.red)
                 locked = f"was due {duty.day:%A}"

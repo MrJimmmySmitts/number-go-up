@@ -256,7 +256,7 @@ class HoldControllerTests(WidgetTestCase):
         self.assertIsNone(self.holds.target)
 
     def test_locked_or_done_targets_say_why(self) -> None:
-        self.holds.begin(Target(self.parent, locked="due Friday"))
+        self.holds.begin(Target(self.parent, locked="is due Friday"))
         self.holds.begin(Target(self.parent, done=True))
         self.assertEqual(self.said[0], "Do the dishes is due Friday.")
         self.assertIn("Already done today", self.said[1])
