@@ -64,7 +64,7 @@ class StorePageTests(unittest.TestCase):
         self.app.processEvents()
         self.window.open_game(Cabinet.STORE)
         self.app.processEvents()
-        self.page = present(self.window.game_page)
+        self.page = present(self.window.pages).game
         self.view = self.page.view
 
     def game(self) -> Store:
@@ -117,7 +117,7 @@ class StorePageTests(unittest.TestCase):
         self.assertEqual(self.view.note(), "", "the field shows its own summary")
         self.assertIn("New best: 37", self.status())
         self.window.close_game()
-        cards = present(self.window.taproom_page).cards
+        cards = present(self.window.pages).taproom.cards
         card = next(card for card in cards if card.cabinet is Cabinet.STORE)
         self.assertEqual(card.note.text(), "Best 37  ·  1 played")
 

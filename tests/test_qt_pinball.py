@@ -56,7 +56,7 @@ class PinballPageTests(unittest.TestCase):
         self.app.processEvents()
         self.window.open_game(Cabinet.PINBALL)
         self.app.processEvents()
-        self.page = present(self.window.game_page)
+        self.page = present(self.window.pages).game
         self.view = self.page.view
 
     def game(self) -> Pinball:
@@ -114,7 +114,7 @@ class PinballPageTests(unittest.TestCase):
         self.assertTrue(game.over)
         self.assertIn("New best: 1,234", present(self.window._status).text())
         self.window.close_game()
-        cards = present(self.window.taproom_page).cards
+        cards = present(self.window.pages).taproom.cards
         card = next(card for card in cards if card.cabinet is Cabinet.PINBALL)
         self.assertEqual(card.note.text(), "Best 1,234  ·  1 played")
 

@@ -75,7 +75,7 @@ class QtBoardTests(unittest.TestCase):
         self.window.resize(1440, 900)
         self.window.show()
         self.settle()
-        daily, duties, challenges = self.window.boards
+        daily, duties, challenges = present(self.window.panels).boards
         self.daily = of_type(daily, GalleryBoard)
         self.duties = of_type(duties, GalleryBoard)
         self.challenges = of_type(challenges, ChallengeStrip)

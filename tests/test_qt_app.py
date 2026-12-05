@@ -113,7 +113,7 @@ class QtMainWindowTests(unittest.TestCase):
         self.app.processEvents()
         self.assertEqual(self.book.setting("theme", None), "dark")
         self.assertIn("Light mode", self.settings().theme_action.text())
-        self.assertIsNotNone(self.window.strip)
+        self.assertIsNotNone(self.window.panels)
 
     def test_volume_slider_and_sound_toggle(self) -> None:
         settings = self.settings()
@@ -145,17 +145,17 @@ class QtMainWindowTests(unittest.TestCase):
         def fails() -> None:
             raise OSError("disk full")
 
-        with mock.patch("numbergoup.ui_qt.app.QApplication.beep") as beep:
+        with mock.patch("numbergoup.ui_qt.main_window.status.QApplication.beep") as beep:
             self.assertIsNone(self.window.call(fails))
         beep.assert_called_once()
         self.assertIn("Couldn't save that: disk full", self.labels())
 
     def test_a_failed_completion_puts_the_card_back(self) -> None:
-        card = self.window.boards[0].cards()[0]
+        card = present(self.window.panels).boards[0].cards()[0]
         with (
             mock.patch.object(self.book.tasks, "log", side_effect=UserError("Locked.")),
             mock.patch.object(self.window, "refresh") as refresh,
-            mock.patch("numbergoup.ui_qt.app.QApplication.beep"),
+            mock.patch("numbergoup.ui_qt.main_window.status.QApplication.beep"),
         ):
             self.window._complete(card)
         refresh.assert_called_once_with()
@@ -166,23 +166,23 @@ class QtMainWindowTests(unittest.TestCase):
 
         today = self.book.today()
         tomorrow = today + timedelta(days=1)
-        self.window._check_day()  # the same day: nothing happens
-        self.assertEqual(present(self.window.journal).day, today)
+        self.window.day_watch.check()  # the same day: nothing happens
+        self.assertEqual(present(self.window.panels).journal.day, today)
         with (
             mock.patch.object(self.book, "today", return_value=tomorrow),
             mock.patch.object(self.book, "back_up", side_effect=OSError("disk full")),
         ):
-            self.window._check_day()
-            self.assertEqual(present(self.window.journal).day, tomorrow)
+            self.window.day_watch.check()
+            self.assertEqual(present(self.window.panels).journal.day, tomorrow)
 
     def test_sync_messages_from_phones(self) -> None:
         from numbergoup.sync.session import SyncResult
 
-        self.window._on_synced(SyncResult("x", "", 0, 0, 0))
+        self.window.phones.on_synced(SyncResult("x", "", 0, 0, 0))
         self.assertIn("Synced with your phone: nothing new.", self.labels())
-        self.window._on_synced(SyncResult("x", "Pixel", 1, 4, 2))
+        self.window.phones.on_synced(SyncResult("x", "Pixel", 1, 4, 2))
         self.assertIn("Synced with Pixel: 4 in, 1 out. 2 couldn't be used.", self.labels())
-        self.window._on_sync_failed("wrong key")
+        self.window.phones.on_sync_failed("wrong key")
         self.assertIn("A phone couldn't sync: wrong key", self.labels())
 
     def test_a_phone_link_that_cant_listen_is_reported(self) -> None:
@@ -213,7 +213,7 @@ class QtMainWindowTests(unittest.TestCase):
     def test_ctrl_s_saves_the_note_and_a_notice_is_shown(self) -> None:
         from numbergoup.ui_qt.app import MainWindow
 
-        QTest.keyClicks(present(self.window.notes)._title, "Shopping")
+        QTest.keyClicks(present(self.window.panels).notes._title, "Shopping")
         self.window._save_note()
         self.assertEqual([n.title for n in self.book.notes.all()], ["Shopping"])
         self.window.close()
@@ -237,7 +237,7 @@ class QtMainWindowTests(unittest.TestCase):
             "numbergoup.ui_qt.character.QInputDialog.getText",
             return_value=("  Allo   Bear ", True),
         ):
-            present(self.window.strip).rename()
+            present(self.window.panels).strip.rename()
         self.assertEqual(self.book.setting("character.name", None), "Allo Bear")
         self.assertIn("Allo Bear", self.labels())
 

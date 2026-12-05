@@ -54,7 +54,7 @@ class MinesPageTests(unittest.TestCase):
         self.app.processEvents()
         self.window.open_game(Cabinet.MINES)
         self.app.processEvents()
-        self.page = present(self.window.game_page)
+        self.page = present(self.window.pages).game
         self.view = self.page.view
 
     def game(self) -> Mines:
@@ -145,7 +145,7 @@ class MinesPageTests(unittest.TestCase):
         self.click(min(self.game().mines))
         self.view.tick(0.02)
         self.window.close_game()
-        cards = present(self.window.taproom_page).cards
+        cards = present(self.window.pages).taproom.cards
         card = next(card for card in cards if card.cabinet is Cabinet.MINES)
         self.assertEqual(card.note.text(), "0 won  ·  1 played")
 

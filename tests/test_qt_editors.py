@@ -57,8 +57,8 @@ class QtEditorTests(unittest.TestCase):
         self.window.show()
         self.window.activateWindow()
         self.settle()
-        self.journal = present(self.window.journal)
-        self.notes = present(self.window.notes)
+        self.journal = present(self.window.panels).journal
+        self.notes = present(self.window.panels).notes
         self.today = self.book.today()
 
     def tearDown(self) -> None:
