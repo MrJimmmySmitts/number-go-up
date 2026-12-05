@@ -1,7 +1,7 @@
 """The Tavern tab: coin and takings, with Collect, then the six games.
 
-Each game shows its record; those built for the phone so far have Play, the
-rest say they're on the computer for now. The upgrades are on the computer.
+Each game shows its record (the Garden Shed, what's growing) and has Play.
+The upgrades are on the computer.
 The words come from :mod:`numbergoup.wording`, as on the desktop.
 """
 
@@ -12,7 +12,6 @@ import flet as ft
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import skill_colour
 from numbergoup.service.taproom import TaproomState
-from numbergoup.ui_mobile.arcade.shelf import ON_THE_COMPUTER as GAME_ON_THE_COMPUTER
 from numbergoup.ui_mobile.arcade.shelf import on_phone
 from numbergoup.ui_mobile.tavern import Tavern
 from numbergoup.ui_mobile.views.host import ScreenHost
@@ -78,8 +77,6 @@ class TavernScreen:
         ready = on_phone(cabinet)
         shed = cabinet is Cabinet.SHED
         note = shed_note(tavern.shed) if shed else record_note(tavern.scores, cabinet)
-        if not ready:
-            note = f"{note}  ·  {GAME_ON_THE_COMPUTER}"
         words = ft.Column(
             [
                 ft.Text(

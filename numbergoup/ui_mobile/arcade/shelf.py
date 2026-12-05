@@ -2,8 +2,8 @@
 
 Each game's rules and drawing are the computer's (:mod:`numbergoup.games`,
 :mod:`numbergoup.drawing`); a :class:`PhoneSpec` adds what's different on a
-phone: how touches play it and what to tell the player. A cabinet not on
-:data:`PHONE_SHELF` yet is on the computer only.
+phone: how touches play it and what to tell the player. The Garden Shed,
+which has no game clock, has a screen of its own (:data:`PHONE_PAGES`).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
 
-from numbergoup.drawing import bricks, mines, pinball, snake
+from numbergoup.drawing import bricks, mines, pinball, snake, store
 from numbergoup.drawing.sketch import Sketch
 from numbergoup.games.arcade.core import ArcadeGame, Control, Phase
 from numbergoup.games.bricks import Bricks
@@ -20,9 +20,10 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
 from numbergoup.games.pinball import Pinball
 from numbergoup.games.snake import Snake
+from numbergoup.games.store import Store
+from numbergoup.games.store_layout import TALL
 
 G = TypeVar("G", bound=ArcadeGame)
-ON_THE_COMPUTER = "On the computer for now"
 
 
 def score_of(game: ArcadeGame) -> int:
@@ -123,13 +124,34 @@ PINBALL = PhoneSpec(
     banner_at=pinball.NOTE_Y,
 )
 
+
+def make_store(seed: int, variant: str) -> Store:
+    """Return a new day at the shop, laid out upright (the shop has no variants)."""
+    del variant
+    return Store(seed, TALL)
+
+
+STORE = PhoneSpec(
+    Cabinet.STORE,
+    make_store,
+    store.draw,
+    "Tap the shelf with what the customer wants to sell it  ·  Haggle asks for more (too much"
+    " and they leave)  ·  Order restocks  ·  Turn away when it's gone",
+    ready="Tap to open the shop",
+    taps=True,
+    counter="MADE",
+    over_banner=False,
+    banner_at=TALL.banner_at,
+)
+
 PHONE_SHELF: dict[Cabinet, PhoneSpec[Any]] = {
     Cabinet.SNAKE: SNAKE,
     Cabinet.MINES: MINES,
     Cabinet.BRICKS: BRICKS,
     Cabinet.PINBALL: PINBALL,
+    Cabinet.STORE: STORE,
 }
-"""The games built for the phone so far; each phase adds one."""
+"""The games on the phone that run on the game screen (the Shed has its own)."""
 
 
 PHONE_PAGES = frozenset({Cabinet.SHED})

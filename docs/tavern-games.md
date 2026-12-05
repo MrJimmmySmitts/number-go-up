@@ -365,6 +365,13 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   to put it down), then tap pots to use it; with empty hands a tap looks, or harvests a
   ripe plant. It looks at the shed every second while it's up. The shelf lists it in
   `PHONE_PAGES`, and the companion gains `shed()` and `tend(act)`.
+- **Built (phase 12):** the Storefront on the phone. The Store's layout became a value
+  (`games/store_layout`: `StoreLayout`, its `Box`es and the status's places): `WIDE` is
+  the computer's, as it was, and `TALL` stacks the shelves, their Order buttons, the
+  counter, the deal (with big Haggle and Turn away buttons for a thumb), the queue and two
+  status lines, leaving the door out. `Store(seed, layout)` reads taps from its layout and
+  the drawing draws it. On the phone it's a `PhoneSpec` played by taps; all six games are
+  now on the phone.
 
 ## 7. Phases
 
@@ -394,7 +401,7 @@ phone) are done; its games were then replaced. The redo:
 9. **Phone Brick Breaker** (done): dragging the paddle, tapping to serve.
 10. **Phone Pinball** (done): the flipper halves, Launch and Nudge.
 11. **Phone Garden Shed** (done): its portrait layout and taps.
-12. **Phone Storefront**: its portrait layout (the Store's layout made a value) and taps.
+12. **Phone Storefront** (done): its portrait layout (the Store's layout made a value) and taps.
 13. **Bringing it together**: link the games to the Taproom and the (reworked) stats, Tavern
    panels and theming.
 

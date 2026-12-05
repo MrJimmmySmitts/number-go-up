@@ -26,9 +26,8 @@ from dataclasses import dataclass
 from enum import Enum
 
 from numbergoup.games.arcade.core import STEP, ArcadeGame, Control, Phase
+from numbergoup.games.store_layout import SPOTS, WIDE, StoreLayout
 
-WIDTH = 32.0
-HEIGHT = 20.0
 DAY = 150.0  # seconds from opening to closing
 STARS = 5  # walkouts the shop can take, less one
 START_COIN = 20
@@ -36,7 +35,7 @@ START_STOCK = 4
 MOST_STOCK = 8
 CRATE = 4  # goods in a crate
 DELIVERY = 3.0  # seconds for a crate to arrive
-QUEUE = 5  # customers waiting at once (more look in and leave)
+QUEUE = SPOTS  # customers waiting at once (more look in and leave)
 FIRST_AT = 1.0  # when the first customer comes in
 GAP = (4.0, 1.1)  # seconds between customers, at opening and at closing
 PATIENCE = (12.0, 7.0)  # how long a customer waits, at opening and at closing
@@ -89,48 +88,6 @@ class Note(Enum):
     BROKE = "broke"  # not enough coin for a crate
 
 
-@dataclass(frozen=True)
-class Box:
-    """A rectangle of the shop, in its units."""
-
-    left: float
-    top: float
-    width: float
-    height: float
-
-    def holds(self, x: float, y: float) -> bool:
-        """Return whether (``x``, ``y``) is inside."""
-        return self.left <= x <= self.left + self.width and self.top <= y <= self.top + self.height
-
-
-SHELF_PITCH = 7.6
-SHELF_WIDTH = 7.0
-
-
-def shelf_box(index: int) -> Box:
-    """Return shelf ``index``'s place (behind the counter, left to right)."""
-    return Box(1.0 + index * SHELF_PITCH, 1.0, SHELF_WIDTH, 5.6)
-
-
-def order_box(index: int) -> Box:
-    """Return the place of shelf ``index``'s Order button (below it)."""
-    shelf = shelf_box(index)
-    return Box(shelf.left + 0.6, 7.0, shelf.width - 1.2, 1.4)
-
-
-COUNTER = Box(1.0, 9.3, 20.0, 0.8)
-DEAL = Box(22.4, 9.0, 8.6, 4.6)  # what the front customer wants, and the buttons
-HAGGLE_BOX = Box(22.7, 11.7, 3.9, 1.5)
-AWAY_BOX = Box(26.8, 11.7, 3.9, 1.5)
-DOOR = Box(25.0, 14.3, 6.0, 3.6)
-STATUS_Y = 19.0
-
-
-def spot(index: int) -> Box:
-    """Return where the customer ``index`` places back in the queue stands."""
-    return Box(1.5 + index * 4.1, 11.0, 3.4, 5.4)
-
-
 @dataclass
 class Customer:
     """Someone in the queue: what they want, what they'll pay, and how long they'll wait."""
@@ -150,12 +107,15 @@ class Customer:
 class Store(ArcadeGame):
     """One day of the Storefront."""
 
-    width = WIDTH
-    height = HEIGHT
+    def __init__(self, seed: int, layout: StoreLayout = WIDE) -> None:
+        """Open a shop laid out as ``layout``, with full-ish shelves and a little coin.
 
-    def __init__(self, seed: int) -> None:
-        """Open a shop with full-ish shelves and a little coin (the day starts on a move)."""
+        The day starts on a move.
+        """
         super().__init__(seed)
+        self.layout = layout
+        self.width = layout.width
+        self.height = layout.height
         self.coin = START_COIN
         self.stars = STARS
         self.stock = dict.fromkeys(GOODS, START_STOCK)
@@ -327,14 +287,15 @@ class Store(ArcadeGame):
         if self.phase is Phase.READY:
             self.start()
             return
+        layout = self.layout
         for index in range(len(GOODS)):
-            if shelf_box(index).holds(x, y):
+            if layout.shelves[index].holds(x, y):
                 self.hand_over(index)
                 return
-            if order_box(index).holds(x, y):
+            if layout.orders[index].holds(x, y):
                 self.order(index)
                 return
-        if HAGGLE_BOX.holds(x, y):
+        if layout.haggle.holds(x, y):
             self.haggle()
-        elif AWAY_BOX.holds(x, y):
+        elif layout.away.holds(x, y):
             self.turn_away()

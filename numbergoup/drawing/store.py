@@ -9,26 +9,8 @@ from __future__ import annotations
 
 from numbergoup.drawing.sketch import Sketch
 from numbergoup.games.arcade.vector import Vec
-from numbergoup.games.store import (
-    AWAY_BOX,
-    COUNTER,
-    DEAL,
-    DOOR,
-    GOODS,
-    HAGGLE_BOX,
-    MOST_STOCK,
-    STARS,
-    STATUS_Y,
-    WIDTH,
-    Box,
-    Customer,
-    Good,
-    Note,
-    Store,
-    order_box,
-    shelf_box,
-    spot,
-)
+from numbergoup.games.store import GOODS, MOST_STOCK, STARS, Customer, Good, Note, Store
+from numbergoup.games.store_layout import WIDE, Box
 from numbergoup.palette import Palette
 from numbergoup.wording.arcade import clock_text
 
@@ -36,7 +18,7 @@ SMALL = 0.55  # text, in units
 PIP = 0.62  # a stock pip's size
 PIPS_ACROSS = 4
 STAR = "★"
-BANNER_AT = 13.7  # the opening note sits on the shop floor
+BANNER_AT = WIDE.banner_at  # the computer's opening note sits on the shop floor
 NO_STAR = "☆"
 
 
@@ -85,7 +67,7 @@ def _button(sketch: Sketch, box: Box, words: str, *, lit: bool = False) -> None:
 
 def _shelf(sketch: Sketch, game: Store, index: int, good: Good) -> None:
     colours = sketch.colours
-    box = shelf_box(index)
+    box = game.layout.shelves[index]
     picked = index == game.picked
     line = colours.primary if picked else colours.border
     sketch.box(box.left, box.top, box.width, box.height, line=line, radius=0.3)
@@ -108,7 +90,7 @@ def _shelf(sketch: Sketch, game: Store, index: int, good: Good) -> None:
         sketch.box(x, y, PIP, PIP, fill=fill, radius=0.12)
     if not stock:
         sketch.text(middle, box.top + 4.6, "Sold out", colour=colours.red, points=size, bold=True)
-    button = order_box(index)
+    button = game.layout.orders[index]
     if good in game.arriving:
         due = game.arriving[good] - game.seconds
         _button(sketch, button, f"Arriving {max(due, 0):.0f}s", lit=True)
@@ -116,9 +98,9 @@ def _shelf(sketch: Sketch, game: Store, index: int, good: Good) -> None:
         _button(sketch, button, f"Order {good.crate_cost}c")
 
 
-def _customer(sketch: Sketch, place: int, customer: Customer) -> None:
+def _customer(sketch: Sketch, game: Store, place: int, customer: Customer) -> None:
     colours = sketch.colours
-    box = spot(place)
+    box = game.layout.spots[place]
     middle = box.left + box.width / 2
     tag = 1.0
     sketch.box(box.left, box.top, box.width, tag, fill=good_colour(customer.good, colours),
@@ -141,38 +123,42 @@ def _customer(sketch: Sketch, place: int, customer: Customer) -> None:
 
 def _deal(sketch: Sketch, game: Store) -> None:
     colours = sketch.colours
-    sketch.box(DEAL.left, DEAL.top, DEAL.width, DEAL.height, line=colours.border, radius=0.3)
-    middle = DEAL.left + DEAL.width / 2
+    layout = game.layout
+    deal = layout.deal
+    sketch.box(deal.left, deal.top, deal.width, deal.height, line=colours.border, radius=0.3)
+    middle = deal.left + deal.width / 2
     size = sketch.points(SMALL)
     front = game.front
     if front is None or game.over:
         words = "Closed" if game.over else "Waiting for customers"
-        sketch.text(middle, DEAL.top + 1.4, words, colour=colours.muted, points=size)
+        sketch.text(middle, deal.top + 1.4, words, colour=colours.muted, points=size)
         return
-    sketch.text(middle, DEAL.top + 0.7, f"Wants {front.good.label.lower()}", points=size,
+    sketch.text(middle, deal.top + 0.7, f"Wants {front.good.label.lower()}", points=size,
                 bold=True)  # fmt: skip
     offer = f"Offers {front.offer}c  (price {front.good.price}c)"
-    sketch.text(middle, DEAL.top + 1.6, offer, colour=colours.muted, points=size * 0.9)
-    _button(sketch, HAGGLE_BOX, "Haggle")
-    _button(sketch, AWAY_BOX, "Turn away")
+    sketch.text(middle, deal.top + 1.6, offer, colour=colours.muted, points=size * 0.9)
+    _button(sketch, layout.haggle, "Haggle")
+    _button(sketch, layout.away, "Turn away")
 
 
 def _status(sketch: Sketch, game: Store) -> None:
     colours = sketch.colours
+    layout = game.layout
     size = sketch.points(SMALL)
     stars = STAR * max(game.stars, 0) + NO_STAR * (STARS - max(game.stars, 0))
-    sketch.text(3.6, STATUS_Y, f"Till {game.coin}c", points=size, bold=True)
-    sketch.text(8.4, STATUS_Y, stars, colour=colours.amber, points=size)
+    sketch.text(*layout.till, f"Till {game.coin}c", points=size, bold=True)
+    sketch.text(*layout.stars, stars, colour=colours.amber, points=size)
     note = note_text(game)
     if note:
-        sketch.text(WIDTH / 2 + 1.5, STATUS_Y, note, colour=colours.primary, points=size)
+        sketch.text(*layout.note, note, colour=colours.primary, points=size)
     clock = f"Closes in {clock_text(game.left)}"
-    sketch.text(WIDTH - 3.6, STATUS_Y, clock, colour=colours.muted, points=size)
+    sketch.text(*layout.clock, clock, colour=colours.muted, points=size)
 
 
 def _closed(sketch: Sketch, game: Store) -> None:
     colours = sketch.colours
-    left, top, width, height = 1.2, 10.9, 20.0, 6.6
+    place = game.layout.closed
+    left, top, width, height = place.left, place.top, place.width, place.height
     sketch.box(left, top, width, height, line=colours.border, fill=colours.surface, radius=0.4)
     middle = left + width / 2
     size = sketch.points(SMALL * 1.2)
@@ -180,27 +166,31 @@ def _closed(sketch: Sketch, game: Store) -> None:
     sketch.text(middle, top + 1.3, title, points=size, bold=True)
     made = f"Made {game.score}c  ·  served {game.served} of {game.visitors}"
     sketch.text(middle, top + 3.0, made, points=size * 0.9)
-    again = "Enter for a new day"
+    again = "New game for a new day" if game.layout.touch else "Enter for a new day"
     sketch.text(middle, top + 4.7, again, colour=colours.muted, points=size * 0.85)
 
 
 def draw(sketch: Sketch, game: Store) -> None:
     """Draw the shop: shelves, counter, the deal, the queue, the door and the status line."""
     colours = sketch.colours
+    layout = game.layout
     sketch.frame(0, 0, game.width, game.height)
     for index, good in enumerate(GOODS):
         _shelf(sketch, game, index, good)
-    sketch.box(COUNTER.left, COUNTER.top, COUNTER.width, COUNTER.height, fill=colours.track,
+    counter = layout.counter
+    sketch.box(counter.left, counter.top, counter.width, counter.height, fill=colours.track,
                line=colours.border, radius=0.2)  # fmt: skip
-    sketch.text(COUNTER.left + COUNTER.width / 2, COUNTER.top + COUNTER.height / 2, "Counter",
-                colour=colours.muted, points=sketch.points(SMALL * 0.8))  # fmt: skip
+    sketch.text(*counter.middle, "Counter", colour=colours.muted,
+                points=sketch.points(min(SMALL * 0.8, counter.height * 0.8)))  # fmt: skip
     _deal(sketch, game)
-    sketch.placeholder(DOOR.left, DOOR.top, DOOR.width, DOOR.height, "Door")
+    door = layout.door
+    if door is not None:
+        sketch.placeholder(door.left, door.top, door.width, door.height, "Door")
     if not game.over:  # (once it's shut, the summary stands where the queue was)
         for place, customer in enumerate(game.queue):
-            _customer(sketch, place, customer)
-    sketch.line(Vec(1.0, STATUS_Y - 0.9), Vec(WIDTH - 1.0, STATUS_Y - 0.9), colour=colours.border,
-                width=1.0)  # fmt: skip
+            _customer(sketch, game, place, customer)
+    sketch.line(Vec(1.0, layout.rule), Vec(game.width - 1.0, layout.rule),
+                colour=colours.border, width=1.0)  # fmt: skip
     _status(sketch, game)
     if game.over:
         _closed(sketch, game)

@@ -31,6 +31,8 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
 from numbergoup.games.pinball import Pinball
 from numbergoup.games.snake import Snake
+from numbergoup.games.store import Store
+from numbergoup.games.store_layout import TALL
 from numbergoup.palette import DARK, LIGHT
 from numbergoup.ui_mobile.arcade.play import OVER, PAUSED, SWIPE, PhonePlay, swipe_control
 from numbergoup.ui_mobile.arcade.shelf import (
@@ -130,13 +132,17 @@ class PlayTests(unittest.TestCase):
 
 
 class ShelfTests(unittest.TestCase):
-    def test_four_games_are_on_the_phone_so_far(self) -> None:
+    def test_every_game_is_on_the_phone(self) -> None:
+        from numbergoup.ui_mobile.arcade.shelf import STORE, on_phone
+
         self.assertIs(phone_spec_for(Cabinet.SNAKE), SNAKE)
         self.assertIs(phone_spec_for(Cabinet.MINES), MINES)
         self.assertIs(phone_spec_for(Cabinet.BRICKS), BRICKS)
         self.assertIs(phone_spec_for(Cabinet.PINBALL), PINBALL)
-        self.assertEqual(len(PHONE_SHELF), 4)
-        self.assertIsNone(phone_spec_for(Cabinet.SHED))
+        self.assertIs(phone_spec_for(Cabinet.STORE), STORE)
+        self.assertEqual(len(PHONE_SHELF), 5)
+        self.assertIsNone(phone_spec_for(Cabinet.SHED), "the Shed has a screen of its own")
+        self.assertTrue(all(on_phone(cabinet) for cabinet in Cabinet))
 
 
 class BricksPlayTests(unittest.TestCase):
@@ -313,7 +319,6 @@ class CanvasSketchTests(unittest.TestCase):
         from numbergoup.games.bricks import Bricks
         from numbergoup.games.mines import Mines
         from numbergoup.games.pinball import Pinball
-        from numbergoup.games.store import Store
         from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
 
         games = [
@@ -322,6 +327,7 @@ class CanvasSketchTests(unittest.TestCase):
             (bricks.draw, Bricks(1)),
             (pinball.draw, Pinball(1)),
             (store.draw, Store(1)),
+            (store.draw, Store(1, TALL)),
         ]
         for colours in (LIGHT, DARK):
             for draw, game in games:
@@ -448,6 +454,38 @@ class PinballScreenTests(PhoneTestCase):
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
+class StoreScreenTests(PhoneTestCase):
+    def test_the_shop_is_upright_and_played_by_taps(self) -> None:
+        from numbergoup.ui_mobile.arcade.shelf import STORE
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        host = FakeHost(self.companion)
+        screen = GameScreen(host, STORE, seed=3)
+        screen.play.width, screen.play.height = 360.0, 480.0
+        game = screen.play.game
+        assert isinstance(game, Store)
+        self.assertIs(game.layout, TALL)
+        self.assertFalse(screen.play.turned, "drawn upright, as laid out")
+        fit = screen.play.fit()
+
+        def tap(spot: tuple[float, float]) -> None:
+            screen.play.tap(*fit.to_screen(*spot))
+
+        tap(TALL.shelves[0].middle)
+        self.assertIs(game.phase, Phase.PLAYING, "a tap opens the shop")
+        tap(TALL.orders[3].middle)
+        self.assertEqual(game.picked, 3, "a tap on Order picks that shelf")
+        screen.frame(1 / 60)
+        check(screen.control)
+        self.assertEqual(screen.score.value, "0")
+        game.coin += 9
+        game.end()
+        screen.frame(1 / 60)
+        self.assertTrue(any("Made" in toast or "best" in toast for toast in host.toasts))
+        self.assertEqual(self.companion.scores().plays(Cabinet.STORE), 1)
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
 class MinesScreenTests(PhoneTestCase):
     def screen(self) -> Any:
         from numbergoup.ui_mobile.views.game_view import GameScreen
@@ -496,7 +534,6 @@ class MinesScreenTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class TavernGamesTests(PhoneTestCase):
     def test_the_games_are_listed_and_snake_plays(self) -> None:
-        from numbergoup.ui_mobile.arcade.shelf import ON_THE_COMPUTER
         from numbergoup.ui_mobile.views.tavern_view import TavernScreen
 
         host = FakeHost(self.companion)
@@ -507,10 +544,10 @@ class TavernGamesTests(PhoneTestCase):
         for cabinet in Cabinet:
             self.assertTrue(any(cabinet.label in words for words in shown), cabinet)
         self.assertIn("Best 7  ·  1 played", shown)
-        self.assertIn(f"Not played yet  ·  {ON_THE_COMPUTER}", shown)
+        self.assertIn("Not played yet", shown)
         plays = [node for node in _all(screen.control) if isinstance(node, ft.FilledButton)]
         plays = [button for button in plays if button.content == "Play"]
-        self.assertEqual([button.disabled for button in plays], [False] * 5 + [True])
+        self.assertEqual([button.disabled for button in plays], [False] * 6)
         fire(plays[0].on_click)
         self.assertEqual(host.shown[-1], ("game", "snake"))
 

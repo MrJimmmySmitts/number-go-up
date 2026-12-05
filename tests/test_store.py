@@ -24,9 +24,8 @@ from numbergoup.games.store import (
     Good,
     Note,
     Store,
-    order_box,
-    shelf_box,
 )
+from numbergoup.games.store_layout import SPOTS, TALL, WIDE, Box, StoreLayout
 
 
 def run(game: Store, seconds: float) -> None:
@@ -109,9 +108,71 @@ class SellingTests(unittest.TestCase):
 
     def test_clicking_a_shelf_sells_from_it(self) -> None:
         wanting(self.game, Good.BREAD, 4, 4)
-        shelf = shelf_box(0)
+        shelf = WIDE.shelves[0]
         self.game.point(shelf.left + 1, shelf.top + 1)
         self.assertEqual(self.game.coin, START_COIN + 4)
+
+
+def boxes(layout: StoreLayout) -> list[tuple[str, Box]]:
+    """Return every part of ``layout`` that's a box, named."""
+    named = [(f"shelf {i}", box) for i, box in enumerate(layout.shelves)]
+    named += [(f"order {i}", box) for i, box in enumerate(layout.orders)]
+    named += [("counter", layout.counter), ("deal", layout.deal)]
+    named += [(f"spot {i}", box) for i, box in enumerate(layout.spots)]
+    if layout.door is not None:
+        named.append(("door", layout.door))
+    return named
+
+
+def overlap(a: Box, b: Box) -> bool:
+    return (
+        a.left < b.left + b.width
+        and b.left < a.left + a.width
+        and a.top < b.top + b.height
+        and b.top < a.top + a.height
+    )
+
+
+class LayoutTests(unittest.TestCase):
+    def test_both_layouts_fit_and_nothing_overlaps(self) -> None:
+        for layout in (WIDE, TALL):
+            named = boxes(layout)
+            self.assertEqual(len(layout.shelves), len(GOODS))
+            self.assertEqual(len(layout.spots), SPOTS)
+            for name, box in named:
+                inside = box.left >= 0 and box.top >= 0
+                inside = inside and box.left + box.width <= layout.width
+                self.assertTrue(inside and box.top + box.height <= layout.height, name)
+                self.assertLess(box.top + box.height, layout.rule, f"{name} is over the status")
+            for i, (name, box) in enumerate(named):
+                for other, place in named[i + 1 :]:
+                    self.assertFalse(overlap(box, place), f"{name} and {other}")
+            deal = layout.deal
+            for button in (layout.haggle, layout.away):
+                self.assertTrue(button.left >= deal.left and button.top >= deal.top + 2.0)
+                self.assertLessEqual(button.top + button.height, deal.top + deal.height)
+            self.assertFalse(overlap(layout.haggle, layout.away))
+
+    def test_the_upright_layout_is_taller_than_wide(self) -> None:
+        game = Store(1, TALL)
+        self.assertEqual((game.width, game.height), (TALL.width, TALL.height))
+        self.assertGreater(game.height, game.width)
+        self.assertTrue(TALL.touch)
+        self.assertIsNone(TALL.door)
+
+    def test_taps_on_the_upright_layout_sell_haggle_and_order(self) -> None:
+        game = Store(1, TALL)
+        game.point(*TALL.shelves[0].middle)  # (opens the shop)
+        wanting(game, Good.CHEESE, 4, 7)
+        game.point(*TALL.haggle.middle)
+        self.assertEqual(game.front.offer if game.front else 0, 5)
+        game.point(*TALL.shelves[GOODS.index(Good.CHEESE)].middle)
+        self.assertEqual(game.coin, START_COIN + 5)
+        game.point(*TALL.orders[0].middle)
+        self.assertIn(Good.BREAD, game.arriving)
+        wanting(game, Good.ROPE, 12, 12)
+        game.point(*TALL.away.middle)
+        self.assertEqual(game.queue, [])
 
 
 class HagglingTests(unittest.TestCase):
@@ -194,7 +255,7 @@ class StockTests(unittest.TestCase):
         self.game.stock[Good.BREAD] = 0
         self.game.stock[Good.CHEESE] = 0
         self.game.press(Control.DOWN)
-        button = order_box(1)
+        button = WIDE.orders[1]
         self.game.point(button.left + 0.5, button.top + 0.5)
         self.assertEqual(set(self.game.arriving), {Good.BREAD, Good.CHEESE})
 
@@ -214,7 +275,7 @@ class DayTests(unittest.TestCase):
             run(game, 1)
             front = game.front
             if front is not None and second % 3:
-                shelf = shelf_box(GOODS.index(front.good))
+                shelf = WIDE.shelves[GOODS.index(front.good)]
                 game.point(shelf.left + 1, shelf.top + 1)  # (a click: noted for the replay)
             elif second % 7 == 0:
                 game.press(Control.DOWN)

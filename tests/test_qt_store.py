@@ -28,14 +28,12 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.store import (
     DAY,
     GOODS,
-    HAGGLE_BOX,
     START_COIN,
-    Box,
     Customer,
     Good,
     Store,
-    shelf_box,
 )
+from numbergoup.games.store_layout import WIDE, Box
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.vault import ScryptCost
@@ -93,20 +91,20 @@ class StorePageTests(unittest.TestCase):
         self.assertEqual(self.view.note(), "")
 
     def test_clicks_haggle_and_sell(self) -> None:
-        self.click(shelf_box(0))  # (opens the shop)
+        self.click(WIDE.shelves[0])  # (opens the shop)
         game = self.game()
         game.queue.insert(0, Customer(Good.CHEESE, 4, 7, 30.0, 30.0))
-        self.click(HAGGLE_BOX)
+        self.click(WIDE.haggle)
         self.assertEqual(game.queue[0].offer, 5)
         self.assertEqual(note_text(game), "They'll pay 5c")
-        self.click(shelf_box(GOODS.index(Good.CHEESE)))
+        self.click(WIDE.shelves[GOODS.index(Good.CHEESE)])
         self.assertEqual(game.coin, START_COIN + 5)
         self.assertEqual(note_text(game), "Sold the cheese for 5c")
         self.view.tick(0.1)
         self.assertFalse(self.view.grab().isNull())
 
     def test_closing_time_ends_the_day_with_what_was_made(self) -> None:
-        self.click(shelf_box(0))
+        self.click(WIDE.shelves[0])
         game = self.game()
         game.coin = START_COIN + 37
         game.score = 37

@@ -187,7 +187,7 @@ another module's private names.
 | 1 | `catalogue` | Loads the default tasks (the routine survey's ideas) from `data/catalogue.txt` (edit tasks there, not in code) |
 | 1 | `palette` | Light and dark palettes, rarity and skill colours, shared by the UI and tools |
 | 1 | `tavern` | The Tavern's layout: grid, panel sizes, moving, resizing, saving (no toolkit) |
-| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, tiers), `upgrades`, `cabinets` (the six games and their stats), `snake`, `mines`, `bricks`, `pinball`, `store`, `shed/` (`crops`, `pot`, `shed`: the Garden Shed worked out from its entries), `arcade/` (the core every game is built on: `core` (fixed steps, seeds, replays), `vector`, `collide` (a ball against walls, boxes and posts), `flipper`, `scores` (finished games, best scores)) |
+| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, tiers), `upgrades`, `cabinets` (the six games and their stats), `snake`, `mines`, `bricks`, `pinball`, `store` (and `store_layout`: the computer's and the phone's layouts), `shed/` (`crops`, `pot`, `shed`: the Garden Shed worked out from its entries), `arcade/` (the core every game is built on: `core` (fixed steps, seeds, replays), `vector`, `collide` (a ball against walls, boxes and posts), `flipper`, `scores` (finished games, best scores)) |
 | 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v9 and migrations), `retag` (moving built-in tasks onto the new stats), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings`, `ledger` (the games) |
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `receiver` (the computer taking a profile made on a phone), `discovery` (UDP) |
@@ -236,8 +236,8 @@ building it: [docs/install-android.md](docs/install-android.md). The design:
 - The phone has Today (press and hold to complete), quick add, a journal line, level and XP;
   the Tavern (coin and takings with Collect, and the games: Snake (swiped), Minesweeper
   (tap, press and hold to flag), Brick Breaker (slide to move, tap to serve), Pinball (hold
-  either half of the table to flip, hold Launch, tap Nudge) and the Garden Shed (tap a
-  supply, then tap pots) so far; the Storefront is on the computer for now); and Records,
+  either half of the table to flip, hold Launch, tap Nudge), the Garden Shed (tap a supply,
+  then tap pots) and the Storefront (tap shelves, Haggle, Order and Turn away)); and Records,
   with the desktop's sounds. It syncs by itself when opened and shortly after
   each change while Number Go Up is open on the computer; **Sync** in its top bar syncs now.
 

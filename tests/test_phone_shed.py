@@ -61,7 +61,6 @@ class TallLayoutTests(unittest.TestCase):
     def test_the_shed_is_on_the_phone_with_a_screen_of_its_own(self) -> None:
         self.assertTrue(on_phone(Cabinet.SHED))
         self.assertIsNone(phone_spec_for(Cabinet.SHED))
-        self.assertFalse(on_phone(Cabinet.STORE))
 
 
 class ShedTestCase(unittest.TestCase):
