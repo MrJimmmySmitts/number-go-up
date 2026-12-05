@@ -21,8 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from numbergoup.games.snake_levels.enemies import WAYS
-from numbergoup.games.snake_levels.maps import APPLE, DEN, SIZE, read_map
-from numbergoup.games.snake_levels.rooms import TREASURE
+from numbergoup.games.snake_levels.maps import APPLE, DEN, SIZE, TREASURE, read_map
 from numbergoup.games.snake_levels.things import Cell, Kind, Thing
 
 ChunkKey = tuple[int, int]

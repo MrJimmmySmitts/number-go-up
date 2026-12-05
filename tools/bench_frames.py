@@ -33,6 +33,7 @@ from flet.controls.base_control import BaseControl  # noqa: E402
 from flet.controls.object_patch import ObjectPatch  # noqa: E402
 from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa: E402
 
+from numbergoup.games.snake_levels.roam import Roam  # noqa: E402
 from numbergoup.palette import DARK  # noqa: E402
 from numbergoup.ui_mobile.arcade import shelf  # noqa: E402
 from numbergoup.ui_mobile.views.game_view import GameScreen  # noqa: E402
@@ -80,6 +81,17 @@ def snake_go(screen: GameScreen, frame: int) -> None:
         screen.play.tap(10, 10)
 
 
+def snake_slide(screen: GameScreen, frame: int) -> None:
+    """Start the snake, then slide the open world's view a cell every frame.
+
+    In play it slides at most once a move, so this is well past the worst.
+    """
+    snake_go(screen, frame)
+    game = screen.play.game
+    if frame and isinstance(game, Roam):
+        game.view = (game.view[0] + 1, game.view[1])
+
+
 def serve(screen: GameScreen, frame: int) -> None:
     """Serve the ball, so it's in play."""
     if frame == 0:
@@ -101,8 +113,9 @@ def mines_pan(screen: GameScreen, frame: int) -> None:
 
 
 CASES = [
-    Case("snake playing", shelf.SNAKE, "", (360, 360), snake_go, 25, 0.5),
-    Case("snake levels", shelf.SNAKE, "levels", (360, 360), snake_go, 25, 0.5),
+    Case("snake playing", shelf.SNAKE, "classic", (360, 360), snake_go, 25, 0.5),
+    Case("snake explore", shelf.SNAKE, "levels", (360, 360), snake_go, 25, 0.5),
+    Case("snake explore sliding", shelf.SNAKE, "levels", (360, 360), snake_slide, 25, 4.0),
     Case("mines expert idle", shelf.MINES, "expert", (360, 560), mines_start, 30, 0.1),
     Case("mines expert panning", shelf.MINES, "expert", (360, 560), mines_pan, 40, 2.0),
     Case("mines beginner idle", shelf.MINES, "beginner", (360, 560), mines_start, 25, 0.1),

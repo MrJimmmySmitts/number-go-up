@@ -248,23 +248,23 @@ class ArcadeTests(unittest.TestCase):
         self.window.open_game(Cabinet.SNAKE)
         self.assertTrue(present(self.window.pages).game.isVisible())
 
-    def test_snake_levels_take_the_snake_from_hearth(self) -> None:
-        from numbergoup.games.snake_levels.game import SnakeLevels
-        from numbergoup.games.snake_levels.modes import LEVELS
+    def test_the_open_world_takes_the_snake_from_hearth(self) -> None:
+        from numbergoup.games.snake_levels.modes import EXPLORE
+        from numbergoup.games.snake_levels.roam import Roam
         from numbergoup.service.arcade import variant_setting
         from numbergoup.ui_qt.arcade import snake
 
-        self.book.set_setting(variant_setting(Cabinet.SNAKE), LEVELS)
+        self.book.set_setting(variant_setting(Cabinet.SNAKE), EXPLORE)
         level = mock.patch.object(self.book.arcade, "stat_level", return_value=4)
         with mock.patch.dict(shelf_of(), {Cabinet.SNAKE: snake.SPEC}), level as asked:
             self.open()
             game = self.view.game
-            assert isinstance(game, SnakeLevels)
+            assert isinstance(game, Roam)
             self.assertEqual(game.stats.hearth, 4)
             asked.return_value = 5
             self.page.new_game()
             again = self.view.game
-            assert isinstance(again, SnakeLevels)
+            assert isinstance(again, Roam)
             self.assertEqual(again.stats.hearth, 5, "read again for each new game")
         asked.assert_called_with(Cabinet.SNAKE)
 
@@ -320,9 +320,12 @@ class ArcadeTests(unittest.TestCase):
         self.assertFalse(dialog.buttons["snake.gold"].isEnabled(), "too dear")
 
     def test_snake_is_on_the_shelf_and_plays(self) -> None:
+        from numbergoup.games.arcade.variants import CLASSIC
         from numbergoup.games.snake import Snake
+        from numbergoup.service.arcade import variant_setting
         from numbergoup.ui_qt.arcade import snake
 
+        self.book.set_setting(variant_setting(Cabinet.SNAKE), CLASSIC)
         with mock.patch.dict(shelf_of(), {Cabinet.SNAKE: snake.SPEC}):
             self.open()
         game = self.view.game

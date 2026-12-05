@@ -33,6 +33,7 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
 from numbergoup.games.pinball import Pinball
 from numbergoup.games.snake import Snake
+from numbergoup.games.snake_levels.roam import Roam
 from numbergoup.games.store import Store
 from numbergoup.games.store_layout import TALL
 from numbergoup.palette import DARK, LIGHT
@@ -85,7 +86,7 @@ class PlayTests(unittest.TestCase):
         self.assertEqual(play.note(), "")
         play.tap_control(Control.DOWN)
         game = play.game
-        assert isinstance(game, Snake)
+        assert isinstance(game, Roam), "the open world first"
         self.assertEqual(len(game.turns), 1)
         self.assertTrue(play.tick(0.5), "it moved")
         other = snake_play()
@@ -417,23 +418,22 @@ class GameScreenTests(PhoneTestCase):
         self.host.page.pop_dialog.assert_called_once()
         self.screen.stop()
 
-    def test_snake_levels_take_the_snake_from_hearth(self) -> None:
+    def test_the_open_world_takes_the_snake_from_hearth(self) -> None:
         from unittest import mock
 
         from numbergoup.games.arcade.player import Player
-        from numbergoup.games.snake_levels.game import SnakeLevels
-        from numbergoup.games.snake_levels.modes import LEVELS
+        from numbergoup.games.snake_levels.modes import EXPLORE
         from numbergoup.ui_mobile.views.game_view import GameScreen
 
         self.assertEqual(self.companion.player(Cabinet.SNAKE), Player(1, {}))
-        self.companion.set_variant(Cabinet.SNAKE, LEVELS)
+        self.companion.set_variant(Cabinet.SNAKE, EXPLORE)
         with mock.patch.object(self.companion, "player", return_value=Player(3)):
             screen = GameScreen(self.host, SNAKE, seed=1)
             game = screen.play.game
-            assert isinstance(game, SnakeLevels)
+            assert isinstance(game, Roam)
             self.assertEqual(game.stats.hearth, 3)
             screen.new_game()
-            self.assertIsInstance(screen.play.game, SnakeLevels, "still Levels")
+            self.assertIsInstance(screen.play.game, Roam, "still the open world")
 
     def test_a_box_for_each_prize_the_game_earns(self) -> None:
         from dataclasses import replace
@@ -488,6 +488,11 @@ class GameScreenTests(PhoneTestCase):
         self.host.page.pop_dialog.assert_called_once()
 
     def test_the_arrows_play_and_the_end_is_noted(self) -> None:
+        from numbergoup.games.arcade.variants import CLASSIC
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        self.companion.set_variant(Cabinet.SNAKE, CLASSIC)  # it has a wall to end on
+        self.screen = GameScreen(self.host, SNAKE, seed=1)
         play = self.screen.play
         pad = self.screen.pad
         assert pad is not None

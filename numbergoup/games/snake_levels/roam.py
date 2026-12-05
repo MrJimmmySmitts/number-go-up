@@ -11,6 +11,8 @@ length is health, bumps stall it, enemies bite. What the open world adds:
 * **Food doesn't grow back**: each chunk has its own few apples, and a crate may
   drop one.
 * **Only enemies near the head move** (:data:`~numbergoup.games.snake_levels.world.NEAR`).
+* **The view follows the head** (:mod:`numbergoup.games.snake_levels.view`); the
+  chunks near it are made as the head comes, so what's in view is there to draw.
 * A run goes on until the snake has no length left, or runs into itself.
 
 The score: an apple 1, an enemy or obstacle its worth when beaten, and each new
@@ -24,19 +26,24 @@ from numbergoup.games.snake_levels.chunks import Maker, chunk_of, make_chunk, ri
 from numbergoup.games.snake_levels.crawl import Crawler
 from numbergoup.games.snake_levels.stats import SnakeStats
 from numbergoup.games.snake_levels.things import Cell, Thing
+from numbergoup.games.snake_levels.view import centred, follow
 from numbergoup.games.snake_levels.world import World
 
 START_LENGTH = 6
 RING_POINTS = 10
 START_PACE = 14  # steps between moves in the den
 FASTEST_PACE = 8
+TOP = 1
+"""The rows above the view, for the ring and the length (the view starts there)."""
+BOTTOM = 1
+"""The rows under the view, for what Hearth gives the snake."""
 
 
 class Roam(Crawler):
     """One run in the open world, played with the snake's ``stats`` (from Hearth level)."""
 
-    width = float(COLUMNS)  # the view
-    height = float(ROWS)
+    width = float(COLUMNS)
+    height = float(TOP + ROWS + BOTTOM)
 
     def __init__(
         self, seed: int, stats: SnakeStats | None = None, maker: Maker = make_chunk
@@ -46,6 +53,8 @@ class Roam(Crawler):
         self.world = World(seed, maker)
         self.furthest = 0  # the furthest ring reached
         self.lay_out(self.world.start, START_LENGTH)
+        self.view = centred(self.head)  # the view's top left cell
+        self.world.around(self.head)
 
     # ----- what the UI reads -----
 
@@ -95,7 +104,12 @@ class Roam(Crawler):
         return self.world.food_near(self.head)
 
     def arrived(self, cell: Cell) -> None:
-        """Score a ring further out than any before, and quicken."""
+        """Follow with the view, make the chunks near, and score a ring further out than before.
+
+        A new ring quickens the snake too.
+        """
+        self.view = follow(self.view, cell)
+        self.world.around(cell)
         ring = ring_of(chunk_of(cell))
         if ring > self.furthest:
             self.score += RING_POINTS * (ring - self.furthest)

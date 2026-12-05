@@ -1,6 +1,6 @@
 """How the enemies move: where each wants to go next (no toolkit).
 
-:func:`next_cell` only chooses; the game (:mod:`numbergoup.games.snake_levels.game`)
+:func:`next_cell` only chooses; the game (:mod:`numbergoup.games.snake_levels.crawl`)
 then moves the enemy, or lets it bite the snake or take an apple. All of it
 draws on the game's seeded randomness, so a game replays exactly.
 

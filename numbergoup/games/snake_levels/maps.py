@@ -1,7 +1,6 @@
 """The open world's chunk maps: reading one, and the den the snake starts in (no toolkit).
 
-A chunk's map is one string per row, each character a cell, as a room's is
-(:mod:`numbergoup.games.snake_levels.rooms`): a space is free, ``S`` is where the
+A chunk's map is one string per row, each character a cell: a space is free, ``S`` is where the
 snake's head starts (heading right), ``T`` a treasure crate, ``a`` an apple, and
 any other character a :class:`~numbergoup.games.snake_levels.things.Kind`'s. A
 row shorter than the chunk is free to its end.
@@ -11,11 +10,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from numbergoup.games.snake_levels.rooms import START, TREASURE
 from numbergoup.games.snake_levels.things import Cell, Kind, Thing, treasure_crate
 
 SIZE = 16
 """A chunk's cells across and down."""
+START = "S"
+TREASURE = "T"
 APPLE = "a"
 
 

@@ -12,13 +12,14 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from arcadekit.core import Control, Phase, replay
+from snake_worlds import EMPTY, START_ROW, den, maps, tap
 
+from numbergoup.games.snake import COLUMNS, ROWS
 from numbergoup.games.snake_levels.chunks import (
     DEN_KEY,
     VACUUM_FROM,
     Chunk,
     ChunkKey,
-    Maker,
     all_reachable,
     chunk_of,
     generate,
@@ -35,38 +36,21 @@ from numbergoup.games.snake_levels.roam import (
 )
 from numbergoup.games.snake_levels.stats import for_level
 from numbergoup.games.snake_levels.things import Kind, Thing
+from numbergoup.games.snake_levels.view import (
+    MARGIN_ACROSS,
+    MARGIN_DOWN,
+    centred,
+    follow,
+    in_view,
+)
 from numbergoup.games.snake_levels.world import World
-
-EMPTY = ("",) * SIZE
-START_ROW = 8
-
-
-def maps(rows_by_key: dict[ChunkKey, tuple[str, ...]]) -> Maker:
-    """Return a maker that reads the given maps, and makes every other chunk empty."""
-
-    def make(seed: int, key: ChunkKey) -> Chunk:
-        del seed
-        read = read_map(rows_by_key.get(key, EMPTY), (key[0] * SIZE, key[1] * SIZE))
-        return Chunk(key, {t.cell: t for t in read.things}, set(read.food), read.start)
-
-    return make
-
-
-def den(row: str) -> tuple[str, ...]:
-    """Return a den that's empty but for ``row``, the start's row (the start at x 4)."""
-    return tuple(row if y == START_ROW else "" for y in range(SIZE))
 
 
 def play(row: str, more: dict[ChunkKey, tuple[str, ...]] | None = None) -> Roam:
-    """Return a run in an empty world but for the den's ``row`` and ``more``, set off right."""
+    """Return a run at its real pace, in an empty world but for the den's ``row``, set off."""
     game = Roam(1, maker=maps({DEN_KEY: den(row), **(more or {})}))
     tap(game, Control.RIGHT)
     return game
-
-
-def tap(game: Roam, control: Control) -> None:
-    game.press(control)
-    game.release(control)
 
 
 def moves(game: Roam, count: int) -> None:
@@ -190,13 +174,54 @@ class WorldTests(unittest.TestCase):
         self.assertIn((16, 3), world.chunk((1, 0)).things)
 
     def test_only_enemies_round_the_head_are_near(self) -> None:
-        world = World(1, maps({(1, 1): ("b", *EMPTY[1:]), (2, 0): ("b", *EMPTY[1:])}))
+        world = World(1, maps({(2, 1): ("b", *EMPTY[1:]), (3, 0): ("b", *EMPTY[1:])}))
         near = world.enemies_near((8, 8))
-        self.assertEqual([thing.cell for thing in near], [(SIZE, SIZE)])
+        self.assertEqual([thing.cell for thing in near], [(2 * SIZE, SIZE)])
+
+    def test_only_chunks_already_made_are_over_a_box(self) -> None:
+        world = World(1, maps({}))
+        self.assertEqual(world.made_over((-4, -4), 24, 16), [])
+        world.chunk((0, 0))
+        world.chunk((1, 0))
+        world.chunk((5, 5))
+        made = world.made_over((-4, -4), 24, 16)
+        self.assertEqual([chunk.key for chunk in made], [(0, 0), (1, 0)])
+        self.assertFalse(set(world.chunks) - {(0, 0), (1, 0), (5, 5)}, "none made")
 
     def test_food_near_is_in_order(self) -> None:
         world = World(1, maps({DEN_KEY: ("  a a", "a", *EMPTY[2:])}))
         self.assertEqual(world.food_near((0, 0)), ((2, 0), (4, 0), (0, 1)))
+
+
+class ViewTests(unittest.TestCase):
+    def test_the_view_starts_round_the_head(self) -> None:
+        self.assertEqual(centred((7, 8)), (7 - COLUMNS // 2, 8 - ROWS // 2))
+        self.assertTrue(in_view((0, 0), (0, 0)))
+        self.assertTrue(in_view((0, 0), (COLUMNS - 1, ROWS - 1)))
+        self.assertFalse(in_view((0, 0), (COLUMNS, 0)))
+        self.assertFalse(in_view((0, 0), (0, -1)))
+
+    def test_the_view_keeps_still_within_its_margins(self) -> None:
+        view = (0, 0)
+        for cell in ((MARGIN_ACROSS, MARGIN_DOWN), (COLUMNS - 1 - MARGIN_ACROSS, 8)):
+            self.assertEqual(follow(view, cell), view)
+
+    def test_the_view_moves_just_enough_past_them(self) -> None:
+        self.assertEqual(follow((0, 0), (COLUMNS - MARGIN_ACROSS, 8)), (1, 0))
+        self.assertEqual(follow((0, 0), (MARGIN_ACROSS - 3, 8)), (-3, 0))
+        self.assertEqual(follow((0, 0), (8, ROWS - MARGIN_DOWN)), (0, 1))
+        self.assertEqual(follow((0, 0), (8, MARGIN_DOWN - 2)), (0, -2))
+
+    def test_the_view_follows_a_run(self) -> None:
+        game = play("    S")
+        start = game.view
+        self.assertTrue(in_view(game.view, game.head))
+        moves(game, 30)
+        self.assertGreater(game.view[0], start[0], "it moved right with the head")
+        self.assertEqual(game.view[1], start[1])
+        self.assertEqual(game.head[0] - game.view[0], COLUMNS - 1 - MARGIN_ACROSS)
+        made = {chunk.key for chunk in game.world.made_over(game.view, COLUMNS, ROWS)}
+        self.assertEqual(made, {chunk_of(game.view), chunk_of((game.view[0] + COLUMNS - 1, 0))})
 
 
 class RoamTests(unittest.TestCase):

@@ -20,8 +20,8 @@ from numbergoup.games.snake_levels.chunks import (
 from numbergoup.games.snake_levels.maps import SIZE
 from numbergoup.games.snake_levels.things import Cell, Thing
 
-NEAR = 1
-"""How many chunks round the head's own are near enough to move."""
+NEAR = 2
+"""How many chunks round the head's own are near enough to move (the view is inside them)."""
 
 
 class World:
@@ -57,6 +57,13 @@ class World:
             for dy in range(-NEAR, NEAR + 1)
             for dx in range(-NEAR, NEAR + 1)
         ]
+
+    def made_over(self, corner: Cell, width: int, height: int) -> list[Chunk]:
+        """Return the chunks already made that overlap the box at ``corner`` (making none)."""
+        left, top = chunk_of(corner)
+        right, bottom = chunk_of((corner[0] + width - 1, corner[1] + height - 1))
+        keys = [(x, y) for y in range(top, bottom + 1) for x in range(left, right + 1)]
+        return [self.chunks[key] for key in keys if key in self.chunks]
 
     # ----- things -----
 

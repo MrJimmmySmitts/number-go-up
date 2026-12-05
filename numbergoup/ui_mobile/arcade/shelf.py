@@ -92,10 +92,11 @@ SNAKE = PhoneSpec(
     (
         "Tap the arrows under the board to steer.",
         "Tap the board, or an arrow, to set off.",
+        "Explore: the world has no edge, and gets harder each ring further out. Your length"
+        " is your health: running into something costs a cell; turn away, or keep going to"
+        " bash it. Apples don't grow back, so keep moving.",
         "Classic: eat apples to grow, and don't hit the walls or yourself. It speeds up as it"
         " grows.",
-        "Levels: your length is your health. Running into something costs a cell; turn away,"
-        " or keep going to bash it. Clear each room's goal; the length left scores too.",
         "Once it's over, tap the board to play again.",
     ),
     ready="Tap, or an arrow, to set off",

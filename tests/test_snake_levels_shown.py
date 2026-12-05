@@ -1,4 +1,4 @@
-"""Tests for Snake's levels on screen: the drawing, the two variants, and their records."""
+"""Tests for Snake's open world on screen: the drawing, the two variants, and their records."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from arcadekit.core import Control
+from snake_worlds import EMPTY, den, maps, play, put, steps
 
 from numbergoup.drawing.snake_levels import draw, draw_snake, header_text
 from numbergoup.drawing.snake_look import look_of
@@ -22,15 +23,13 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import Entry
 from numbergoup.games.prizes.catalogue import BY_KEY, CATALOGUE, Slot
 from numbergoup.games.snake import Snake
-from numbergoup.games.snake_levels.game import TOP, SnakeLevels
-from numbergoup.games.snake_levels.modes import CLASSIC, LEVELS, MODES, boxes_earned, make
-from numbergoup.games.snake_levels.rooms import HANDMADE, Goal, Room
+from numbergoup.games.snake_levels.chunks import DEN_KEY
+from numbergoup.games.snake_levels.modes import CLASSIC, EXPLORE, MODES, boxes_earned, make
+from numbergoup.games.snake_levels.roam import TOP, Roam
 from numbergoup.games.snake_levels.stats import for_level
 from numbergoup.games.snake_levels.things import Kind, Thing, treasure_crate
 from numbergoup.palette import DARK, LIGHT
 from numbergoup.ui_mobile.arcade.shelf import SNAKE
-
-ROW = ("",) * 7 + ("    S",) + ("",) * 8
 
 
 class Recorder:
@@ -54,11 +53,12 @@ class Recorder:
         return [args[2] for args in self.named("text")]
 
 
-def everything() -> SnakeLevels:
-    """Return a run in a room holding one of everything, the snake set off."""
-    game = SnakeLevels(1, rooms=[Room("All", ROW, Goal.APPLES, apples=5)])
-    cells = iter((x, 2) for x in range(0, 24, 2))
-    game.things = [Thing(kind, next(cells)) for kind in Kind] + [treasure_crate(next(cells))]
+def everything() -> Roam:
+    """Return a run with one of everything in view, the snake set off."""
+    game = Roam(1, maker=maps({DEN_KEY: den("    S  a")}))
+    left, top = game.view
+    cells = iter((left + x, top + 2) for x in range(0, 24, 2))
+    put(game, *[Thing(kind, next(cells)) for kind in Kind], treasure_crate(next(cells)))
     game.press(Control.RIGHT)
     return game
 
@@ -71,25 +71,74 @@ class DrawingTests(unittest.TestCase):
             self.assertEqual(sketch.named("frame"), [(0, TOP, 24, 16)])
             letters = set(sketch.words())
             self.assertTrue({"b", "B", "m", "r", "V"} <= letters, "a letter on each enemy")
-            self.assertIn("Level 1: All", letters)
-            self.assertIn(SnakeLevels(1).stats.summary, letters, "under the board")
+            self.assertIn("Ring 0", letters)
+            self.assertIn(Roam(1).stats.summary, letters, "under the view")
 
-    def test_the_line_above_says_the_goal_so_far(self) -> None:
+    def test_the_line_above_says_the_ring_and_the_length(self) -> None:
         game = everything()
-        self.assertEqual(header_text(game), ("Level 1: All", "Eat 5 apples: 0 of 5", "Length 6"))
-        enemies = SnakeLevels(1, rooms=[HANDMADE[1]])
-        self.assertEqual(header_text(enemies)[1], "Beat every enemy: 3 left")
-        door = SnakeLevels(1, rooms=[HANDMADE[2]])
-        self.assertEqual(header_text(door)[1], "Eat 6 apples, then reach the door: 0 of 6")
-        door.door_open = True
-        self.assertEqual(header_text(door)[1], "The door is open: reach it")
+        self.assertEqual(header_text(game), ("Ring 0", "Furthest ring 0", "Length 6"))
+        game.furthest = 3
+        self.assertEqual(header_text(game)[1], "Furthest ring 3")
+
+    def test_only_what_is_in_view_is_drawn_where_it_falls(self) -> None:
+        game = Roam(1, maker=maps({DEN_KEY: den("    S a"), (3, 0): ("a", *EMPTY[1:])}))
+        game.world.chunk((3, 0))
+        sketch = Recorder()
+        draw(sketch, game)  # type: ignore[arg-type]
+        left, top = game.view
+        apple = (6 - left + 0.5, TOP + 8 - top + 0.5)
+        apples = [args for args in sketch.named("circle") if (args[0].x, args[0].y) == apple]
+        self.assertTrue(apples, "the den's apple, placed by the view")
+        far = [args for args in sketch.named("circle") if args[0].x > 24]
+        self.assertFalse(far, "the far chunk's apple isn't drawn")
+        boxes = sketch.named("box")
+        self.assertTrue(all(-1 < args[0] < 24 for args in boxes), "nothing off the view")
+
+    def test_a_moving_view_moves_the_things_not_the_chequer(self) -> None:
+        game = everything()
+
+        def drawn() -> tuple[list[Any], list[Any]]:
+            sketch = Recorder()
+            draw(sketch, game)  # type: ignore[arg-type]
+            boxes = sketch.named("box")
+            return [b for b in boxes if b[2] == 1], [b for b in boxes if b[2] < 1]
+
+        chequer, things = drawn()
+        game.view = (game.view[0] + 1, game.view[1])
+        chequer_after, things_after = drawn()
+        self.assertEqual(chequer_after, chequer)
+        self.assertNotEqual(things_after, things)
+
+    def test_an_enemy_moving_leaves_the_order_of_the_rest(self) -> None:
+        game = everything()
+
+        def shapes() -> list[Any]:
+            sketch = Recorder()
+            draw(sketch, game)  # type: ignore[arg-type]
+            return sketch.marks
+
+        before = shapes()
+        bunny = next(t for t in game.enemies if t.kind is Kind.BUNNY)
+        game.relocate(bunny, (bunny.cell[0], bunny.cell[1] + 1))
+        after = shapes()
+        changed = [i for i, (a, b) in enumerate(zip(before, after, strict=True)) if a != b]
+        enemies_from = next(i for i, mark in enumerate(before) if mark[0] == "circle")
+        self.assertTrue(changed)
+        self.assertTrue(all(i >= enemies_from for i in changed), "only what's drawn after it")
+
+    def test_a_snake_partly_out_of_view_is_drawn_in_runs(self) -> None:
+        game = play("    S", speed=4)
+        steps(game, 4 * 20)
+        game.view = (game.head[0] - 3, game.view[1])  # two of its six cells off the left
+        sketch = Recorder()
+        draw(sketch, game)  # type: ignore[arg-type]
+        body = [args for args in sketch.named("box") if args[2] < 1]  # the cells inset
+        self.assertEqual(len(body), 4, "the head and the three cells behind it in view")
+        self.assertTrue(all(args[0] >= 0 for args in body))
 
     def test_a_stall_and_a_crash_are_marked(self) -> None:
-        stalled = SnakeLevels(1, rooms=[Room("Wall", (*ROW[:7], "    S#", *ROW[8:]), Goal.APPLES)])
-        stalled.apples = [(0, 0)]
-        stalled.press(Control.RIGHT)
-        for _ in range(stalled.steps_per_move):
-            stalled.step()
+        stalled = play("    S#")
+        steps(stalled, stalled.steps_per_move)
         self.assertTrue(stalled.stalled)
         sketch = Recorder()
         draw(sketch, stalled)  # type: ignore[arg-type]
@@ -104,7 +153,7 @@ class DrawingTests(unittest.TestCase):
         self.assertTrue(any(kw.get("line") == LIGHT.red for _, _, kw in sketch.marks))
 
     def test_either_variant_draws(self) -> None:
-        for game, top in ((Snake(1), 0), (SnakeLevels(1), TOP)):
+        for game, top in ((Snake(1), 0), (Roam(1), TOP)):
             sketch = Recorder()
             draw_snake(sketch, game)  # type: ignore[arg-type]
             self.assertEqual(sketch.named("frame")[0][1], top)
@@ -123,7 +172,7 @@ class LookTests(unittest.TestCase):
 
     def test_both_variants_draw_in_what_is_worn(self) -> None:
         worn = {slot: next(c for c in CATALOGUE if c.slot is slot) for slot in Slot}
-        for game in (Snake(1), SnakeLevels(1)):
+        for game in (Snake(1), everything()):
             with self.subTest(type(game).__name__):
                 game.worn = worn
                 sketch = Recorder()
@@ -141,25 +190,26 @@ class LookTests(unittest.TestCase):
 
 
 class VariantTests(unittest.TestCase):
-    def test_classic_and_levels(self) -> None:
-        self.assertEqual([key for key, _ in MODES], [CLASSIC, LEVELS])
-        self.assertIsInstance(make(1, LEVELS), SnakeLevels)
+    def test_the_open_world_first_then_the_classic(self) -> None:
+        self.assertEqual(MODES, ((EXPLORE, "Explore"), (CLASSIC, "Classic")))
+        self.assertEqual(EXPLORE, "levels", "the levels' key, so their bests carry over")
+        self.assertIsInstance(make(1, EXPLORE), Roam)
+        self.assertIsInstance(make(1, "anything else"), Roam)
         worn = {Slot.BODY: BY_KEY["snake.moss"]}
-        made = make(1, LEVELS, Player(4, worn))
-        assert isinstance(made, SnakeLevels)
+        made = make(1, EXPLORE, Player(4, worn))
+        assert isinstance(made, Roam)
         self.assertEqual(made.stats, for_level(4), "Hearth's level gives the snake its stats")
         self.assertEqual(made.worn, worn, "dressed in what's worn")
-        for key in (CLASSIC, "", "anything else"):
-            classic = make(1, key, Player(4, worn))
-            self.assertIsInstance(classic, Snake)
-            self.assertEqual(classic.worn, worn)
+        classic = make(1, CLASSIC, Player(4, worn))
+        self.assertIsInstance(classic, Snake)
+        self.assertEqual(classic.worn, worn)
 
-    def test_a_box_for_each_level_cleared(self) -> None:
-        game = make(1, LEVELS)
-        assert isinstance(game, SnakeLevels)
+    def test_a_box_for_each_new_ring_reached(self) -> None:
+        game = make(1, EXPLORE)
+        assert isinstance(game, Roam)
         self.assertEqual(boxes_earned(game), 0)
-        game.level = 3
-        self.assertEqual(boxes_earned(game), 2)
+        game.furthest = 3
+        self.assertEqual(boxes_earned(game), 3)
         self.assertEqual(boxes_earned(make(1, CLASSIC)), 0, "Classic earns none")
 
     def test_both_uis_offer_them(self) -> None:
@@ -168,7 +218,7 @@ class VariantTests(unittest.TestCase):
         for spec in (SPEC, SNAKE):
             with self.subTest(type(spec).__name__):
                 self.assertEqual(spec.variants, MODES)
-                self.assertIsInstance(spec.make(1, LEVELS, Player()), SnakeLevels)
+                self.assertIsInstance(spec.make(1, EXPLORE, Player()), Roam)
 
     def test_snake_games_from_before_count_as_classic(self) -> None:
         at = datetime(2026, 12, 5, tzinfo=UTC)
@@ -181,12 +231,12 @@ class VariantTests(unittest.TestCase):
             [
                 played("snake", 30, ""),
                 played("snake", 20, CLASSIC),
-                played("snake", 90, LEVELS),
+                played("snake", 90, EXPLORE),
                 played("pinball", 5, ""),
             ]
         )
         self.assertEqual(scores.best(Cabinet.SNAKE, CLASSIC), 30)
-        self.assertEqual(scores.best(Cabinet.SNAKE, LEVELS), 90)
+        self.assertEqual(scores.best(Cabinet.SNAKE, EXPLORE), 90, "Levels' best is Explore's")
         self.assertEqual(scores.best(Cabinet.SNAKE, ""), 30, "asking with none means Classic")
         self.assertEqual(scores.best(Cabinet.PINBALL, ""), 5, "a game without variants keeps none")
 

@@ -1,4 +1,4 @@
-"""The snake's own rules, shared by its levels and its open world (no toolkit).
+"""The snake's own rules: moving, bumping into things and being bitten (no toolkit).
 
 The snake moves as in the classic (:mod:`numbergoup.games.snake`): queued
 turns, the tail moving first. What's new:
@@ -16,7 +16,7 @@ turns, the tail moving first. What's new:
 * A snake with no length left, or that runs into itself, ends the game.
 
 :class:`Crawler` keeps the snake and these rules; a subclass says where things
-and food are, which enemies move, and what eating and beating things lead to.
+and food are, which enemies move, and what reaching a cell leads to.
 """
 
 from __future__ import annotations
@@ -47,9 +47,7 @@ class Crawler(ArcadeGame):
 
     A subclass gives :attr:`pace`, :attr:`enemies`, :meth:`thing_at`,
     :meth:`remove`, :meth:`has_food`, :meth:`take_food`, :meth:`add_food` and
-    :meth:`food_in_sight`, and may use :meth:`outside`, :meth:`walk_into`,
-    :meth:`relocate`, :meth:`arrived`, :meth:`ate`, :meth:`beaten` and
-    :meth:`taken`.
+    :meth:`food_in_sight`, :meth:`relocate` and :meth:`arrived`.
     """
 
     def __init__(self, seed: int, stats: SnakeStats | None = None) -> None:
@@ -104,31 +102,13 @@ class Crawler(ArcadeGame):
         """Return the food the enemies can see."""
         raise NotImplementedError
 
-    def outside(self, cell: Cell) -> bool:
-        """Return whether ``cell`` is off the board (nowhere is, here)."""
-        del cell
-        return False
-
-    def walk_into(self, cell: Cell, thing: Thing) -> bool:
-        """Do something other than bump on reaching ``thing``; return whether it did (no)."""
-        del cell, thing
-        return False
-
     def relocate(self, thing: Thing, cell: Cell) -> None:
         """Move an enemy to ``cell``."""
-        thing.cell = cell
+        raise NotImplementedError
 
     def arrived(self, cell: Cell) -> None:
-        """Note the head reaching ``cell`` (nothing, here)."""
-
-    def ate(self, cell: Cell) -> None:
-        """Note the snake eating the food at ``cell`` (nothing more, here)."""
-
-    def beaten(self, thing: Thing) -> None:
-        """Note ``thing`` broken by the snake (nothing more, here)."""
-
-    def taken(self, cell: Cell) -> None:
-        """Note an enemy taking the food at ``cell`` (nothing more, here)."""
+        """Note the head reaching ``cell``."""
+        raise NotImplementedError
 
     # ----- what the UI reads -----
 
@@ -164,9 +144,7 @@ class Crawler(ArcadeGame):
         return (way.across, way.down) == (neck_x - x, neck_y - y)
 
     def blocked(self, cell: Cell) -> bool:
-        """Return whether an enemy can't move into ``cell`` (off the board, or something there)."""
-        if self.outside(cell):
-            return True
+        """Return whether an enemy can't move into ``cell``: something solid is there."""
         thing = self.thing_at(cell)
         return thing is not None and thing.kind.solid
 
@@ -238,12 +216,7 @@ class Crawler(ArcadeGame):
             self.way = self.turns.popleft()
         x, y = self.head
         ahead = (x + self.way.across, y + self.way.down)
-        if self.outside(ahead):
-            self._bump(ahead, None)
-            return
         thing = self.thing_at(ahead)
-        if thing is not None and self.walk_into(ahead, thing):
-            return
         if thing is not None and thing.kind.solid:
             self._bump(ahead, thing)
             return
@@ -265,7 +238,6 @@ class Crawler(ArcadeGame):
             self.take_food(ahead)
             self.score += APPLE_POINTS
             self.grow += self.stats.growth
-            self.ate(ahead)
         self.arrived(ahead)
 
     def lose_cell(self) -> None:
@@ -286,15 +258,15 @@ class Crawler(ArcadeGame):
         while self.turns and self.back(self.turns[0]):
             self.turns.popleft()
 
-    def _bump(self, cell: Cell, thing: Thing | None) -> None:
-        """Run into ``thing`` (``None``: a wall): harm it, lose length, stall unless it broke."""
+    def _bump(self, cell: Cell, thing: Thing) -> None:
+        """Run into ``thing``: harm it, lose length, and stall unless it broke."""
         self.bumped = cell
-        broke = thing is not None and thing.harm(self.stats.damage)
+        broke = thing.harm(self.stats.damage)
         if self.random.random() >= self.stats.save_chance:
             self.lose_cell()
         if self.over:
             return
-        if thing is not None and broke:
+        if broke:
             self._broke(thing)
         else:
             self.stall = self.stats.window
@@ -305,7 +277,6 @@ class Crawler(ArcadeGame):
         self.score += thing.points
         if thing.kind is Kind.CRATE and (thing.treasure or self.random.random() < CRATE_DROP):
             self.add_food(thing.cell)
-        self.beaten(thing)
 
     def _move_enemies(self) -> None:
         sight = Sight(frozenset(self.body), self.body[-1], self.food_in_sight(), self.stats.notice)
@@ -326,7 +297,6 @@ class Crawler(ArcadeGame):
             self.relocate(thing, cell)
             if thing.kind in TAKERS and self.has_food(cell):
                 self.take_food(cell)
-                self.taken(cell)
 
     def _bitten(self, thing: Thing) -> None:
         """``thing`` bites a cell off the snake's tail, turns away and rests."""

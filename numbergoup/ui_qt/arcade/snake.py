@@ -1,4 +1,4 @@
-"""Snake's spec for the shelf: the classic and the levels (drawn by numbergoup.drawing)."""
+"""Snake's spec for the shelf: the open world and the classic (drawn by numbergoup.drawing)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ SPEC = GameSpec(
     Cabinet.SNAKE,
     make,
     draw_snake,
-    "Arrow keys or WASD steer. In Levels, running into something costs a cell:"
+    "Arrow keys or WASD steer. In Explore, running into something costs a cell:"
     " turn away, or keep going to bash it",
     ready="Press an arrow key to set off",
     variants=MODES,

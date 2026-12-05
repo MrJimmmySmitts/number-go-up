@@ -1,11 +1,15 @@
-"""Snake's levels drawn: placeholder shapes for the cast until the art comes (no toolkit).
+"""Snake's open world drawn: placeholder shapes for the cast until the art comes (no toolkit).
 
-A line above the board says the level, the goal and how far along it is, and
-the length; a line under it, what Hearth gives the snake. Each thing is a plain
-shape in a colour, with a letter for an enemy and dots for health still to take,
-so the cast reads at a glance on a phone.
-The snake shows where it's stalled. :func:`draw_snake` draws either of Snake's
-variants, for the UIs' specs.
+Only what's in the view is drawn (:mod:`numbergoup.games.snake_levels.view`),
+each cell where it falls in the view. A line above it says the ring the head is
+in, the furthest reached, and the length; a line under it, what Hearth gives the
+snake. The chequer stays with the screen, so a view that moves changes only the
+things on it (the phone sends only what changed). Everything is drawn in an order
+that holds from frame to frame, the cast's enemies last, so an enemy moving
+doesn't shift what's drawn after it. Each thing is a plain shape in a colour,
+with a letter for an enemy and dots for health still to take, so the cast reads
+at a glance on a phone. The snake shows where it's stalled. :func:`draw_snake`
+draws either of Snake's variants, for the UIs' specs.
 """
 
 from __future__ import annotations
@@ -17,9 +21,9 @@ from sketchkit.sketch import XY, Sketch
 from numbergoup.drawing import snake as classic
 from numbergoup.drawing.snake_look import SnakeLook, draw_trail, look_of
 from numbergoup.games.snake import COLUMNS, ROWS, Snake
-from numbergoup.games.snake_levels.game import BOTTOM, TOP, SnakeLevels
-from numbergoup.games.snake_levels.rooms import Goal
-from numbergoup.games.snake_levels.things import Kind, Thing
+from numbergoup.games.snake_levels.roam import BOTTOM, TOP, Roam
+from numbergoup.games.snake_levels.things import Cell, Kind, Thing
+from numbergoup.games.snake_levels.view import in_view
 
 GAP = 0.08  # between cells, in cells
 PIP = 0.08  # a health dot's radius, in cells
@@ -32,16 +36,21 @@ LETTERS = {
 }
 
 
-def draw_snake(sketch: Sketch, game: Snake | SnakeLevels) -> None:
+def draw_snake(sketch: Sketch, game: Snake | Roam) -> None:
     """Draw either of Snake's variants."""
-    if isinstance(game, SnakeLevels):
+    if isinstance(game, Roam):
         draw(sketch, game)
     else:
         classic.draw(sketch, game)
 
 
-def draw(sketch: Sketch, game: SnakeLevels) -> None:
-    """Draw the line above the board, the board, its things, the apples and the snake."""
+def header_text(game: Roam) -> tuple[str, str, str]:
+    """Return the line above the view: the ring the head is in, the furthest, the length."""
+    return f"Ring {game.ring}", f"Furthest ring {game.furthest}", f"Length {game.length}"
+
+
+def draw(sketch: Sketch, game: Roam) -> None:
+    """Draw the line above the view, the view's cells, things and food, and the snake."""
     colours = sketch.colours
     _header(sketch, game)
     sketch.text(
@@ -56,37 +65,71 @@ def draw(sketch: Sketch, game: SnakeLevels) -> None:
     for row in range(ROWS):
         for column in range(row % 2, COLUMNS, 2):  # a faint chequer to count cells by
             sketch.box(column, TOP + row, 1, 1, fill=look.board)
-    for thing in game.things:
-        _thing(sketch, thing, open_door=game.door_open)
-    for x, y in game.apples:
-        sketch.circle(Vec(x + 0.5, TOP + y + 0.5), classic.APPLE, fill=look.apple)
+    still, enemies, food = _in_view(game)
+    for thing in still:
+        _thing(sketch, thing, _place(game, thing.cell))
+    for cell in food:
+        x, y = _place(game, cell)
+        sketch.circle(Vec(x + 0.5, y + 0.5), classic.APPLE, fill=look.apple)
+    for thing in enemies:
+        _thing(sketch, thing, _place(game, thing.cell))
     _snake(sketch, game, look)
 
 
-def header_text(game: SnakeLevels) -> tuple[str, str, str]:
-    """Return the line above the board: the level, the goal so far, and the length."""
-    room = game.room
-    if room.goal is Goal.ENEMIES:
-        left = len(game.enemies)
-        goal = f"{room.aim}: {left} left"
-    elif room.goal is Goal.DOOR and game.door_open:
-        goal = "The door is open: reach it"
-    else:
-        goal = f"{room.aim}: {min(game.eaten, room.apples)} of {room.apples}"
-    return f"Level {game.level}: {room.name}", goal, f"Length {game.length}"
+def _in_view(game: Roam) -> tuple[list[Thing], list[Thing], list[Cell]]:
+    """Return what's in view: the things that stay put, the enemies, and the food, by cell."""
+    still: list[Thing] = []
+    enemies: list[Thing] = []
+    food: list[Cell] = []
+    for chunk in game.world.made_over(game.view, COLUMNS, ROWS):
+        for cell, thing in chunk.things.items():
+            if in_view(game.view, cell):
+                (enemies if thing.kind.enemy else still).append(thing)
+        food.extend(cell for cell in chunk.food if in_view(game.view, cell))
+    return sorted(still, key=_by_cell), sorted(enemies, key=_by_cell), sorted(food)
 
 
-def _header(sketch: Sketch, game: SnakeLevels) -> None:
-    level, goal, length = header_text(game)
+def _by_cell(thing: Thing) -> Cell:
+    return thing.cell
+
+
+def _runs_in_view(game: Roam) -> list[list[Cell]]:
+    """Return the body's cells in view, tail first, in unbroken runs (a trail joins each)."""
+    runs: list[list[Cell]] = []
+    run: list[Cell] = []
+    for cell in reversed(game.body):
+        if in_view(game.view, cell):
+            run.append(cell)
+        elif run:
+            runs.append(run)
+            run = []
+    if run:
+        runs.append(run)
+    return runs
+
+
+def _corner(game: Roam, cell: Cell, inset: float) -> tuple[float, float]:
+    """Return where a shape ``inset`` into ``cell`` starts."""
+    x, y = _place(game, cell)
+    return x + inset, y + inset
+
+
+def _place(game: Roam, cell: Cell) -> tuple[int, int]:
+    """Return where ``cell``'s top left corner is drawn."""
+    return cell[0] - game.view[0], TOP + cell[1] - game.view[1]
+
+
+def _header(sketch: Sketch, game: Roam) -> None:
+    ring, furthest, length = header_text(game)
     size = sketch.points(0.55)
-    sketch.text(COLUMNS * 0.17, TOP / 2, level, points=size, bold=True)
-    sketch.text(COLUMNS * 0.55, TOP / 2, goal, points=size)
-    sketch.text(COLUMNS * 0.9, TOP / 2, length, points=size, bold=True)
+    sketch.text(COLUMNS * 0.12, TOP / 2, ring, points=size, bold=True)
+    sketch.text(COLUMNS * 0.5, TOP / 2, furthest, points=size)
+    sketch.text(COLUMNS * 0.88, TOP / 2, length, points=size, bold=True)
 
 
-def _thing(sketch: Sketch, thing: Thing, *, open_door: bool) -> None:
+def _thing(sketch: Sketch, thing: Thing, place: tuple[int, int]) -> None:
     colours = sketch.colours
-    x, y = thing.cell[0], TOP + thing.cell[1]
+    x, y = place
     kind = thing.kind
     if kind is Kind.COBWEB:
         sketch.line(XY(x + 0.15, y + 0.15), XY(x + 0.85, y + 0.85), colour=colours.muted)
@@ -97,19 +140,19 @@ def _thing(sketch: Sketch, thing: Thing, *, open_door: bool) -> None:
         sketch.circle(Vec(x + 0.5, y + 0.6), 0.22, fill=colours.muted)
         return
     if kind.enemy:
-        _enemy(sketch, thing, colours)
+        _enemy(sketch, thing, place, colours)
         return
     fill = {
         Kind.STONE: colours.muted,
         Kind.CRATE: colours.purple if thing.treasure else colours.amber,
-        Kind.DOOR: colours.green if open_door else colours.red,
+        Kind.DOOR: colours.red,
     }[kind]
     sketch.box(x + GAP, y + GAP, 1 - 2 * GAP, 1 - 2 * GAP, fill=fill, radius=0.1)
     if kind is Kind.CRATE:
-        _pips(sketch, thing, colours.text)
+        _pips(sketch, thing, place, colours.text)
 
 
-def _enemy(sketch: Sketch, thing: Thing, colours: Palette) -> None:
+def _enemy(sketch: Sketch, thing: Thing, place: tuple[int, int], colours: Palette) -> None:
     fill = {
         Kind.BUNNY: colours.faint,
         Kind.BEETLE: colours.green,
@@ -117,44 +160,47 @@ def _enemy(sketch: Sketch, thing: Thing, colours: Palette) -> None:
         Kind.MOUSE: colours.amber,
         Kind.VACUUM: colours.text,
     }[thing.kind]
-    x, y = thing.cell[0], TOP + thing.cell[1]
-    centre = Vec(x + 0.5, y + 0.5)
+    centre = Vec(place[0] + 0.5, place[1] + 0.5)
     sketch.circle(centre, 0.42, fill=fill, line=colours.red if thing.rest else None)
     sketch.text(
         centre.x, centre.y, LETTERS[thing.kind], colour=colours.bg, points=sketch.points(0.6)
     )
-    _pips(sketch, thing, colours.text)
+    _pips(sketch, thing, place, colours.text)
 
 
-def _pips(sketch: Sketch, thing: Thing, colour: str) -> None:
+def _pips(sketch: Sketch, thing: Thing, place: tuple[int, int], colour: str) -> None:
     """Draw a dot under ``thing`` for each point of health it has, when it has more than 1."""
     health = thing.health or 0
     if health < 2:
         return
-    x, y = thing.cell[0], TOP + thing.cell[1]
+    x, y = place
     shown = min(health, 5)
     for index in range(shown):
         across = x + 0.5 + (index - (shown - 1) / 2) * 0.18
         sketch.circle(Vec(across, y + 0.9), PIP, fill=colour)
 
 
-def _snake(sketch: Sketch, game: SnakeLevels, look: SnakeLook) -> None:
+def _snake(sketch: Sketch, game: Roam, look: SnakeLook) -> None:
     colours = sketch.colours
     size = 1 - 2 * GAP
-    for index, (x, y) in enumerate(reversed(game.body)):
-        head = index == len(game.body) - 1
-        fill = look.head if head else look.body
-        sketch.box(x + GAP, TOP + y + GAP, size, size, fill=fill, radius=0.2)
+    runs = _runs_in_view(game)
+    for run in runs:
+        for x, y in run:
+            if (x, y) != game.head:
+                sketch.box(*_corner(game, (x, y), GAP), size, size, fill=look.body, radius=0.2)
+    hx, hy = _place(game, game.head)
+    sketch.box(hx + GAP, hy + GAP, size, size, fill=look.head, radius=0.2)
     if look.trail is not None:
-        draw_trail(sketch, game.body, TOP, look.trail)
-    hx, hy = game.head
+        for run in runs:
+            view_x, view_y = game.view
+            draw_trail(sketch, [(x - view_x, y - view_y) for x, y in run], TOP, look.trail)
     if game.stalled and game.bumped is not None:
-        bx, by = game.bumped
-        if 0 <= bx < COLUMNS and 0 <= by < ROWS:
-            sketch.box(bx, TOP + by, 1, 1, line=colours.red)
-        sketch.box(hx + GAP, TOP + hy + GAP, size, size, line=colours.amber, radius=0.2)
+        if in_view(game.view, game.bumped):
+            bx, by = _place(game, game.bumped)
+            sketch.box(bx, by, 1, 1, line=colours.red)
+        sketch.box(hx + GAP, hy + GAP, size, size, line=colours.amber, radius=0.2)
     if game.crash is not None:
         if game.crash.into == "self":
-            x, y = game.crash.cell
-            sketch.circle(Vec(x + 0.5, TOP + y + 0.5), 0.3, line=look.crash)
-        sketch.box(hx + GAP, TOP + hy + GAP, size, size, line=look.crash, radius=0.2)
+            x, y = _place(game, game.crash.cell)
+            sketch.circle(Vec(x + 0.5, y + 0.5), 0.3, line=look.crash)
+        sketch.box(hx + GAP, hy + GAP, size, size, line=look.crash, radius=0.2)

@@ -275,8 +275,8 @@ what lies about change.
 - **Food doesn't grow back.** A chunk has its own few apples (and a crate may drop one);
   once eaten they're gone, so staying put slowly costs length, and the run moves out.
   No hunger: length is lost only to bumps and bites.
-- **Only what is near moves.** Enemies move only within a chunk of the one the head is
-  in (the view and a margin); further off the world waits. The work each step stays
+- **Only what is near moves.** Enemies move only within two chunks of the one the head
+  is in (the view and a margin); further off the world waits. The work each step stays
   the same however far the run has gone.
 - **A run is how far out you get.** No rooms or goals: the score is apples, things
   beaten, and 10 for each new ring reached. It ends as before: no length left, or
@@ -303,11 +303,19 @@ Being built, in phases:
    cobwebs and the odd treasure crate; 4 or 5 apples in ring 1, one fewer every two
    rings, down to 1 or 2; about one enemy for every two rings (at most 6): bunnies from
    ring 1, moths and beetles from 2, mice from 3, and a robot vacuum in about one chunk
-   in seven from ring 4. Enemies move within a chunk of the head's.
-2. **On screen**: a view of 24 by 16 cells following the head with a little slack, the
-   ring and length above it, drawing only what's in view; the open world takes Levels'
-   place (and its bests) on the computer and the phone, with a box for each new ring; the
-   old rooms, goals and generator go. A frame benchmark case with the view moving.
+   in seven from ring 4.
+2. **On screen** (done): a view of 24 by 16 cells (`view`) follows the head, moving only
+   when the head comes within 7 cells of a side or 5 of the top or bottom, and then just
+   enough. Enemies move within two chunks of the head's (one was too few: the view could
+   reach a chunk that wasn't moving). `drawing/snake_levels` draws only what's in view,
+   with the ring, the furthest ring and the length above it; the chequer stays with the
+   screen and the cast is drawn in an order that holds, enemies last, so the phone sends
+   little when the view or an enemy moves. **Explore** (the open world) and Classic are
+   Snake's variants, Explore first; it keeps Levels' key, so Levels' bests are its own. A
+   box for each new ring reached. The old rooms, goals, room generator and levels game
+   are gone (the handmade rooms come back as landmarks in phase 4). The frame benchmark
+   has `snake explore` (0.21 KB a frame) and `snake explore sliding`, the view moving every
+   frame, far past real play (3.3 KB).
 3. **Pickups**: bread, golden apples, chilli, thimble and cheese, spread by ring, with
    their timers shown.
 4. **Landmarks, keys and chests**: the handmade set pieces placed at their rings, locked

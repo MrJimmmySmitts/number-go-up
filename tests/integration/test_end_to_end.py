@@ -115,10 +115,12 @@ class GameToComputerTests(unittest.TestCase):
         self.assertTrue(self.synced.wait(10), "the computer never finished")
 
     def play_snake_into_the_wall(self) -> int:
-        """Play a game of Snake on the phone's game screen until it ends; return the score."""
+        """Play Classic Snake on the phone's game screen until it ends; return the score."""
+        from numbergoup.games.arcade.variants import CLASSIC
         from numbergoup.ui_mobile.arcade.shelf import SNAKE
         from numbergoup.ui_mobile.views.game_view import GameScreen
 
+        self.phone.set_variant(Cabinet.SNAKE, CLASSIC)  # (the open world has no wall)
         host = FakeHost(self.phone)
         screen = GameScreen(host, SNAKE, seed=1)
         screen.play.width, screen.play.height = 360.0, 360.0
