@@ -54,6 +54,13 @@ disallow_untyped_defs = true
 check_untyped_defs = true
 exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox)/"]
 
+# The unsafe-pattern scan (task audit:bandit). Ruff's S rules are bandit's, run on every
+# lint; bandit itself runs too, for its own report and the checks ruff hasn't taken on.
+# A finding of medium or high severity and confidence fails it; lower ones are listed
+# (task audit:bandit:notes). An exception is marked `# nosec Bxxx` with its reason.
+[tool.bandit]
+exclude_dirs = ["tests", "mobile", "build", "dist", ".venv"]
+
 # The dependency check (task audit:deps): the code's imports against the declared packages.
 [tool.deptry]
 known_first_party = ["numbergoup", "arcadekit", "sketchkit", "sealbox"]  # the libraries: libs/

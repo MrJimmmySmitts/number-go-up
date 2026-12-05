@@ -48,12 +48,13 @@ tasks:
       - "{{.PYTHON}} -m mypy"
 
   check:
-    desc: Before every commit - lint, types, the quick audit checks, then every test
+    desc: Before every commit - lint, types, the quick audit checks (bandit too), then every test
     cmds:
       - task: lint
       - task: types
       - task: audit:refs
       - task: audit:dead
+      - task: audit:bandit
       - task: test
 
   # ----- tests -----
@@ -131,8 +132,27 @@ tasks:
     cmds: ["{{.PYTHON}} tools/audit/run.py deps"]
 
   audit:security:
-    desc: "Audit: known vulnerabilities in the pinned packages (pip-audit; online)"
+    desc: "Audit: no known CVEs in the pinned packages, no unsafe code patterns (online)"
     cmds: ["{{.PYTHON}} tools/audit/run.py security"]
+
+  audit:cves:
+    desc: "Known vulnerabilities (CVEs) in every pinned package (pip-audit; online)"
+    cmds:
+      - >-
+        {{.PYTHON}} -m pip_audit --progress-spinner off -r requirements/dev.txt
+        -r requirements/build-desktop.txt -r requirements/build-android.txt
+
+  audit:bandit:
+    desc: "Unsafe code patterns of medium risk or more (bandit; offline, quick)"
+    cmds:
+      - >-
+        {{.PYTHON}} -m bandit -c pyproject.toml -r numbergoup libs NumberGoUp.pyw tools
+        -q --severity-level medium --confidence-level medium
+
+  audit:bandit:notes:
+    desc: "Bandit's low-risk notes too, to look over (advisory: always lists some)"
+    cmds:
+      - "{{.PYTHON}} -m bandit -c pyproject.toml -r numbergoup libs NumberGoUp.pyw tools -q"
 
   audit:perf:
     desc: "Audit: each phone game's frame within its time and size budget"
@@ -197,13 +217,20 @@ tasks:
   # ----- what CI runs (.github/workflows/checks.yml) -----
 
   ci:lint:
-    desc: "CI's lint job: lint, types, dead code, complexity, dependencies"
+    desc: "CI's lint job: lint, types, dead code, complexity, dependencies, unsafe patterns"
     cmds:
       - task: lint
       - task: types
       - task: audit:dead
       - task: audit:complexity
       - task: audit:deps
+      - task: audit:bandit
+
+  ci:security:
+    desc: "CI's security job (each push and weekly): known CVEs, unsafe code patterns"
+    cmds:
+      - task: audit:cves
+      - task: audit:bandit
 
   ci:test:
     desc: "CI's test job: every test, the docstring references and the frame budgets"

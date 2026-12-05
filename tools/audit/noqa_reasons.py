@@ -2,8 +2,10 @@
 
 Every ``# noqa: CODE`` in the app and the libraries must give a reason after a
 dash (``# noqa: S608 - table names from SYNCED_TABLES, never input``), so a
-reader can tell a considered exception from a silenced warning. Tests are
-exempt. Exits 1 if any lack one.
+reader can tell a considered exception from a silenced warning. Bandit's
+``# nosec`` must name its check (``# nosec B608``) and have a reason too: its
+own, or the ``noqa`` beside it for the same rule in ruff. Tests are exempt.
+Exits 1 if any lack one.
 """
 
 import re
@@ -13,6 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = ["numbergoup", "libs", "NumberGoUp.pyw"]
 NOQA = re.compile(r"#\s*noqa(?P<rest>[^\n]*)")
+NOSEC = re.compile(r"#\s*nosec(?P<rest>[^#\n]*)")
+NOSEC_NAMED = re.compile(r"\s+B[0-9]{3}(?:\s*,\s*B[0-9]{3})*(?P<why>\s+-\s+\S)?")
 REASON = re.compile(r":\s*[A-Z]+[0-9]+(?:\s*,\s*[A-Z]+[0-9]+)*\s+-\s+\S")
 
 
@@ -31,8 +35,13 @@ def unexplained(text: str) -> list[tuple[int, str]]:
     """Return (line number, line) for each suppression in ``text`` with no reason."""
     found = []
     for number, line in enumerate(text.splitlines(), 1):
-        match = NOQA.search(line)
-        if match and not REASON.match(match["rest"]):
+        noqa = NOQA.search(line)
+        explained = noqa is not None and REASON.match(noqa["rest"]) is not None
+        nosec = NOSEC.search(line)
+        named = NOSEC_NAMED.match(nosec["rest"]) if nosec else None
+        if (noqa and not explained) or (
+            nosec and (named is None or not (named["why"] or explained))
+        ):
             found.append((number, line.strip()))
     return found
 

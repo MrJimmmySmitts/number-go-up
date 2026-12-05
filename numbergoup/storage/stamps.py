@@ -110,7 +110,7 @@ CREATE TRIGGER IF NOT EXISTS {table}_tombstone AFTER DELETE ON {table}
 WHEN OLD.uid != ''
 BEGIN
     INSERT OR REPLACE INTO tombstones (uid, kind, stamp) VALUES (OLD.uid, '{kind}', ngu_stamp());
-END;""")  # noqa: S608 - table names from SYNCED_TABLES, never input
+END;""")  # noqa: S608 - table names from SYNCED_TABLES, never input  # nosec B608
     parts.append("""
 CREATE TRIGGER IF NOT EXISTS settings_stamp_insert AFTER INSERT ON settings
 WHEN NEW.stamp = ''
@@ -142,7 +142,7 @@ def device_id(connection: sqlite3.Connection) -> str:
 def latest_stamp(connection: sqlite3.Connection) -> str:
     """Return the largest stamp stored anywhere (``''`` if none)."""
     tables = [*SYNCED_TABLES, "settings", "tombstones"]
-    query = " UNION ALL ".join(f"SELECT max(stamp) FROM {table}" for table in tables)  # noqa: S608 - table names from SYNCED_TABLES, never input
+    query = " UNION ALL ".join(f"SELECT max(stamp) FROM {table}" for table in tables)  # noqa: S608 - table names from SYNCED_TABLES, never input  # nosec B608
     return max((row[0] or "" for row in connection.execute(query)), default="")
 
 
@@ -194,7 +194,7 @@ def assign_ids(connection: sqlite3.Connection) -> None:
         taken.add(uid)
         connection.execute("UPDATE tasks SET uid = ? WHERE id = ?", (uid, task_id))
     for table in ("journal_entries", "notes"):
-        connection.execute(f"UPDATE {table} SET uid = ngu_uid() WHERE uid = ''")  # noqa: S608 - table names from SYNCED_TABLES, never input
+        connection.execute(f"UPDATE {table} SET uid = ngu_uid() WHERE uid = ''")  # noqa: S608 - table names from SYNCED_TABLES, never input  # nosec B608
     connection.execute(
         "UPDATE logs SET uid = (SELECT t.uid FROM tasks t WHERE t.id = logs.task_id) || '@' || day"
     )

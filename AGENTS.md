@@ -36,6 +36,8 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
 | Before every commit | `task check` |
 | Changing a library | `task test:libs`, then `task test:packages` |
 | Touching the phone's drawing or a game | `task audit:perf` (and `task profile -- <case>`) |
+| Adding or upgrading a package | `task audit:cves` |
+| Touching sync, encryption, files or anything run as a command | `task audit:bandit`, `task audit:bandit:notes` |
 | An audit | `task audit` (writes `.audit/report.md`) |
 | Trying the app safely | `task preview` (a throwaway data folder), `task shots` |
 | Builds | `task build:desktop`, `task build:android` |
@@ -78,6 +80,35 @@ symlinks); the desktop build doesn't. Use full paths in the 32-bit PowerShell.
   (`ShapeCache`), draw only what is in view, and update single controls, not the
   page.
 
+## Security standards
+
+The app keeps people's private data, encrypted, and talks to other devices over the
+local network, so security is checked like everything else, at every commit.
+
+- **No known vulnerabilities.** Every pinned package is checked against the
+  vulnerability databases (pip-audit): on every push, and every Monday, as new ones
+  come out for old packages. A finding is fixed by upgrading the pin to the fixed
+  version, at once. If there is no fix yet, say so and decide with the user.
+- **No unsafe code patterns.** Ruff's `S` rules (bandit's checks) run with every
+  lint, and bandit itself runs in `task check` and CI. Anything of medium risk or
+  more fails. An exception needs a reason on its line, for both tools:
+  `# noqa: S608 - table names from ROW_FIELDS, never input  # nosec B608`.
+  `task lint` refuses a bare `# noqa` or `# nosec`.
+- **SQL**: values are always parameters (`?`). A table or column name may come only
+  from constants in the code (`SYNCED_TABLES`, `ROW_FIELDS`), never from data,
+  including data from another device.
+- **Data from outside is hostile until checked**: sync messages, key files, profile
+  folders, typed codes and addresses. Check its shape and size where it is read
+  (`Change.from_dict`, `Hello.from_dict`), and refuse anything else with a reason.
+- **Encryption** goes through `sealbox` only: no other crypto, no keys or passwords
+  in logs, files or messages, and `secrets`, not `random`, for anything secret
+  (`random` is fine for games).
+- **Offline only**: no accounts, servers, tracking or outside network calls. The
+  privacy policy relies on it.
+- **Secrets stay out of the repository**: signing keys, keystores and passwords
+  (`.gitignore` covers `*.jks` and `*.keystore`). CI gives them only to the Android
+  release job.
+
 ## Testing standards
 
 Every change comes with tests at the level where it can break.
@@ -90,6 +121,7 @@ Every change comes with tests at the level where it can break.
 | Contract | `tests/fixtures/` | What older versions made still opens: data sealed by the old code (`vault_v1.json`), the old apps' databases (Daybook, NumberGoUp v1) |
 | Package | `task test:packages` | Each library's wheel, installed alone in a new virtual environment, passes its tests |
 | System | `task smoke`, the release build | An installed bundle makes a profile and opens its window |
+| Security | `tests/test_sync_protocol.py`, `tests/test_sync_merge.py`, `libs/sealbox/tests/` | Hostile input is refused or stays harmless: wrong keys and passwords, damaged key files, reflected and oversized messages, used codes, SQL in synced text |
 | Performance | `task audit:perf` | Frame time and bytes sent stay within budget |
 
 The rules:
@@ -99,6 +131,8 @@ The rules:
   folders, `ScryptCost(n=2**10)` for keys, and injected clocks (`clock=`, `now=`) so
   dates are fixed.
 - A bug fix starts with a test that fails without it.
+- Code that reads data from outside gets a test that feeds it something hostile
+  (wrong, damaged, oversized, or carrying SQL) and checks it is refused or harmless.
 - An integration test drives both ends for real: the desktop's server and responder
   on `127.0.0.1`, the phone's `Companion`, and no mocks between them.
 - A change to a sealed format, the schema or the sync messages needs a fixture from
@@ -137,10 +171,11 @@ The rules:
 | dead | gate | vulture, with its checked allow-list |
 | complexity | gate | no function rated D or worse (radon) |
 | deps | gate | imports match declared packages, app and each library (deptry) |
-| security | gate | known vulnerabilities in the pinned packages (pip-audit; online) |
+| security | gate | no known CVEs in the pinned packages (pip-audit; online), no unsafe code pattern of medium risk or more (bandit) |
 | perf | gate | phone frame budgets |
 | coverage | gate | the tests pass and cover enough |
 | structure | advisory | long modules, big classes, C-rated functions |
+| security-notes | advisory | bandit's low-risk notes: asserts, `random` in games, commands in the tools |
 
 For an audit by request, run `task audit`, then report by area:
 
@@ -149,7 +184,8 @@ For an audit by request, run `task audit`, then report by area:
 - test coverage, at each test level
 - redundant, legacy or hallucinated code
 - performance
-- dependencies and security
+- dependencies
+- security: known CVEs, unsafe patterns, and how hostile input is tested
 
 For each finding give the file and line, why it matters, and the fix. Fix the gates
 first. Advisory findings need a judgement: split a module only where the split has a

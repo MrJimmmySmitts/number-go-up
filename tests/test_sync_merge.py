@@ -355,6 +355,22 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(self.desktop.book.setting(CHARACTER_NAME, None), "Allo")
         self.assertEqual(self.desktop.content()["notes"], {})
 
+    def test_sql_in_a_change_stays_text(self) -> None:
+        """A change's text never becomes SQL: names come from the code, values are parameters."""
+        hostile = "x'); DROP TABLE tasks; --"
+        self.phone.book.journal.add(TODAY, hostile)
+        stamp = self.phone.database.clock.next()
+        sneaky = [
+            Change("deleted", "x", stamp, {"of": "tasks; DROP TABLE tasks; --"}),
+            Change("deleted", "x' OR '1'='1", stamp, {"of": "journal"}),
+        ]
+        tasks_before = self.desktop.content()["tasks"]
+        result = self.desktop.book.merge([*self.phone.changes(), *sneaky])
+        self.assertEqual(result.rejected, 1, "a deletion of an unknown kind")
+        self.assertEqual(self.desktop.content()["tasks"], tasks_before, "the tasks are all there")
+        texts = [entry[-1] for entry in self.desktop.content()["journal"].values()]
+        self.assertIn(hostile, texts, "stored as it was written")
+
     def test_changes_survive_being_sent(self) -> None:
         self.phone.book.tasks.log(self.phone.task_id(DISHES))
         for change in self.phone.changes():

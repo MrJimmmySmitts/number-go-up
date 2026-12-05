@@ -30,6 +30,9 @@ REQUIREMENTS += ["requirements/build-android.txt"]
 CODE = ("numbergoup", "libs")
 RADON = ("python", "-m", "radon", "cc", *CODE, "-s", "-n")  # then the lowest rank to list
 PIP_AUDIT = ("python", "-m", "pip_audit", "--progress-spinner", "off")
+# Bandit over the code and tools (pyproject.toml leaves out tests and builds).
+BANDIT = ("python", "-m", "bandit", "-c", "pyproject.toml", "-r", *CODE, "NumberGoUp.pyw", "tools")
+BANDIT_GATE = ("-q", "--severity-level", "medium", "--confidence-level", "medium")
 PYTEST = ("-m", "pytest", "-q", "-p", "no:cacheprovider", "tests", "libs")
 
 
@@ -89,8 +92,12 @@ CHECKS = [
     ),
     Check(
         "security",
-        "Known vulnerabilities in the pinned packages (pip-audit; needs the internet)",
-        (step(*PIP_AUDIT, *(arg for path in REQUIREMENTS for arg in ("-r", path))),),
+        "No known vulnerability in a pinned package (pip-audit; online) and no unsafe code"
+        " pattern of medium risk or more (bandit)",
+        (
+            step(*PIP_AUDIT, *(arg for path in REQUIREMENTS for arg in ("-r", path))),
+            step(*BANDIT, *BANDIT_GATE),
+        ),
     ),
     Check(
         "perf",
@@ -112,6 +119,12 @@ CHECKS = [
             step("python", "tools/audit/sizes.py", "--strict"),
             step(*RADON, "C", fail_on_output=True),
         ),
+        gate=False,
+    ),
+    Check(
+        "security-notes",
+        "Bandit's low-risk notes, to look over (advisory)",
+        (step(*BANDIT, "-q"),),
         gate=False,
     ),
 ]

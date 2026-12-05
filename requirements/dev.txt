@@ -7,9 +7,11 @@ coverage==7.18.0
 ruff==0.17.6
 mypy==2.4.1
 PyYAML==6.0.4  # the workflow tests read the workflows
-# The audit (task audit): dead code, complexity, dependencies, known vulnerabilities, profiling.
+# The audit (task audit): dead code, complexity, dependencies, known vulnerabilities, unsafe
+# code patterns, profiling.
 vulture==2.16
 radon==6.0.1
 deptry==0.25.1
 pip-audit==2.10.1
+bandit==1.9.4
 pyinstrument==5.1.4

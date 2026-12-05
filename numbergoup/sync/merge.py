@@ -58,7 +58,7 @@ def _newer_here(connection: sqlite3.Connection, table: str, uid: str, stamp: str
     # "uid != ''" lets SQLite use the partial uid index. Table names come from
     # ROW_FIELDS and the fixed names below, never outside input.
     where = "key = ?" if table == "settings" else "uid = ? AND uid != ''"
-    row = connection.execute(f"SELECT stamp FROM {table} WHERE {where}", (uid,)).fetchone()  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text
+    row = connection.execute(f"SELECT stamp FROM {table} WHERE {where}", (uid,)).fetchone()  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text  # nosec B608
     gone = connection.execute("SELECT stamp FROM tombstones WHERE uid = ?", (uid,)).fetchone()
     here = max(row[0] if row else "", gone[0] if gone else "")
     return here >= stamp
@@ -90,18 +90,18 @@ def _apply_row(connection: sqlite3.Connection, change: Change, result: MergeResu
             for day in (_journal_day(connection, change.uid), _day(change.data["entry_date"]))
             if day is not None
         )
-    exists = f"SELECT 1 FROM {table} WHERE uid = ? AND uid != ''"  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text
+    exists = f"SELECT 1 FROM {table} WHERE uid = ? AND uid != ''"  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text  # nosec B608
     if connection.execute(exists, (change.uid,)).fetchone():
         assignments = ", ".join(f"{name} = ?" for name in columns)
         connection.execute(
-            f"UPDATE {table} SET {assignments}, stamp = ? WHERE uid = ? AND uid != ''",  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text
+            f"UPDATE {table} SET {assignments}, stamp = ? WHERE uid = ? AND uid != ''",  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text  # nosec B608
             (*values, change.stamp, change.uid),
         )
     else:
         names = ", ".join(columns)
         marks = ", ".join("?" for _ in columns)
         connection.execute(
-            f"INSERT INTO {table} ({names}, uid, stamp) VALUES ({marks}, ?, ?)",  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text
+            f"INSERT INTO {table} ({names}, uid, stamp) VALUES ({marks}, ?, ?)",  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text  # nosec B608
             (*values, change.uid, change.stamp),
         )
         connection.execute("DELETE FROM tombstones WHERE uid = ?", (change.uid,))
@@ -168,7 +168,7 @@ def _apply_delete(connection: sqlite3.Connection, change: Change, result: MergeR
         day = _journal_day(connection, change.uid)
         if day is not None:
             result.journal_days.add(day)
-    connection.execute(f"DELETE FROM {table} WHERE uid = ?", (change.uid,))  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text
+    connection.execute(f"DELETE FROM {table} WHERE uid = ?", (change.uid,))  # noqa: S608 - names from ROW_FIELDS by the change's kind, never its text  # nosec B608
     connection.execute(
         "INSERT OR REPLACE INTO tombstones (uid, kind, stamp) VALUES (?, ?, ?)",
         (change.uid, kind, change.stamp),

@@ -122,8 +122,8 @@ class RequirementsTests(unittest.TestCase):
         desktop = requirement_names(ROOT / "requirements" / "build-desktop.txt")
         self.assertIn("==", desktop["pyinstaller"])
         dev = requirement_names(ROOT / "requirements" / "dev.txt")
-        tools = ("pytest", "ruff", "mypy", "pyyaml", "vulture", "radon", "deptry", "pip-audit")
-        for tool in tools:
+        tools = ["pytest", "ruff", "mypy", "pyyaml", "vulture", "radon", "deptry", "pip-audit"]
+        for tool in [*tools, "bandit"]:
             self.assertIn("==", dev[tool], tool)
 
 
@@ -145,6 +145,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("task ci:lint", self.commands(flow["jobs"]["lint"]))
         self.assertIn("task ci:test", self.commands(flow["jobs"]["test"]))
         self.assertIn("task test:packages", self.commands(flow["jobs"]["packages"]))
+        self.assertIn("task ci:security", self.commands(flow["jobs"]["security"]))
+        self.assertIn("schedule", flow["on"], "weekly, for vulnerabilities found since")
         self.assertEqual(flow["env"]["NUMBERGOUP_SILENT"], "1")
 
     def test_cis_tasks_run_the_tests_ruff_and_mypy(self) -> None:
@@ -166,6 +168,10 @@ class WorkflowTests(unittest.TestCase):
         tests = commands("ci:test")
         self.assertIn("pytest -q -p no:cacheprovider tests libs", tests, "the libraries' too")
         self.assertIn("bench_frames.py", tests)
+        security = commands("ci:security")
+        for tool in ("pip_audit", "bandit"):
+            self.assertIn(tool, security)
+        self.assertIn("bandit", lint, "unsafe patterns fail the lint job too")
         self.assertEqual(tasks["test"]["env"]["QT_QPA_PLATFORM"], "offscreen")
 
     def test_a_tag_builds_everything_into_a_draft(self) -> None:

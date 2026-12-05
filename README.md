@@ -168,7 +168,8 @@ shows them all); `AGENTS.md` says how the work is done here: the code and testin
 standards, the workflow and the audit. The tools are pinned in `requirements/dev.txt`:
 `task setup` installs them, from the repository's root (it also installs the libraries
 in `libs/`, editable). GitHub Actions runs `task ci:lint`, `task ci:test` (on Linux and
-Windows) and `task test:packages` on every push to `main` and every pull request
+Windows), `task test:packages` and `task ci:security` on every push to `main` and every
+pull request, and again every Monday for newly found vulnerabilities
 (`.github/workflows/checks.yml`).
 
 ```
@@ -177,6 +178,7 @@ task test:unit          # the quick tests; task test:integration for phone and c
 task test:packages      # each library built as a wheel and tested alone
 task cov                # the tests under coverage, with branches
 task audit              # every audit check, into .audit/report.md
+task audit:security     # known CVEs (pip-audit) and unsafe code patterns (bandit)
 task shots              # screenshots of every screen, light and dark
 ```
 The code follows PEP 8 strictly, through ruff (lines and docstrings up to 99 characters, Google-style docstrings on everything public); `pyproject.toml` has the rules. mypy checks the tests as strictly as the app. Coverage counts branches too. Every file uses LF line endings, which `.gitattributes` enforces.
