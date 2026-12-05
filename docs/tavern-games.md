@@ -130,6 +130,87 @@ body ends the game; filling every cell wins it.
 - **The tail moves first**: the head may move into the cell the tail is leaving, unless
   the snake is growing.
 
+### Snake's next version (being designed)
+
+Levels bring in **enemies and obstacles**, and the snake gets **stats and abilities** that
+change how it meets them. The classic game stays as a mode of its own.
+
+Decided (2026-12-05):
+
+- **Length is health.** Anything solid has health. When the head runs into it, the snake
+  **stalls** (it doesn't die), loses length, and does its Bite damage to the thing.
+- **A grace window** follows each bump: a fixed time (about 300 ms, the same at any
+  speed), counted in the game core's fixed steps so replays stay exact. Turning away in
+  the window moves the snake off that way. Pressing on, or **doing nothing, keeps
+  bashing**: more damage dealt, more length lost. When the thing's health reaches zero it
+  breaks and the snake moves on.
+- **A snake that runs out of length** ends the game.
+- In a stall, pressing the way the snake already faces means "bash again" (otherwise it
+  is ignored, as now).
+- **Chip damage and optional gates.** Every bash does at least 1 damage, so anything on
+  the way through a level can be broken; a low Bite only costs more length (rule 4).
+  Some things also have a **toughness**: a Bite below it does nothing to them. Those
+  guard only optional rewards (a shortcut, a treasure crate), never the way forward.
+  Unbreakable things (stones) are walls, so every level leaves a way round them.
+- **The score is a mix**: points for each apple eaten, each enemy beaten (more for a
+  tougher one) and each level cleared, and on clearing a level a **bonus for the length
+  left**. So length spent bashing is score given up: going round is often worth it.
+  Starting numbers, to be tuned by playing: an apple 1, an enemy its health, a level 10,
+  and 1 for each cell left.
+- **The snake's stats come from Hearth level only**: lasting, never picked within a run
+  and never bought. Doing Hearth tasks is how the snake gets stronger. The ideas so far:
+  Bite (damage), Hide (length lost per bump), Reflex (a longer window), Appetite (growth
+  per apple), Nerve (enemies notice it later). At Hearth level 1 every level can still be
+  cleared (rule 4); which stat rises at which level is still to work out.
+
+- **No power-ups from tasks.** Hearth level alone makes the snake stronger: no one-off
+  items such as a Battering Ram or a Patch. With nothing bought or used up, one best
+  score is enough (no separate Classic and Kitted bests).
+- **An enemy touching the body** (not the head) **bites off a cell**: the snake is one cell
+  shorter, taken from the tail so it never splits. The enemy then turns away and can't
+  bite again for a moment, so it can't chew the snake down while it sits beside it.
+
+- **The starting cast**, household things for Hearth, drawn as placeholders (a shape and
+  a colour each, with pips for health) until the art comes:
+
+  | Kind | Name | What it does |
+  |---|---|---|
+  | Obstacle | Crate | Breaks; may drop an apple |
+  | Obstacle | Stone | Unbreakable: a wall to go round |
+  | Obstacle | Dust pile | Breaks easily into crumbs worth points |
+  | Obstacle | Locked door | Opens after a number of apples |
+  | Obstacle | Cobweb | Not solid; slows the snake for a moment |
+  | Enemy | Dust bunny | Wanders at random; weak |
+  | Enemy | Beetle | Armoured; walks in straight lines, turning at walls |
+  | Enemy | Moth | Flies to the nearest apple and takes it |
+  | Enemy | Mouse | Chases the tail and bites it |
+  | Enemy | Robot vacuum | The boss: patrols a loop, takes apples, tough |
+
+  Enemies move on the grid with the game's seeded randomness, so a game replays exactly.
+  Health and toughness are numbers to tune by playing.
+
+- **Levels: handmade, then generated.** A level is a board, a cast and a goal (eat a
+  number of apples, beat every enemy, or reach the door). A short handmade series (about
+  five) brings in the cast one thing at a time, ending with the robot vacuum; after it,
+  rooms are generated from the cast with the game's seeded randomness, harder as the run
+  goes on, without end. A generated room always leaves a way round its stones.
+
+- **Rewards are cosmetic loot boxes**, earned only by playing: never bought, with coin
+  or money. A box opens into one cosmetic for Snake, of a rarity from Common to Legendary
+  (the same five as tasks), with the odds shown openly. A cosmetic already owned turns
+  into **shards**, and shards buy a cosmetic of the player's choosing, so no one chases
+  one item for ever. Snake's slots: body skin, head, apple, board theme, trail, crash
+  animation, sound pack. Each cosmetic is a placeholder (a coloured swatch with a name,
+  slot and rarity) in a catalogue, until artists draw them. Boxes opened and cosmetics
+  owned are ledger rows like the Taproom's, worked out rather than stored, so they sync.
+
+Still open (ideas from 2026-12-05; nothing chosen yet):
+
+- **Where a run starts**: always at level 1, or at the furthest level reached (sessions
+  are short).
+- **What earns a box**: score milestones, a level cleared, a rare drop in play; and how
+  many shards a duplicate gives and a chosen cosmetic costs.
+
 ### Minesweeper (built)
 
 Three difficulties, as in the original: Beginner (9 by 9, 10 mines), Intermediate (16 by
@@ -447,6 +528,7 @@ phone) are done; its games were then replaced. The redo:
 - ~~Where the Taproom lives~~: a Tavern panel that opens a full page (decided 2026-12-03).
 - ~~Which stat owns which game~~: the table in section 5 (decided 2026-12-04).
 - ~~Whether Garden Shed plants can die~~: no, they stop growing (decided 2026-12-04).
-- How the games link to the Taproom and the stats: after the stats are reworked.
+- How the games link to the Taproom and the stats: after the stats are reworked. Being
+  worked out game by game, Snake first (its "next version" section).
 - Exact numbers: coin per task, takings rate and cap, growth times. Not for a long while
   (2026-12-04): the games come first, and most are likely to change.
