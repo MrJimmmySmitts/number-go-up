@@ -295,6 +295,94 @@ clearing that wins.
   but not instantly). The mouse's moves are recorded inputs (`aim`), so replays hold.
 - Only the bricks near the ball are tested each step, so a whole game costs little.
 
+### Brick Breaker's next version: the forge (being designed)
+
+Brick Breaker becomes a **forge**: breaking blocks is tempering steel. Each wall is a
+blade on the anvil, and the blocks are what goes into it, good and bad. The paddle
+already aims the ball (straight up off its middle, up to 60 degrees off its ends), so
+"aim for the good, keep off the bad" uses a skill the game has. The classic game stays
+as a variant of its own, **Classic**, beside **Forge**, as Snake's do; Brick Breaker's
+games from before count as Classic's.
+
+Decided (2026-12-05):
+
+- **Each wall is a blade with a quality**, from 0 to 100, starting at 50. Every block
+  broken moves it up, down or not at all. Clearing the wall finishes the blade with a
+  **grade**, shown in the rarity colours:
+
+  | Quality | Grade | Rarity colour |
+  |---|---|---|
+  | 0 to 19 | Scrap | Common |
+  | 20 to 39 | Plain | Uncommon |
+  | 40 to 59 | Fine | Rare |
+  | 60 to 79 | Superior | Epic |
+  | 80 to 100 | Masterwork | Legendary |
+
+- **The cast**, seven kinds, drawn as placeholders (a coloured block with a letter or a
+  mark, pips for health) until the art comes. Starting numbers, to tune by playing:
+
+  | Kind | Health | Quality | What it does |
+  |---|---|---|---|
+  | Plain iron | 1 | 0 | The filler: points, no change to the blade |
+  | Pure ore | 1 | +3 | The everyday good block |
+  | Carbon | 3 | +8 | Hard, and worth the work |
+  | Slag | 1 | -5 | Often in front of the good blocks: break it or go round |
+  | Crack | 1 | -3 | Breaking it runs a crack into a block beside it (that block becomes a crack). Left alone, it does nothing |
+  | Rust | 1 | -4 | Left alone, it spreads: every so often a plain iron or ore block beside it rusts. Sometimes it's best broken early |
+  | Anvil stone | none | 0 | Unbreakable: it shapes the angles |
+
+  A wall is cleared when every breakable block that isn't bad is gone: the bad ones
+  may be left standing, so going round them is a real choice.
+
+- **Heat**, the main trade-off. The ball warms up the longer it goes without touching
+  the paddle: four levels (cold, warm, hot, white), a level about every 2 seconds, and
+  a touch on the paddle cools it to cold. Heat multiplies whatever a block does to the
+  blade (x1, x1.5, x2, x3), good and bad alike, so a long rally is a gamble. The ball's
+  colour shows its heat.
+- **Quench**, the way to soften the bad: a key (down or S; a Quench button on the phone)
+  cools the ball to cold at once, for a safe hit on slag that can't be avoided. Three
+  quenches a wall.
+- **Might's stats**, from Might's level only, as Snake's come from Hearth's: each level
+  above 1 raises the next stat in turn, up to each one's most, never picked or bought.
+
+  | Stat | What it does |
+  |---|---|
+  | Arm | More damage a hit: carbon takes fewer |
+  | Grip | A wider paddle |
+  | Temper | Heat builds more slowly, so it's easier to hold where it's wanted |
+  | Eye | Rust shows where it will spread next, and cracks where they would run |
+  | Stamina | A fourth ball (then a fifth) |
+
+  At Might level 1 every wall can still be cleared. Some optional rewards (carbon behind
+  anvil stone) can need a least Arm, as Snake's treasure crates need Bite.
+- **The score** is the classic's points for each block broken, and for each blade
+  finished a bonus for its grade, so quality matters as well as speed.
+- **Commissions: handmade, then generated.** Each wall is an order ("a farmer's sickle",
+  "the captain's sword") with its own layout, drawn as a text map. A short handmade
+  series (about five) brings in the cast one kind at a time; after it, walls are
+  generated with the game's seeded randomness, harder as the run goes on, without end.
+  A run ends when the last ball is lost.
+- **Prizes**: a box for each blade finished at Fine or better, with the same boxes,
+  odds and shards as Snake's. Brick Breaker's slots: ball (the spark), paddle (the
+  hammer), blocks (the metal's finish), background (the forge), trail and shatter.
+- **Later, if wanted**: flux (cleans the slag beside it), brittle iron (falling shards to
+  catch), star metal (rare, deep in the wall), tongs (catch and re-aim the ball), the
+  whetstone, and reworking a blade.
+
+To build, in steps:
+
+1. **The rules**, toolkit-free and tested: the stats from Might's level, the cast,
+   quality and grades, heat and quench, the handmade commissions, generated walls.
+2. **On screen**: Classic and Forge as variants on both UIs, the blocks as placeholders,
+   the blade's quality and grade, the ball's heat, quench (a key, and a phone button).
+3. **Might's level** gives the stats (each game already gets its `Player`).
+4. **Prizes**: Brick Breaker's placeholder cosmetics, a box for each good blade, and the
+   look drawn in what's worn.
+
+Still open:
+
+- **Where a run starts**: at the first commission, or further on (as for Snake).
+
 ### Pinball (built)
 
 One table of our own, 20 by 36 units, inspired by the space pinball of the Minesweeper era
