@@ -8,11 +8,11 @@ variants were classic ones (:data:`numbergoup.games.arcade.scores.FIRST_VARIANT`
 from __future__ import annotations
 
 from numbergoup.games.arcade.player import Player
+from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.snake import Snake
 from numbergoup.games.snake_levels.game import SnakeLevels
 from numbergoup.games.snake_levels.stats import for_level
 
-CLASSIC = "classic"
 LEVELS = "levels"
 MODES = ((CLASSIC, "Classic"), (LEVELS, "Levels"))
 """(key, name) for each variant, the classic first."""

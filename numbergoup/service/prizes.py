@@ -2,8 +2,8 @@
 
 Every change is an entry in the games' ledger
 (:mod:`numbergoup.games.prizes.collection`), so prizes sync like coin. A box is
-earned only by playing (a room cleared in Snake's levels); nothing is bought
-with coin or money.
+earned only by playing (a room cleared in Snake's levels, a good blade at the
+forge); nothing is bought with coin or money.
 """
 
 from __future__ import annotations

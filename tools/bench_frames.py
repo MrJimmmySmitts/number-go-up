@@ -80,6 +80,12 @@ def snake_go(screen: GameScreen, frame: int) -> None:
         screen.play.tap(10, 10)
 
 
+def serve(screen: GameScreen, frame: int) -> None:
+    """Serve the ball, so it's in play."""
+    if frame == 0:
+        screen.play.tap(10, 10)
+
+
 def mines_start(screen: GameScreen, frame: int) -> None:
     """Open a square in the middle, which starts the game."""
     if frame == 0:
@@ -102,6 +108,7 @@ CASES = [
     Case("mines beginner idle", shelf.MINES, "beginner", (360, 560), mines_start, 25, 0.1),
     Case("pinball", shelf.PINBALL, "", (360, 560), idle, 25, 0.1),
     Case("bricks", shelf.BRICKS, "", (360, 560), idle, 25, 0.1),
+    Case("forge", shelf.BRICKS, "forge", (360, 560), serve, 25, 0.5),
 ]
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.prizes.catalogue import ODDS, PRICES, Cosmetic, Slot, of
+from numbergoup.games.prizes.catalogue import ODDS, PRICES, SLOTS, Cosmetic, Slot, of
 from numbergoup.games.prizes.collection import Collection
 from numbergoup.service.prizes import Opened
 
@@ -79,7 +79,7 @@ def summary_text(collection: Collection, cabinet: Cabinet) -> str:
 
 
 def choices(collection: Collection, cabinet: Cabinet) -> list[tuple[Slot, list[Choice]]]:
-    """Return ``cabinet``'s cosmetics by slot, each with what its button does now."""
+    """Return ``cabinet``'s cosmetics by slot (in its slots' order), each with its button."""
     worn = collection.worn_in(cabinet)
     found: dict[Slot, list[Choice]] = {}
     for cosmetic in of(cabinet):
@@ -92,4 +92,4 @@ def choices(collection: Collection, cabinet: Cabinet) -> list[tuple[Slot, list[C
             enabled = collection.can_buy(cosmetic)
             choice = Choice(cosmetic, text, BUY, price_text(cosmetic), enabled)
         found.setdefault(cosmetic.slot, []).append(choice)
-    return list(found.items())
+    return [(slot, found[slot]) for slot in SLOTS.get(cabinet, ()) if slot in found]

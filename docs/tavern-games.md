@@ -300,9 +300,10 @@ clearing that wins.
 Brick Breaker becomes a **forge**: breaking blocks is tempering steel. Each wall is a
 blade on the anvil, and the blocks are what goes into it, good and bad. The paddle
 already aims the ball (straight up off its middle, up to 60 degrees off its ends), so
-"aim for the good, keep off the bad" uses a skill the game has. The classic game stays
-as a variant of its own, **Classic**, beside **Forge**, as Snake's do; Brick Breaker's
-games from before count as Classic's.
+"aim for the good, keep off the bad" uses a skill the game has. **The forge is Brick
+Breaker's game** (decided 2026-12-05): first, and picked until another is. The classic
+game stays beside it as a separate mode, **Classic**, with its own best; Brick
+Breaker's games from before count as Classic's.
 
 Decided (2026-12-05):
 
@@ -384,11 +385,28 @@ To build, in steps:
    a block in) and the game (`game`). Where a crack or rust spreads next is chosen ahead,
    so Eye can show it; rust spreads every 6 s with the ball in play. Quench is the down
    key.
-2. **On screen**: Classic and Forge as variants on both UIs, the blocks as placeholders,
-   the blade's quality and grade, the ball's heat, quench (a key, and a phone button).
-3. **Might's level** gives the stats (each game already gets its `Player`).
-4. **Prizes**: Brick Breaker's placeholder cosmetics, a box for each good blade, and the
-   look drawn in what's worn.
+2. **On screen** (done): Forge and Classic are Brick Breaker's two variants on the
+   computer and the phone (`forge.modes`), each with its own best; Brick Breaker's games
+   noted before it had variants count as Classic's (`arcade.variants.CLASSIC`, now shared
+   with Snake). `drawing/forge` draws two lines above the wall (the commission and the
+   last blade's grade, the spare balls; then the quality as a bar in the grade's rarity
+   colour, the grade, the heat and the quenches left), the blocks as placeholders (plain
+   iron grey, ore green, carbon blue with dots for its health, slag, cracks and rust in
+   reds, anvil stone dark; a letter on each but iron), Eye's warnings outlined amber, the
+   ball in its heat's colour (white hot ringed red) and Might's line under the paddle.
+   Quench is ↓ or S on the computer and a Quench button on the phone (shown for Classic
+   too, where it does nothing). The frame benchmark has a `forge` case.
+3. **Might's level** (done with step 2): the game is made with the player's Might level,
+   which gives the smith its stats.
+4. **Prizes** (done): a box for each blade finished at Fine or better (`forge.modes`;
+   Classic earns none). 21 placeholder cosmetics for Brick Breaker in its own six slots:
+   ball, hammer (the paddle), metal finish (the blocks), forge (the background), trail
+   and shatter (the catalogue's `SLOTS` says each game's, and the Prizes window lists
+   them in that order). `drawing/brick_look` draws both variants in what's worn: the
+   ball's colour is its cold one (heat still shows), a finish tints the blocks but keeps
+   each kind's colour, the forge's colour is softened into the theme, a trail follows the
+   moving ball, and a shatter rings each block for 0.3 s after it breaks (the court keeps
+   what broke lately, for drawing only).
 
 Still open:
 

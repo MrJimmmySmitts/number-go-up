@@ -15,19 +15,19 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import Entry
-from numbergoup.games.snake_levels.modes import CLASSIC
 
 GAME = "arcade"
 PLAYED = "played"
-FIRST_VARIANT = {Cabinet.SNAKE: CLASSIC}
+FIRST_VARIANT = {Cabinet.SNAKE: CLASSIC, Cabinet.BRICKS: CLASSIC}
 """For a game given variants after it was first played: the variant its earlier games
 (noted with none) count as."""
 
 
 def variant_of(cabinet: Cabinet, variant: str) -> str:
-    """Return the variant ``variant`` means on ``cabinet`` (none, for Snake: the classic)."""
+    """Return the variant ``variant`` means on ``cabinet`` (none: its classic, if it has one)."""
     return FIRST_VARIANT.get(cabinet, "") if variant == "" else variant
 
 

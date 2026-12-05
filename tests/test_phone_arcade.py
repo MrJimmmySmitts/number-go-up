@@ -27,6 +27,7 @@ from sealbox.keys import ScryptCost
 from sketchkit.camera import TAPPABLE
 from sketchkit.fit import Fit
 
+from numbergoup.games.brick_court import BrickCourt
 from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
@@ -164,7 +165,7 @@ class BricksPlayTests(unittest.TestCase):
         self.play = PhonePlay(BRICKS, seed=2)
         self.play.width, self.play.height = 360.0, 560.0
         game = self.play.game
-        assert isinstance(game, Bricks)
+        assert isinstance(game, BrickCourt)
         self.game = game
 
     def at(self, x: float, y: float = 30.0) -> tuple[float, float]:
@@ -323,7 +324,6 @@ class CanvasSketchTests(unittest.TestCase):
         from sketchkit.flet.shapes import make_all
 
         from numbergoup.drawing import bricks, mines, pinball, snake, store
-        from numbergoup.games.bricks import Bricks
         from numbergoup.games.mines import Mines
         from numbergoup.games.pinball import Pinball
 
@@ -542,7 +542,7 @@ class BricksScreenTests(PhoneTestCase):
         screen.strip_width = 300.0
         fire(strip.on_pan_down, _tap(30, 20))  # (a tenth of the way along)
         game = screen.play.game
-        assert isinstance(game, Bricks)
+        assert isinstance(game, BrickCourt)
         self.assertLess(game.paddle.x, game.width * 0.1)
         fire(strip.on_pan_update, _tap(270, 20))
         self.assertGreater(game.paddle.x, game.width * 0.9)
@@ -652,6 +652,32 @@ class PinballScreenTests(PhoneTestCase):
         fire(left.on_pan_down)
         self.assertFalse(self.game.left.held, "and a paused table ignores fingers")
         fire(left.on_pan_end)
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class ForgeScreenTests(PhoneTestCase):
+    def test_the_forge_plays_and_quench_cools_the_ball(self) -> None:
+        from numbergoup.games.forge.game import Forge
+        from numbergoup.games.forge.modes import FORGE
+        from numbergoup.ui_mobile.arcade.shelf import BRICKS
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        self.companion.set_variant(Cabinet.BRICKS, FORGE)
+        screen = GameScreen(FakeHost(self.companion), BRICKS, seed=1)
+        screen.play.width, screen.play.height = 360.0, 560.0
+        game = screen.play.game
+        assert isinstance(game, Forge)
+        screen.play.tap(10, 10)
+        self.assertFalse(game.serving, "a tap serves")
+        game.away = game.stats.heat_steps * 2
+        quench = next(
+            node
+            for node in _all(screen.game_buttons)
+            if isinstance(node, ft.FilledTonalButton) and node.content == "Quench"
+        )
+        fire(quench.on_click)
+        self.assertEqual(game.heat, 0)
+        self.assertEqual(game.quenches, 2)
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")

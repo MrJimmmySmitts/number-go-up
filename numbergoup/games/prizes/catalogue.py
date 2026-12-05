@@ -19,7 +19,7 @@ from numbergoup.games.cabinets import Cabinet
 
 
 class Slot(Enum):
-    """What a cosmetic dresses: (key, name)."""
+    """What a cosmetic dresses: (key, name). Each game has its own (:data:`SLOTS`)."""
 
     BODY = ("body", "Body")
     HEAD = ("head", "Head")
@@ -27,11 +27,30 @@ class Slot(Enum):
     BOARD = ("board", "Board")
     TRAIL = ("trail", "Trail")
     CRASH = ("crash", "Crash")
+    BALL = ("ball", "Ball")
+    PADDLE = ("paddle", "Hammer")
+    BLOCKS = ("blocks", "Metal finish")
+    BACKDROP = ("backdrop", "Forge")
+    SHATTER = ("shatter", "Shatter")
 
     def __init__(self, key: str, label: str) -> None:
         """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
+
+
+SLOTS = {
+    Cabinet.SNAKE: (Slot.BODY, Slot.HEAD, Slot.APPLE, Slot.BOARD, Slot.TRAIL, Slot.CRASH),
+    Cabinet.BRICKS: (
+        Slot.BALL,
+        Slot.PADDLE,
+        Slot.BLOCKS,
+        Slot.BACKDROP,
+        Slot.TRAIL,
+        Slot.SHATTER,
+    ),
+}
+"""Each game's slots, in the order its Prizes window lists them."""
 
 
 @dataclass(frozen=True)
@@ -96,11 +115,35 @@ _SNAKE = (
     (Slot.CRASH, "splat", "Splat", U, "#c71585"),
     (Slot.CRASH, "fireworks", "Fireworks", L, "#ff4500"),
 )
-CATALOGUE = tuple(
-    Cosmetic(f"snake.{key}", Cabinet.SNAKE, slot, name, rarity, colour)
-    for slot, key, name, rarity, colour in _SNAKE
+_BRICKS = (
+    (Slot.BALL, "pewter", "Pewter", C, "#8a8d91"),
+    (Slot.BALL, "copper", "Copper", U, "#b87333"),
+    (Slot.BALL, "cobalt", "Cobalt", R, "#2f5fd0"),
+    (Slot.BALL, "starfire", "Starfire", L, "#ffcc33"),
+    (Slot.PADDLE, "oak", "Oak", C, "#8b5a2b"),
+    (Slot.PADDLE, "iron", "Iron", C, "#5f6368"),
+    (Slot.PADDLE, "bronze", "Bronze", U, "#cd7f32"),
+    (Slot.PADDLE, "mithril", "Mithril", E, "#a8c5d6"),
+    (Slot.BLOCKS, "brushed", "Brushed", C, "#9aa0a6"),
+    (Slot.BLOCKS, "blued", "Blued", U, "#3b5b92"),
+    (Slot.BLOCKS, "damascus", "Damascus", R, "#6d6a75"),
+    (Slot.BLOCKS, "gilded", "Gilded", E, "#c9a227"),
+    (Slot.BACKDROP, "soot", "Soot", C, "#2b2b2b"),
+    (Slot.BACKDROP, "brickwork", "Brickwork", U, "#8e3b2f"),
+    (Slot.BACKDROP, "ember-glow", "Ember glow", R, "#5a1f0a"),
+    (Slot.TRAIL, "smoke", "Smoke", C, "#9e9e9e"),
+    (Slot.TRAIL, "sparks", "Sparks", R, "#ff8c00"),
+    (Slot.TRAIL, "comet", "Comet", E, "#9fc5ff"),
+    (Slot.SHATTER, "chips", "Chips", C, "#7a7a7a"),
+    (Slot.SHATTER, "cinders", "Cinders", U, "#d2691e"),
+    (Slot.SHATTER, "starburst", "Starburst", L, "#fff176"),
 )
-"""Every cosmetic, by game (only Snake's so far)."""
+CATALOGUE = tuple(
+    Cosmetic(f"{cabinet.key}.{key}", cabinet, slot, name, rarity, colour)
+    for cabinet, items in ((Cabinet.SNAKE, _SNAKE), (Cabinet.BRICKS, _BRICKS))
+    for slot, key, name, rarity, colour in items
+)
+"""Every cosmetic, by game: Snake's and Brick Breaker's so far."""
 BY_KEY = {cosmetic.key: cosmetic for cosmetic in CATALOGUE}
 
 

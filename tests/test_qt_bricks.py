@@ -26,8 +26,7 @@ from arcadekit.vector import Vec
 from checks import present
 from sealbox.keys import ScryptCost
 
-from numbergoup.games.brick_court import HEIGHT, PADDLE_TOP
-from numbergoup.games.bricks import Bricks
+from numbergoup.games.brick_court import HEIGHT, PADDLE_TOP, BrickCourt
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
@@ -61,9 +60,9 @@ class BricksPageTests(unittest.TestCase):
         self.page = present(self.window.pages).game
         self.view = self.page.view
 
-    def game(self) -> Bricks:
+    def game(self) -> BrickCourt:
         game = self.view.game
-        assert isinstance(game, Bricks)
+        assert isinstance(game, BrickCourt)
         return game
 
     def screen(self, x: float, y: float) -> QPoint:
@@ -90,7 +89,22 @@ class BricksPageTests(unittest.TestCase):
         self.assertIn("to serve", self.view.note())
         self.assertIn("the mouse move the paddle", self.page.controls.text())
         self.assertEqual(self.page.bar.score_caption.text(), "SCORE")
-        self.assertEqual(self.page.bar.variant_buttons, {}, "no difficulties")
+        self.assertEqual(list(self.page.bar.variant_buttons), ["forge", "classic"])
+        self.assertTrue(self.page.bar.variant_buttons["forge"].isChecked(), "the forge first")
+        self.assertIn("quenches", self.page.controls.text())
+
+    def test_the_forge_is_picked_above_the_field_and_s_quenches(self) -> None:
+        from numbergoup.games.forge.game import Forge
+
+        self.page.bar.variant_buttons["forge"].click()
+        self.app.processEvents()
+        game = self.view.game
+        assert isinstance(game, Forge)
+        QTest.keyClick(self.view, Qt.Key.Key_Return)
+        self.assertFalse(game.serving)
+        game.away = game.stats.heat_steps * 3
+        QTest.keyClick(self.view, Qt.Key.Key_S)
+        self.assertEqual((game.heat, game.quenches), (0, 2))
 
     def test_the_mouse_moves_the_paddle_and_a_click_serves(self) -> None:
         self.hover(5.0, 20.0)

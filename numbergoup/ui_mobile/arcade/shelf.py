@@ -16,10 +16,13 @@ from arcadekit.core import ArcadeGame, Control, Phase
 from sketchkit.sketch import Sketch
 
 from numbergoup.drawing import bricks, mines, pinball, store
+from numbergoup.drawing.forge import draw_bricks, waiting
 from numbergoup.drawing.snake_levels import draw_snake
 from numbergoup.games.arcade.player import Player
-from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
+from numbergoup.games.forge.modes import MODES as BRICK_MODES
+from numbergoup.games.forge.modes import boxes_earned as bricks_boxes
+from numbergoup.games.forge.modes import make as make_bricks
 from numbergoup.games.mines import Level, Mines
 from numbergoup.games.pinball import Pinball
 from numbergoup.games.snake_levels.modes import MODES, boxes_earned, make
@@ -135,21 +138,27 @@ MINES = PhoneSpec(
 
 BRICKS = PhoneSpec(
     Cabinet.BRICKS,
-    lambda seed, _variant, _player: Bricks(seed),
-    bricks.draw,
+    make_bricks,
+    draw_bricks,
     (
         "Slide a finger along the strip under the play area to move the paddle.",
         "Tap the play area, or the strip, to serve.",
-        "Clear both walls of bricks with three balls.",
+        "Classic: clear both walls of bricks with three balls.",
+        "Forge: each wall is a blade. Break ore and carbon to raise its quality; slag, cracks"
+        " and rust lower it, and can be left standing. The ball heats up away from the"
+        " paddle, which makes every block count more: tap Quench to cool it.",
         "Once it's over, tap the play area to play again.",
     ),
     ready="Tap to serve",
-    waiting=bricks.waiting,
+    waiting=waiting,
     taps=True,
     slides=True,
     restarts=True,
     new_label="Reset",
+    buttons=(TouchButton("Quench", Control.DOWN),),
     banner_at=bricks.BANNER_AT,
+    variants=BRICK_MODES,
+    prizes=bricks_boxes,
 )
 
 PINBALL = PhoneSpec(

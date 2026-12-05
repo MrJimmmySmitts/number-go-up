@@ -1,4 +1,4 @@
-"""Brick Breaker drawn: plain bricks, paddle and ball (no art yet)."""
+"""Brick Breaker's classic drawn: plain bricks, paddle and ball, in what's worn (no art yet)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
+from numbergoup.drawing.brick_look import draw_backdrop, draw_effects, look_of
 from numbergoup.games.brick_court import (
     BALL_RADIUS,
     BRICK_HEIGHT,
@@ -39,14 +40,16 @@ def brick_colour(colour: Colour, colours: Palette) -> str:
 def draw(sketch: Sketch, game: Bricks) -> None:
     """Draw the wall, the paddle, the ball, the spare balls and which wall it is."""
     colours = sketch.colours
+    look = look_of(game.worn, colours)
     sketch.frame(0, 0, WIDTH, HEIGHT)
+    draw_backdrop(sketch, look, WIDTH, HEIGHT)
     for (column, row), colour in game.bricks.items():
         sketch.box(
             column * BRICK_WIDTH + GAP,
             WALL_TOP + row * BRICK_HEIGHT + GAP,
             BRICK_WIDTH - 2 * GAP,
             BRICK_HEIGHT - 2 * GAP,
-            fill=brick_colour(colour, colours),
+            fill=look.block(brick_colour(colour, colours)),
             radius=0.12,
         )
     paddle = game.paddle
@@ -55,11 +58,12 @@ def draw(sketch: Sketch, game: Bricks) -> None:
         PADDLE_TOP,
         paddle.width,
         PADDLE_HEIGHT,
-        fill=colours.primary,
+        fill=look.paddle,
         radius=PADDLE_HEIGHT / 2,
     )
+    draw_effects(sketch, game, look)
     if not game.over or game.won:
-        sketch.circle(game.ball.position, BALL_RADIUS, fill=colours.text)
+        sketch.circle(game.ball.position, BALL_RADIUS, fill=look.ball)
     spares = game.balls - 1
     for index in range(max(spares, 0)):
         sketch.circle(Vec(1 + index * 3 * SPARE, LINE), SPARE, fill=colours.muted)
@@ -67,8 +71,3 @@ def draw(sketch: Sketch, game: Bricks) -> None:
     sketch.text(WIDTH - 3, LINE, f"Wall {game.wall} of {WALLS}", colour=colours.muted, points=size)
     if game.won:
         sketch.text(WIDTH / 2, HEIGHT / 2, "Both walls cleared!", points=16, bold=True)
-
-
-def waiting(game: Bricks) -> bool:
-    """Return whether a ball waits on the paddle to be served."""
-    return game.serving and not game.over

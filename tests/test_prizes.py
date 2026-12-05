@@ -26,6 +26,7 @@ from numbergoup.games.prizes.catalogue import (
     ODDS,
     PRICES,
     SHARDS,
+    SLOTS,
     Slot,
     has_prizes,
     of,
@@ -77,9 +78,13 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(len(BY_KEY), len(CATALOGUE))
         for cosmetic in CATALOGUE:
             self.assertRegex(cosmetic.colour, r"^#[0-9a-f]{6}$", cosmetic.key)
-        self.assertEqual({c.slot for c in of(Cabinet.SNAKE)}, set(Slot), "every slot")
-        self.assertEqual({c.rarity for c in of(Cabinet.SNAKE)}, set(Rarity), "every rarity")
-        self.assertTrue(has_prizes(Cabinet.SNAKE))
+        for cabinet, slots in SLOTS.items():
+            with self.subTest(cabinet.label):
+                self.assertEqual({c.slot for c in of(cabinet)}, set(slots), "every slot")
+                self.assertEqual({c.rarity for c in of(cabinet)}, set(Rarity), "every rarity")
+                self.assertTrue(has_prizes(cabinet))
+                self.assertTrue(all(c.key.startswith(cabinet.key + ".") for c in of(cabinet)))
+        self.assertEqual(set(Slot), {slot for slots in SLOTS.values() for slot in slots})
         self.assertFalse(has_prizes(Cabinet.MINES))
 
     def test_the_odds_and_prices(self) -> None:
@@ -167,6 +172,24 @@ class CollectionTests(unittest.TestCase):
         )
         self.assertEqual(collection.boxes_for(Cabinet.SNAKE), 0)
         self.assertEqual(set(collection.owned), {MOSS, SAND})
+
+    def test_a_cosmetic_is_worn_only_in_its_own_game(self) -> None:
+        copper = BY_KEY["bricks.copper"]
+        collection = build(
+            entries(
+                (OPEN, open_data(copper)),
+                (WEAR, wear_data(Cabinet.SNAKE, Slot.BALL, copper)),
+                (WEAR, wear_data(Cabinet.BRICKS, Slot.BODY, copper)),
+            )
+        )
+        self.assertEqual(collection.worn, {})
+        worn = build(
+            entries(
+                (OPEN, open_data(copper)), (WEAR, wear_data(Cabinet.BRICKS, Slot.BALL, copper))
+            )
+        )
+        self.assertEqual(worn.worn_in(Cabinet.BRICKS), {Slot.BALL: copper})
+        self.assertEqual(worn.worn_in(Cabinet.SNAKE), {})
 
     def test_hostile_entries_are_left_out(self) -> None:
         hostile = entries(
@@ -275,7 +298,7 @@ class WordingTests(unittest.TestCase):
             )
         )
         rows = dict(choices(collection, Cabinet.SNAKE))
-        self.assertEqual(list(rows), list(Slot))
+        self.assertEqual(list(rows), list(SLOTS[Cabinet.SNAKE]))
         by_key = {c.cosmetic.key: c for slot_choices in rows.values() for c in slot_choices}
         self.assertEqual(by_key[MOSS.key].action, TAKE_OFF)
         self.assertEqual(by_key[SAND.key].action, WEAR_IT)

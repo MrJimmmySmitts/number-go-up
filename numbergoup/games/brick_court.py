@@ -19,11 +19,14 @@ each one is lost.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from arcadekit.collide import Ball, Box, Hit, Solid, Wall, move, overlap
-from arcadekit.core import STEP, ArcadeGame, Control, Phase
+from arcadekit.core import STEP, STEPS_A_SECOND, ArcadeGame, Control, Phase
 from arcadekit.vector import Vec
+
+from numbergoup.games.prizes.catalogue import Cosmetic, Slot
 
 WIDTH = 28.0
 HEIGHT = 36.0
@@ -44,6 +47,7 @@ STEEPEST = math.radians(60)  # off the paddle's end, from straight up
 FLATTEST = math.radians(20)  # the shallowest a ball may travel, so it never runs flat
 SERVE_SPREAD = math.radians(30)  # a serve goes up, up to this far either way
 BALLS = 3
+SHOWN_BREAK = STEPS_A_SECOND * 3 // 10  # how long a block's breaking shows: 0.3 s
 
 Brick = tuple[int, int]  # (column, row)
 
@@ -100,6 +104,8 @@ class BrickCourt(ArcadeGame):
         self.hits = 0
         self.speed_ups: set[str] = set()  # what has sped the ball up: "4", "12", and so on
         self.broken: list[Brick] = []  # what the last step broke
+        self.breaks: list[tuple[Brick, int]] = []  # what broke lately, and on which step
+        self.worn: Mapping[Slot, Cosmetic] = {}  # what it's drawn in (the rules don't read it)
 
     # ----- what a subclass says -----
 
@@ -184,6 +190,7 @@ class BrickCourt(ArcadeGame):
             return
         hits = move(self.ball, SIDES + tuple(self._near()))
         self._hit(hits)
+        self._note_breaks()
         self._off_paddle()
         self._keep_steep()
         if self.ball.position.y - BALL_RADIUS > HEIGHT:
@@ -244,6 +251,12 @@ class BrickCourt(ArcadeGame):
                 if self.hits >= count:
                     self.speed_ups.add(str(count))
             self.ball.velocity = self.ball.velocity.normalised() * (self.speed * STEP)
+
+    def _note_breaks(self) -> None:
+        """Keep what broke in the last :data:`SHOWN_BREAK` steps, for drawing."""
+        since = self.ticks - SHOWN_BREAK
+        self.breaks = [(b, t) for b, t in self.breaks if t > since]
+        self.breaks.extend((brick, self.ticks) for brick in self.broken)
 
     def _off_paddle(self) -> None:
         """Send a falling ball that meets the paddle's top back up, angled by where it met."""
