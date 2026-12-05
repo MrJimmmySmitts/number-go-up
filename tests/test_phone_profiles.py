@@ -32,12 +32,15 @@ from numbergoup.service.book import Book
 from numbergoup.sync.discovery import TakingResponder
 from numbergoup.sync.pairing import LinkBundle, format_code
 from numbergoup.sync.receiver import ProfileReceiver
-from numbergoup.ui_mobile.companion import COMPUTER_SETTING, NOT_TAKING, Companion
+from numbergoup.ui_mobile.companion import Companion
+from numbergoup.ui_mobile.companion_parts.linking import NOT_TAKING
+from numbergoup.ui_mobile.companion_parts.open_profile import COMPUTER_SETTING
 
 TODAY = date(2026, 12, 3)
 PASSWORD = "correct horse battery"  # a test profile's password
 QUICK = ScryptCost(n=2**10)
 LOCAL = "127.0.0.1"
+FIND_TAKER = "numbergoup.ui_mobile.companion_parts.linking.find_taker"  # (to fake)
 
 
 class PhoneProfileTestCase(unittest.TestCase):
@@ -121,15 +124,13 @@ class CompanionTests(PhoneProfileTestCase):
         with self.assertRaisesRegex(UserError, "already on this device"):
             self.companion.give(self.receiver.offer().code)
         with (
-            mock.patch("numbergoup.ui_mobile.companion.find_taker", return_value=None),
+            mock.patch(FIND_TAKER, return_value=None),
             self.assertRaisesRegex(UserError, "Add a profile from a phone"),
         ):
             self.companion.give(self.receiver.offer().code, address="192.168.1.20")
         self.assertIn("Add a profile from a phone", NOT_TAKING)
         with (
-            mock.patch(
-                "numbergoup.ui_mobile.companion.find_taker", return_value=(LOCAL, 1, "Desk")
-            ),
+            mock.patch(FIND_TAKER, return_value=(LOCAL, 1, "Desk")),
             self.assertRaisesRegex(UserError, "Couldn't reach the computer"),
         ):
             self.companion.give(self.receiver.offer().code)

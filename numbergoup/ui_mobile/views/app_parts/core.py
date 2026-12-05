@@ -1,0 +1,117 @@
+"""What every screen may use from the phone app: the page, the companion, colours and messages.
+
+:class:`AppCore` holds what the app's parts share and gives the screens the
+basics of their host: the page, the companion, the sounds, the palette for
+the phone's light or dark mode, a message at the bottom of the screen, and
+running work now or in the background with any problem shown.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import threading
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
+import flet as ft
+from sketchkit.palette import Palette
+
+from numbergoup.domain.errors import UserError
+from numbergoup.palette import DARK, LIGHT
+from numbergoup.sound import SoundPlayer
+from numbergoup.ui_mobile.companion import Companion
+
+if TYPE_CHECKING:
+    from numbergoup.ui_mobile.autosync import AutoSync
+    from numbergoup.ui_mobile.views.game_view import GameScreen
+    from numbergoup.ui_mobile.views.records_view import RecordsScreen
+    from numbergoup.ui_mobile.views.shed_view import ShedScreen
+    from numbergoup.ui_mobile.views.sound_output import FletOutput
+    from numbergoup.ui_mobile.views.tavern_view import TavernScreen
+    from numbergoup.ui_mobile.views.today_view import TodayScreen
+
+PROBLEMS = (UserError, OSError, sqlite3.Error)
+
+
+def problem_text(error: Exception) -> str:
+    """Return the message for something that went wrong."""
+    return str(error) if isinstance(error, PROBLEMS) else f"Something went wrong: {error}"
+
+
+class AppCore:
+    """The phone app's shared state and its screens' basics: what its other parts build on."""
+
+    _page: ft.Page
+    _companion: Companion
+    _sounds: SoundPlayer
+    _output: FletOutput
+    _body: ft.Container
+    _screens: list[TodayScreen | TavernScreen | RecordsScreen]  # by tab
+    _auto: AutoSync | None
+    _game: GameScreen | ShedScreen | None  # the game on screen, if one is
+
+    @property
+    def page(self) -> ft.Page:
+        """The Flet page everything is shown on."""
+        return self._page
+
+    @property
+    def companion(self) -> Companion:
+        """The phone's profiles, open book and syncing."""
+        return self._companion
+
+    @property
+    def sounds(self) -> SoundPlayer:
+        """Plays the sound effects."""
+        return self._sounds
+
+    @property
+    def colours(self) -> Palette:
+        """The palette for the phone's light or dark mode."""
+        return DARK if self._page.platform_brightness == ft.Brightness.DARK else LIGHT
+
+    def toast(self, message: str, *, error: bool = False) -> None:
+        """Show ``message`` for a few seconds (in red if it's an ``error``)."""
+        colours = self.colours
+        # Inverse colours (dark on light in dark mode), or white on red for a problem.
+        self._page.show_dialog(
+            ft.SnackBar(
+                ft.Text(message, color=colours.on_primary if error else colours.surface),
+                bgcolor=colours.red if error else colours.text,
+                duration=ft.Duration(seconds=4),
+                behavior=ft.SnackBarBehavior.FLOATING,  # above the bottom bar
+            )
+        )
+
+    def attempt(self, work: Callable[[], Any]) -> bool:
+        """Run ``work``; show a problem as a toast. Return whether it worked."""
+        try:
+            work()
+        except PROBLEMS as error:
+            self.toast(str(error), error=True)
+            return False
+        return True
+
+    def in_background(
+        self,
+        work: Callable[[], Any],
+        done: Callable[[Any], None],
+        failed: Callable[[], None] = lambda: None,
+    ) -> None:
+        """Run ``work`` on its own thread, then ``done`` with its result.
+
+        A problem is shown as a toast and ``failed`` is called instead.
+        """
+
+        def run() -> None:
+            try:
+                result = work()
+            except Exception as error:  # noqa: BLE001 - never leave a screen waiting
+                self.toast(problem_text(error), error=True)
+                failed()
+                return
+            done(result)
+
+        # Our own thread, not page.run_thread: when Android reopens the app in the
+        # same process, the first page's worker pool may have shut down with it.
+        threading.Thread(target=run, name="numbergoup-work", daemon=True).start()

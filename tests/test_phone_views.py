@@ -229,8 +229,9 @@ class PhoneAppTests(PhoneTestCase):
     def setUp(self) -> None:
         super().setUp()
         from numbergoup.ui_mobile.views import app
+        from numbergoup.ui_mobile.views.app_parts import syncing
 
-        patcher = mock.patch.object(app, "AutoSync")
+        patcher = mock.patch.object(syncing, "AutoSync")
         self.auto_sync = patcher.start()
         self.addCleanup(patcher.stop)
         self.page = mock.MagicMock()
@@ -331,7 +332,7 @@ class PhoneAppTests(PhoneTestCase):
         self.assertFalse(self.app._sounds.enabled)
 
     def test_attempts_toasts_and_background_work(self) -> None:
-        from numbergoup.ui_mobile.views.app import problem_text
+        from numbergoup.ui_mobile.views.app_parts.core import problem_text
 
         self.assertTrue(self.app.attempt(lambda: None))
         self.assertFalse(self.app.attempt(self.raise_user_error))

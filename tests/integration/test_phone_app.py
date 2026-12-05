@@ -38,7 +38,9 @@ from numbergoup.service.replica import BookReplica
 from numbergoup.sync.discovery import Responder, find, find_pairing
 from numbergoup.sync.pairing import PairingOffer
 from numbergoup.sync.server import SyncServer
-from numbergoup.ui_mobile.companion import COMPUTER_SETTING, Companion, parse_address
+from numbergoup.ui_mobile.companion import Companion
+from numbergoup.ui_mobile.companion_parts.linking import parse_address
+from numbergoup.ui_mobile.companion_parts.open_profile import COMPUTER_SETTING
 from numbergoup.ui_mobile.paths import OVERRIDE_VARIABLE, phone_data_dir
 from numbergoup.ui_mobile.today import TodayTask, records_of, today_of
 
@@ -319,7 +321,7 @@ class ScreenTests(unittest.TestCase):
         from numbergoup.domain.progress import Outcome
         from numbergoup.domain.skills import Skill
         from numbergoup.sync.session import SyncResult
-        from numbergoup.ui_mobile.views.app import sync_text
+        from numbergoup.ui_mobile.views.app_parts.syncing import sync_text
         from numbergoup.ui_mobile.views.hold import hold_row, subtitle
         from numbergoup.ui_mobile.views.today_view import outcome_text
 

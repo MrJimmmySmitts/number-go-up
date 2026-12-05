@@ -1,0 +1,160 @@
+"""Which screen the phone app shows: login, linking, making or giving a profile, the tabs, a game.
+
+:class:`Screens` is the part of the app that swaps what's on the page, with its
+top and bottom bars: the profile screens have none, the open profile's three
+tabs (Today, Tavern, Records) have both, and a game has a back arrow to the
+Tavern. Leaving a game stops its clock.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import flet as ft
+
+from numbergoup.domain.constants import APP_NAME
+from numbergoup.games.cabinets import Cabinet
+from numbergoup.ui_mobile.arcade.shelf import on_phone, phone_spec_for
+from numbergoup.ui_mobile.views.app_parts.core import AppCore
+from numbergoup.ui_mobile.views.create_view import create_screen
+from numbergoup.ui_mobile.views.game_view import GameScreen
+from numbergoup.ui_mobile.views.give_view import give_screen
+from numbergoup.ui_mobile.views.link_view import link_screen
+from numbergoup.ui_mobile.views.login_view import login_screen
+from numbergoup.ui_mobile.views.records_view import RecordsScreen
+from numbergoup.ui_mobile.views.shed_view import ShedScreen
+from numbergoup.ui_mobile.views.tavern_view import TavernScreen
+from numbergoup.ui_mobile.views.today_view import TodayScreen
+
+TAVERN = 1  # the Tavern's tab
+
+
+class Screens(AppCore):
+    """The phone app's screens and bars (a part of it)."""
+
+    if TYPE_CHECKING:  # what it uses from the app's other parts
+
+        def _start_sounds(self) -> None:
+            """Use the open profile's sound settings (``sound``)."""
+
+        def _sound_button(self) -> ft.IconButton:
+            """The top bar's sound button (``sound``)."""
+            raise NotImplementedError
+
+        def _start_syncing(self) -> None:
+            """Sync now, then by itself (``syncing``)."""
+
+        def sync(self) -> None:
+            """Sync now, asked for (``syncing``)."""
+
+        def lock(self) -> None:
+            """Close the profile (the app itself)."""
+
+        def about(self) -> None:
+            """Show About (the app itself)."""
+
+    def start(self) -> None:
+        """Show the first screen: the open profile, else the login (or welcome) screen."""
+        if self._companion.profile is not None:
+            self.show_main()
+        else:
+            self.show_login()
+
+    def _show(self, control: ft.Control) -> None:
+        if self._game is not None:  # (leaving a game stops its clock)
+            self._game.stop()
+            self._game = None
+        self._body.content = control
+        self._page.update()
+
+    def _show_bare(self, control: ft.Control) -> None:
+        """Show ``control`` with no top or bottom bar (the profile screens)."""
+        self._page.appbar = None
+        self._page.navigation_bar = None
+        self._show(control)
+
+    def show_login(self, message: str = "", profile_id: str = "") -> None:
+        """Show the login screen with ``message``, ``profile_id`` chosen."""
+        self._screens = []
+        self._show_bare(login_screen(self, message, profile_id))
+
+    def show_link(self) -> None:
+        """Show the screen that links the phone to a computer."""
+        self._show_bare(link_screen(self))
+
+    def show_create(self) -> None:
+        """Show the screen that makes a profile on this phone."""
+        self._show_bare(create_screen(self))
+
+    def show_give(self) -> None:
+        """Show the screen that adds the open profile to a computer."""
+        self._show_bare(give_screen(self))
+
+    def show_main(self, tab: int = 0) -> None:
+        """Show the main screens for the open profile, on tab ``tab``."""
+        profile = self._companion.profile
+        self._start_sounds()
+        self._start_syncing()
+        self._screens = [TodayScreen(self), TavernScreen(self), RecordsScreen(self)]
+        self._page.appbar = ft.AppBar(
+            title=ft.Text(profile.name if profile else APP_NAME),
+            actions=[
+                self._sound_button(),
+                ft.IconButton(ft.Icons.SYNC, tooltip="Sync", on_click=lambda _e: self.sync()),
+                ft.IconButton(ft.Icons.LOCK, tooltip="Lock", on_click=lambda _e: self.lock()),
+                ft.PopupMenuButton(
+                    items=[
+                        ft.PopupMenuItem(
+                            "Add to a computer",
+                            icon=ft.Icons.COMPUTER,
+                            on_click=lambda _e: self.show_give(),
+                        ),
+                        ft.PopupMenuItem(
+                            "About", icon=ft.Icons.INFO_OUTLINE, on_click=lambda _e: self.about()
+                        ),
+                    ],
+                    tooltip="More",
+                ),
+            ],
+        )
+        self._page.navigation_bar = ft.NavigationBar(
+            destinations=[
+                ft.NavigationBarDestination(icon=ft.Icons.TODAY, label="Today"),
+                ft.NavigationBarDestination(icon=ft.Icons.SPORTS_BAR, label="Tavern"),
+                ft.NavigationBarDestination(icon=ft.Icons.EMOJI_EVENTS, label="Records"),
+            ],
+            selected_index=tab,
+            on_change=lambda event: self._tab(int(event.control.selected_index)),
+        )
+        self._tab(tab)
+
+    def show_game(self, cabinet: Cabinet) -> None:
+        """Open ``cabinet``'s game full screen; the back arrow returns to the Tavern tab."""
+        if not on_phone(cabinet):
+            return
+        self._page.navigation_bar = None
+        self._page.appbar = ft.AppBar(
+            leading=ft.IconButton(
+                ft.Icons.ARROW_BACK,
+                tooltip="The Tavern",
+                on_click=lambda _e: self.show_main(TAVERN),
+            ),
+            title=ft.Text("The Tavern"),
+        )
+        spec = phone_spec_for(cabinet)
+        screen = GameScreen(self, spec) if spec is not None else ShedScreen(self)
+        self._show(ft.Container(screen.control, padding=12, expand=True))
+        self._game = screen
+        screen.start()
+
+    def _tab(self, index: int) -> None:
+        if not 0 <= index < len(self._screens):
+            return
+        screen = self._screens[index]
+        self._show(screen.control)
+        screen.refresh()
+
+    def _redraw(self) -> None:
+        """Redraw the tab that's showing (something came in)."""
+        index = self._page.navigation_bar.selected_index if self._page.navigation_bar else 0
+        self._tab(int(index))
