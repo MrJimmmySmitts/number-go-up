@@ -75,7 +75,7 @@ class StorePageTests(unittest.TestCase):
     def click(self, box: Box) -> None:
         point = self.view.fit().to_screen(box.left + box.width / 2, box.top + box.height / 2)
         QTest.mouseClick(
-            self.view, Qt.MouseButton.LeftButton, pos=QPoint(round(point.x()), round(point.y()))
+            self.view, Qt.MouseButton.LeftButton, pos=QPoint(round(point[0]), round(point[1]))
         )
 
     def status(self) -> str:

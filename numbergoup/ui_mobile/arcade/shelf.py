@@ -52,16 +52,19 @@ class PhoneSpec(Generic[G]):
     cabinet: Cabinet
     make: Callable[[int, str], G]  # from a seed and a variant ("" if it has none)
     draw: Callable[[Sketch, G], None]
-    controls: str  # how to play, such as "Swipe to steer"
+    controls: tuple[str, ...]  # how to play, a line each (shown by the help button)
     ready: str  # over the game while it waits ("": nothing)
     waiting: Callable[[G], bool] = not_started
-    swipes: bool = False  # a swipe presses the arrow it points along
     taps: bool = False  # a tap is a click, in the game's units
-    steers: bool = False  # a finger moving on the play area is the mouse moving (to steer by)
+    slides: bool = False  # a strip under the play area: a finger along it steers (the paddle)
+    pad: bool = False  # four arrow buttons under the play area, pressed while touched
+    restarts: bool = False  # a tap on the play area once it's over starts a new game
+    new_label: str = "New game"  # the button that starts again
     halves: bool = False  # a finger on the play area's left or right half holds left or right
     buttons: tuple[TouchButton, ...] = ()  # under the play area
-    flags: bool = False  # a long press is the second button, and there's a Flag mode for taps
-    turns: bool = False  # drawn on its side when it's wider than tall (for the upright screen)
+    tap_flags: bool = False  # a tap is the second button (a flag); a press and hold, the first
+    zooms: bool = False  # drag to move round it, pinch to zoom; a map shows the whole
+    overview: Callable[[Sketch, G, tuple[float, float, float, float]], None] | None = None
     variants: tuple[tuple[str, str], ...] = ()  # (key, name), such as difficulties
     counter: str = "SCORE"
     shown: Callable[[G], int] = score_of
@@ -73,9 +76,17 @@ SNAKE = PhoneSpec(
     Cabinet.SNAKE,
     lambda seed, _variant: Snake(seed),
     snake.draw,
-    "Swipe to steer",
-    ready="Swipe to set off",
-    swipes=True,
+    (
+        "Tap the arrows under the board to steer.",
+        "Tap the board, or an arrow, to set off.",
+        "Eat apples to grow, and don't hit the walls or yourself. It speeds up as it grows.",
+        "Once it's over, tap the board to play again.",
+    ),
+    ready="Tap, or an arrow, to set off",
+    taps=True,
+    pad=True,
+    restarts=True,
+    new_label="Reset",
 )
 
 
@@ -88,11 +99,18 @@ MINES = PhoneSpec(
     Cabinet.MINES,
     make_mines,
     mines.draw,
-    "Tap to uncover  ·  press and hold (or Flag mode) to flag  ·  tap a number to clear round it",
+    (
+        "Tap a covered square to flag it; tap it again to take the flag off.",
+        "Press and hold a covered square to uncover it.",
+        "Tap a number to uncover the squares round it, once at least that many are flagged.",
+        "Drag to move round the board, and pinch to zoom; the map shows where you are.",
+        "Squares can be tapped once they're big enough: zoom in if it says so.",
+    ),
     ready="",
     taps=True,
-    flags=True,
-    turns=True,
+    tap_flags=True,
+    zooms=True,
+    overview=mines.overview,
     variants=tuple((level.key, level.label) for level in Level),
     counter="MINES LEFT",
     shown=mines.mines_left,
@@ -103,11 +121,18 @@ BRICKS = PhoneSpec(
     Cabinet.BRICKS,
     lambda seed, _variant: Bricks(seed),
     bricks.draw,
-    "Slide a finger anywhere to move the paddle  ·  tap to serve",
+    (
+        "Slide a finger along the strip under the play area to move the paddle.",
+        "Tap the play area, or the strip, to serve.",
+        "Clear both walls of bricks with three balls.",
+        "Once it's over, tap the play area to play again.",
+    ),
     ready="Tap to serve",
     waiting=bricks.waiting,
     taps=True,
-    steers=True,
+    slides=True,
+    restarts=True,
+    new_label="Reset",
     banner_at=bricks.BANNER_AT,
 )
 
@@ -115,8 +140,11 @@ PINBALL = PhoneSpec(
     Cabinet.PINBALL,
     lambda seed, _variant: Pinball(seed),
     pinball.draw,
-    "Hold the left or right half of the table to flip  ·  hold Launch to pull the plunger,"
-    " let go to launch  ·  Nudge (not too often)",
+    (
+        "Hold the left or right half of the table to flip that flipper; two fingers hold both.",
+        "Hold Launch to pull the plunger back, and let go to launch.",
+        "Tap Nudge to nudge the table, but not too often or it tilts.",
+    ),
     ready="Hold Launch to pull the plunger, then let go",
     waiting=pinball.waiting,
     halves=True,
@@ -135,8 +163,13 @@ STORE = PhoneSpec(
     Cabinet.STORE,
     make_store,
     store.draw,
-    "Tap the shelf with what the customer wants to sell it  ·  Haggle asks for more (too much"
-    " and they leave)  ·  Order restocks  ·  Turn away when it's gone",
+    (
+        "Tap the shelf with what the customer at the front wants, to sell it at their offer.",
+        "Haggle asks for more; push past their limit and they leave without buying.",
+        "Order restocks a shelf: the crate is paid for now and arrives a few seconds later.",
+        "Turn away a customer whose good has run out. Anyone kept waiting too long walks out,"
+        " costing a star.",
+    ),
     ready="Tap to open the shop",
     taps=True,
     counter="MADE",

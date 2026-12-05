@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import os
 import sys
 import tempfile
@@ -125,11 +124,10 @@ class CoreTests(unittest.TestCase):
     def test_the_stepper_turns_real_time_into_whole_steps(self) -> None:
         stepper = Stepper()
         self.assertEqual(stepper.advance(STEP * 2.5), 2)
-        self.assertAlmostEqual(stepper.between, 0.5)
         self.assertEqual(stepper.advance(STEP * 0.6), 1, "the leftover counts")
         self.assertEqual(stepper.advance(-1), 0, "the clock going back makes no steps")
         self.assertEqual(stepper.advance(10.0), MOST_STEPS, "after a stall it skips ahead")
-        self.assertEqual(stepper.between, 0.0)
+        self.assertEqual(stepper.advance(STEP * 0.9), 0, "and drops what was left over")
         stepper.advance(STEP / 2)
         stepper.reset()
         self.assertEqual(stepper.advance(STEP / 2), 0)
@@ -144,9 +142,6 @@ class VectorTests(unittest.TestCase):
         self.assertEqual(a.normalised(), Vec(0.6, 0.8))
         self.assertEqual(Vec().normalised(), Vec())
         self.assertEqual(a.perpendicular(), Vec(-4, 3))
-        turned = Vec(1, 0).rotated(math.pi / 2)
-        self.assertAlmostEqual(turned.x, 0)
-        self.assertAlmostEqual(turned.y, 1)
         self.assertEqual(a.clamped(2.5), Vec(1.5, 2.0))
         self.assertEqual(a.clamped(10), a)
 

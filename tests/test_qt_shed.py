@@ -65,7 +65,7 @@ class ShedPageTests(unittest.TestCase):
     def click(self, rect: Rect, *, right: bool = False) -> None:
         point = self.view.fit().to_screen(rect.left + rect.width / 2, rect.top + rect.height / 2)
         button = Qt.MouseButton.RightButton if right else Qt.MouseButton.LeftButton
-        QTest.mouseClick(self.view, button, pos=QPoint(round(point.x()), round(point.y())))
+        QTest.mouseClick(self.view, button, pos=QPoint(round(point[0]), round(point[1])))
 
     def tool(self, key: str) -> None:
         index = next(i for i, tool in enumerate(TOOLS) if tool.key == key)

@@ -1,4 +1,4 @@
-"""Tests for the phone games: swipes, the play clock, the game screen and the Tavern's games.
+"""Tests for the phone games: touches, the play clock, the game screen and the Tavern's games.
 
 The page is a stand-in (see ``phone_fakes``); nothing here needs a phone.
 """
@@ -23,9 +23,7 @@ except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
 from numbergoup.drawing.fit import Fit
-from numbergoup.drawing.sketch import Turned
 from numbergoup.games.arcade.core import Control, Phase
-from numbergoup.games.arcade.vector import Vec
 from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
@@ -34,7 +32,16 @@ from numbergoup.games.snake import Snake
 from numbergoup.games.store import Store
 from numbergoup.games.store_layout import TALL
 from numbergoup.palette import DARK, LIGHT
-from numbergoup.ui_mobile.arcade.play import OVER, PAUSED, SWIPE, PhonePlay, swipe_control
+from numbergoup.ui_mobile.arcade.camera import TAPPABLE
+from numbergoup.ui_mobile.arcade.play import (
+    EDGE,
+    OVER,
+    OVER_TAP,
+    PAUSED,
+    ZOOM_IN,
+    PhonePlay,
+    along,
+)
 from numbergoup.ui_mobile.arcade.shelf import (
     BRICKS,
     MINES,
@@ -59,40 +66,39 @@ def snake_play() -> PhonePlay:
     return play
 
 
-class SwipeTests(unittest.TestCase):
-    def test_a_swipe_points_along_its_longer_side(self) -> None:
-        self.assertIs(swipe_control(40, 10), Control.RIGHT)
-        self.assertIs(swipe_control(-40, 10), Control.LEFT)
-        self.assertIs(swipe_control(5, 40), Control.DOWN)
-        self.assertIs(swipe_control(5, -40), Control.UP)
-        self.assertIsNone(swipe_control(SWIPE - 1, 0), "too short to count")
+class AlongTests(unittest.TestCase):
+    def test_the_strip_reaches_both_walls_with_room_to_spare(self) -> None:
+        self.assertEqual(along(0.0), 0.0)
+        self.assertEqual(along(EDGE / 2), 0.0, "the end holds it against the wall")
+        self.assertAlmostEqual(along(0.5), 0.5)
+        self.assertEqual(along(1.0 - EDGE / 2), 1.0)
 
 
 class PlayTests(unittest.TestCase):
-    def test_a_swipe_sets_snake_off_and_steers(self) -> None:
+    def test_a_tap_or_an_arrow_sets_snake_off_and_arrows_steer(self) -> None:
         play = snake_play()
         self.assertEqual(play.note(), SNAKE.ready)
-        play.drag(10, 0)
-        self.assertIs(play.game.phase, Phase.READY, "not far enough yet")
-        play.drag(SWIPE, 0)
-        self.assertIs(play.game.phase, Phase.PLAYING)
+        play.tap(200, 200)
+        self.assertIs(play.game.phase, Phase.PLAYING, "a tap sets it off")
         self.assertEqual(play.note(), "")
-        play.lift()
-        play.drag(0, SWIPE * 3)  # one long drag can make several turns, a swipe at a time
+        play.tap_control(Control.DOWN)
         game = play.game
         assert isinstance(game, Snake)
-        self.assertGreaterEqual(len(game.turns), 1)
+        self.assertEqual(len(game.turns), 1)
         self.assertTrue(play.tick(0.5), "it moved")
+        other = snake_play()
+        other.tap_control(Control.UP)
+        self.assertIs(other.game.phase, Phase.PLAYING, "an arrow sets it off too")
 
-    def test_pausing_stops_the_clock_and_the_swipes(self) -> None:
+    def test_pausing_stops_the_clock_and_the_arrows(self) -> None:
         play = snake_play()
-        play.drag(SWIPE, 0)
+        play.tap_control(Control.RIGHT)
         play.set_paused(True)
         self.assertEqual(play.note(), PAUSED)
         self.assertFalse(play.tick(1.0))
-        ticks = play.game.ticks
-        play.drag(0, SWIPE)
-        self.assertEqual(play.game.ticks, ticks)
+        inputs = len(play.game.inputs)
+        play.tap_control(Control.DOWN)
+        self.assertEqual(len(play.game.inputs), inputs)
         play.set_paused(False)
         self.assertTrue(play.tick(0.1))
 
@@ -101,15 +107,21 @@ class PlayTests(unittest.TestCase):
         play.set_paused(True)
         self.assertFalse(play.paused)
 
-    def test_the_end_is_reported_once(self) -> None:
+    def test_the_end_is_reported_once_and_a_tap_may_start_again(self) -> None:
         play = snake_play()
-        play.drag(SWIPE, 0)
+        play.tap_control(Control.RIGHT)
+        self.assertFalse(play.restarting)
         for _ in range(40):
             play.tick(0.25)
         self.assertTrue(play.game.over, "into the wall")
-        self.assertEqual(play.note(), OVER)
+        self.assertEqual(play.note(), OVER_TAP)
+        self.assertTrue(play.restarting)
         self.assertTrue(play.just_over)
         self.assertFalse(play.just_over)
+        pinball = PhonePlay(PINBALL, seed=1)
+        pinball.game.end()
+        self.assertEqual(pinball.note(), OVER, "Pinball starts again with New game")
+        self.assertFalse(pinball.restarting)
 
     def test_frames_a_second_are_counted(self) -> None:
         play = snake_play()
@@ -118,9 +130,10 @@ class PlayTests(unittest.TestCase):
         self.assertAlmostEqual(play.fps, 60, delta=1)
 
     def test_taps_reach_only_a_game_played_by_taps(self) -> None:
-        play = snake_play()
+        play = PhonePlay(PINBALL, seed=1)
+        play.width, play.height = 400.0, 600.0
         play.tap(200, 200)
-        self.assertEqual(play.game.inputs, [], "Snake is swiped")
+        self.assertEqual(play.game.inputs, [], "Pinball is held, not tapped")
 
     def test_the_fit_keeps_the_board_square_and_centred(self) -> None:
         play = snake_play()
@@ -156,90 +169,40 @@ class BricksPlayTests(unittest.TestCase):
     def at(self, x: float, y: float = 30.0) -> tuple[float, float]:
         return self.play.fit().to_screen(x, y)
 
-    def test_a_finger_moves_the_paddle_before_the_serve(self) -> None:
-        self.assertEqual(self.play.note(), "Tap to serve")
-        self.play.steer(*self.at(6.0))
-        self.assertAlmostEqual(self.game.paddle.x, 6.0, places=1)
-        self.assertIs(self.game.phase, Phase.READY, "steering doesn't serve")
+    def fraction(self, x: float) -> float:
+        """Return where on the strip puts the paddle at ``x``."""
+        return EDGE + x / self.game.width * (1 - 2 * EDGE)
 
-    def test_a_tap_serves_and_the_paddle_follows_the_finger(self) -> None:
+    def test_the_strip_moves_the_paddle_before_the_serve(self) -> None:
+        self.assertEqual(self.play.note(), "Tap to serve")
+        self.play.slide(self.fraction(6.0))
+        self.assertAlmostEqual(self.game.paddle.x, 6.0, places=1)
+        self.assertIs(self.game.phase, Phase.READY, "sliding doesn't serve")
+
+    def test_a_tap_serves_and_the_paddle_follows_the_strip(self) -> None:
         self.play.tap(*self.at(14.0))
         self.assertIs(self.game.phase, Phase.PLAYING)
         self.assertFalse(self.game.serving)
         self.assertEqual(self.play.note(), "")
-        self.play.steer(*self.at(22.0))
+        self.play.slide(self.fraction(22.0))
         self.play.tick(0.5)
         self.assertAlmostEqual(self.game.paddle.x, 22.0, delta=0.5)
 
-    def test_a_pause_ignores_the_finger(self) -> None:
+    def test_a_tap_on_the_strip_serves_too(self) -> None:
+        self.play.slide_tap(self.fraction(10.0))
+        self.assertIs(self.game.phase, Phase.PLAYING)
+        self.assertFalse(self.game.serving)
+
+    def test_a_pause_ignores_the_strip(self) -> None:
         self.play.tap(*self.at(14.0))
         self.play.set_paused(True)
         before = self.game.paddle.x
-        self.play.steer(*self.at(3.0))
+        self.play.slide(0.1)
         self.play.tick(0.5)
         self.assertEqual(self.game.paddle.x, before)
         snake = snake_play()
-        snake.steer(10, 10)
-        self.assertEqual(snake.game.inputs, [], "Snake isn't steered by a finger")
-
-
-class Recorder:
-    """A sketch that notes what it's asked to draw."""
-
-    colours = LIGHT
-
-    def __init__(self) -> None:
-        self.calls: list[tuple[object, ...]] = []
-
-    def box(self, x: float, y: float, width: float, height: float, **_: object) -> None:
-        self.calls.append(("box", x, y, width, height))
-
-    def frame(self, x: float, y: float, width: float, height: float) -> None:
-        self.calls.append(("frame", x, y, width, height))
-
-    def placeholder(
-        self, x: float, y: float, width: float, height: float, label: str = ""
-    ) -> None:
-        self.calls.append(("placeholder", x, y, width, height, label))
-
-    def circle(self, centre: Vec, radius: float, **_: object) -> None:
-        self.calls.append(("circle", centre, radius))
-
-    def line(self, a: Vec, b: Vec, **_: object) -> None:
-        self.calls.append(("line", a, b))
-
-    def pixels(self, units: float) -> float:
-        return units * 10
-
-    def points(self, units: float) -> float:
-        return units * 7.5
-
-    def text(self, x: float, y: float, words: str, **_: object) -> None:
-        self.calls.append(("text", x, y, words))
-
-
-class TurnedTests(unittest.TestCase):
-    def test_across_becomes_down(self) -> None:
-        inner = Recorder()
-        turned = Turned(inner)
-        turned.box(1, 2, 3, 4)
-        turned.frame(0, 0, 30, 16)
-        turned.placeholder(1, 2, 3, 4, "x")
-        turned.circle(Vec(5, 6), 1)
-        turned.line(Vec(1, 2), Vec(3, 4))
-        turned.text(7, 8, "3")
-        self.assertEqual(
-            inner.calls,
-            [
-                ("box", 2, 1, 4, 3),
-                ("frame", 0, 0, 16, 30),
-                ("placeholder", 2, 1, 4, 3, "x"),
-                ("circle", Vec(6, 5), 1),
-                ("line", Vec(2, 1), Vec(4, 3)),
-                ("text", 8, 7, "3"),
-            ],
-        )
-        self.assertEqual((turned.pixels(2), turned.points(2)), (20, 15))
+        snake.slide(0.5)
+        self.assertEqual(snake.game.inputs, [], "Snake has no strip")
 
 
 class MinesPlayTests(unittest.TestCase):
@@ -248,40 +211,80 @@ class MinesPlayTests(unittest.TestCase):
         play.width, play.height = 360.0, 600.0
         return play
 
-    def screen_of(self, play: PhonePlay, cell: tuple[int, int]) -> tuple[float, float]:
+    def at(self, play: PhonePlay, cell: tuple[int, int]) -> tuple[float, float]:
         x, y = cell
-        across, down = (y, x) if play.turned else (x, y)
-        return play.fit().to_screen(across + 0.5, down + 0.5)
+        return play.fit().to_screen(x + 0.5, y + 0.5)
 
-    def test_expert_is_turned_on_its_side_and_taps_land_on_the_right_square(self) -> None:
-        play = self.play(Level.EXPERT)
-        self.assertTrue(play.turned)
-        self.assertEqual(play.shown_width, 16)
-        fit = play.fit()
-        self.assertAlmostEqual(fit.scale, min(344 / 16, 584 / 30))
-        play.tap(*self.screen_of(play, (25, 3)))
+    def mines(self, play: PhonePlay) -> Mines:
         game = play.game
         assert isinstance(game, Mines)
-        self.assertIn((25, 3), game.uncovered)
+        return game
 
-    def test_smaller_fields_stay_as_they_are(self) -> None:
-        self.assertFalse(self.play(Level.BEGINNER).turned)
-        self.assertFalse(self.play(Level.INTERMEDIATE).turned)
-        self.assertFalse(snake_play().turned, "Snake never turns")
-
-    def test_a_hold_or_flag_mode_flags(self) -> None:
+    def test_a_tap_flags_and_unflags_and_a_hold_uncovers(self) -> None:
         play = self.play(Level.BEGINNER)
-        game = play.game
-        assert isinstance(game, Mines)
-        play.hold(*self.screen_of(play, (2, 2)))
+        game = self.mines(play)
+        play.tap(*self.at(play, (2, 2)))
         self.assertEqual(game.flags, {(2, 2)})
-        play.flagging = True
-        play.tap(*self.screen_of(play, (4, 4)))
-        self.assertEqual(game.flags, {(2, 2), (4, 4)})
+        play.tap(*self.at(play, (2, 2)))
+        self.assertEqual(game.flags, set(), "a second tap takes it off")
         self.assertFalse(game.uncovered)
+        play.hold(*self.at(play, (4, 4)))
+        self.assertIn((4, 4), game.uncovered)
         snake = snake_play()
         snake.hold(100, 100)
-        self.assertEqual(snake.game.inputs, [], "only a game with flags takes a hold")
+        self.assertEqual(snake.game.inputs, [], "only a game whose taps flag takes a hold")
+
+    def test_a_tap_on_a_number_clears_round_it(self) -> None:
+        play = self.play(Level.BEGINNER)
+        game = self.mines(play)
+        play.hold(*self.at(play, (4, 4)))
+        number = next(c for c in sorted(game.uncovered) if game.count(c))
+        for mine in (n for n in game.neighbours(number) if n in game.mines):
+            play.tap(*self.at(play, mine))
+        play.tap(*self.at(play, number))
+        around = [n for n in game.neighbours(number) if n not in game.mines]
+        self.assertTrue(all(n in game.uncovered for n in around))
+
+    def test_beginner_fits_and_bigger_fields_open_zoomed_in(self) -> None:
+        beginner = self.play(Level.BEGINNER)
+        self.assertIsNotNone(beginner.camera)
+        beginner.fit()
+        assert beginner.camera is not None
+        self.assertTrue(beginner.camera.whole and beginner.camera.tappable)
+        for level in (Level.INTERMEDIATE, Level.EXPERT):
+            play = self.play(level)
+            fit = play.fit()
+            self.assertEqual(fit.scale, TAPPABLE, level)
+            assert play.camera is not None
+            self.assertFalse(play.camera.whole)
+
+    def test_too_small_to_tap_waits(self) -> None:
+        play = self.play(Level.EXPERT)
+        game = self.mines(play)
+        play.zoom(0.1, 180, 300)  # all the way out: the whole field, squares about 11 px
+        assert play.camera is not None
+        self.assertTrue(play.camera.whole)
+        self.assertEqual(play.note(), ZOOM_IN)
+        play.hold(*self.at(play, (15, 8)))
+        self.assertFalse(game.uncovered, "too small to tap")
+        play.zoom(10.0, 180, 300)
+        self.assertEqual(play.note(), "")
+        play.hold(*self.at(play, (15, 8)))
+        self.assertIn((15, 8), game.uncovered)
+
+    def test_dragging_moves_round_the_field(self) -> None:
+        play = self.play(Level.EXPERT)
+        before = play.fit().to_game(180, 300)
+        play.pan(-100, 0)
+        after = play.fit().to_game(180, 300)
+        self.assertAlmostEqual(after.x - before.x, 100 / TAPPABLE)
+        play.pan(10_000, 10_000)
+        self.assertEqual(play.fit().to_game(8, 300).x, 0, "no further than the left edge")
+        self.assertEqual(play.fit().top, (600 - 16 * TAPPABLE) / 2, "the height fits: centred")
+        snake = snake_play()
+        snake.pan(50, 0)
+        snake.zoom(2.0, 100, 100)
+        self.assertIsNone(snake.camera, "Snake doesn't zoom or move")
 
 
 class PhoneTestCase(unittest.TestCase):
@@ -320,6 +323,7 @@ class CanvasSketchTests(unittest.TestCase):
         from numbergoup.games.mines import Mines
         from numbergoup.games.pinball import Pinball
         from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
+        from numbergoup.ui_mobile.arcade.shapes import make_all
 
         games = [
             (snake.draw, Snake(1)),
@@ -333,8 +337,60 @@ class CanvasSketchTests(unittest.TestCase):
             for draw, game in games:
                 sketch = CanvasSketch(Fit.of(game.width, game.height, 360, 640, 8), colours)
                 draw(sketch, game)  # type: ignore[operator]
-                sketch.banner("Swipe to set off", game.width, None)
-                self.assertGreater(len(sketch.shapes), 5, type(game).__name__)
+                sketch.banner("Tap to set off", game.width, None)
+                self.assertGreater(len(make_all(sketch.marks)), 5, type(game).__name__)
+
+    def test_the_map_draws_a_box_a_run_of_squares(self) -> None:
+        from numbergoup.drawing import mines
+        from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
+        from numbergoup.ui_mobile.arcade.marks import RECT
+
+        game = Mines(1, Level.EXPERT)
+        game.flags = {(3, 0), (4, 0)}
+        sketch = CanvasSketch(Fit(4.0, 0.0, 0.0), LIGHT)
+        mines.overview(sketch, game, (0.0, 0.0, 9.0, 14.0))
+        boxes = [mark for mark in sketch.marks if mark[0] == RECT and mark[7] is None]
+        # The border, then row 0: covered (0-2), flagged (3-4), covered (5-29); then a box a row.
+        self.assertEqual(len(boxes), 1 + 3 + 15)
+        flagged = boxes[2]
+        self.assertEqual(flagged[6], LIGHT.red)
+        self.assertAlmostEqual(float(flagged[3] or 0), (2 - 2 * mines.GAP) * 4, places=1)
+
+    def test_what_is_out_of_sight_is_left_out(self) -> None:
+        from numbergoup.drawing import mines
+        from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
+
+        game = Mines(1, Level.EXPERT)
+        whole = CanvasSketch(Fit(40.0, 0.0, 0.0), LIGHT)
+        mines.draw(whole, game)
+        seen = CanvasSketch(Fit(40.0, 0.0, 0.0), LIGHT, (0.0, 0.0, 360.0, 560.0))
+        mines.draw(seen, game)
+        self.assertLess(len(seen.marks), len(whole.marks) / 2, "a 9 by 14 corner of 30 by 16")
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class ShapeCacheTests(unittest.TestCase):
+    def test_unchanged_marks_keep_their_shapes_and_a_still_frame_sends_nothing(self) -> None:
+        from numbergoup.ui_mobile.arcade.marks import CIRCLE, RECT
+        from numbergoup.ui_mobile.arcade.shapes import ShapeCache
+
+        square = (RECT, 0.0, 0.0, 10.0, 10.0, 2.0, "#ff0000", None)
+        ball = (CIRCLE, 5.0, 5.0, 3.0, "#00ff00", 1.5)
+        cache = ShapeCache()
+        first = cache.shapes([square, ball])
+        assert first is not None
+        self.assertIsNone(cache.shapes([square, ball]), "nothing changed")
+        moved = (CIRCLE, 6.0, 5.0, 3.0, "#00ff00", 1.5)
+        second = cache.shapes([moved, square])
+        assert second is not None
+        self.assertIs(second[1], first[0], "the same square, wherever it is in the list")
+        self.assertIsNot(second[0], first[1], "the ball moved: a new shape")
+
+    def test_an_unknown_mark_is_refused(self) -> None:
+        from numbergoup.ui_mobile.arcade.shapes import make
+
+        with self.assertRaises(ValueError):
+            make(("blob", 1.0))
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
@@ -347,17 +403,50 @@ class GameScreenTests(PhoneTestCase):
         self.screen = GameScreen(self.host, SNAKE, seed=1)
         self.screen.play.width, self.screen.play.height = 360.0, 360.0
 
+    def test_a_still_frame_sends_nothing_and_a_step_sends_the_canvas(self) -> None:
+        from unittest import mock
+
+        screen = self.screen
+        screen.frame(1 / 60)
+        sent: list[object] = []
+        board = screen.board
+        for control in (board.canvas, board.overlay, screen.score, screen.time, screen.fps):
+            object.__setattr__(
+                control, "update", mock.Mock(side_effect=lambda c=control: sent.append(c))
+            )
+        screen.redraw()
+        self.assertEqual(sent, [], "nothing changed")
+        screen.play.tap(10, 10)  # (sets it off)
+        screen.frame(0.5)
+        self.assertIn(board.canvas, sent, "the snake moved")
+        self.assertNotIn(board.overlay, sent, "Snake has nothing over it")
+
     def test_it_draws_and_starts_its_clock(self) -> None:
         self.screen.start()
         self.host.page.run_task.assert_called_once()
         self.screen.frame(1 / 60)
-        self.assertGreater(len(self.screen.canvas.shapes), 100, "the board, the snake, the note")
-        self.assertIn("Swipe to steer", texts(self.screen.control))
+        shapes = self.screen.board.canvas.shapes
+        self.assertGreater(len(shapes), 100, "the board, the snake, the note")
+        self.assertNotIn(SNAKE.controls[0], texts(self.screen.control), "behind the help")
+        helper = find(self.screen.control, ft.IconButton, icon=ft.Icons.HELP_OUTLINE)
+        fire(helper.on_click)
+        dialog = self.host.page.show_dialog.call_args.args[0]
+        self.assertIsInstance(dialog, ft.AlertDialog)
+        self.assertEqual(texts(dialog.content), list(SNAKE.controls))
+        check(dialog)
+        fire(dialog.actions[0].on_click)
+        self.host.page.pop_dialog.assert_called_once()
         self.screen.stop()
 
-    def test_swipes_play_and_the_end_is_noted(self) -> None:
+    def test_the_arrows_play_and_the_end_is_noted(self) -> None:
         play = self.screen.play
-        play.drag(SWIPE, 0)
+        pad = self.screen.pad
+        assert pad is not None
+        row: Any = pad.controls[1]  # (under ↑: ←, ↓, →)
+        right = row.controls[2]
+        fire(right.on_pan_down)
+        self.assertIs(play.game.phase, Phase.PLAYING, "→ sets it off")
+        fire(right.on_pan_end)
         for _ in range(40):
             self.screen.frame(0.25)
         self.assertTrue(play.game.over)
@@ -367,16 +456,79 @@ class GameScreenTests(PhoneTestCase):
         self.screen.frame(0.25)
         self.assertEqual(len(self.host.toasts), 1, "noted once")
 
-    def test_pause_and_new_game(self) -> None:
-        self.screen.play.drag(SWIPE, 0)
+    def test_pause_and_reset(self) -> None:
+        self.screen.play.tap_control(Control.RIGHT)
         fire(self.screen.pause_button.on_click)
         self.assertTrue(self.screen.play.paused)
         self.assertEqual(self.screen.pause_button.content, "Resume")
         old = self.screen.play
-        fire(find(self.screen.control, ft.FilledButton, content="New game").on_click)
+        fire(find(self.screen.control, ft.FilledButton, content="Reset").on_click)
         self.assertIsNot(self.screen.play, old)
         self.assertEqual(self.screen.play.width, 360.0, "the same play area")
         self.assertIs(self.screen.play.game.phase, Phase.READY)
+
+    def test_a_tap_on_the_board_once_its_over_plays_again(self) -> None:
+        self.screen.play.tap_control(Control.RIGHT)
+        for _ in range(40):
+            self.screen.frame(0.25)
+        old = self.screen.play
+        self.assertTrue(old.game.over)
+        board: Any = self.screen.touch
+        fire(board.on_tap_up, _tap(180, 180))
+        self.assertIsNot(self.screen.play, old, "a new game")
+        self.assertIs(self.screen.play.game.phase, Phase.PLAYING, "and it's set off")
+        self.assertIsNone(self.screen.strip, "Snake has the arrows, not a strip")
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class BricksScreenTests(PhoneTestCase):
+    def test_the_strip_steers_and_a_tap_plays_again(self) -> None:
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        screen = GameScreen(FakeHost(self.companion), BRICKS, seed=2)
+        screen.play.width, screen.play.height = 360.0, 560.0
+        strip = screen.strip
+        assert strip is not None
+        self.assertIsNone(screen.pad)
+        screen.strip_width = 300.0
+        fire(strip.on_pan_down, _tap(30, 20))  # (a tenth of the way along)
+        game = screen.play.game
+        assert isinstance(game, Bricks)
+        self.assertLess(game.paddle.x, game.width * 0.1)
+        fire(strip.on_pan_update, _tap(270, 20))
+        self.assertGreater(game.paddle.x, game.width * 0.9)
+        self.assertIs(game.phase, Phase.READY)
+        fire(strip.on_tap_up, _tap(150, 20))
+        self.assertIs(game.phase, Phase.PLAYING, "a tap on the strip serves")
+        game.end()
+        screen.frame(1 / 60)
+        self.assertEqual(screen.play.note(), OVER_TAP)
+        board: Any = screen.touch
+        fire(board.on_tap_up, _tap(180, 200))
+        self.assertIsNot(screen.play.game, game, "a tap starts again")
+        self.assertIs(screen.play.game.phase, Phase.PLAYING, "serving at once")
+        check(screen.control)
+        self.assertTrue(any(isinstance(node, ft.FilledButton) and node.content == "Reset"
+                            for node in _all(screen.control)))  # fmt: skip
+
+
+def _pinch(
+    fingers: int, scale: float, x: float, y: float, dx: float = 0.0, dy: float = 0.0
+) -> Any:
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        pointer_count=fingers,
+        scale=scale,
+        local_focal_point=SimpleNamespace(x=x, y=y),
+        focal_point_delta=SimpleNamespace(x=dx, y=dy),
+    )
+
+
+def _tap(x: float, y: float) -> Any:
+    from types import SimpleNamespace
+
+    return SimpleNamespace(local_position=SimpleNamespace(x=x, y=y))
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
@@ -465,7 +617,6 @@ class StoreScreenTests(PhoneTestCase):
         game = screen.play.game
         assert isinstance(game, Store)
         self.assertIs(game.layout, TALL)
-        self.assertFalse(screen.play.turned, "drawn upright, as laid out")
         fit = screen.play.fit()
 
         def tap(spot: tuple[float, float]) -> None:
@@ -504,18 +655,39 @@ class MinesScreenTests(PhoneTestCase):
         self.assertIsNotNone(screen.variants)
         screen.pick("expert")
         self.assertEqual(screen.play.variant, "expert")
-        self.assertTrue(screen.play.turned)
+        self.assertIsNotNone(screen.play.camera)
         self.assertEqual(screen.play.width, 360.0)
         self.assertEqual(self.screen().play.variant, "expert", "a new screen starts there")
 
-    def test_flag_mode_and_the_best_time(self) -> None:
+    def test_the_map_pinching_and_the_best_time(self) -> None:
         screen = self.screen()
-        self.assertIn(screen.flag_switch, screen.control.controls[4].controls)
-        screen.toggle_flagging()
-        self.assertTrue(screen.play.flagging)
-        screen.new_game()
-        self.assertTrue(screen.play.flagging, "Flag mode stays on for the next game")
-        screen.toggle_flagging()
+        screen.pick("expert")
+        screen.frame(1 / 60)
+        board = screen.board
+        in_sight = len(board.canvas.shapes)
+        self.assertLess(in_sight, 480, "only the squares in sight are drawn")
+        self.assertGreater(len(board.overlay.shapes), 3, "the map")
+        self.assertLess(len(board.overlay.shapes), 60, "a box a run of squares, not a square")
+        fire(screen.touch.on_scale_start, None)
+        fire(screen.touch.on_scale_update, _pinch(2, 0.25, 180, 300))
+        self.assertTrue(screen.play.camera.whole, "pinched all the way out")
+        self.assertEqual(screen.play.note(), ZOOM_IN)
+        screen.frame(1 / 60)
+        self.assertGreater(len(board.canvas.shapes), 480, "all of it in sight")
+        self.assertLess(len(board.overlay.shapes), 4, "no map once it all fits: just the note")
+        fire(screen.touch.on_scale_update, _pinch(2, 4.0, 180, 300))
+        self.assertTrue(screen.play.camera.tappable)
+        screen.frame(1 / 60)
+        old = screen.play.fit().left
+        shapes = list(board.canvas.shapes)
+        fire(screen.touch.on_scale_update, _pinch(1, 4.0, 180, 300, dx=-40))
+        self.assertAlmostEqual(screen.play.fit().left, old - 40, msg="one finger drags")
+        screen.frame(1 / 60)
+        self.assertAlmostEqual(board.canvas.left, round(old - 40, 1), msg="the canvas moves")
+        kept = set(map(id, shapes)) & set(map(id, board.canvas.shapes))
+        self.assertGreater(len(kept), len(shapes) / 2, "and keeps the squares it had")
+        check(screen.control)
+        screen.pick("beginner")
         self.assertEqual(screen.record_text(), "–", "no best time yet")
         game = screen.play.game
         assert isinstance(game, Mines)
@@ -528,7 +700,7 @@ class MinesScreenTests(PhoneTestCase):
         self.assertIn("Cleared in", self.host.toasts[-1])
         self.assertEqual(screen.record.value, clock_text(game.seconds))
         screen.frame(0.1)
-        self.assertGreater(len(screen.canvas.shapes), 81, "the field shows when it's won")
+        self.assertGreater(len(screen.board.canvas.shapes), 81, "the field shows when it's won")
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")

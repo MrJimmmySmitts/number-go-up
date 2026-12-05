@@ -15,7 +15,15 @@ NEEDS = {
     "bugs": "bug spray",
 }
 HINT = "Pick something up from the Supplies bench, then click a pot to use it."
-TAP_HINT = "Tap a supply below, then tap pots to use it. With empty hands, tap a pot to look."
+TAP_HINT = "Nothing in hand: tap a supply below to pick it up."
+TAP_CONTROLS = (
+    "Tap a supply below to pick it up; tap it again to put it down.",
+    "With a supply in hand, tap pots to use it on them, one after another.",
+    "With empty hands, tap a pot to look at it, or to harvest it once it's ripe.",
+    "The shed grows in real time, even while you're away. Plants never die: neglected ones"
+    " just stop growing.",
+)
+"""How to tend the shed on a touch screen, a line each (the help pop-up)."""
 
 
 def stand_name(index: int) -> str:

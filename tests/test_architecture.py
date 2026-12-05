@@ -110,6 +110,8 @@ def all_modules() -> dict[str, Path]:
 
 # The phone's logic that the desktop tests run, so it can't need Flet.
 FLET_FREE = {
+    "numbergoup.ui_mobile.arcade.camera",
+    "numbergoup.ui_mobile.arcade.marks",
     "numbergoup.ui_mobile.arcade.play",
     "numbergoup.ui_mobile.arcade.shelf",
     "numbergoup.ui_mobile.autosync",

@@ -11,6 +11,7 @@ GAP = 0.06  # between squares, in squares
 FLAG = "⚑"
 WRONG = "✕"
 TEXT = 0.6  # the numbers' height, in squares
+BORDER = 0.75  # round the map, in squares
 
 
 def number_colour(count: int, colours: Palette) -> str:
@@ -60,6 +61,42 @@ def draw(sketch: Sketch, game: Mines) -> None:
                 wrong = lost and cell not in game.mines
                 mark = WRONG if wrong else FLAG
                 sketch.text(*middle, mark, colour=colours.red, points=size, bold=True)
+
+
+def overview(sketch: Sketch, game: Mines, seen: tuple[float, float, float, float]) -> None:
+    """Draw a map of the whole field, the part in view (left, top, width, height) outlined.
+
+    Covered squares are grey, uncovered ones plain and flags red; the sketch's
+    units are squares, so it's drawn as small as the sketch is scaled. Squares
+    side by side in a row with the same colour are drawn as one box (too small
+    to see the gaps between them anyway), so it's a few dozen boxes, not hundreds.
+    """
+    colours = sketch.colours
+    sketch.box(-BORDER, -BORDER, game.width + 2 * BORDER, game.height + 2 * BORDER,
+               line=colours.faint, fill=colours.border, radius=BORDER)  # fmt: skip
+    covered = colours.faint  # (darker than on the field, so the plain squares stand out)
+    for row in range(game.level.rows):
+        start, fill = 0, ""
+        for column in range(game.level.columns + 1):
+            here = _map_colour(game, (column, row), colours, covered)
+            if here != fill:
+                if fill:
+                    sketch.box(start + GAP, row + GAP, column - start - 2 * GAP, 1 - 2 * GAP,
+                               fill=fill)  # fmt: skip
+                start, fill = column, here
+    left, top, width, height = seen
+    sketch.box(left, top, width, height, line=colours.primary)
+
+
+def _map_colour(game: Mines, cell: Cell, colours: Palette, covered: str) -> str:
+    """Return a square's colour on the map ("" past the end of the row)."""
+    if cell[0] >= game.level.columns:
+        return ""
+    if cell in game.flags:
+        return colours.red
+    if cell in game.uncovered:
+        return colours.surface
+    return covered
 
 
 def mines_left(game: Mines) -> int:

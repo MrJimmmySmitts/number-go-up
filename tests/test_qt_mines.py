@@ -65,7 +65,7 @@ class MinesPageTests(unittest.TestCase):
     def click(self, cell: tuple[int, int], *, right: bool = False) -> None:
         point = self.view.fit().to_screen(cell[0] + 0.5, cell[1] + 0.5)
         button = Qt.MouseButton.RightButton if right else Qt.MouseButton.LeftButton
-        QTest.mouseClick(self.view, button, pos=QPoint(round(point.x()), round(point.y())))
+        QTest.mouseClick(self.view, button, pos=QPoint(round(point[0]), round(point[1])))
 
     def status(self) -> str:
         return present(self.window._status).text()

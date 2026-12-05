@@ -65,6 +65,7 @@ class Mines(ArcadeGame):
         self.uncovered: set[Cell] = set()
         self.flags: set[Cell] = set()
         self.blown: Cell | None = None  # the mine that went off
+        self._counts: tuple[frozenset[Cell], dict[Cell, int]] = (self.mines, {})
 
     # ----- what the UI reads -----
 
@@ -103,8 +104,15 @@ class Mines(ArcadeGame):
                     yield nx, ny
 
     def count(self, cell: Cell) -> int:
-        """Return how many mines are around ``cell``."""
-        return sum(1 for n in self.neighbours(cell) if n in self.mines)
+        """Return how many mines are around ``cell`` (worked out once for each square)."""
+        laid, counts = self._counts
+        if laid is not self.mines:  # (newly laid)
+            counts = {}
+            self._counts = (self.mines, counts)
+        found = counts.get(cell)
+        if found is None:
+            found = counts[cell] = sum(1 for n in self.neighbours(cell) if n in self.mines)
+        return found
 
     # ----- input -----
 
@@ -143,11 +151,14 @@ class Mines(ArcadeGame):
             self._win()
 
     def chord(self, cell: Cell) -> None:
-        """Uncover every unflagged neighbour of a number whose flags are all placed."""
+        """Uncover every unflagged neighbour of a number with at least that many flags round it.
+
+        (Too many flags means one is wrong, and clearing round it may well blow up.)
+        """
         if self.over or cell not in self.uncovered:
             return
         around = list(self.neighbours(cell))
-        if sum(1 for n in around if n in self.flags) != self.count(cell):
+        if sum(1 for n in around if n in self.flags) < self.count(cell):
             return
         for neighbour in around:
             self.uncover(neighbour)

@@ -76,6 +76,12 @@ class MinesTests(unittest.TestCase):
         self.assertEqual(game.score, len(game.uncovered))
         self.assertTrue(game.won, "so few mines: the one patch was the whole field")
 
+    def test_counts_follow_the_mines_when_theyre_laid_again(self) -> None:
+        game = field()
+        self.assertEqual(game.count((1, 1)), 3)
+        game.mines = frozenset({(2, 2)})
+        self.assertEqual(game.count((1, 1)), 1, "worked out afresh for the new field")
+
     def test_a_flag_protects_its_square(self) -> None:
         game = field()
         game.flag((0, 0))
@@ -114,6 +120,16 @@ class MinesTests(unittest.TestCase):
         game.chord((1, 1))
         self.assertTrue(game.over)
         self.assertEqual(game.blown, (0, 0))
+
+    def test_chording_with_more_flags_than_the_number_clears_too(self) -> None:
+        game = field(frozenset({(0, 0), (8, 8), (8, 0), (0, 8)}))
+        game.uncover((1, 1))
+        game.flag((0, 0))
+        game.flag((2, 2))  # one too many (and wrong: no mine there)
+        game.chord((1, 1))
+        self.assertIn((0, 1), game.uncovered, "two flags round a 1 is at least enough")
+        self.assertNotIn((2, 2), game.uncovered, "a flagged square is left alone")
+        self.assertFalse(game.over)
 
     def test_uncovering_every_safe_square_wins_and_flags_the_mines(self) -> None:
         game = field()

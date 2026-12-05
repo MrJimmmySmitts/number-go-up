@@ -13,22 +13,24 @@ from typing import Any
 
 from numbergoup.drawing.fit import Fit
 from numbergoup.games.arcade.core import ArcadeGame, Control, Phase, Stepper
+from numbergoup.ui_mobile.arcade.camera import Camera
 from numbergoup.ui_mobile.arcade.shelf import PhoneSpec
 
-SWIPE = 28.0  # pixels a finger moves before it counts as a swipe
 MARGIN = 8.0  # pixels round the play area
 PAUSED = "Paused · tap Resume"
 OVER = "Game over · tap New game"
+OVER_TAP = "Game over · tap to play again"
+ZOOM_IN = "Zoom in to play"
+EDGE = 0.06  # how much of each end of the strip holds the paddle against the wall
 FPS_EVERY = 1.0  # seconds between frame-rate readings
 
 
-def swipe_control(dx: float, dy: float, least: float = SWIPE) -> Control | None:
-    """Return the arrow a finger's move points along, once it's moved ``least`` pixels."""
-    if max(abs(dx), abs(dy)) < least:
-        return None
-    if abs(dx) > abs(dy):
-        return Control.RIGHT if dx > 0 else Control.LEFT
-    return Control.DOWN if dy > 0 else Control.UP
+def along(fraction: float) -> float:
+    """Return how far across the play area a finger ``fraction`` along the strip puts the paddle.
+
+    The ends of the strip hold it against the walls, so they're easy to reach.
+    """
+    return min(max((fraction - EDGE) / (1 - 2 * EDGE), 0.0), 1.0)
 
 
 class PhonePlay:
@@ -43,12 +45,11 @@ class PhonePlay:
         )
         self.paused = False
         self.reported = False
-        self.flagging = False  # Flag mode: taps flag instead of uncovering
+        self.camera = Camera(self.game.width, self.game.height) if spec.zooms else None
         self.width = 0.0  # the play area's size, in pixels (the screen sets it)
         self.height = 0.0
         self.fps = 0.0  # frames drawn a second, lately
         self._stepper = Stepper()
-        self._dragged = (0.0, 0.0)
         self._frames = 0
         self._counting = 0.0
 
@@ -96,46 +97,54 @@ class PhonePlay:
     def note(self) -> str:
         """Return what's written over the game: how to start, paused, or over."""
         if self.game.over:
-            return OVER if self.spec.over_banner else ""
+            if not self.spec.over_banner:
+                return ""
+            return OVER_TAP if self.spec.restarts else OVER
         if self.paused:
             return PAUSED
+        if self.camera is not None and not self.camera.tappable:
+            return ZOOM_IN
         if self.spec.waiting(self.game):
             return self.spec.ready
         return ""
 
     # ----- touches -----
 
-    @property
-    def turned(self) -> bool:
-        """Return whether the game is drawn on its side (it's wider than tall, and may turn)."""
-        return self.spec.turns and self.game.width > self.game.height
-
-    @property
-    def shown_width(self) -> float:
-        """Return how many units across the game is drawn (its height, if it's turned)."""
-        return self.game.height if self.turned else self.game.width
-
     def fit(self) -> Fit:
-        """Return how the game's units, as drawn, sit on the play area."""
+        """Return how the game's units sit on the play area (zoomed and moved, if it zooms)."""
         width, height = max(self.width, 1.0), max(self.height, 1.0)
-        game = self.game
-        across, down = (game.height, game.width) if self.turned else (game.width, game.height)
-        return Fit.of(across, down, width, height, MARGIN)
+        if self.camera is not None:
+            return self.camera.fit(width, height)
+        return Fit.of(self.game.width, self.game.height, width, height, MARGIN)
 
     def tap(self, x: float, y: float) -> None:
-        """Pass on a tap at the pixel (``x``, ``y``) (a flag, in Flag mode)."""
-        self._point(x, y, alt=self.flagging)
+        """Pass on a tap at the pixel (``x``, ``y``) (the second button, if taps flag)."""
+        self._point(x, y, alt=self.spec.tap_flags)
 
     def hold(self, x: float, y: float) -> None:
-        """Pass on a press and hold at the pixel (``x``, ``y``): the second button (a flag)."""
-        if self.spec.flags:
-            self._point(x, y, alt=True)
+        """Pass on a press and hold at the pixel (``x``, ``y``): the first button, if taps flag."""
+        if self.spec.tap_flags:
+            self._point(x, y, alt=False)
 
     def _point(self, x: float, y: float, *, alt: bool) -> None:
         if self.paused or not self.spec.taps:
             return
-        across, down = self._in_game(x, y)
-        self.game.point(across, down, alt=alt)
+        if self.camera is not None and not self.camera.tappable:
+            return  # (too small to tap the right square)
+        at = self.fit().to_game(x, y)
+        self.game.point(at.x, at.y, alt=alt)
+
+    def pan(self, dx: float, dy: float) -> None:
+        """Move the view ``dx``, ``dy`` pixels (a finger dragging the game), if it zooms."""
+        if self.camera is not None:
+            self.fit()  # (so the camera knows the play area)
+            self.camera.pan(dx, dy)
+
+    def zoom(self, factor: float, x: float, y: float) -> None:
+        """Zoom by ``factor`` round the pixel (``x``, ``y``) (fingers pinching), if it zooms."""
+        if self.camera is not None:
+            self.fit()
+            self.camera.zoom(factor, x, y)
 
     def press(self, control: Control) -> None:
         """Hold ``control`` down (a finger on a half of the table, or on a button)."""
@@ -151,29 +160,19 @@ class PhonePlay:
         self.press(control)
         self.release(control)
 
-    def steer(self, x: float, y: float) -> None:
-        """Follow a finger at the pixel (``x``, ``y``), for a game steered by it (the paddle)."""
-        if self.paused or not self.spec.steers:
-            return
-        self.game.aim(*self._in_game(x, y))
+    @property
+    def restarting(self) -> bool:
+        """Return whether a tap on the play area now should start a new game (it's over)."""
+        return self.spec.restarts and self.game.over
 
-    def _in_game(self, x: float, y: float) -> tuple[float, float]:
-        at = self.fit().to_game(x, y)
-        return (at.y, at.x) if self.turned else (at.x, at.y)
-
-    def drag(self, dx: float, dy: float) -> None:
-        """Follow a finger moving (``dx``, ``dy``) pixels: each swipe it makes presses an arrow."""
-        if self.paused or not self.spec.swipes:
+    def slide(self, fraction: float) -> None:
+        """Follow a finger ``fraction`` of the way along the strip (moving the paddle)."""
+        if self.paused or not self.spec.slides:
             return
-        moved_x, moved_y = self._dragged[0] + dx, self._dragged[1] + dy
-        control = swipe_control(moved_x, moved_y)
-        if control is None:
-            self._dragged = (moved_x, moved_y)
-            return
-        self._dragged = (0.0, 0.0)  # (a long drag can make several turns)
-        self.game.press(control)
-        self.game.release(control)
+        self.game.aim(along(fraction) * self.game.width, self.game.height)
 
-    def lift(self) -> None:
-        """The finger came off: a new swipe starts from nothing."""
-        self._dragged = (0.0, 0.0)
+    def slide_tap(self, fraction: float) -> None:
+        """Pass on a tap ``fraction`` of the way along the strip (a click there: a serve)."""
+        if self.paused or not self.spec.slides:
+            return
+        self.game.point(along(fraction) * self.game.width, self.game.height)

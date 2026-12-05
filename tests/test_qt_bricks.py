@@ -67,7 +67,7 @@ class BricksPageTests(unittest.TestCase):
 
     def screen(self, x: float, y: float) -> QPoint:
         point = self.view.fit().to_screen(x, y)
-        return QPoint(round(point.x()), round(point.y()))
+        return QPoint(round(point[0]), round(point[1]))
 
     def hover(self, x: float, y: float) -> None:
         at = QPointF(self.screen(x, y))

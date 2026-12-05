@@ -26,8 +26,9 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from numbergoup.drawing.fit import Fit
 from numbergoup.games.arcade.core import ArcadeGame, Phase, Stepper
-from numbergoup.ui_qt.arcade.sketch import Fit, Sketch
+from numbergoup.ui_qt.arcade.sketch import MARGIN, Sketch
 from numbergoup.ui_qt.arcade.spec import AGAIN_KEYS, PAUSE_KEY, GameSpec
 
 if TYPE_CHECKING:
@@ -196,7 +197,7 @@ class GameView(QWidget):
         """Return how the game's units sit on the view."""
         game = self.game
         width, height = (game.width, game.height) if game is not None else (1.0, 1.0)
-        return Fit.of(width, height, self.width(), self.height())
+        return Fit.of(width, height, self.width(), self.height(), MARGIN)
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Draw the game, and a note over it when it's waiting, paused or over."""
@@ -239,7 +240,7 @@ class GameView(QWidget):
         height = painter.fontMetrics().height() + 28
         fit = self.fit()
         if self.spec is not None and self.spec.banner_at is not None:
-            top = fit.to_screen(0, self.spec.banner_at).y() - height / 2
+            top = fit.to_screen(0, self.spec.banner_at)[1] - height / 2
         else:
             top = fit.top + BANNER_DROP  # near the top, leaving the play in sight
         area = QRectF((self.width() - width) / 2, top, width, height)

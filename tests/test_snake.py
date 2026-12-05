@@ -61,6 +61,13 @@ class SnakeTests(unittest.TestCase):
         self.assertEqual(backwards.head, (13, 8), "straight back would bite its neck")
         self.assertFalse(set_off(Control.ACTION).phase is Phase.PLAYING, "only arrows")
 
+    def test_a_click_sets_it_off_the_way_it_faces(self) -> None:
+        game = Snake(1)
+        way = game.way
+        game.point(3.0, 3.0)
+        self.assertIs(game.phase, Phase.PLAYING)
+        self.assertIs(game.way, way)
+
     def test_it_moves_a_cell_every_few_steps(self) -> None:
         game = set_off()
         for _ in range(START_STEPS - 1):

@@ -140,8 +140,8 @@ spreading across the empty patch. Uncover every square that isn't a mine to win.
 
 - **The first click is never a mine:** the mines are laid only then, and the clock starts
   then too (flagging first doesn't start it).
-- **Chording:** clicking an uncovered number with as many flags around it as its number
-  (either button) uncovers the rest of its neighbours; a wrong flag sets a mine off.
+- **Chording:** clicking an uncovered number with at least as many flags around it as its
+  number (either button) uncovers the rest of its neighbours; a wrong flag sets a mine off.
 - **The counter** shows the mines less the flags placed. Winning flags every mine; losing
   shows them all, the one that went off on red, and marks wrong flags with a cross. No
   banner covers the field when it's over (the result is on the status line).
@@ -303,8 +303,8 @@ Taproom and the stats. The rules are shared unchanged (they have no toolkit), so
 plays the same on both, and scores, best scores and the Garden Shed sync as they do now.
 
 - **Upright.** The phone stays in portrait for every game. Snake, Minesweeper, Brick
-  Breaker and Pinball fit as they are (Minesweeper's Expert field, 30 by 16, is shown
-  turned on its side). The **Garden Shed** and the **Storefront** get portrait layouts of
+  Breaker and Pinball fit as they are; Minesweeper's bigger fields are zoomed and moved
+  round (see the changes after phase 12). The **Garden Shed** and the **Storefront** get portrait layouts of
   their own: the Shed's seven stands as a grid with the Supplies bench along the bottom;
   the Store's shelves two by two above the counter, the deal and the queue.
 - **Shared drawing.** Each game's drawing moves from `ui_qt/arcade/` to a toolkit-free
@@ -317,10 +317,10 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   a second (fewer if the phone can't keep up), the score bar's figures, Pause and New
   game, and a way back. It pauses when the app goes to the background.
 - **Touch controls**, per game:
-  - Snake: swipe to turn (turns queue as with keys); tap to start.
-  - Minesweeper: tap to uncover, long-press to flag, tap a number to clear round it; a
-    Flag button switches taps to flagging for those who prefer it.
-  - Brick Breaker: drag anywhere to move the paddle; tap to serve.
+  - Snake: four arrow buttons under the board (turns queue as with keys); tap to start.
+  - Minesweeper: tap to flag (and again to unflag), press and hold to uncover, tap a
+    number to clear round it; drag to move round the field, pinch to zoom.
+  - Brick Breaker: slide along a strip under the play area to move the paddle; tap to serve.
   - Pinball: touch and hold the left or right half of the screen for each flipper; a
     Launch button below the table pulls the plunger while held; a Nudge button.
   - Garden Shed: tap a supply, then tap pots; tap the supply again (or Put down) to put it
@@ -372,6 +372,41 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   status lines, leaving the door out. `Store(seed, layout)` reads taps from its layout and
   the drawing draws it. On the phone it's a `PhoneSpec` played by taps; all six games are
   now on the phone.
+- **Changed after playing them (between phases 12 and 13):** the controls of Snake and
+  Brick Breaker moved under the play area, so a finger doesn't cover the game. Snake has
+  four arrow buttons, each pressed the moment a finger touches it (`pad`); swiping is
+  gone. Brick Breaker has a strip to slide along (`slides`, in place of steering on the
+  play area): how far along it the finger is, is how far across the paddle goes, its ends
+  holding the paddle against the walls; a tap on it serves. In both, a tap on the play
+  area once the game's over starts a new one and plays on (`restarts`), and New game is
+  called Reset (`new_label`). A tap sets Snake off, on the phone and the computer.
+- **Minesweeper's controls, after Infinite Minesweeper's (also between phases 12 and 13):**
+  a tap flags a covered square, or takes its flag off; a press and hold uncovers it; a tap
+  on a number clears round it once at least that many of its neighbours are flagged (on
+  the computer too: "at least", not "exactly"). The field is zoomed and moved by a
+  `Camera` (`ui_mobile/arcade/camera.py`, no Flet): drag to move it, pinch to zoom round
+  the fingers. Zoom is pixels a square: from where the whole field fits up to 72, and
+  taps only count from 36 up (below that, "Zoom in to play"). A game opens at the larger
+  of fits-whole and tappable, in the middle, and can't be moved past its edges. While it
+  doesn't all fit, a map of the whole field (`drawing/mines.overview`) sits in the top
+  right corner, the part in view outlined. The Flag mode switch and turning Expert on its
+  side (`Turned`) are gone.
+- **How to play is behind a help button:** a question mark in a circle beside each game's
+  buttons (and the Shed's Supplies) opens a pop-up with the controls, a line each, cleared
+  by OK (`views/help.py`). A spec's `controls` became those lines.
+- **Frame rate, measured and fixed (between phases 12 and 13):** on the phone, Snake ran
+  slow and Minesweeper's Expert field under a frame a second. Each frame made every shape
+  afresh, so Flet sent the whole picture every frame (about 200 KB for Expert, and 100 ms
+  of the computer's time just to work out and pack the change; far more on a phone). Now
+  the canvas sketch collects plain marks (`ui_mobile/arcade/marks.py`, no Flet) and leaves
+  out what's out of sight; a `ShapeCache` (`shapes.py`) gives an unchanged mark last
+  frame's shape again, so Flet sends only what changed, and nothing for a still frame.
+  The screen updates only the canvases and figures that changed. A zoomed game is drawn
+  on a canvas the game's size, moved (not redrawn) when it's dragged; the map and the
+  note sit on a second canvas over it. The map draws a box for each run of same-coloured
+  squares, and each square's count is worked out once. The frame loop sleeps only what's
+  left of the frame. On the computer, a frame went from 110 ms to 3 ms for Expert (a
+  drag, 25 ms to 4 ms) and from 11 ms to 2 ms for Snake.
 
 ## 7. Phases
 
@@ -393,11 +428,12 @@ phone) are done; its games were then replaced. The redo:
    watering, feeding, treating pests, harvesting.
 6. **Storefront** (done): a queue of customers with patience, stock and prices, serving,
    restocking, simple haggling.
-7. **Phone groundwork and Snake** (done; the frame rate still to be measured on the
-   user's phone): shared drawing (the `Sketch` interface, Qt's moved
+7. **Phone groundwork and Snake** (done; the frame rate measured and fixed afterwards, see
+   section 6a): shared drawing (the `Sketch` interface, Qt's moved
    onto it), the phone's game screen and loop, the Tavern tab's games, swipes; Snake on
    the phone, and the frame rate measured on the user's phone.
-8. **Phone Minesweeper** (done): taps, long-press flags, the Flag button, the Expert field turned.
+8. **Phone Minesweeper** (done): taps, long-press flags, the Flag button, the Expert field turned
+   (the last two since replaced by zooming and moving the field).
 9. **Phone Brick Breaker** (done): dragging the paddle, tapping to serve.
 10. **Phone Pinball** (done): the flipper halves, Launch and Nudge.
 11. **Phone Garden Shed** (done): its portrait layout and taps.

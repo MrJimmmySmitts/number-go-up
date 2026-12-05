@@ -219,11 +219,6 @@ class Stepper:
             steps, self._left = self.most, 0.0  # a stall: skip ahead
         return steps
 
-    @property
-    def between(self) -> float:
-        """Return how far it is to the next step, 0 to 1 (for smooth drawing)."""
-        return self._left / self.step
-
     def reset(self) -> None:
         """Forget any time left over (after a pause)."""
         self._left = 0.0

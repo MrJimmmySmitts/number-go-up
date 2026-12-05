@@ -13,10 +13,11 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QMouseEvent, QPainter, QPaintEvent
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from numbergoup.drawing.fit import Fit
 from numbergoup.drawing.shed.draw import draw
 from numbergoup.drawing.shed.layout import WIDE, Tool
 from numbergoup.games.shed.shed import Shed
-from numbergoup.ui_qt.arcade.sketch import Fit, Sketch
+from numbergoup.ui_qt.arcade.sketch import MARGIN, Sketch
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import Coloured
@@ -50,7 +51,7 @@ class ShedView(QWidget):
 
     def fit(self) -> Fit:
         """Return how the shed's units sit on the view."""
-        return Fit.of(WIDE.width, WIDE.height, self.width(), self.height())
+        return Fit.of(WIDE.width, WIDE.height, self.width(), self.height(), MARGIN)
 
     # ----- input -----
 

@@ -202,7 +202,7 @@ class ArcadeTests(unittest.TestCase):
         fit = self.view.fit()
         point = fit.to_screen(40, 25)
         QTest.mouseClick(
-            self.view, Qt.MouseButton.RightButton, pos=QPoint(round(point.x()), round(point.y()))
+            self.view, Qt.MouseButton.RightButton, pos=QPoint(round(point[0]), round(point[1]))
         )
         ((x, y, alt),) = self.game().clicked
         self.assertAlmostEqual(x, 40, delta=0.5)
@@ -269,12 +269,13 @@ class ArcadeTests(unittest.TestCase):
         self.assertFalse(self.view.grab().isNull(), "the crash draws too")
 
     def test_the_fit_keeps_the_shape_and_centres(self) -> None:
-        from numbergoup.ui_qt.arcade.sketch import MARGIN, Fit
+        from numbergoup.drawing.fit import Fit
+        from numbergoup.ui_qt.arcade.sketch import MARGIN
 
-        fit = Fit.of(160, 100, 1000 + 2 * MARGIN, 300 + 2 * MARGIN)
+        fit = Fit.of(160, 100, 1000 + 2 * MARGIN, 300 + 2 * MARGIN, MARGIN)
         self.assertEqual(fit.scale, 3.0)
         self.assertEqual((fit.left, fit.top), ((1024 - 480) / 2, MARGIN))
-        back = fit.to_game(fit.to_screen(12, 34).x(), fit.to_screen(12, 34).y())
+        back = fit.to_game(*fit.to_screen(12, 34))
         self.assertAlmostEqual(back.x, 12)
         self.assertAlmostEqual(back.y, 34)
 

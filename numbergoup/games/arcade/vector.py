@@ -53,11 +53,6 @@ class Vec:
         """Return it turned a quarter turn."""
         return Vec(-self.y, self.x)
 
-    def rotated(self, radians: float) -> Vec:
-        """Return it turned by ``radians``."""
-        cos, sin = math.cos(radians), math.sin(radians)
-        return Vec(self.x * cos - self.y * sin, self.x * sin + self.y * cos)
-
     def clamped(self, most: float) -> Vec:
         """Return it no longer than ``most``."""
         length = self.length

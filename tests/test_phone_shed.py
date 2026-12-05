@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     import flet as ft
-    from phone_fakes import FakeHost, check, fire, texts
+    from phone_fakes import FakeHost, check, find, fire, texts
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -131,6 +131,16 @@ class ShedScreenTests(ShedTestCase):
         )
         self.assertEqual(len(self.buttons()), len(TOOLS))
         self.assertIn("Nothing harvested yet", texts(self.screen.control))
+
+    def test_help_pops_up_how_to_tend_it(self) -> None:
+        from numbergoup.wording.shed import TAP_CONTROLS
+
+        helper = find(self.screen.control, ft.IconButton, icon=ft.Icons.HELP_OUTLINE)
+        fire(helper.on_click)
+        dialog = self.host.page.show_dialog.call_args.args[0]
+        self.assertEqual(texts(dialog.content), list(TAP_CONTROLS))
+        fire(dialog.actions[0].on_click)
+        self.host.page.pop_dialog.assert_called_once()
 
     def test_it_looks_while_up(self) -> None:
         self.screen.start()

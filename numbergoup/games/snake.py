@@ -125,6 +125,11 @@ class Snake(ArcadeGame):
             return
         self.turns.append(way)
 
+    def pointed(self, x: float, y: float, *, alt: bool) -> None:
+        """Set off the way it faces, on a click or tap (turns are the arrows')."""
+        del x, y, alt
+        self.start()
+
     # ----- the rules -----
 
     def update(self) -> None:

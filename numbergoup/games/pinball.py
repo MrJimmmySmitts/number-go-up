@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import itertools
 import math
-from dataclasses import dataclass
 
 from numbergoup.games.arcade.collide import Ball, Box, Hit, Post, Solid, Wall, pieces, push_out
 from numbergoup.games.arcade.core import STEP, ArcadeGame, Control
@@ -154,13 +153,6 @@ def _flipper(side: int) -> Flipper:
     )
 
 
-@dataclass(frozen=True)
-class Drained:
-    """A ball that went down the drain, and when."""
-
-    tick: int
-
-
 class Pinball(ArcadeGame):
     """One game of Pinball."""
 
@@ -181,7 +173,6 @@ class Pinball(ArcadeGame):
         self.danger = 0.0  # recent nudges, cooling
         self.tilted = False
         self.bumped: dict[int, int] = {}  # bumper: the tick it was last hit
-        self.drained: Drained | None = None
 
     @property
     def flippers(self) -> tuple[Flipper, Flipper]:
@@ -326,7 +317,6 @@ class Pinball(ArcadeGame):
         return ball.position.x > LANE_X and ball.position.y >= REST.y - 0.05 and resting
 
     def _drain(self) -> None:
-        self.drained = Drained(self.ticks)
         self.balls -= 1
         self.multiplier = 1
         self.lit = set()

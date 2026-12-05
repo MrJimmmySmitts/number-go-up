@@ -1,15 +1,20 @@
-"""A game on the phone: its figures, the play area, Pause and New game, and how to play.
+"""A game on the phone: its figures, the play area, its controls, Pause, New game and help.
 
-The play area is a canvas inside a gesture detector. While the screen is up, a
-loop on the page's event loop moves the game on by the time between frames
-(about 60 a second, fewer if the phone can't keep up) and redraws it with the
-shared drawing (:mod:`numbergoup.drawing`), turned on its side if it's wider
-than tall and allowed to turn. Taps, presses and holds, and swipes go to the
-game as its spec says; a game with variants (such as difficulties) gets a
-button for each, the one last picked remembered. A game played by taps with
-flags gets a Flag mode switch. A finished game is noted, and syncs like
-everything else. The frames drawn a second show faintly, to see how the phone
-keeps up.
+The play area (:class:`~numbergoup.ui_mobile.arcade.board.Board`) is inside a
+gesture detector. While the screen is up, a loop on the page's event loop moves
+the game on by the time between frames (about 60 a second, fewer if the phone
+can't keep up) and redraws it with the shared drawing (:mod:`numbergoup.drawing`),
+updating only the canvases and figures that changed (a still frame sends
+nothing): zoomed and moved, for a game bigger than the screen, with a map of
+the whole in the corner. Taps and presses and
+holds go to the game as its spec says; so do the controls under the play area,
+kept there so a finger doesn't cover the game: arrow buttons (Snake), a strip
+to slide along (Brick Breaker's paddle), or buttons (Pinball's). Where the spec
+says, a tap on the play area once it's over starts again (and plays on). A game
+with variants (such as difficulties) gets a button for each, the one last
+picked remembered. How to play is behind the help button, in a pop-up. A
+finished game is noted, and syncs like everything else. The frames drawn a
+second show faintly, to see how the phone keeps up.
 """
 
 from __future__ import annotations
@@ -22,17 +27,24 @@ from typing import Any
 import flet as ft
 import flet.canvas as cv
 
-from numbergoup.drawing.sketch import Turned
 from numbergoup.games.arcade.core import Control
 from numbergoup.palette import skill_colour
-from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
+from numbergoup.ui_mobile.arcade.board import Board
 from numbergoup.ui_mobile.arcade.play import PhonePlay
 from numbergoup.ui_mobile.arcade.shelf import PhoneSpec, TouchButton
+from numbergoup.ui_mobile.views.help import help_button
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.wording.arcade import clock_text, finished_text
 from numbergoup.wording.taproom import GAME_ICONS
 
 FRAME = 1 / 60  # seconds between frames, at best
+STRIP = 64  # the slide strip's height, in pixels
+ARROWS = (
+    (Control.UP, ft.Icons.ARROW_UPWARD),
+    (Control.LEFT, ft.Icons.ARROW_BACK),
+    (Control.DOWN, ft.Icons.ARROW_DOWNWARD),
+    (Control.RIGHT, ft.Icons.ARROW_FORWARD),
+)
 
 
 class GameScreen:
@@ -61,8 +73,8 @@ class GameScreen:
             ],
             spacing=24,
         )
-        self.canvas = cv.Canvas(expand=True, on_resize=self._resized)
-        board = ft.Container(self.canvas, expand=True)
+        self.board = Board(spec, host.colours, self._resized)
+        board = self.board.control
         self.halves: list[ft.GestureDetector] = []
         self.touch: ft.Control
         if spec.halves:
@@ -73,15 +85,22 @@ class GameScreen:
                 list[ft.Control](self.halves), spacing=0, left=0, top=0, right=0, bottom=0
             )
             self.touch = ft.Stack([board, row], expand=True)
-        else:
+        elif spec.zooms:
+            self._pinch = 1.0  # the pinch's scale so far
             self.touch = ft.GestureDetector(
                 content=board,
                 expand=True,
                 on_tap_up=self._tapped,  # (a tap, not the start of a press and hold)
                 on_long_press_start=self._held,
-                on_pan_start=self._grabbed,
-                on_pan_update=self._dragged,
-                on_pan_end=lambda _e: self.play.lift(),
+                on_scale_start=self._pinched,  # (a scale gesture is a drag, too)
+                on_scale_update=self._pinching,
+            )
+        else:
+            self.touch = ft.GestureDetector(
+                content=board,
+                expand=True,
+                on_tap_up=self._tapped,
+                on_long_press_start=self._held,
             )
         self.game_buttons = ft.Row(
             [self._button(button) for button in spec.buttons],
@@ -100,16 +119,12 @@ class GameScreen:
         buttons = ft.Row(
             [
                 self.pause_button,
-                ft.FilledButton("New game", on_click=lambda _e: self.new_game()),
+                ft.FilledButton(spec.new_label, on_click=lambda _e: self.new_game()),
+                help_button(host, f"How to play {cabinet.label}", spec.controls),
                 self.fps,
             ],
             alignment=ft.MainAxisAlignment.CENTER,
         )
-        self.flag_switch = ft.Switch(
-            label="Flag mode", value=False, on_change=lambda _e: self.toggle_flagging()
-        )
-        if spec.flags:
-            buttons.controls.insert(2, self.flag_switch)
         # Only a game with variants gets the buttons: Flet refuses an empty one, even hidden.
         self.variants: ft.SegmentedButton | None = None
         if spec.variants:
@@ -121,11 +136,16 @@ class GameScreen:
                 show_selected_icon=False,
                 on_change=lambda event: self.pick(str(event.control.selected[0])),
             )
-        self.controls = ft.Text(spec.controls, size=12, color=colours.muted)
         top = [title, self.variants] if self.variants is not None else [title]
-        under = [self.game_buttons, buttons] if spec.buttons else [buttons]
+        self.strip_width = 0.0
+        self.strip: ft.GestureDetector | None = self._strip() if spec.slides else None
+        self.pad: ft.Column | None = self._pad() if spec.pad else None
+        under: list[ft.Control] = [part for part in (self.strip, self.pad) if part is not None]
+        if spec.buttons:
+            under.append(self.game_buttons)
+        under.append(buttons)
         self.control = ft.Column(
-            [*top, figures, self.touch, *under, self.controls],
+            [*top, figures, self.touch, *under],
             expand=True,
             spacing=8,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -148,7 +168,8 @@ class GameScreen:
     async def _run(self) -> None:
         last = time.perf_counter()
         while self._running:
-            await asyncio.sleep(FRAME)
+            # (Less the time the last frame took, so drawing doesn't slow the clock.)
+            await asyncio.sleep(max(FRAME - (time.perf_counter() - last), 0.0))
             now = time.perf_counter()
             self.frame(now - last)
             last = now
@@ -161,25 +182,32 @@ class GameScreen:
         self.redraw()
 
     def redraw(self) -> None:
-        """Draw the game and its figures as they are now."""
+        """Draw the game and its figures as they are now, sending the phone only what changed."""
+        self.board.colours = self.host.colours
+        changed = self.board.draw(self.play) + self._set_figures()
+        for control in changed:
+            with contextlib.suppress(RuntimeError):  # not on the page yet (it draws once it is)
+                control.update()
+
+    def _set_figures(self) -> list[ft.Control]:
+        """Show the score, the record, the time, the frame rate and Pause; return what changed."""
         play, game = self.play, self.play.game
-        sketch = CanvasSketch(play.fit(), self.host.colours)
-        drawn = Turned(sketch) if play.turned else sketch
-        if play.hidden:
-            drawn.frame(0, 0, game.width, game.height)
-        else:
-            self.spec.draw(drawn, game)
-        note = play.note()
-        if note:
-            sketch.banner(note, play.shown_width, self.spec.banner_at)
-        self.canvas.shapes = sketch.shapes
-        self.score.value = f"{self.spec.shown(game):,}"
-        self.record.value = self.record_text()
-        self.time.value = clock_text(game.seconds)
-        self.fps.value = f"{play.fps:.0f} fps" if play.fps else ""
-        self.pause_button.content = "Resume" if play.paused else "Pause"
-        with contextlib.suppress(RuntimeError):  # not on the page yet (it draws once it is)
-            self.control.update()
+        changed: list[ft.Control] = []
+        figures = (
+            (self.score, f"{self.spec.shown(game):,}"),
+            (self.record, self.record_text()),
+            (self.time, clock_text(game.seconds)),
+            (self.fps, f"{play.fps:.0f} fps" if play.fps else ""),
+        )
+        for text, value in figures:
+            if text.value != value:
+                text.value = value
+                changed.append(text)
+        pause = "Resume" if play.paused else "Pause"
+        if self.pause_button.content != pause:
+            self.pause_button.content = pause
+            changed.append(self.pause_button)
+        return changed
 
     # ----- buttons and touches -----
 
@@ -193,7 +221,6 @@ class GameScreen:
         old = self.play
         self.play = PhonePlay(self.spec, variant=old.variant if variant is None else variant)
         self.play.width, self.play.height = old.width, old.height
-        self.play.flagging = old.flagging
         self._read_best()
         self.redraw()
 
@@ -203,12 +230,6 @@ class GameScreen:
         if self.variants is not None:
             self.variants.selected = [variant]
         self.new_game(variant)
-
-    def toggle_flagging(self) -> None:
-        """Switch Flag mode: taps flag squares instead of uncovering them."""
-        self.play.flagging = not self.play.flagging
-        self.flag_switch.value = self.play.flagging
-        self.redraw()
 
     def record_text(self) -> str:
         """Return the record to beat: the best score, or the fastest win (a dash before one)."""
@@ -230,10 +251,98 @@ class GameScreen:
         self.play.width, self.play.height = float(event.width), float(event.height)
         self.redraw()
 
+    def _pinched(self, _event: ft.ScaleStartEvent[Any]) -> None:
+        self._pinch = 1.0
+
+    def _pinching(self, event: ft.ScaleUpdateEvent[Any]) -> None:
+        moved, focus = event.focal_point_delta, event.local_focal_point
+        if moved is not None:
+            self.play.pan(moved.x, moved.y)
+        if event.pointer_count >= 2 and focus is not None and event.scale > 0:
+            self.play.zoom(event.scale / self._pinch, focus.x, focus.y)
+            self._pinch = event.scale
+        # (The next frame draws it: touches can come faster than frames.)
+
     def _tapped(self, event: ft.TapEvent[Any]) -> None:
+        if self.play.restarting:  # (and the tap plays on, setting the new game off)
+            self.new_game()
         position = event.local_position
         if position is not None:
             self.play.tap(position.x, position.y)
+
+    def _strip(self) -> ft.GestureDetector:
+        """Return the strip under the play area that a finger slides along to steer."""
+        colours = self.host.colours
+        sized = cv.Canvas(left=0, top=0, right=0, bottom=0, on_resize=self._strip_sized)
+        words = ft.Container(
+            ft.Text("Slide here", size=12, color=colours.muted),
+            alignment=ft.Alignment.CENTER,
+            left=0,
+            top=0,
+            right=0,
+            bottom=0,
+        )
+        face = ft.Container(
+            ft.Stack([sized, words]),
+            height=STRIP,
+            bgcolor=colours.raised,
+            border=ft.Border.all(1, colours.border),
+            border_radius=12,
+        )
+        return ft.GestureDetector(
+            content=face,
+            on_pan_down=lambda event: self._slid(event.local_position),
+            on_pan_update=lambda event: self._slid(event.local_position),
+            on_tap_up=self._strip_tapped,
+        )
+
+    def _strip_sized(self, event: cv.CanvasResizeEvent) -> None:
+        self.strip_width = float(event.width)
+
+    def _along(self, position: Any) -> float | None:
+        if position is None or self.strip_width <= 0:
+            return None
+        return float(position.x) / self.strip_width
+
+    def _slid(self, position: Any) -> None:
+        fraction = self._along(position)
+        if fraction is not None:
+            self.play.slide(fraction)
+
+    def _strip_tapped(self, event: ft.TapEvent[Any]) -> None:
+        if self.play.restarting:
+            self.new_game()
+        fraction = self._along(event.local_position)
+        if fraction is not None:
+            self.play.slide_tap(fraction)
+
+    def _pad(self) -> ft.Column:
+        """Return the four arrows under the play area, each pressed while a finger is on it."""
+        colours = self.host.colours
+        keys = {}
+        for control, icon in ARROWS:
+            face = ft.Container(
+                ft.Icon(icon, color=colours.on_primary),
+                width=72,
+                height=52,
+                border_radius=14,
+                alignment=ft.Alignment.CENTER,
+            )
+            keys[control] = self._holder(face, control)
+            face.bgcolor = colours.primary
+        middle = ft.MainAxisAlignment.CENTER
+        return ft.Column(
+            [
+                ft.Row([keys[Control.UP]], alignment=middle),
+                ft.Row(
+                    [keys[Control.LEFT], keys[Control.DOWN], keys[Control.RIGHT]],
+                    alignment=middle,
+                    spacing=10,
+                ),
+            ],
+            spacing=8,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        )
 
     def _holder(
         self, content: ft.Container, control: Control, *, expand: bool = False
@@ -268,18 +377,6 @@ class GameScreen:
         position = event.local_position
         if position is not None:
             self.play.hold(position.x, position.y)
-
-    def _grabbed(self, event: ft.DragStartEvent[Any]) -> None:
-        position = event.local_position
-        if position is not None:
-            self.play.steer(position.x, position.y)
-
-    def _dragged(self, event: ft.DragUpdateEvent[Any]) -> None:
-        delta, position = event.local_delta, event.local_position
-        if delta is not None:
-            self.play.drag(delta.x, delta.y)
-        if position is not None:
-            self.play.steer(position.x, position.y)
 
     # ----- records -----
 

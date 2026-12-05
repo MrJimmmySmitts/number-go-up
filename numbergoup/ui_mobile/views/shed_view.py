@@ -25,8 +25,11 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.shed.shed import HARVEST, Act, Shed
 from numbergoup.palette import skill_colour
 from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
+from numbergoup.ui_mobile.arcade.shapes import ShapeCache
+from numbergoup.ui_mobile.views.help import help_button
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.wording.shed import (
+    TAP_CONTROLS,
     TAP_HINT,
     harvest_text,
     harvested_text,
@@ -67,6 +70,7 @@ class ShedScreen:
         self.info = ft.Column(spacing=2)
         self.width = START_WIDTH
         self.canvas = cv.Canvas(height=self._height(), on_resize=self._resized)
+        self._shapes = ShapeCache()
         self.stands = ft.GestureDetector(content=self.canvas, on_tap_up=self._tapped)
         self.bench = ft.Column(spacing=6)
         self.control = ft.Column(
@@ -79,7 +83,15 @@ class ShedScreen:
                     expand=True,
                     horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 ),
-                ft.Text("Supplies", size=12, weight=ft.FontWeight.W_600, color=colours.muted),
+                ft.Row(
+                    [
+                        ft.Text(
+                            "Supplies", size=12, weight=ft.FontWeight.W_600, color=colours.muted
+                        ),
+                        help_button(host, f"How to play {cabinet.label}", TAP_CONTROLS),
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                ),
                 self.bench,
             ],
             expand=True,
@@ -126,7 +138,9 @@ class ShedScreen:
         fit = Fit.of(TALL.width, TALL.height, self.width, self._height(), 0.0)
         sketch = CanvasSketch(fit, self.host.colours)
         draw(sketch, shed, TALL, self.selected, self.held)
-        self.canvas.shapes = sketch.shapes
+        shapes = self._shapes.shapes(sketch.marks)
+        if shapes is not None:
+            self.canvas.shapes = shapes
         self.canvas.height = self._height()
         self.bench.controls = self._bench(shed)
         with contextlib.suppress(RuntimeError):  # not on the page yet (it draws once it is)
