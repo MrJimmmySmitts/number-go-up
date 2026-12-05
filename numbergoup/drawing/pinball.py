@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from numbergoup.drawing.sketch import Sketch
-from numbergoup.games.arcade.collide import Box, Post, Wall
-from numbergoup.games.arcade.flipper import Flipper
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.collide import Box, Post, Wall
+from arcadekit.flipper import Flipper
+from arcadekit.vector import Vec
+from sketchkit.palette import mix
+from sketchkit.sketch import Sketch
+
 from numbergoup.games.pinball import (
     BALL_RADIUS,
     GATE,
@@ -18,7 +20,6 @@ from numbergoup.games.pinball import (
     WIDTH,
     Pinball,
 )
-from numbergoup.palette import mix
 
 WALL_WIDTH = 0.15  # in units
 NOTE_Y = 18.5  # where the multiplier and warnings show

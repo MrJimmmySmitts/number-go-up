@@ -25,12 +25,13 @@ from typing import Any, TypeVar
 from PySide6.QtCore import QEvent, QPoint, Qt, Signal
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import QMainWindow, QWidget
+from sketchkit.palette import Palette
 
 from numbergoup.domain.categories import Category
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.tasks import TaskState
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.palette import DARK, LIGHT, Palette
+from numbergoup.palette import DARK, LIGHT
 from numbergoup.service.book import Book
 from numbergoup.service.hub import (
     TOPIC_ARCADE,

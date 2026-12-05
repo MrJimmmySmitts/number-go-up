@@ -7,11 +7,12 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QContextMenuEvent, QEnterEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from sketchkit.palette import mix
 
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import describe_schedule
 from numbergoup.domain.tasks import TaskState
-from numbergoup.palette import mix, rarity_colour, skill_colour, tint
+from numbergoup.palette import rarity_colour, skill_colour, tint
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 from numbergoup.ui_qt.widgets.pill import Pill
 

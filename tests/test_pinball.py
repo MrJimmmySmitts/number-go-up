@@ -11,10 +11,11 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.games.arcade.collide import Ball, closest_on_wall
-from numbergoup.games.arcade.core import STEP, STEPS_A_SECOND, Control, Phase, replay
-from numbergoup.games.arcade.flipper import Flipper
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.collide import Ball, closest_on_wall
+from arcadekit.core import STEP, STEPS_A_SECOND, Control, Phase, replay
+from arcadekit.flipper import Flipper
+from arcadekit.vector import Vec
+
 from numbergoup.games.pinball import (
     BALL_RADIUS,
     BALLS,

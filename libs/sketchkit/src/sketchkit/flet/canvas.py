@@ -1,9 +1,9 @@
 """The phone's sketch: a game drawn as marks for a Flet canvas, in the game's own units.
 
-:class:`CanvasSketch` is the :class:`numbergoup.drawing.sketch.Sketch` the
+:class:`CanvasSketch` is the :class:`sketchkit.sketch.Sketch` the
 shared drawing uses on the phone. Each frame draws into a fresh one, which
-collects plain :mod:`~numbergoup.ui_mobile.arcade.marks` (cheap to make and to
-compare); :mod:`~numbergoup.ui_mobile.arcade.shapes` turns them into the
+collects plain :mod:`~sketchkit.flet.marks` (cheap to make and to
+compare); :mod:`~sketchkit.flet.shapes` turns them into the
 canvas's shapes. Given the part in view, it leaves out whatever is wholly out
 of sight (most of a zoomed Minesweeper field), so there's less to send.
 """
@@ -12,10 +12,10 @@ from __future__ import annotations
 
 import flet as ft
 
-from numbergoup.drawing.fit import Fit
-from numbergoup.games.arcade.vector import Vec
-from numbergoup.palette import Palette
-from numbergoup.ui_mobile.arcade.marks import CIRCLE, LINE, RECT, TEXT, Mark, px
+from sketchkit.fit import Fit
+from sketchkit.flet.marks import CIRCLE, LINE, RECT, TEXT, Mark, px
+from sketchkit.palette import Palette
+from sketchkit.sketch import XY, Point
 
 LINE_WIDTH = 1.5  # an outline's width, in pixels
 PIXELS_PER_POINT = 4 / 3  # text sizes are in points, as on the computer
@@ -80,13 +80,13 @@ class CanvasSketch:
         """Draw a labelled stand-in: an outlined box with a cross through it."""
         self.box(x, y, width, height, line=self.colours.faint)
         track = self.colours.track
-        self.line(Vec(x, y), Vec(x + width, y + height), colour=track, width=1.0)
-        self.line(Vec(x + width, y), Vec(x, y + height), colour=track, width=1.0)
+        self.line(XY(x, y), XY(x + width, y + height), colour=track, width=1.0)
+        self.line(XY(x + width, y), XY(x, y + height), colour=track, width=1.0)
         if label:
             self.text(x + width / 2, y + height / 2, label, colour=self.colours.muted)
 
     def circle(
-        self, centre: Vec, radius: float, *, line: str | None = None, fill: str | None = None
+        self, centre: Point, radius: float, *, line: str | None = None, fill: str | None = None
     ) -> None:
         """Draw a circle."""
         x, y = self.fit.to_screen(centre.x, centre.y)
@@ -99,7 +99,7 @@ class CanvasSketch:
         if line:
             self.marks.append((CIRCLE, *place, line, LINE_WIDTH))
 
-    def line(self, a: Vec, b: Vec, *, colour: str | None = None, width: float = 2.0) -> None:
+    def line(self, a: Point, b: Point, *, colour: str | None = None, width: float = 2.0) -> None:
         """Draw a line ``width`` pixels thick, with rounded ends."""
         x1, y1 = self.fit.to_screen(a.x, a.y)
         x2, y2 = self.fit.to_screen(b.x, b.y)

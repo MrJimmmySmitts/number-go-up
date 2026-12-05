@@ -26,8 +26,8 @@ from typing import Any
 
 import flet as ft
 import flet.canvas as cv
+from arcadekit.core import Control
 
-from numbergoup.games.arcade.core import Control
 from numbergoup.palette import skill_colour
 from numbergoup.ui_mobile.arcade.board import Board
 from numbergoup.ui_mobile.arcade.play import PhonePlay

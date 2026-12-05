@@ -25,10 +25,10 @@ from __future__ import annotations
 import itertools
 import math
 
-from numbergoup.games.arcade.collide import Ball, Box, Hit, Post, Solid, Wall, pieces, push_out
-from numbergoup.games.arcade.core import STEP, ArcadeGame, Control
-from numbergoup.games.arcade.flipper import Flipper
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.collide import Ball, Box, Hit, Post, Solid, Wall, pieces, push_out
+from arcadekit.core import STEP, ArcadeGame, Control
+from arcadekit.flipper import Flipper
+from arcadekit.vector import Vec
 
 WIDTH = 20.0
 HEIGHT = 36.0

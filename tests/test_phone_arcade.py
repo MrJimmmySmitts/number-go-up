@@ -22,8 +22,11 @@ try:
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
-from numbergoup.drawing.fit import Fit
-from numbergoup.games.arcade.core import Control, Phase
+from arcadekit.core import Control, Phase
+from sealbox.keys import ScryptCost
+from sketchkit.camera import TAPPABLE
+from sketchkit.fit import Fit
+
 from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
@@ -32,7 +35,6 @@ from numbergoup.games.snake import Snake
 from numbergoup.games.store import Store
 from numbergoup.games.store_layout import TALL
 from numbergoup.palette import DARK, LIGHT
-from numbergoup.ui_mobile.arcade.camera import TAPPABLE
 from numbergoup.ui_mobile.arcade.play import (
     EDGE,
     OVER,
@@ -51,7 +53,6 @@ from numbergoup.ui_mobile.arcade.shelf import (
     phone_spec_for,
 )
 from numbergoup.ui_mobile.companion import Companion
-from numbergoup.vault import ScryptCost
 from numbergoup.wording.arcade import clock_text
 
 TODAY = date(2026, 12, 5)
@@ -318,12 +319,13 @@ class CompanionGameTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class CanvasSketchTests(unittest.TestCase):
     def test_every_game_draws_on_the_phone(self) -> None:
+        from sketchkit.flet.canvas import CanvasSketch
+        from sketchkit.flet.shapes import make_all
+
         from numbergoup.drawing import bricks, mines, pinball, snake, store
         from numbergoup.games.bricks import Bricks
         from numbergoup.games.mines import Mines
         from numbergoup.games.pinball import Pinball
-        from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
-        from numbergoup.ui_mobile.arcade.shapes import make_all
 
         games = [
             (snake.draw, Snake(1)),
@@ -341,9 +343,10 @@ class CanvasSketchTests(unittest.TestCase):
                 self.assertGreater(len(make_all(sketch.marks)), 5, type(game).__name__)
 
     def test_the_map_draws_a_box_a_run_of_squares(self) -> None:
+        from sketchkit.flet.canvas import CanvasSketch
+        from sketchkit.flet.marks import RECT
+
         from numbergoup.drawing import mines
-        from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
-        from numbergoup.ui_mobile.arcade.marks import RECT
 
         game = Mines(1, Level.EXPERT)
         game.flags = {(3, 0), (4, 0)}
@@ -357,8 +360,9 @@ class CanvasSketchTests(unittest.TestCase):
         self.assertAlmostEqual(float(flagged[3] or 0), (2 - 2 * mines.GAP) * 4, places=1)
 
     def test_what_is_out_of_sight_is_left_out(self) -> None:
+        from sketchkit.flet.canvas import CanvasSketch
+
         from numbergoup.drawing import mines
-        from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
 
         game = Mines(1, Level.EXPERT)
         whole = CanvasSketch(Fit(40.0, 0.0, 0.0), LIGHT)
@@ -366,31 +370,6 @@ class CanvasSketchTests(unittest.TestCase):
         seen = CanvasSketch(Fit(40.0, 0.0, 0.0), LIGHT, (0.0, 0.0, 360.0, 560.0))
         mines.draw(seen, game)
         self.assertLess(len(seen.marks), len(whole.marks) / 2, "a 9 by 14 corner of 30 by 16")
-
-
-@unittest.skipIf(ft is None, "Flet isn't installed")
-class ShapeCacheTests(unittest.TestCase):
-    def test_unchanged_marks_keep_their_shapes_and_a_still_frame_sends_nothing(self) -> None:
-        from numbergoup.ui_mobile.arcade.marks import CIRCLE, RECT
-        from numbergoup.ui_mobile.arcade.shapes import ShapeCache
-
-        square = (RECT, 0.0, 0.0, 10.0, 10.0, 2.0, "#ff0000", None)
-        ball = (CIRCLE, 5.0, 5.0, 3.0, "#00ff00", 1.5)
-        cache = ShapeCache()
-        first = cache.shapes([square, ball])
-        assert first is not None
-        self.assertIsNone(cache.shapes([square, ball]), "nothing changed")
-        moved = (CIRCLE, 6.0, 5.0, 3.0, "#00ff00", 1.5)
-        second = cache.shapes([moved, square])
-        assert second is not None
-        self.assertIs(second[1], first[0], "the same square, wherever it is in the list")
-        self.assertIsNot(second[0], first[1], "the ball moved: a new shape")
-
-    def test_an_unknown_mark_is_refused(self) -> None:
-        from numbergoup.ui_mobile.arcade.shapes import make
-
-        with self.assertRaises(ValueError):
-            make(("blob", 1.0))
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")

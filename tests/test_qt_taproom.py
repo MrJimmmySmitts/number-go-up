@@ -21,6 +21,7 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import present
+from sealbox.keys import ScryptCost
 
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
@@ -28,7 +29,6 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.tavern import PanelKind
-from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 PASSWORD = "correct horse"

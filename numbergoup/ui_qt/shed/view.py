@@ -12,12 +12,12 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QMouseEvent, QPainter, QPaintEvent
 from PySide6.QtWidgets import QSizePolicy, QWidget
+from sketchkit.fit import Fit
+from sketchkit.qt.sketch import MARGIN, QtSketch
 
-from numbergoup.drawing.fit import Fit
 from numbergoup.drawing.shed.draw import draw
 from numbergoup.drawing.shed.layout import WIDE, Tool
 from numbergoup.games.shed.shed import Shed
-from numbergoup.ui_qt.arcade.sketch import MARGIN, Sketch
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import Coloured
@@ -78,7 +78,7 @@ class ShedView(QWidget):
             return
         painter = QPainter(self)
         try:
-            sketch = Sketch(painter, self.fit(), self.host.colours)
+            sketch = QtSketch(painter, self.fit(), self.host.colours)
             draw(sketch, self.shed, WIDE, self.selected, self.held)
         finally:
             painter.end()

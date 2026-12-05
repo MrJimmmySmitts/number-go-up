@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from numbergoup.drawing.sketch import Sketch
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.vector import Vec
+from sketchkit.palette import Palette, mix
+from sketchkit.sketch import Sketch
+
 from numbergoup.games.bricks import (
     BALL_RADIUS,
     BRICK_HEIGHT,
@@ -17,7 +19,6 @@ from numbergoup.games.bricks import (
     Bricks,
     Colour,
 )
-from numbergoup.palette import Palette, mix
 
 GAP = 0.08  # round each brick, in units
 SPARE = 0.25  # the radius of a spare ball in the corner

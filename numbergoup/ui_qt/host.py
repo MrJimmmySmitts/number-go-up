@@ -12,11 +12,11 @@ from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 if TYPE_CHECKING:
     from PySide6.QtCore import QPoint
     from PySide6.QtWidgets import QWidget
+    from sketchkit.palette import Palette
 
     from numbergoup.domain.categories import Category
     from numbergoup.domain.tasks import TaskState
     from numbergoup.games.cabinets import Cabinet
-    from numbergoup.palette import Palette
     from numbergoup.service.book import Book
     from numbergoup.sound import SoundPlayer
     from numbergoup.ui_qt.hold import HoldTarget

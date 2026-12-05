@@ -20,8 +20,8 @@ from numbergoup.ui_qt.tavern.slot import PanelSlot
 
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QWidget
+    from sketchkit.palette import Palette
 
-    from numbergoup.palette import Palette
     from numbergoup.ui_qt.host import PanelsHost
 
 

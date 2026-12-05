@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
     import flet as ft
+    from sketchkit.palette import Palette
 
     from numbergoup.games.cabinets import Cabinet
-    from numbergoup.palette import Palette
     from numbergoup.sound import SoundPlayer
     from numbergoup.ui_mobile.companion import Companion
 

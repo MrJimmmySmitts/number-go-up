@@ -21,11 +21,12 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from sketchkit.palette import Palette
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import Note, NoteColour
 from numbergoup.domain.text import short_date
-from numbergoup.palette import LIGHT, Palette
+from numbergoup.palette import LIGHT
 from numbergoup.ui_qt.editors.bullet_editor import BulletEditor, BulletRow
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.icons import dot_icon

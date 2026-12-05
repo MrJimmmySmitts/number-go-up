@@ -20,10 +20,11 @@ try:
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
+from arcadekit.core import STEPS_A_SECOND, Phase
 from checks import present
+from sealbox.keys import ScryptCost
 
 from numbergoup.drawing.store import note_text
-from numbergoup.games.arcade.core import STEPS_A_SECOND, Phase
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.store import (
     DAY,
@@ -36,7 +37,6 @@ from numbergoup.games.store import (
 from numbergoup.games.store_layout import WIDE, Box
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 

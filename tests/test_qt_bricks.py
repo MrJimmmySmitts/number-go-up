@@ -21,15 +21,15 @@ try:
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
+from arcadekit.core import Phase
+from arcadekit.vector import Vec
 from checks import present
+from sealbox.keys import ScryptCost
 
-from numbergoup.games.arcade.core import Phase
-from numbergoup.games.arcade.vector import Vec
 from numbergoup.games.bricks import HEIGHT, PADDLE_TOP, Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 

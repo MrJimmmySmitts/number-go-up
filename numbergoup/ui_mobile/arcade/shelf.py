@@ -12,9 +12,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
 
+from arcadekit.core import ArcadeGame, Control, Phase
+from sketchkit.sketch import Sketch
+
 from numbergoup.drawing import bricks, mines, pinball, snake, store
-from numbergoup.drawing.sketch import Sketch
-from numbergoup.games.arcade.core import ArcadeGame, Control, Phase
 from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines

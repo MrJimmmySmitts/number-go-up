@@ -5,8 +5,9 @@ from __future__ import annotations
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QWidget
+from sketchkit.palette import Palette, mix
 
-from numbergoup.palette import Palette, mix, tint
+from numbergoup.palette import tint
 
 
 class HoldOrb(QWidget):

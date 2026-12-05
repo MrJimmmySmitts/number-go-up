@@ -22,12 +22,12 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import present
+from sealbox.keys import ScryptCost
 
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore, find_unencrypted_data
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
-from numbergoup.vault import ScryptCost
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.windows.login import LoginWindow

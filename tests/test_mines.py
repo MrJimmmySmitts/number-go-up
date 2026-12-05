@@ -10,7 +10,8 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.games.arcade.core import Phase, replay
+from arcadekit.core import Phase, replay
+
 from numbergoup.games.mines import Level, Mines
 
 # A 9 x 9 field with mines in the top-left corner and one in the middle-right:

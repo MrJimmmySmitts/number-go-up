@@ -1,0 +1,9 @@
+{
+  "keys_json": "{\n  \"format\": 1,\n  \"profile\": \"profile-123\",\n  \"kdf\": {\n    \"name\": \"scrypt\",\n    \"n\": 1024,\n    \"r\": 8,\n    \"p\": 1\n  },\n  \"password_salt\": \"5JCd9JET4DOvBVOr/1IP1g==\",\n  \"password_key\": \"TkdVAfo0E3vq++7aP1fekYR/mWECqc9JfxX021pMuBmgzCZY2AxTyEw4KmwjvROPbT5ISdAj0I/ZTNH5YiQRJg==\",\n  \"recovery_salt\": \"H/wBdpmerkKgjAbtWekeXA==\",\n  \"recovery_key\": \"TkdVAcmb9Mk47JZkmjL1dXuyhs7t04pqbZkmIwUGr3e+DFBkHChvErYw5AjvYuL+NtvHtIM3grTDmd6yA2L0Bg==\"\n}",
+  "password": "correct horse battery",
+  "recovery": "4QBG-X7DS-2U3T-OCTF-L74L-LTVQ-YKCA-GPMT",
+  "data_key": "sWfcBJX2VjrRDRyM/ReroDSCy72Zlr9BWkNTOIfaf1M=",
+  "data_blob": "TkdVAXQcbDIMUUz/1QI7QZIL354lx/H6t5ARFRwgyBwh8sZSRK88g0HZJjov2T2fMmAvDZ0TGPTaJA==",
+  "channel_blob": "TkdVAc+N7T3fUViUxzEKxJRTHHovFzP38gKYuzK6P8vEuqP1c1RPtc2thCxBtCw=",
+  "derived": "8b1ngJfMzL+JO6iZL6GfAqthq6Fr7PzZxTv49j2NgPo="
+}

@@ -23,7 +23,7 @@ from collections import deque
 from dataclasses import dataclass
 from enum import Enum
 
-from numbergoup.games.arcade.core import STEPS_A_SECOND, ArcadeGame, Control, Phase
+from arcadekit.core import STEPS_A_SECOND, ArcadeGame, Control, Phase
 
 COLUMNS = 24
 ROWS = 16

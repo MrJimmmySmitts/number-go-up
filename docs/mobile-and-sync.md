@@ -8,7 +8,7 @@ building the phone app: [install-android.md](install-android.md). Decided on 202
   phone and desktop sync whenever they're on the same network and the desktop app is open.
   No server or account. The design leaves room for a cloud transport later.
 - **Phone app:** Python + [Flet](https://flet.dev). It reuses the core (`domain`, `catalogue`,
-  `vault`, `storage`, `profiles`, `service`) unchanged; only the screens are new.
+  `sealing` (and the `sealbox` library), `storage`, `profiles`, `service`) unchanged; only the screens are new.
 - **First version:** a companion app. It has login, today's tasks and duties with
   hold-to-complete, quick add, a journal line, level and XP, and Records. Boards with
   filters, notes and challenges come later.
@@ -108,7 +108,7 @@ later, on the same Wi-Fi:
 - **Handshake (`sync/handshake.py`).** Two hellos in the clear (mode, profile id, device ids and
   names, 16-byte random nonces), then each side sends a sealed "hello". The session key is HKDF
   of the shared secret, the nonces and both hellos. When syncing, the secret is the profile's
-  data key; `vault.Sealer.derive` derives from it without the key leaving the vault. A device
+  data key; `sealbox.seal.Sealer.derive` derives from it without the key leaving the sealer. A device
   that doesn't hold the key fails right there, and no key or password crosses the wire.
 - **Messages (`sync/channel.py`).** Length-prefixed JSON, sealed with AES-256-GCM. Each seal is
   bound to its sender and its number in the conversation, so messages can't be replayed,

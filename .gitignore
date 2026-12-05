@@ -15,9 +15,14 @@ shots/
 # the Android build (tools/build_android.py)
 mobile/build/
 mobile/src/numbergoup/
+mobile/src/arcadekit/
+mobile/src/sketchkit/
+mobile/src/sealbox/
 # Android signing keys: never commit
 *.jks
 *.keystore
 # the desktop build (tools/build_desktop.py)
 dist/
 build/
+# the libraries installed editable (requirements/libs.txt)
+*.egg-info/

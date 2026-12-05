@@ -17,8 +17,10 @@ The Play Store is on hold; its checklist is ready in [docs/play-store.md](docs/p
 ## Run from source
 Needs Python 3.11+ and:
 ```
-python -m pip install cryptography PySide6-Essentials qrcode
+python -m pip install -r requirements/app.txt
 ```
+(from this folder: it installs `cryptography`, `PySide6-Essentials` and `qrcode`, and the
+libraries in `libs/`)
 
 Double-click `NumberGoUp.pyw`, or `pythonw NumberGoUp.pyw`, or `python -m numbergoup`.
 The launcher only imports the `numbergoup` package beside it, so keep the two together.
@@ -161,12 +163,12 @@ sounds/                       generated sound effects, shared
 ```
 
 ## Check
-The tools are pinned in `requirements/dev.txt` (`python -m pip install -r requirements/dev.txt`).
+The tools are pinned in `requirements/dev.txt` (`python -m pip install -r requirements/dev.txt`, from the repository's root: it also installs the libraries in `libs/`, editable).
 GitHub Actions runs the tests (on Linux and Windows), ruff and mypy on every push to `main`
 and every pull request (`.github/workflows/checks.yml`).
 
 ```
-python -m unittest discover -s tests -v
+python -m pytest -q tests libs   # the app's tests and the libraries'
 ruff check . && ruff format --check .
 mypy   # the app and the tests; pyproject.toml lists the files
 python -m coverage run -m unittest discover -s tests && python -m coverage report
@@ -185,21 +187,32 @@ another module's private names.
 | --- | --- | --- |
 | 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills`, `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `routine` (the routine survey's questions), `progress`, `notes`, `corner`, `clock` (change stamps for sync), `settings` (which settings sync), `about` (the version and what About says; must match `pyproject.toml`) |
 | 1 | `catalogue` | Loads the default tasks (the routine survey's ideas) from `data/catalogue.txt` (edit tasks there, not in code) |
-| 1 | `palette` | Light and dark palettes, rarity and skill colours, shared by the UI and tools |
+| 1 | `palette` | Light and dark palettes (sketchkit's `Palette`), rarity and skill colours, shared by the UI and tools |
 | 1 | `tavern` | The Tavern's layout: grid, panel sizes, moving, resizing, saving (no toolkit) |
-| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, tiers), `upgrades`, `cabinets` (the six games and their stats), `snake`, `mines`, `bricks`, `pinball`, `store` (and `store_layout`: the computer's and the phone's layouts), `shed/` (`crops`, `pot`, `shed`: the Garden Shed worked out from its entries), `arcade/` (the core every game is built on: `core` (fixed steps, seeds, replays), `vector`, `collide` (a ball against walls, boxes and posts), `flipper`, `scores` (finished games, best scores)) |
-| 1 | `vault` | Encryption: data keys, scrypt/HKDF, AES-GCM sealing, `keys.json` |
+| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, tiers), `upgrades`, `cabinets` (the six games and their stats), `snake`, `mines`, `bricks`, `pinball`, `store` (and `store_layout`: the computer's and the phone's layouts), `shed/` (`crops`, `pot`, `shed`: the Garden Shed worked out from its entries), `arcade/` (`scores`: finished games, best scores); the games are built on the `arcadekit` library |
+| 1 | `sealing` | The app's sealed format (magic bytes, recovery-key label) for the `sealbox` library, which does the encryption |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v9 and migrations), `retag` (moving built-in tasks onto the new stats), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings`, `ledger` (the games) |
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `receiver` (the computer taking a profile made on a phone), `discovery` (UDP) |
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
 | 4 | `service/` | One service per area: `journal`, `tasks`, `routine` (the routine survey), `challenges`, `notes`, `progress`, `taproom` (coin, takings, upgrades), `arcade` (finished games, best scores), `shed` (the Garden Shed), sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
 | 5 | `wording/` | The Tavern's words and icons, shared by both UIs (no toolkit): `taproom` (coin, takings, the games' icons), `arcade` (times, finished games, records), `shed` |
-| 6 | `drawing/` | The games drawn, shared by both UIs (no toolkit): `sketch` (the `Sketch` interface each UI gives: boxes, circles, lines, text, placeholders), `fit` (a game's units on a screen), `snake`, `mines`, `bricks`, `pinball`, `store`, `shed/` (`layout`: the computer's and the phone's layouts, `draw`) |
-| 7 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `routine/` (`answers`, `survey` (the page), `panel` (Add tasks)), `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `smoke` (the window part of the smoke test), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`takings`, `panel`, `game_card`, `upgrade_card`, `page`)), `arcade/` (`sketch` (frames and placeholders), `spec` (a game as the UI shows it), `shelf` (the built games), `snake`, `mines`, `bricks`, `pinball` and `store` (drawing each game), `view` (runs a game), `score_bar`, `page`), `shed/` (`view`, `page`: the Garden Shed), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
-| 7 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing, syncing, the Tavern's actions and the games' records, no Flet), `autosync` (syncing by itself, no Flet), `today` and `tavern` (what the screens show, no Flet), `paths`, `arcade/` (`shelf` (the games built for the phone and their touch controls, no Flet), `play` (a game's clock, pausing, taps and the slide strip, no Flet), `camera` (zooming and moving a big game, no Flet), `canvas` (the phone's sketch: canvas shapes)), and `views/` (the Flet screens: `app`, `host`, `login_view`, `create_view`, `link_view`, `give_view`, `today_view`, `tavern_view`, `game_view`, `help` (the help button's pop-up), `shed_view`, `records_view`, `hold`, `sound_output`) |
+| 6 | `drawing/` | The games drawn, shared by both UIs (no toolkit), against sketchkit's `Sketch` interface: `snake`, `mines`, `bricks`, `pinball`, `store`, `shed/` (`layout`: the computer's and the phone's layouts, `draw`) |
+| 7 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `routine/` (`answers`, `survey` (the page), `panel` (Add tasks)), `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `smoke` (the window part of the smoke test), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`takings`, `panel`, `game_card`, `upgrade_card`, `page`)), `arcade/` (`spec` (a game as the UI shows it), `shelf` (the built games), `snake`, `mines`, `bricks`, `pinball` and `store` (drawing each game), `view` (runs a game), `score_bar`, `page`), `shed/` (`view`, `page`: the Garden Shed), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `app` (the main window, The Tavern), `main` (start-up) |
+| 7 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing, syncing, the Tavern's actions and the games' records, no Flet), `autosync` (syncing by itself, no Flet), `today` and `tavern` (what the screens show, no Flet), `paths`, `arcade/` (`shelf` (the games built for the phone and their touch controls, no Flet), `play` (a game's clock, pausing, taps and the slide strip, no Flet), `board` (the play area's canvases, drawn with sketchkit's Flet back end)), and `views/` (the Flet screens: `app`, `host`, `login_view`, `create_view`, `link_view`, `give_view`, `today_view`, `tavern_view`, `game_view`, `help` (the help button's pop-up), `shed_view`, `records_view`, `hold`, `sound_output`) |
 | 8 | `smoke` | `--smoke-test`: checks an installed copy works (a throwaway profile, the main window off screen; its Qt part is `ui_qt/smoke`) |
 | 9 | `main` | Start-up: check the packages are installed, then open the Qt UI (or run the smoke test) |
+
+### Libraries (`libs/`)
+Code meant for other projects too lives in `libs/`, one folder per library, each with its own `pyproject.toml`, README and tests, importing nothing from `numbergoup` (`tests/test_architecture.py` checks):
+
+| Library | What's in it | Needs |
+| --- | --- | --- |
+| `arcadekit` | A 2D arcade game core: `core` (`ArcadeGame`: fixed steps, seeded randomness, replays; `Stepper`), `vector`, `collide` (a ball against walls, boxes and posts), `flipper` | nothing |
+| `sketchkit` | Drawing in a game's units: `sketch` (the `Sketch` interface, points), `fit`, `palette`, `camera`; back ends `qt` (`QtSketch`) and `flet` (`CanvasSketch`, marks, and the `ShapeCache` that sends only what changed) | PySide6 or Flet, for a back end |
+| `sealbox` | Envelope encryption: `seal` (AES-256-GCM in an app's `Format`, `Sealer`, HKDF), `keys` (`KeyFile`: a data key under a password and a recovery code) | `cryptography` |
+
+The app installs them editable (`requirements/libs.txt`); the Android build copies them beside the app's code.
 
 ## Adding a feature
 - Put it in its own module (or package) in the right layer, and connect it at one place.

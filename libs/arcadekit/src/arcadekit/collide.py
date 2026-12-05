@@ -1,4 +1,4 @@
-"""A ball bouncing off walls, boxes and posts (no toolkit); Brick Breaker and Pinball share it.
+"""A ball bouncing off walls, boxes and posts (no toolkit), as in a breakout or pinball game.
 
 The solids a ball can hit are a :class:`Wall` (a line segment, such as a table's
 edge or a flipper), a :class:`Box` (such as a brick or a paddle) and a
@@ -17,7 +17,7 @@ import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.vector import Vec
 
 MOST_PUSHES = 4  # how many overlaps are put right per piece of a move
 NUDGE = 1e-6  # pushed a hair further out than touching, so it isn't hit again at once

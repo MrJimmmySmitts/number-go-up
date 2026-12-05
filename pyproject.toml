@@ -13,7 +13,10 @@ dependencies = ["cryptography>=42", "PySide6-Essentials>=6.8", "qrcode>=7.4"]
 line-length = 99
 target-version = "py311"
 extend-include = ["*.pyw"]
-extend-exclude = ["tests/fixtures", "mobile/build", "mobile/src/numbergoup"]
+extend-exclude = [
+    "tests/fixtures", "mobile/build", "mobile/src/numbergoup", "mobile/src/arcadekit",
+    "mobile/src/sketchkit", "mobile/src/sealbox",
+]
 
 [tool.ruff.lint]
 select = [
@@ -35,19 +38,22 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 # Test names say what they test, so test methods and classes need no docstrings.
 "tests/*" = ["S", "PL", "ARG", "N", "DTZ", "E731", "SLF001", "D1", "T20"]
+"libs/*/tests/*" = ["S", "PL", "ARG", "N", "DTZ", "E731", "SLF001", "D1", "T20"]
 "tools/*" = ["ALL"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["numbergoup", "tests", "NumberGoUp.pyw"]  # the tests are typed too
+files = ["numbergoup", "tests", "NumberGoUp.pyw", "libs"]  # the tests are typed too
+mypy_path = ["libs/arcadekit/src", "libs/sketchkit/src", "libs/sealbox/src"]
+explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true
 check_untyped_defs = true
-exclude = ["^mobile/build/", "^mobile/src/numbergoup/"]
+exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox)/"]
 
 [tool.coverage.run]
 branch = true
-source = ["numbergoup"]
+source = ["numbergoup", "arcadekit", "sketchkit", "sealbox"]
 omit = ["numbergoup/__main__.py"]  # two lines that only call main()
 
 [tool.coverage.report]

@@ -13,10 +13,10 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
+from arcadekit.core import ArcadeGame, Control, Phase
 from PySide6.QtCore import Qt
+from sketchkit.sketch import Sketch
 
-from numbergoup.drawing.sketch import Sketch
-from numbergoup.games.arcade.core import ArcadeGame, Control, Phase
 from numbergoup.games.cabinets import Cabinet
 
 Key = Qt.Key

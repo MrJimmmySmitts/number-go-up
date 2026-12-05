@@ -1,9 +1,10 @@
-"""A zoomable, movable view of a game bigger than the phone's screen (no Flet).
+"""A zoomable, movable view of a game bigger than the screen (no toolkit).
 
-Zoom is measured as the pixels one unit of the game (one square of
-Minesweeper) takes. It goes from :attr:`Camera.lowest`, where the whole game
-fits, to :attr:`Camera.highest`; below :data:`TAPPABLE` a square is too small to
-tap safely, so taps wait until it's zoomed in that far. A game opens zoomed in
+Built for a touch screen (pinch to zoom, drag to move). Zoom is measured as
+the pixels one unit of the game (one square of a board) takes. It goes from
+:attr:`Camera.lowest`, where the whole game fits, to :attr:`Camera.highest`;
+below :data:`TAPPABLE` a square is too small to tap safely, so taps wait until
+it's zoomed in that far. A game opens zoomed in
 just far enough to tap (or as far out as fits, if that's bigger), in the
 middle. The view can't be moved further than the game's edge (with a margin),
 and a game smaller than the screen sits in the middle.
@@ -13,7 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from numbergoup.drawing.fit import Fit
+from sketchkit.fit import Fit
 
 HIGHEST = 72.0  # pixels a unit, zoomed all the way in
 TAPPABLE = 36.0  # pixels a unit before taps are let through

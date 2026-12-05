@@ -26,7 +26,7 @@ from numbergoup.profiles import MAX_PASSWORD_LENGTH
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
-    from numbergoup.palette import Palette
+    from sketchkit.palette import Palette
 
 CARD_WIDTH = 400
 W = TypeVar("W", bound=QWidget)

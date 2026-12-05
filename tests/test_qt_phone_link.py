@@ -29,6 +29,7 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import present
+from sealbox.keys import ScryptCost
 
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
@@ -37,7 +38,6 @@ from numbergoup.storage.database import Database
 from numbergoup.sync.client import pair_with, sync_with
 from numbergoup.sync.handshake import RefusedError
 from numbergoup.sync.pairing import Invite, normalise_code
-from numbergoup.vault import ScryptCost
 
 PASSWORD = "correct horse battery"  # a test profile's password
 QUICK = ScryptCost(n=2**10)

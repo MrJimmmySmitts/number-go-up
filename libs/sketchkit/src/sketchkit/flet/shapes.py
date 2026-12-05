@@ -14,7 +14,7 @@ from typing import cast
 import flet as ft
 import flet.canvas as cv
 
-from numbergoup.ui_mobile.arcade.marks import CIRCLE, LINE, RECT, TEXT, Mark
+from sketchkit.flet.marks import CIRCLE, LINE, RECT, TEXT, Mark
 
 
 def _paint(colour: str, stroke: float | None) -> ft.Paint:

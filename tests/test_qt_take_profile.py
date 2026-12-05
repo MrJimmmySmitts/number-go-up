@@ -22,12 +22,12 @@ except ImportError:  # the Qt UI is optional
     QtTestCase = unittest.TestCase  # type: ignore[assignment,misc]
 
 from checks import present
+from sealbox.keys import ScryptCost
 
 from numbergoup.profiles import ProfileStore
 from numbergoup.sync.channel import ProtocolError
 from numbergoup.sync.client import give_to
 from numbergoup.sync.pairing import LinkBundle, new_code, normalise_code
-from numbergoup.vault import ScryptCost
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.profile_taker import ProfileTaker

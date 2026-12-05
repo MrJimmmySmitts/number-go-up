@@ -2,7 +2,7 @@
 
 A mark is one shape in pixels, as a tuple that starts with its kind, so two
 frames' marks can be compared cheaply: the screen hands the canvas new shapes
-only for the marks that changed (:mod:`numbergoup.ui_mobile.arcade.shapes`).
+only for the marks that changed (:mod:`sketchkit.flet.shapes`).
 Pixels are rounded to a tenth, so a shape that hasn't moved compares equal.
 """
 

@@ -7,8 +7,9 @@ import time
 from collections.abc import Callable
 
 import flet as ft
+from sketchkit.palette import Palette
 
-from numbergoup.palette import Palette, rarity_colour
+from numbergoup.palette import rarity_colour
 from numbergoup.ui_mobile.today import TodayTask
 
 FRAME_SECONDS = 0.016

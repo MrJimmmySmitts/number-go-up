@@ -24,13 +24,13 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import add_default_tasks, present
+from sealbox.keys import ScryptCost
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 

@@ -22,8 +22,9 @@ from numbergoup.storage.schema import prepare
 from numbergoup.storage.stamps import latest_stamp, replace_device
 
 if TYPE_CHECKING:
+    from sealbox.seal import Sealer
+
     from numbergoup.domain.clock import HybridClock
-    from numbergoup.vault import Sealer
 
 
 class Database:

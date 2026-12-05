@@ -24,6 +24,8 @@ try:
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
+from sealbox.keys import ScryptCost
+
 from numbergoup.domain.errors import UserError
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
@@ -31,7 +33,6 @@ from numbergoup.sync.discovery import TakingResponder
 from numbergoup.sync.pairing import LinkBundle, format_code
 from numbergoup.sync.receiver import ProfileReceiver
 from numbergoup.ui_mobile.companion import COMPUTER_SETTING, NOT_TAKING, Companion
-from numbergoup.vault import ScryptCost
 
 TODAY = date(2026, 12, 3)
 PASSWORD = "correct horse battery"  # a test profile's password

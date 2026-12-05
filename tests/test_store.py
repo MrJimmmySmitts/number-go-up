@@ -8,7 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.games.arcade.core import STEPS_A_SECOND, Control, Phase, replay
+from arcadekit.core import STEPS_A_SECOND, Control, Phase, replay
+
 from numbergoup.games.store import (
     CRATE,
     DAY,

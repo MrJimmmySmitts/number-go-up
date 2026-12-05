@@ -27,11 +27,11 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import present
+from sealbox.keys import ScryptCost
 
 from numbergoup.domain.notes import NoteColour
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 

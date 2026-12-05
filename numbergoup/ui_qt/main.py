@@ -9,10 +9,11 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from PySide6.QtWidgets import QApplication, QMessageBox
+from sketchkit.palette import Palette
 
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
-from numbergoup.palette import LIGHT, Palette
+from numbergoup.palette import LIGHT
 from numbergoup.profiles import ProfileStore, find_unencrypted_data
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database

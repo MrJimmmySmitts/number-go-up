@@ -15,7 +15,9 @@ import socket
 import struct
 from typing import Any
 
-from numbergoup.vault import DecryptionError, seal, unseal
+from sealbox.seal import DecryptionError, seal, unseal
+
+from numbergoup.sealing import FORMAT
 
 MAX_MESSAGE = 128 * 1024 * 1024  # room for a whole database when pairing
 _LENGTH = struct.Struct(">I")
@@ -109,7 +111,8 @@ class Channel:
         """Send a sealed message."""
         if self._key is None:
             raise ProtocolError("The channel isn't secured yet.")
-        self._write(seal(self._key, self._encode(message), self._context(self._role, self._sent)))
+        context = self._context(self._role, self._sent)
+        self._write(seal(self._key, self._encode(message), context, FORMAT))
         self._sent += 1
 
     def receive(self) -> dict[str, Any]:
@@ -118,7 +121,7 @@ class Channel:
             raise ProtocolError("The channel isn't secured yet.")
         blob = self._read()
         try:
-            data = unseal(self._key, blob, self._context(self._peer, self._received))
+            data = unseal(self._key, blob, self._context(self._peer, self._received), FORMAT)
         except DecryptionError as error:
             raise ProtocolError("The other device doesn't hold this profile's key.") from error
         self._received += 1

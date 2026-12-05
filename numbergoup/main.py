@@ -16,6 +16,8 @@ from numbergoup.storage.files import default_data_dir
 
 # The import name each needed package has, and the pip package that provides it.
 PACKAGES = {"cryptography": "cryptography", "PySide6": "PySide6-Essentials"}
+# The libraries in libs/, and where pip finds them (from the folder the launcher is in).
+LIBRARIES = {name: f"./libs/{name}" for name in ("arcadekit", "sketchkit", "sealbox")}
 
 
 def missing_packages(needed: dict[str, str]) -> list[str]:
@@ -26,9 +28,14 @@ def missing_packages(needed: dict[str, str]) -> list[str]:
 def missing_message(packages: Sequence[str]) -> str:
     """Return what to tell someone missing ``packages``."""
     names = " and ".join(f"'{name}'" for name in packages)
+    where = (
+        " in the folder the app is in (its libs folder holds its libraries)"
+        if any(name.startswith("./libs/") for name in packages)
+        else ""
+    )
     return (
         f"{APP_NAME} needs {names} to run.\n\n"
-        "Install by running this in a terminal, then start the app again:\n\n"
+        f"Install by running this in a terminal{where}, then start the app again:\n\n"
         f"    python -m pip install {' '.join(packages)}"
     )
 
@@ -45,7 +52,7 @@ def show_plain_error(text: str) -> None:
 
 def run_qt(folder: Path) -> int:
     """Open the Qt UI on the profiles in ``folder``; return the exit code."""
-    missing = missing_packages(PACKAGES)
+    missing = missing_packages(PACKAGES | LIBRARIES)
     if missing:
         show_plain_error(missing_message(missing))
         return 1

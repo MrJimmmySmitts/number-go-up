@@ -11,7 +11,7 @@ Layout inside the data folder::
     profiles/<id>/linked-from     a copy a phone gave: note on first open that it has it all
 
 Profile names are stored in plain text; everything else about a profile is
-encrypted with its data key (see :mod:`numbergoup.vault`).
+encrypted with its data key (see :mod:`sealbox.keys`, in :data:`numbergoup.sealing.FORMAT`).
 """
 
 from __future__ import annotations
@@ -28,16 +28,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
+from sealbox.keys import KeyFile, ScryptCost, data_context
+from sealbox.seal import DecryptionError, Sealer
+
 from numbergoup.domain.clock import new_device_id
 from numbergoup.domain.constants import DATABASE_NAME, LEGACY_JSON_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.text import clean_text, now_text
+from numbergoup.sealing import FORMAT
 from numbergoup.storage.database import Database
 from numbergoup.storage.files import restrict_permissions, write_atomically
 from numbergoup.storage.legacy import adopt_legacy_database, legacy_database_paths
 from numbergoup.sync import peers
 from numbergoup.sync.pairing import LinkBundle
-from numbergoup.vault import DecryptionError, KeyFile, ScryptCost, Sealer, data_context
 
 if sys.platform == "win32":
     import msvcrt
@@ -183,7 +186,7 @@ class ProfileStore:
         restrict_permissions(folder.parent)
         restrict_permissions(folder)
         try:
-            keys, data_key, code = KeyFile.create(profile.id, password, self._cost)
+            keys, data_key, code = KeyFile.create(profile.id, password, self._cost, FORMAT)
             self._write_keys(keys)
             if import_from is not None:
                 self._import(import_from, self._sealer(profile.id, data_key), folder)
@@ -245,7 +248,7 @@ class ProfileStore:
         if any(profile.id == bundle.profile_id for profile in existing):
             raise UserError("This profile is already on this device.")
         try:
-            keys = KeyFile.from_json(bundle.keys_json)
+            keys = KeyFile.from_json(bundle.keys_json, FORMAT)
         except ValueError as error:
             raise UserError(f"The copied profile can't be used: {error}") from error
         if keys.profile_id != bundle.profile_id:
@@ -299,7 +302,7 @@ class ProfileStore:
 
     @staticmethod
     def _sealer(profile_id: str, data_key: bytes) -> Sealer:
-        return Sealer(data_key, data_context(profile_id))
+        return Sealer(data_key, data_context(profile_id), FORMAT)
 
     def _data_key(self, profile_id: str, password: str) -> bytes:
         try:
@@ -310,7 +313,7 @@ class ProfileStore:
     def _read_keys(self, profile_id: str) -> KeyFile:
         path = self._profile_folder(profile_id) / KEY_FILE_NAME
         try:
-            keys = KeyFile.from_json(path.read_text(encoding="utf-8"))
+            keys = KeyFile.from_json(path.read_text(encoding="utf-8"), FORMAT)
         except FileNotFoundError as error:
             raise UserError("That profile no longer exists.") from error
         except ValueError as error:

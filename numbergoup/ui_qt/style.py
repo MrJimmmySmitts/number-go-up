@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtWidgets import QWidget
-
-from numbergoup.palette import Palette, mix
+from sketchkit.palette import Palette, mix
 
 SANS = '"DM Sans", "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif'
 SERIF = '"DM Serif Display", Georgia, "DejaVu Serif", serif'

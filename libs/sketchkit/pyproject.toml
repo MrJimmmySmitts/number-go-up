@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sketchkit"
+version = "0.1.0"
+description = "Toolkit-free 2D drawing in a game's own units, with Qt (PySide6) and Flet back ends."
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = []
+
+[project.optional-dependencies]
+qt = ["PySide6-Essentials>=6.8"]
+flet = ["flet>=1.1.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]

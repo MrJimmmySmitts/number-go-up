@@ -25,7 +25,7 @@ EXCLUDES = [
 
 analysis = Analysis(  # noqa: F821
     [str(ROOT / "NumberGoUp.pyw")],
-    pathex=[str(ROOT)],
+    pathex=[str(ROOT), *(str(ROOT / "libs" / n / "src") for n in ("arcadekit", "sketchkit", "sealbox"))],
     datas=[(str(ROOT / "numbergoup" / "data"), "numbergoup/data")],
     hiddenimports=["numbergoup.smoke"],
     excludes=EXCLUDES,

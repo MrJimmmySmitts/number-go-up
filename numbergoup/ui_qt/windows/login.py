@@ -28,9 +28,10 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from sketchkit.palette import Palette
 
 from numbergoup.domain.constants import APP_NAME
-from numbergoup.palette import LIGHT, Palette
+from numbergoup.palette import LIGHT
 from numbergoup.profiles import (
     MAX_PROFILE_NAME_LENGTH,
     MIN_PASSWORD_LENGTH,

@@ -14,9 +14,10 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from sealbox.keys import ScryptCost
+
 from numbergoup import main as start_up
 from numbergoup import smoke
-from numbergoup.vault import ScryptCost
 
 try:
     import PySide6

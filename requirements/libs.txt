@@ -1,0 +1,5 @@
+# The libraries in libs/, installed editable so changes to them take effect at once.
+# Paths are from the repository's root: install from there.
+-e ./libs/arcadekit
+-e ./libs/sketchkit
+-e ./libs/sealbox

@@ -14,8 +14,8 @@ from collections.abc import Callable
 from PySide6.QtCore import QPoint, QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen, QPolygonF, QResizeEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
+from sketchkit.palette import Palette
 
-from numbergoup.palette import Palette
 from numbergoup.tavern import PanelKind, Size
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.tavern.size_icon import size_icon

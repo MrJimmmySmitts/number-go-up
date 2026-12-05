@@ -15,13 +15,14 @@ from PySide6.QtWidgets import (
     QPushButton,
     QVBoxLayout,
 )
+from sketchkit.palette import Palette
 
 from numbergoup.catalogue import guess_category
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES, describe_schedule
 from numbergoup.domain.skills import Skill, suggest_skills
-from numbergoup.palette import Palette, rarity_colour, skill_colour, tint
+from numbergoup.palette import rarity_colour, skill_colour, tint
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.icons import dot_icon
 

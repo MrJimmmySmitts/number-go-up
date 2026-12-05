@@ -20,6 +20,7 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from checks import add_default_tasks
+from sealbox.keys import ScryptCost
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import NoteColour
@@ -41,7 +42,6 @@ from numbergoup.sync.pairing import (
     normalise_code,
 )
 from numbergoup.sync.server import SyncServer
-from numbergoup.vault import ScryptCost
 
 TODAY = date(2026, 12, 3)
 PASSWORD = "correct horse battery"  # a test profile's password

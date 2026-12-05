@@ -29,9 +29,9 @@ import math
 from dataclasses import dataclass
 from enum import Enum
 
-from numbergoup.games.arcade.collide import Ball, Box, Hit, Solid, Wall, move, overlap
-from numbergoup.games.arcade.core import STEP, ArcadeGame, Control, Phase
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.collide import Ball, Box, Hit, Solid, Wall, move, overlap
+from arcadekit.core import STEP, ArcadeGame, Control, Phase
+from arcadekit.vector import Vec
 
 WIDTH = 28.0
 HEIGHT = 36.0

@@ -28,6 +28,7 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import add_default_tasks, of_type, present
+from sealbox.keys import ScryptCost
 
 from numbergoup.catalogue import CATALOGUE
 from numbergoup.domain.progress import Outcome
@@ -36,7 +37,6 @@ from numbergoup.domain.skills import Skill
 from numbergoup.palette import LIGHT
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.vault import ScryptCost
 
 try:
     from numbergoup.ui_qt import hold as hold_module

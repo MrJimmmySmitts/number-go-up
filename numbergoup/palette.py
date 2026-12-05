@@ -1,41 +1,16 @@
-"""Colours shared by every UI: light and dark palettes, and rarity and skill colours.
+"""Number Go Up's colours: its light and dark palettes, and rarity and skill colours.
+
+The :class:`~sketchkit.palette.Palette` they fill in is sketchkit's.
 
 Pure data and string helpers, so the UI (``ui_qt``) and any tools can use them.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from sketchkit.palette import Palette, mix
 
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
-
-
-@dataclass(frozen=True)
-class Palette:
-    """Colours for one theme, from the EduPortal design system."""
-
-    name: str
-    bg: str
-    surface: str
-    raised: str
-    field: str
-    track: str
-    border: str
-    shadow: str
-    text: str
-    muted: str
-    faint: str
-    hover: str
-    primary: str
-    primary_hover: str
-    on_primary: str
-    primary_soft: str
-    green: str
-    amber: str
-    purple: str
-    red: str
-
 
 LIGHT = Palette(
     name="light",
@@ -81,15 +56,6 @@ DARK = Palette(
     purple="#8B5CF6",
     red="#EF4444",
 )
-
-
-def mix(base: str, other: str, amount: float) -> str:
-    """Return ``base`` blended toward ``other`` by ``amount`` (0 to 1)."""
-    start = [int(base[index : index + 2], 16) for index in (1, 3, 5)]
-    end = [int(other[index : index + 2], 16) for index in (1, 3, 5)]
-    return "#" + "".join(
-        f"{round(low + (high - low) * amount):02X}" for low, high in zip(start, end, strict=True)
-    )
 
 
 def tint(colour: str, palette: Palette) -> str:

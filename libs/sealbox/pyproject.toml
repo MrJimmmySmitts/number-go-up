@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sealbox"
+version = "0.1.0"
+description = "Envelope encryption for local data: a data key sealed under a password and a recovery code (AES-256-GCM, scrypt, HKDF)."
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["cryptography>=42"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]

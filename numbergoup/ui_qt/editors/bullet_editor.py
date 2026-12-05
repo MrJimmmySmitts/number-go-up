@@ -23,8 +23,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-
-from numbergoup.palette import Palette
+from sketchkit.palette import Palette
 
 ADD_A_BULLET = "Add a bullet…"
 

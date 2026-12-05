@@ -1,4 +1,4 @@
-"""Build the Android app: copy the core into mobile/src, then run ``flet build apk``.
+"""Build the Android app: copy the core and its libraries into mobile/src, then ``flet build apk``.
 
     python tools/build_android.py                     # all phone CPU types, debug-signed
     python tools/build_android.py x86_64              # just the emulator's, quicker
@@ -28,6 +28,9 @@ ROOT = Path(__file__).resolve().parent.parent
 MOBILE = ROOT / "mobile"
 BUNDLED = MOBILE / "src" / "numbergoup"
 LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
+# The libraries the phone uses (libs/<name>/src/<name>), each beside the core, less any Qt.
+LIBRARIES = ("arcadekit", "sketchkit", "sealbox")
+LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
 RELEASE = "--release"
 AAB = "--aab"
@@ -63,9 +66,14 @@ def signing_problem(environ: dict[str, str]) -> str:
 
 
 def copy_core() -> None:
-    if BUNDLED.exists():
-        shutil.rmtree(BUNDLED)
-    shutil.copytree(ROOT / "numbergoup", BUNDLED, ignore=LEFT_OUT)
+    copies = [(ROOT / "numbergoup", BUNDLED, LEFT_OUT)]
+    for name in LIBRARIES:
+        source = ROOT / "libs" / name / "src" / name
+        copies.append((source, MOBILE / "src" / name, LIBRARY_LEFT_OUT))
+    for source, target, left_out in copies:
+        if target.exists():
+            shutil.rmtree(target)
+        shutil.copytree(source, target, ignore=left_out)
 
 
 def main(arguments: list[str]) -> int:

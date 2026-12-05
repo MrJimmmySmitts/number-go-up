@@ -23,6 +23,8 @@ try:
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
+from sealbox.keys import ScryptCost
+
 from numbergoup.domain.errors import UserError
 from numbergoup.drawing.shed.layout import TALL, TOOLS, tool_for
 from numbergoup.games.cabinets import Cabinet
@@ -30,7 +32,6 @@ from numbergoup.games.shed.crops import Crop
 from numbergoup.games.shed.shed import PLANT, STATIONS, Act
 from numbergoup.ui_mobile.arcade.shelf import on_phone, phone_spec_for
 from numbergoup.ui_mobile.companion import Companion
-from numbergoup.vault import ScryptCost
 
 TODAY = date(2026, 12, 5)
 START = datetime(2026, 12, 5, 8, 0, tzinfo=UTC)

@@ -27,13 +27,14 @@ from checks import present
 if TYPE_CHECKING:
     from numbergoup.ui_qt.games.taproom.game_card import GameCard
 
-from numbergoup.games.arcade.collide import Ball, Post, Solid, Wall, move
-from numbergoup.games.arcade.core import STEP, ArcadeGame, Control, Phase
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.collide import Ball, Post, Solid, Wall, move
+from arcadekit.core import STEP, ArcadeGame, Control, Phase
+from arcadekit.vector import Vec
+from sealbox.keys import ScryptCost
+
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 
@@ -72,9 +73,9 @@ class Bounce(ArcadeGame):
 
 
 def draw(sketch: object, game: Bounce) -> None:
-    from numbergoup.ui_qt.arcade.sketch import Sketch
+    from sketchkit.qt.sketch import QtSketch
 
-    assert isinstance(sketch, Sketch)
+    assert isinstance(sketch, QtSketch)
     colours = sketch.colours
     sketch.frame(0, 0, game.width, game.height)
     sketch.placeholder(10, 10, 30, 20, "bat")
@@ -267,17 +268,6 @@ class ArcadeTests(unittest.TestCase):
         self.assertTrue(game.over, "into the wall")
         self.assertIn("Game over", present(self.window._status).text())
         self.assertFalse(self.view.grab().isNull(), "the crash draws too")
-
-    def test_the_fit_keeps_the_shape_and_centres(self) -> None:
-        from numbergoup.drawing.fit import Fit
-        from numbergoup.ui_qt.arcade.sketch import MARGIN
-
-        fit = Fit.of(160, 100, 1000 + 2 * MARGIN, 300 + 2 * MARGIN, MARGIN)
-        self.assertEqual(fit.scale, 3.0)
-        self.assertEqual((fit.left, fit.top), ((1024 - 480) / 2, MARGIN))
-        back = fit.to_game(*fit.to_screen(12, 34))
-        self.assertAlmostEqual(back.x, 12)
-        self.assertAlmostEqual(back.y, 34)
 
 
 if __name__ == "__main__":

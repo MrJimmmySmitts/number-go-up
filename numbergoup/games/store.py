@@ -25,7 +25,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from numbergoup.games.arcade.core import STEP, ArcadeGame, Control, Phase
+from arcadekit.core import STEP, ArcadeGame, Control, Phase
+
 from numbergoup.games.store_layout import SPOTS, WIDE, StoreLayout
 
 DAY = 150.0  # seconds from opening to closing

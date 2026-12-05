@@ -1,17 +1,39 @@
 """What a game draws with: a :class:`Sketch`, in the game's own units (no toolkit).
 
-Each UI gives the drawing code a sketch of its own (Qt's paints a widget,
-Flet's makes canvas shapes), scaled so the game's units fit the screen. The
-games have no art yet, on purpose: a sketch draws outlines, flat fills,
-circles, lines, text and labelled placeholder boxes in the theme's colours.
+Each UI gives the drawing code a sketch of its own (:mod:`sketchkit.qt` paints a
+widget, :mod:`sketchkit.flet` makes canvas shapes), scaled so the game's units
+fit the screen (:class:`~sketchkit.fit.Fit`). A sketch draws outlines, flat
+fills, circles, lines, text and labelled placeholder boxes in the theme's
+colours (:class:`~sketchkit.palette.Palette`).
+
+Points are anything with an ``x`` and a ``y`` (:class:`Point`), such as a game's
+own vectors; :class:`XY` is a plain one.
 """
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
-from numbergoup.games.arcade.vector import Vec
-from numbergoup.palette import Palette
+from sketchkit.palette import Palette
+
+
+class Point(Protocol):
+    """A point in a game's units: anything with an ``x`` and a ``y``."""
+
+    @property
+    def x(self) -> float:
+        """Return how far across."""
+
+    @property
+    def y(self) -> float:
+        """Return how far down (``y`` grows downwards, as on screen)."""
+
+
+class XY(NamedTuple):
+    """A plain point."""
+
+    x: float
+    y: float
 
 
 class Sketch(Protocol):
@@ -41,11 +63,11 @@ class Sketch(Protocol):
         """Draw a labelled stand-in: an outlined box with a cross through it."""
 
     def circle(
-        self, centre: Vec, radius: float, *, line: str | None = None, fill: str | None = None
+        self, centre: Point, radius: float, *, line: str | None = None, fill: str | None = None
     ) -> None:
         """Draw a circle."""
 
-    def line(self, a: Vec, b: Vec, *, colour: str | None = None, width: float = 2.0) -> None:
+    def line(self, a: Point, b: Point, *, colour: str | None = None, width: float = 2.0) -> None:
         """Draw a line ``width`` pixels thick, with rounded ends."""
 
     def pixels(self, units: float) -> float:

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from numbergoup.drawing.sketch import Sketch
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.vector import Vec
+from sketchkit.palette import Palette, mix
+from sketchkit.sketch import Sketch
+
 from numbergoup.games.mines import Cell, Mines
-from numbergoup.palette import Palette, mix
 
 GAP = 0.06  # between squares, in squares
 FLAG = "⚑"

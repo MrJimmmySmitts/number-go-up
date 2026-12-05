@@ -9,12 +9,13 @@ nutrients, and its weeds and bugs as words. A layout with a bench and words
 
 from __future__ import annotations
 
+from sketchkit.palette import Palette, mix
+from sketchkit.sketch import Sketch
+
 from numbergoup.drawing.shed.layout import TOOLS, Rect, ShedLayout, Tool
-from numbergoup.drawing.sketch import Sketch
 from numbergoup.games.shed.crops import Nutrient
 from numbergoup.games.shed.pot import Pot
 from numbergoup.games.shed.shed import Shed
-from numbergoup.palette import Palette, mix
 from numbergoup.wording.shed import (
     HINT,
     harvested_text,

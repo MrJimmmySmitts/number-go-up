@@ -1,10 +1,9 @@
-"""Qt's sketch: plain frames and placeholders for drawing a game, in the game's own units.
+"""Qt's sketch: a game drawn with a QPainter, in the game's own units.
 
-The games have no art yet, on purpose: a :class:`Sketch` draws outlines, flat
-fills, circles, lines and labelled placeholder boxes in the theme's colours.
-It's the :class:`numbergoup.drawing.sketch.Sketch` the shared drawing uses, placed
-on the widget by the shared :class:`~numbergoup.drawing.fit.Fit` (which the view also
-uses to map clicks back), :data:`MARGIN` pixels round the play area.
+:class:`QtSketch` is a :class:`sketchkit.sketch.Sketch` that paints on a widget
+(in its ``paintEvent``), placed by a :class:`~sketchkit.fit.Fit` (which the
+widget also uses to map clicks back); :data:`MARGIN` is a sensible margin of
+pixels round the play area for ``Fit.of``.
 """
 
 from __future__ import annotations
@@ -12,15 +11,15 @@ from __future__ import annotations
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 
-from numbergoup.drawing.fit import Fit
-from numbergoup.games.arcade.vector import Vec
-from numbergoup.palette import Palette
+from sketchkit.fit import Fit
+from sketchkit.palette import Palette
+from sketchkit.sketch import Point
 
 MARGIN = 12  # pixels round the play area
 POINTS_PER_PIXEL = 0.75  # a font's size in points, for text so many pixels tall
 
 
-class Sketch:
+class QtSketch:
     """Draws on a painter in the game's units, in the palette's colours."""
 
     def __init__(self, painter: QPainter, fit: Fit, colours: Palette) -> None:
@@ -78,7 +77,7 @@ class Sketch:
             self.text(x + width / 2, y + height / 2, label, colour=self.colours.muted)
 
     def circle(
-        self, centre: Vec, radius: float, *, line: str | None = None, fill: str | None = None
+        self, centre: Point, radius: float, *, line: str | None = None, fill: str | None = None
     ) -> None:
         """Draw a circle."""
         self.painter.setPen(self._pen(line))
@@ -86,7 +85,7 @@ class Sketch:
         pixels = radius * self.fit.scale
         self.painter.drawEllipse(self._at(centre.x, centre.y), pixels, pixels)
 
-    def line(self, a: Vec, b: Vec, *, colour: str | None = None, width: float = 2.0) -> None:
+    def line(self, a: Point, b: Point, *, colour: str | None = None, width: float = 2.0) -> None:
         """Draw a line ``width`` pixels thick, with rounded ends."""
         pen = self._pen(colour or self.colours.text, width)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)

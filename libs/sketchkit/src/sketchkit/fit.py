@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from numbergoup.games.arcade.vector import Vec
+from sketchkit.sketch import XY
 
 
 @dataclass(frozen=True)
@@ -29,6 +29,6 @@ class Fit:
         """Return where the game's point (``x``, ``y``) is, in pixels."""
         return self.left + x * self.scale, self.top + y * self.scale
 
-    def to_game(self, x: float, y: float) -> Vec:
+    def to_game(self, x: float, y: float) -> XY:
         """Return the game's point at the pixel (``x``, ``y``)."""
-        return Vec((x - self.left) / self.scale, (y - self.top) / self.scale)
+        return XY((x - self.left) / self.scale, (y - self.top) / self.scale)

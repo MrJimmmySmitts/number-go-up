@@ -13,6 +13,7 @@ from __future__ import annotations
 import secrets
 from typing import TYPE_CHECKING, Any
 
+from arcadekit.core import ArcadeGame, Phase, Stepper
 from PySide6.QtCore import QElapsedTimer, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
@@ -25,10 +26,9 @@ from PySide6.QtGui import (
     QPaintEvent,
 )
 from PySide6.QtWidgets import QSizePolicy, QWidget
+from sketchkit.fit import Fit
+from sketchkit.qt.sketch import MARGIN, QtSketch
 
-from numbergoup.drawing.fit import Fit
-from numbergoup.games.arcade.core import ArcadeGame, Phase, Stepper
-from numbergoup.ui_qt.arcade.sketch import MARGIN, Sketch
 from numbergoup.ui_qt.arcade.spec import AGAIN_KEYS, PAUSE_KEY, GameSpec
 
 if TYPE_CHECKING:
@@ -206,7 +206,7 @@ class GameView(QWidget):
             return
         painter = QPainter(self)
         try:
-            sketch = Sketch(painter, self.fit(), self.host.colours)
+            sketch = QtSketch(painter, self.fit(), self.host.colours)
             if self._paused and self.spec.cabinet.timed:
                 # Against the clock, a pause hides the play: no thinking time off the clock.
                 sketch.frame(0, 0, self.game.width, self.game.height)

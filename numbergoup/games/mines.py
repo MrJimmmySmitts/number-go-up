@@ -26,7 +26,7 @@ from collections import deque
 from collections.abc import Iterator
 from enum import Enum
 
-from numbergoup.games.arcade.core import ArcadeGame
+from arcadekit.core import ArcadeGame
 
 Cell = tuple[int, int]
 

@@ -10,7 +10,8 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 from numbergoup.ui_qt.style import stylesheet
 
 if TYPE_CHECKING:
-    from numbergoup.palette import Palette
+    from sketchkit.palette import Palette
+
     from numbergoup.service.book import Book
 
 

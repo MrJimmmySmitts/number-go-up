@@ -11,9 +11,10 @@ from __future__ import annotations
 import secrets
 from typing import Any
 
-from numbergoup.drawing.fit import Fit
-from numbergoup.games.arcade.core import ArcadeGame, Control, Phase, Stepper
-from numbergoup.ui_mobile.arcade.camera import Camera
+from arcadekit.core import ArcadeGame, Control, Phase, Stepper
+from sketchkit.camera import Camera
+from sketchkit.fit import Fit
+
 from numbergoup.ui_mobile.arcade.shelf import PhoneSpec
 
 MARGIN = 8.0  # pixels round the play area

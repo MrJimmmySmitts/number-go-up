@@ -18,8 +18,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from numbergoup.games.arcade.collide import NUDGE, Ball, closest_on_wall
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.collide import NUDGE, Ball, closest_on_wall
+from arcadekit.vector import Vec
 
 
 @dataclass

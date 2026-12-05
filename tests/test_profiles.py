@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import sys
@@ -10,13 +11,15 @@ import unittest
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from typing import Any
 from unittest import mock
 
 from checks import present
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from sealbox.keys import KeyFile, ScryptCost, data_context, new_recovery_code
+from sealbox.seal import DecryptionError, Sealer, derive_key, unseal
 
 from numbergoup.domain.constants import DATABASE_NAME, LEGACY_JSON_NAME
 from numbergoup.domain.errors import UserError
@@ -32,19 +35,9 @@ from numbergoup.profiles import (
     ProfileStore,
     find_unencrypted_data,
 )
+from numbergoup.sealing import FORMAT
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
-from numbergoup.vault import (
-    DecryptionError,
-    KeyFile,
-    ScryptCost,
-    Sealer,
-    data_context,
-    new_recovery_code,
-    normalise_recovery_code,
-    seal,
-    unseal,
-)
 
 CHEAP = ScryptCost(n=2**10)
 TODAY = date(2026, 12, 2)
@@ -63,77 +56,26 @@ class TempFolder(unittest.TestCase):
         self._dir.cleanup()
 
 
-class VaultTests(unittest.TestCase):
-    def test_seal_round_trip_and_failures(self) -> None:
-        blob = seal(KEY, b"hello", b"data:a")
-        self.assertEqual(unseal(KEY, blob, b"data:a"), b"hello")
-        self.assertNotIn(b"hello", blob)
-        self.assertNotEqual(blob, seal(KEY, b"hello", b"data:a"), "nonces must differ")
-        with self.assertRaises(DecryptionError):
-            unseal(OTHER_KEY, blob, b"data:a")
-        with self.assertRaises(DecryptionError):
-            unseal(KEY, blob, b"data:b")
-        tampered = bytearray(blob)
-        tampered[-1] ^= 1
-        with self.assertRaises(DecryptionError):
-            unseal(KEY, bytes(tampered), b"data:a")
-        with self.assertRaises(DecryptionError):
-            unseal(KEY, b"SQLite format 3\x00" + blob, b"data:a")
-
-    def test_recovery_codes(self) -> None:
-        code = new_recovery_code()
-        self.assertRegex(code, r"^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$")
-        self.assertNotEqual(code, new_recovery_code())
-        messy = "  " + code.lower().replace("-", " ") + " "
-        self.assertEqual(normalise_recovery_code(messy), code.replace("-", ""))
-        self.assertEqual(normalise_recovery_code("0" + "A" * 31), "O" + "A" * 31)
-        for bad in ["", "ABCD", "A" * 33, "9" * 32]:
-            with self.assertRaises(ValueError):
-                normalise_recovery_code(bad)
-
-    def test_key_file_unlocks_with_password_or_recovery_code(self) -> None:
-        keys, data_key, code = KeyFile.create("abc", "correct horse", CHEAP)
-        again = KeyFile.from_json(keys.to_json())
-        self.assertEqual(again.open_with_password("correct horse"), data_key)
-        self.assertEqual(again.open_with_recovery(code), data_key)
-        self.assertEqual(again.open_with_recovery(code.lower()), data_key)
-        with self.assertRaises(DecryptionError):
-            again.open_with_password("correct horsf")
-        with self.assertRaises(DecryptionError):
-            again.open_with_recovery(new_recovery_code())
-        changed = again.with_password(data_key, "battery staple")
-        self.assertEqual(changed.open_with_password("battery staple"), data_key)
-        with self.assertRaises(DecryptionError):
-            changed.open_with_password("correct horse")
-        self.assertEqual(changed.open_with_recovery(code), data_key)
-
-    def test_key_file_is_bound_to_its_profile(self) -> None:
-        keys, _, _ = KeyFile.create("abc", "correct horse", CHEAP)
-        raw = json.loads(keys.to_json())
-        raw["profile"] = "xyz"
-        with self.assertRaises(DecryptionError):
-            KeyFile.from_json(json.dumps(raw)).open_with_password("correct horse")
-
-    def test_damaged_or_hostile_key_files_are_rejected(self) -> None:
-        keys, _, _ = KeyFile.create("abc", "correct horse", CHEAP)
-        raw = json.loads(keys.to_json())
-        changes: list[dict[str, Any]] = [
-            {"kdf": {"name": "scrypt", "n": 2**30, "r": 8, "p": 1}},
-            {"kdf": {"name": "scrypt", "n": 1000, "r": 8, "p": 1}},
-            {"kdf": {"name": "argon2", "n": 2**10, "r": 8, "p": 1}},
-            {"format": 99},
-            {"password_key": "not base64!"},
-        ]
-        for change in changes:
-            with self.subTest(change=change), self.assertRaises(ValueError):
-                KeyFile.from_json(json.dumps({**raw, **change}))
-        with self.assertRaises(ValueError):
-            KeyFile.from_json("{")
+class FormatTests(unittest.TestCase):
+    def test_profiles_sealed_before_sealbox_still_open(self) -> None:
+        saved = json.loads((Path(__file__).parent / "fixtures" / "vault_v1.json").read_text())
+        keys = KeyFile.from_json(saved["keys_json"], FORMAT)
+        data_key = base64.b64decode(saved["data_key"])
+        self.assertEqual(keys.open_with_password(saved["password"]), data_key)
+        self.assertEqual(keys.open_with_recovery(saved["recovery"]), data_key)
+        sealer = Sealer(data_key, data_context(keys.profile_id), FORMAT)
+        self.assertEqual(
+            sealer.unseal(base64.b64decode(saved["data_blob"])), b"the old format still opens"
+        )
+        channel = base64.b64decode(saved["channel_blob"])
+        self.assertEqual(unseal(b"k" * 32, channel, b"sync", FORMAT), b"channel message")
+        derived = derive_key(b"s" * 32, b"salt", b"info")
+        self.assertEqual(derived, base64.b64decode(saved["derived"]))
 
 
 class EncryptedDatabaseTests(TempFolder):
     def open(self, key: bytes = KEY) -> Database:
-        return Database(self.folder / "data.ngu", sealer=Sealer(key, data_context("p1")))
+        return Database(self.folder / "data.ngu", sealer=Sealer(key, data_context("p1"), FORMAT))
 
     def test_changes_are_saved_encrypted_and_reopen(self) -> None:
         book = Book(self.open(), clock=lambda: TODAY)
@@ -162,14 +104,14 @@ class EncryptedDatabaseTests(TempFolder):
         self.assertEqual(backup.suffix, ".ngu")
         self.assertIsNone(database.back_up(TODAY))
         database.close()
-        plain = Sealer(KEY, data_context("p1")).unseal(backup.read_bytes())
+        plain = Sealer(KEY, data_context("p1"), FORMAT).unseal(backup.read_bytes())
         self.assertTrue(plain.startswith(b"SQLite format 3"))
 
     def test_on_close_runs_once(self) -> None:
         calls: list[int] = []
         database = Database(
             self.folder / "data.ngu",
-            sealer=Sealer(KEY, data_context("p1")),
+            sealer=Sealer(KEY, data_context("p1"), FORMAT),
             on_close=lambda: calls.append(1),
         )
         database.close()

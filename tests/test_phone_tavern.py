@@ -21,10 +21,11 @@ try:
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
+from sealbox.keys import ScryptCost
+
 from numbergoup.domain.errors import UserError
 from numbergoup.service.book import Book
 from numbergoup.ui_mobile.companion import Companion
-from numbergoup.vault import ScryptCost
 
 TODAY = date(2026, 12, 3)
 START = datetime(2026, 12, 3, 8, 0, tzinfo=UTC)

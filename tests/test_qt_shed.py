@@ -22,6 +22,7 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import present
+from sealbox.keys import ScryptCost
 
 from numbergoup.drawing.shed.layout import TOOLS, WIDE, Rect
 from numbergoup.games.cabinets import Cabinet
@@ -29,7 +30,6 @@ from numbergoup.games.shed.crops import Crop
 from numbergoup.games.shed.shed import START_SEEDS
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 START = datetime(2026, 12, 5, 8, 0, tzinfo=UTC)

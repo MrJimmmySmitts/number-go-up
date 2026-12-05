@@ -18,12 +18,13 @@ from collections.abc import Callable
 from typing import Any
 
 import flet as ft
+from sketchkit.palette import Palette
 
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.palette import DARK, LIGHT, Palette
+from numbergoup.palette import DARK, LIGHT
 from numbergoup.sound import SoundPlayer, volume_gain
 from numbergoup.sync.session import SyncResult
 from numbergoup.ui_mobile.arcade.shelf import on_phone, phone_spec_for

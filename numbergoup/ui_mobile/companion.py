@@ -19,6 +19,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import TypeVar
 
+from sealbox.keys import ScryptCost
+
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
@@ -42,7 +44,6 @@ from numbergoup.sync.server import DEFAULT_PORT
 from numbergoup.sync.session import GuardedReplica, SyncResult
 from numbergoup.ui_mobile.tavern import Tavern, tavern_of
 from numbergoup.ui_mobile.today import Today, records_of, today_of
-from numbergoup.vault import ScryptCost
 
 T = TypeVar("T")
 COMPUTER_SETTING = "sync.computer"  # the last address a sync worked with (stays on this device)

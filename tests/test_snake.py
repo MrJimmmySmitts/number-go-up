@@ -11,7 +11,8 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.games.arcade.core import Control, Phase, replay
+from arcadekit.core import Control, Phase, replay
+
 from numbergoup.games.snake import (
     COLUMNS,
     FASTEST_STEPS,

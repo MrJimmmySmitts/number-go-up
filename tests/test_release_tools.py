@@ -43,6 +43,8 @@ def requirement_names(path: Path) -> dict[str, str]:
         line = line.split("#")[0].strip()
         if line.startswith("-r "):
             found |= requirement_names(path.parent / line[3:].strip())
+        elif line.startswith("-e "):  # one of libs/, by its folder's name
+            found[Path(line[3:].strip()).name] = line
         elif line:
             name = re.split(r"[<>=\[ ]", line)[0].lower()
             found[name] = line
@@ -95,7 +97,15 @@ class RequirementsTests(unittest.TestCase):
         with (ROOT / "pyproject.toml").open("rb") as stream:
             declared = tomllib.load(stream)["project"]["dependencies"]
         listed = requirement_names(ROOT / "requirements" / "app.txt")
-        self.assertEqual(sorted(listed.values()), sorted(declared))
+        published = [line for line in listed.values() if not line.startswith("-e ")]
+        self.assertEqual(sorted(published), sorted(declared))
+
+    def test_every_library_is_installed_with_the_app(self) -> None:
+        libraries = sorted(path.parent.name for path in (ROOT / "libs").glob("*/pyproject.toml"))
+        listed = requirement_names(ROOT / "requirements" / "app.txt")
+        self.assertEqual(libraries, ["arcadekit", "sealbox", "sketchkit"])
+        for name in libraries:
+            self.assertEqual(listed.get(name), f"-e ./libs/{name}", name)
 
     def test_the_phone_versions_match_mobile_pyproject(self) -> None:
         with (ROOT / "mobile" / "pyproject.toml").open("rb") as stream:
@@ -134,7 +144,8 @@ class WorkflowTests(unittest.TestCase):
         lint = self.commands(flow["jobs"]["lint"])
         for command in ("ruff check .", "ruff format --check .", "mypy"):
             self.assertIn(command, lint)
-        self.assertIn("pytest", self.commands(flow["jobs"]["test"]))
+        tests = self.commands(flow["jobs"]["test"])
+        self.assertIn("pytest -q tests libs", tests, "the libraries' tests too")
         self.assertEqual(flow["env"]["NUMBERGOUP_SILENT"], "1")
 
     def test_a_tag_builds_everything_into_a_draft(self) -> None:

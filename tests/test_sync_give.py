@@ -17,6 +17,7 @@ from unittest import mock
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from sealbox.keys import ScryptCost
 from test_sync_wifi import End, Ticks, content
 
 from numbergoup.domain.errors import UserError
@@ -29,7 +30,6 @@ from numbergoup.sync.handshake import RefusedError
 from numbergoup.sync.pairing import Invite, LinkBundle, new_code
 from numbergoup.sync.receiver import EXPIRED, NOT_GIVING, ProfileReceiver
 from numbergoup.sync.server import SyncServer
-from numbergoup.vault import ScryptCost
 
 TODAY = date(2026, 12, 3)
 PASSWORD = "correct horse battery"  # a test profile's password

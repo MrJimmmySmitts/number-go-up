@@ -1,4 +1,6 @@
-# What the desktop app needs to run (the same as pyproject.toml's dependencies).
+# What the desktop app needs to run (the same as pyproject.toml's dependencies), and the
+# libraries in libs/ (libs.txt).
+-r libs.txt
 cryptography>=42
 PySide6-Essentials>=6.8
 qrcode>=7.4

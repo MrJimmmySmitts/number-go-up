@@ -16,13 +16,13 @@ from typing import Any
 
 import flet as ft
 import flet.canvas as cv
+from sketchkit.fit import Fit
+from sketchkit.flet.canvas import CanvasSketch
+from sketchkit.flet.marks import Mark
+from sketchkit.flet.shapes import ShapeCache
+from sketchkit.palette import Palette
 
-from numbergoup.drawing.fit import Fit
-from numbergoup.palette import Palette
-from numbergoup.ui_mobile.arcade.canvas import CanvasSketch
-from numbergoup.ui_mobile.arcade.marks import Mark
 from numbergoup.ui_mobile.arcade.play import PhonePlay
-from numbergoup.ui_mobile.arcade.shapes import ShapeCache
 from numbergoup.ui_mobile.arcade.shelf import PhoneSpec
 
 MAP = (120.0, 72.0)  # the most room the map of a zoomed game takes, in pixels

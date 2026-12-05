@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, QTimer
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from sketchkit.palette import Palette, mix
 
 from numbergoup.domain.progress import Outcome, character_title
 from numbergoup.domain.rarity import Rarity
-from numbergoup.palette import Palette, mix, rarity_colour, skill_colour, tint
+from numbergoup.palette import rarity_colour, skill_colour, tint
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_qt.widgets.pill import Pill
 

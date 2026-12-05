@@ -183,7 +183,7 @@ but not a copy (no names, layout or art from it):
 - **Plunger:** hold down or Enter to pull it back (fully in a second) and let go to launch.
   A weak launch rolls back to try again.
 - **Flippers** (left: ←, A or Z; right: →, D or /) swing up in about 0.04 seconds and fall
-  back more slowly. They're moving bars (`games/arcade/flipper.py`): the ball bounces off
+  back more slowly. They're moving bars (`arcadekit.flipper`, `libs/arcadekit`): the ball bounces off
   them relative to their motion where it meets them, so the tip hits hardest, and they turn
   in the same small pieces the ball moves in, so a swing can't pass through the ball.
   Holding one up cradles the ball.
@@ -384,7 +384,7 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   a tap flags a covered square, or takes its flag off; a press and hold uncovers it; a tap
   on a number clears round it once at least that many of its neighbours are flagged (on
   the computer too: "at least", not "exactly"). The field is zoomed and moved by a
-  `Camera` (`ui_mobile/arcade/camera.py`, no Flet): drag to move it, pinch to zoom round
+  `Camera` (now `sketchkit.camera`, no Flet): drag to move it, pinch to zoom round
   the fingers. Zoom is pixels a square: from where the whole field fits up to 72, and
   taps only count from 36 up (below that, "Zoom in to play"). A game opens at the larger
   of fits-whole and tappable, in the middle, and can't be moved past its edges. While it
@@ -398,7 +398,7 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   slow and Minesweeper's Expert field under a frame a second. Each frame made every shape
   afresh, so Flet sent the whole picture every frame (about 200 KB for Expert, and 100 ms
   of the computer's time just to work out and pack the change; far more on a phone). Now
-  the canvas sketch collects plain marks (`ui_mobile/arcade/marks.py`, no Flet) and leaves
+  the canvas sketch collects plain marks (now `sketchkit.flet.marks`) and leaves
   out what's out of sight; a `ShapeCache` (`shapes.py`) gives an unchanged mark last
   frame's shape again, so Flet sends only what changed, and nothing for a still frame.
   The screen updates only the canvases and figures that changed. A zoomed game is drawn

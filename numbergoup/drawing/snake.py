@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from numbergoup.drawing.sketch import Sketch
-from numbergoup.games.arcade.vector import Vec
+from arcadekit.vector import Vec
+from sketchkit.palette import mix
+from sketchkit.sketch import Sketch
+
 from numbergoup.games.snake import COLUMNS, ROWS, Snake
-from numbergoup.palette import mix
 
 GAP = 0.08  # between a snake's cells, in cells
 APPLE = 0.36  # the apple's radius, in cells

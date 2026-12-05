@@ -31,10 +31,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from sealbox.seal import derive_key
+
 from numbergoup.domain.errors import UserError
 from numbergoup.sync.channel import Channel, ProtocolError
 from numbergoup.sync.handshake import MAX_NAME_LENGTH, KeySource, RefusedError
-from numbergoup.vault import derive_key
 
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no I, O, 0 or 1 to mix up
 CODE_LENGTH = 10  # 50 bits

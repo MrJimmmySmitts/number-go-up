@@ -8,8 +8,7 @@ from datetime import date
 from PySide6.QtCore import QDate, QPoint, Qt
 from PySide6.QtGui import QColor, QTextCharFormat
 from PySide6.QtWidgets import QCalendarWidget, QDialog, QLabel, QVBoxLayout, QWidget
-
-from numbergoup.palette import Palette, mix
+from sketchkit.palette import Palette, mix
 
 
 def to_qdate(day: date) -> QDate:

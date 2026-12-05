@@ -21,10 +21,11 @@ try:
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
+from sealbox.keys import ScryptCost
+
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.tavern import DEFAULT, LayoutError, PanelKind, Size, parse
-from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 PASSWORD = "correct horse"

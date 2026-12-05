@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from arcadekit.core import Control
 from PySide6.QtCore import Qt
 
 from numbergoup.drawing.pinball import NOTE_Y, draw, waiting
-from numbergoup.games.arcade.core import Control
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.pinball import Pinball
 from numbergoup.ui_qt.arcade.spec import GameSpec

@@ -1,14 +1,10 @@
-"""Tests for the phone's camera: zoom limits, the tappable size, moving and the part in view."""
+"""Tests for the camera: zoom limits, the tappable size, moving and the part in view."""
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from numbergoup.ui_mobile.arcade.camera import HIGHEST, MARGIN, TAPPABLE, Camera
+from sketchkit.camera import HIGHEST, MARGIN, TAPPABLE, Camera
 
 AREA = (360.0, 600.0)
 

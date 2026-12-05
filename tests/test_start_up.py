@@ -48,8 +48,10 @@ class StartUpTests(unittest.TestCase):
         ):
             self.assertEqual(start_up.run_qt(Path(self._dir.name)), 1)
         text = shown.call_args.args[0]
-        self.assertIn("python -m pip install cryptography PySide6-Essentials", text)
+        self.assertIn("python -m pip install cryptography PySide6-Essentials ./libs/", text)
         self.assertIn("'cryptography' and 'PySide6-Essentials'", text)
+        self.assertIn("in the folder the app is in", text, "the libraries are found from there")
+        self.assertNotIn("folder", start_up.missing_message(["cryptography"]))
 
     def test_a_plain_error_is_a_message_box_on_windows_else_stderr(self) -> None:
         user32 = mock.Mock()
@@ -87,7 +89,8 @@ class StartUpTests(unittest.TestCase):
         run.assert_called_once_with(Path(self._dir.name))
 
     def test_nothing_missing_here(self) -> None:
-        self.assertEqual(start_up.missing_packages(start_up.PACKAGES), [])
+        needed = start_up.PACKAGES | start_up.LIBRARIES
+        self.assertEqual(start_up.missing_packages(needed), [])
 
     def test_unreadable_data_is_reported_not_raised(self) -> None:
         try:

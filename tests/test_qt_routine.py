@@ -23,6 +23,7 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import present
+from sealbox.keys import ScryptCost
 
 from numbergoup.catalogue import CATALOGUE
 from numbergoup.domain.routine import QUESTIONS
@@ -31,7 +32,6 @@ from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.routine import Answer, mark_survey_due
 from numbergoup.tavern import PanelKind
-from numbergoup.vault import ScryptCost
 
 CHEAP = ScryptCost(n=2**10)
 FRIDAY = 1 << 4

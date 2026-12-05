@@ -16,8 +16,8 @@ from collections.abc import Iterable
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import QFrame, QScrollArea, QWidget
+from sketchkit.palette import Palette
 
-from numbergoup.palette import Palette
 from numbergoup.tavern import COLUMNS, MAX_ROWS, VISIBLE_ROWS, Layout, PanelKind, Placement
 from numbergoup.ui_qt.tavern.slot import PanelSlot
 
