@@ -96,6 +96,7 @@ def mines_pan(screen: GameScreen, frame: int) -> None:
 
 CASES = [
     Case("snake playing", shelf.SNAKE, "", (360, 360), snake_go, 25, 0.5),
+    Case("snake levels", shelf.SNAKE, "levels", (360, 360), snake_go, 25, 0.5),
     Case("mines expert idle", shelf.MINES, "expert", (360, 560), mines_start, 30, 0.1),
     Case("mines expert panning", shelf.MINES, "expert", (360, 560), mines_pan, 40, 2.0),
     Case("mines beginner idle", shelf.MINES, "beginner", (360, 560), mines_start, 25, 0.1),

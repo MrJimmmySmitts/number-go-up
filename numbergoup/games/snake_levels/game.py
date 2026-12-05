@@ -45,6 +45,8 @@ CRATE_DROP = 1 / 3  # the chance a broken crate leaves an apple
 BITE_REST = 120  # steps an enemy that has bitten keeps off: a second
 SLOW_MOVES = 4  # moves a cobweb slows the snake for
 SLOW_STEPS = 6  # extra steps a move takes while slowed
+TOP = 1
+"""The rows above the board, for the level, the goal and the length (the board starts there)."""
 
 
 def room_for(level: int, rng: random.Random, rooms: Sequence[Room] = HANDMADE) -> Room:
@@ -58,7 +60,7 @@ class SnakeLevels(ArcadeGame):
     """One run of Snake's levels, played with the snake's ``stats`` (from Hearth level)."""
 
     width = float(COLUMNS)
-    height = float(ROWS)
+    height = float(TOP + ROWS)
 
     def __init__(
         self, seed: int, stats: SnakeStats | None = None, rooms: Sequence[Room] = HANDMADE

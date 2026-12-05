@@ -1,16 +1,18 @@
-"""Snake's spec for the shelf (its drawing is shared: :mod:`numbergoup.drawing.snake`)."""
+"""Snake's spec for the shelf: the classic and the levels (drawn by numbergoup.drawing)."""
 
 from __future__ import annotations
 
-from numbergoup.drawing.snake import draw
+from numbergoup.drawing.snake_levels import draw_snake
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.snake import Snake
+from numbergoup.games.snake_levels.modes import MODES, make
 from numbergoup.ui_qt.arcade.spec import GameSpec
 
 SPEC = GameSpec(
     Cabinet.SNAKE,
-    lambda seed, _variant: Snake(seed),
-    draw,
-    "Arrow keys or WASD steer",
+    make,
+    draw_snake,
+    "Arrow keys or WASD steer. In Levels, running into something costs a cell:"
+    " turn away, or keep going to bash it",
     ready="Press an arrow key to set off",
+    variants=MODES,
 )

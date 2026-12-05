@@ -15,12 +15,13 @@ from typing import Any, Generic, TypeVar
 from arcadekit.core import ArcadeGame, Control, Phase
 from sketchkit.sketch import Sketch
 
-from numbergoup.drawing import bricks, mines, pinball, snake, store
+from numbergoup.drawing import bricks, mines, pinball, store
+from numbergoup.drawing.snake_levels import draw_snake
 from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
 from numbergoup.games.pinball import Pinball
-from numbergoup.games.snake import Snake
+from numbergoup.games.snake_levels.modes import MODES, make
 from numbergoup.games.store import Store
 from numbergoup.games.store_layout import TALL
 
@@ -75,12 +76,15 @@ class PhoneSpec(Generic[G]):
 
 SNAKE = PhoneSpec(
     Cabinet.SNAKE,
-    lambda seed, _variant: Snake(seed),
-    snake.draw,
+    make,
+    draw_snake,
     (
         "Tap the arrows under the board to steer.",
         "Tap the board, or an arrow, to set off.",
-        "Eat apples to grow, and don't hit the walls or yourself. It speeds up as it grows.",
+        "Classic: eat apples to grow, and don't hit the walls or yourself. It speeds up as it"
+        " grows.",
+        "Levels: your length is your health. Running into something costs a cell; turn away,"
+        " or keep going to bash it. Clear each room's goal; the length left scores too.",
         "Once it's over, tap the board to play again.",
     ),
     ready="Tap, or an arrow, to set off",
@@ -88,6 +92,7 @@ SNAKE = PhoneSpec(
     pad=True,
     restarts=True,
     new_label="Reset",
+    variants=MODES,
 )
 
 

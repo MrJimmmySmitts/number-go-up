@@ -17,9 +17,18 @@ from typing import Any
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import Entry
+from numbergoup.games.snake_levels.modes import CLASSIC
 
 GAME = "arcade"
 PLAYED = "played"
+FIRST_VARIANT = {Cabinet.SNAKE: CLASSIC}
+"""For a game given variants after it was first played: the variant its earlier games
+(noted with none) count as."""
+
+
+def variant_of(cabinet: Cabinet, variant: str) -> str:
+    """Return the variant ``variant`` means on ``cabinet`` (none, for Snake: the classic)."""
+    return FIRST_VARIANT.get(cabinet, "") if variant == "" else variant
 
 
 @dataclass(frozen=True)
@@ -56,7 +65,7 @@ def _read(entry: Entry) -> Played | None:
     seconds = entry.data.get("seconds", 0)
     return Played(
         cabinet,
-        variant if isinstance(variant, str) else "",
+        variant_of(cabinet, variant if isinstance(variant, str) else ""),
         score,
         float(seconds) if isinstance(seconds, int | float) and seconds >= 0 else 0.0,
         entry.at,
@@ -75,7 +84,8 @@ class Scores:
         return [
             p
             for p in self.played
-            if p.cabinet is cabinet and (variant is None or p.variant == variant)
+            if p.cabinet is cabinet
+            and (variant is None or p.variant == variant_of(cabinet, variant))
         ]
 
     def best(self, cabinet: Cabinet, variant: str | None = None) -> int:

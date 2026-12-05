@@ -215,9 +215,16 @@ Being built, in steps:
    lays the snake out 3 cells long and it grows into the rest. A grace window is 0.3 s,
    and each point of Reflex adds 0.1 s. Each point of Hide is a quarter chance that a
    bump costs nothing. Running into itself still ends the game, as in the classic.
-2. **On screen**: the drawing (placeholders), Classic and Levels as Snake's two variants
-   on the computer and the phone (each with its own best; the classic games played before
-   count as Classic's), and the level, the goal and the length shown while playing.
+2. **On screen** (done): Classic and Levels are Snake's two variants, picked above the
+   board on the computer and the phone like Minesweeper's difficulties (`snake_levels.modes`),
+   each with its own best; Snake's games noted before it had variants count as Classic's
+   (`arcade.scores.FIRST_VARIANT`). `drawing/snake_levels` draws a line above the board
+   (the level and room, the goal so far, the length) and the cast as placeholders: stones
+   grey, crates amber (a treasure crate purple), doors red until open then green, dust a
+   small dot, cobwebs a cross; each enemy a circle with its letter (b, B for a beetle, m,
+   r for a mouse, V), ringed red while it rests; dots under anything with more than 1
+   health. The cell the snake is stalled on is outlined red and its head amber. Until
+   step 3 every run plays as Hearth level 1. The frame benchmark has a `snake levels` case.
 3. **Hearth's level** given to the game, on the computer and the phone.
 4. **Cosmetic loot boxes**: the catalogue of placeholders, boxes and shards in the ledger.
 
