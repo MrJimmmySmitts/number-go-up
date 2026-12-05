@@ -204,6 +204,23 @@ Decided (2026-12-05):
   slot and rarity) in a catalogue, until artists draw them. Boxes opened and cosmetics
   owned are ledger rows like the Taproom's, worked out rather than stored, so they sync.
 
+Being built, in steps:
+
+1. **The rules** (done): `numbergoup/games/snake_levels/`, toolkit-free and tested. The
+   stats from a Hearth level (`stats`: each level above 1 raises the next of Bite, Hide,
+   Reflex, Appetite and Nerve in turn, up to each one's most), the cast (`things`), five
+   handmade rooms drawn as text maps (`rooms`: Crates, Dust bunnies, Stones, Moths and
+   mice, The robot vacuum), generated rooms after them (`generate`), the enemies' moves
+   (`enemies`) and the game (`game`). A run starts 6 long, at the first room; a new room
+   lays the snake out 3 cells long and it grows into the rest. A grace window is 0.3 s,
+   and each point of Reflex adds 0.1 s. Each point of Hide is a quarter chance that a
+   bump costs nothing. Running into itself still ends the game, as in the classic.
+2. **On screen**: the drawing (placeholders), Classic and Levels as Snake's two variants
+   on the computer and the phone (each with its own best; the classic games played before
+   count as Classic's), and the level, the goal and the length shown while playing.
+3. **Hearth's level** given to the game, on the computer and the phone.
+4. **Cosmetic loot boxes**: the catalogue of placeholders, boxes and shards in the ledger.
+
 Still open (ideas from 2026-12-05; nothing chosen yet):
 
 - **Where a run starts**: always at level 1, or at the furthest level reached (sessions
