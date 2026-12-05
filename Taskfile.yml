@@ -1,0 +1,213 @@
+# Number Go Up's tasks (https://taskfile.dev): `task --list` shows them all.
+#
+# The everyday loop: `task fix`, then `task check` before every commit. `task audit`
+# runs every audit check and writes .audit/report.md. CI runs `task ci:lint` and
+# `task ci:test`. Arguments after `--` go to the tool: `task test -- -k sync`.
+# AGENTS.md says when to use which.
+version: "3"
+
+vars:
+  PYTHON: '{{.PYTHON | default "python"}}'
+
+env:
+  NUMBERGOUP_SILENT: "1"  # never play sounds from a task
+  PYTHONUTF8: "1"
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  # ----- setting up -----
+
+  setup:
+    desc: Install what the app, the tests and the audit need (the libraries editable)
+    cmds:
+      - "{{.PYTHON}} -m pip install -r requirements/dev.txt"
+
+  # ----- the everyday loop -----
+
+  fix:
+    desc: Fix what ruff can, and format
+    cmds:
+      - "{{.PYTHON}} -m ruff check --fix ."
+      - "{{.PYTHON}} -m ruff format ."
+
+  lint:
+    desc: Ruff, the formatting, and a reason on every suppression
+    cmds:
+      - "{{.PYTHON}} -m ruff check ."
+      - "{{.PYTHON}} -m ruff format --check ."
+      - "{{.PYTHON}} tools/audit/noqa_reasons.py"
+
+  types:
+    desc: Type checks (mypy)
+    cmds:
+      - "{{.PYTHON}} -m mypy"
+
+  check:
+    desc: Before every commit - lint, types, the quick audit checks, then every test
+    cmds:
+      - task: lint
+      - task: types
+      - task: audit:refs
+      - task: audit:dead
+      - task: test
+
+  # ----- tests -----
+
+  test:
+    desc: Every test - the app's (unit and integration) and the libraries'
+    env: &offscreen
+      QT_QPA_PLATFORM: offscreen  # no windows pop up
+    cmds:
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests libs {{.CLI_ARGS}}"
+
+  test:unit:
+    desc: The unit and component tests only (fast; no sockets or threads between ends)
+    env: *offscreen
+    cmds:
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests libs --ignore=tests/integration {{.CLI_ARGS}}"
+
+  test:integration:
+    desc: The integration tests - phone and computer together over localhost
+    env: *offscreen
+    cmds:
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests/integration {{.CLI_ARGS}}"
+
+  test:libs:
+    desc: The libraries' own tests
+    env: *offscreen
+    cmds:
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider libs {{.CLI_ARGS}}"
+
+  test:packages:
+    desc: Each library built as a wheel and tested alone in a new virtual environment
+    cmds:
+      - "{{.PYTHON}} tools/test_packages.py {{.CLI_ARGS}}"
+
+  cov:
+    desc: Every test under coverage (with branches), then the report
+    env: *offscreen
+    cmds:
+      - "{{.PYTHON}} -m coverage run -m pytest -q -p no:cacheprovider tests libs"
+      - "{{.PYTHON}} -m coverage report"
+
+  # ----- the audit (tools/audit/run.py; AGENTS.md has the procedure) -----
+
+  audit:
+    desc: Every audit check; writes .audit/report.md and fails if a gate fails
+    cmds:
+      - "{{.PYTHON}} tools/audit/run.py"
+
+  audit:policy:
+    desc: "Audit: style, lint and suppression reasons"
+    cmds: ["{{.PYTHON}} tools/audit/run.py policy"]
+
+  audit:types:
+    desc: "Audit: type checks"
+    cmds: ["{{.PYTHON}} tools/audit/run.py types"]
+
+  audit:refs:
+    desc: "Audit: every docstring reference names something real"
+    cmds: ["{{.PYTHON}} tools/audit/refs.py"]
+
+  audit:dead:
+    desc: "Audit: dead code (vulture, with its checked allow-list)"
+    cmds: ["{{.PYTHON}} tools/audit/dead.py"]
+
+  audit:dead:allow:
+    desc: Rewrite vulture's allow-list - only once each new finding is checked by hand
+    cmds: ["{{.PYTHON}} tools/audit/dead.py --allow"]
+
+  audit:complexity:
+    desc: "Audit: no function rated D or worse for complexity (radon)"
+    cmds: ["{{.PYTHON}} tools/audit/run.py complexity"]
+
+  audit:deps:
+    desc: "Audit: the imports match the declared packages (deptry), app and libraries"
+    cmds: ["{{.PYTHON}} tools/audit/run.py deps"]
+
+  audit:security:
+    desc: "Audit: known vulnerabilities in the pinned packages (pip-audit; online)"
+    cmds: ["{{.PYTHON}} tools/audit/run.py security"]
+
+  audit:perf:
+    desc: "Audit: each phone game's frame within its time and size budget"
+    cmds: ["{{.PYTHON}} tools/bench_frames.py"]
+
+  audit:coverage:
+    desc: "Audit: the tests pass and cover enough"
+    cmds: ["{{.PYTHON}} tools/audit/run.py coverage"]
+
+  audit:structure:
+    desc: "Audit (advisory): long modules, big classes, C-rated functions"
+    cmds: ["{{.PYTHON}} tools/audit/run.py structure"]
+
+  profile:
+    desc: "Where a phone frame's time goes: task profile -- mines expert panning"
+    cmds: ["{{.PYTHON}} tools/bench_frames.py --profile {{.CLI_ARGS}}"]
+
+  # ----- trying the app -----
+
+  run:
+    desc: Open the desktop app on your real profiles
+    cmds: ["{{.PYTHON}} -m numbergoup"]
+
+  preview:
+    desc: Open the desktop app on a throwaway data folder (-- --seed for some history)
+    cmds: ["{{.PYTHON}} tools/qt_preview.py {{.CLI_ARGS}}"]
+
+  shots:
+    desc: Screenshots of the login and main windows, light and dark, into shots/
+    cmds: ["{{.PYTHON}} tools/qt_preview.py --shots shots"]
+
+  smoke:
+    desc: The smoke test each bundle runs on itself, from source
+    env: *offscreen
+    cmds: ["{{.PYTHON}} -m numbergoup --smoke-test"]
+
+  # ----- building and releasing -----
+
+  build:desktop:
+    desc: The desktop bundle and installer for this system, into dist/ (-- --bundle-only)
+    cmds: ["{{.PYTHON}} tools/build_desktop.py {{.CLI_ARGS}}"]
+
+  build:android:
+    desc: "The Android APK (run from an ADMIN PowerShell on Windows): -- --release arm64-v8a"
+    cmds:
+      - cmd: echo "On Windows this needs an administrator's PowerShell (Flutter makes symlinks)."
+        silent: true
+      - "{{.PYTHON}} tools/build_android.py {{.CLI_ARGS}}"
+
+  check:android:
+    desc: Check the newest Android build against the Play Store's 16 KB page rule
+    cmds: ["{{.PYTHON}} tools/check_android_build.py {{.CLI_ARGS}}"]
+
+  icons:
+    desc: Redraw the icon in every size and format (needs Pillow)
+    cmds: ["{{.PYTHON}} tools/make_icons.py"]
+
+  release:check:
+    desc: "Check a tag matches the version everywhere: task release:check -- v0.5.0"
+    cmds: ["{{.PYTHON}} tools/release_check.py {{.CLI_ARGS}}"]
+
+  # ----- what CI runs (.github/workflows/checks.yml) -----
+
+  ci:lint:
+    desc: "CI's lint job: lint, types, dead code, complexity, dependencies"
+    cmds:
+      - task: lint
+      - task: types
+      - task: audit:dead
+      - task: audit:complexity
+      - task: audit:deps
+
+  ci:test:
+    desc: "CI's test job: every test, the docstring references and the frame budgets"
+    cmds:
+      - task: test
+      - task: audit:refs
+      - task: audit:perf

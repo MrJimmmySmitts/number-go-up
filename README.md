@@ -163,16 +163,21 @@ sounds/                       generated sound effects, shared
 ```
 
 ## Check
-The tools are pinned in `requirements/dev.txt` (`python -m pip install -r requirements/dev.txt`, from the repository's root: it also installs the libraries in `libs/`, editable).
-GitHub Actions runs the tests (on Linux and Windows), ruff and mypy on every push to `main`
-and every pull request (`.github/workflows/checks.yml`).
+The checks are tasks in `Taskfile.yml`, run with [Task](https://taskfile.dev) (`task --list`
+shows them all); `AGENTS.md` says how the work is done here: the code and testing
+standards, the workflow and the audit. The tools are pinned in `requirements/dev.txt`:
+`task setup` installs them, from the repository's root (it also installs the libraries
+in `libs/`, editable). GitHub Actions runs `task ci:lint`, `task ci:test` (on Linux and
+Windows) and `task test:packages` on every push to `main` and every pull request
+(`.github/workflows/checks.yml`).
 
 ```
-python -m pytest -q tests libs   # the app's tests and the libraries'
-ruff check . && ruff format --check .
-mypy   # the app and the tests; pyproject.toml lists the files
-python -m coverage run -m unittest discover -s tests && python -m coverage report
-python tools/qt_preview.py --seed --shots shots   # screenshots of every screen, light and dark
+task check              # before every commit: lint, types, references, dead code, every test
+task test:unit          # the quick tests; task test:integration for phone and computer together
+task test:packages      # each library built as a wheel and tested alone
+task cov                # the tests under coverage, with branches
+task audit              # every audit check, into .audit/report.md
+task shots              # screenshots of every screen, light and dark
 ```
 The code follows PEP 8 strictly, through ruff (lines and docstrings up to 99 characters, Google-style docstrings on everything public); `pyproject.toml` has the rules. mypy checks the tests as strictly as the app. Coverage counts branches too. Every file uses LF line endings, which `.gitattributes` enforces.
 

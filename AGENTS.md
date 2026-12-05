@@ -1,0 +1,156 @@
+# Working on Number Go Up
+
+For anyone, person or coding agent, changing this repository. README.md describes the
+app and its layout in full; this file says how the work is done here. The tasks are in
+`Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --list` shows them.
+
+## The project
+
+Number Go Up is an RPG-style task tracker, bullet journal and note taker: a desktop app
+(Qt, PySide6) and an Android companion (Flet) that sync over Wi-Fi. It is free and
+offline-only: no accounts, servers or tracking (the privacy policy relies on that).
+
+- `numbergoup/`: the app, in layers. A module imports only from lower layers, never
+  from another's private names, with no cycles; `tests/test_architecture.py` enforces
+  it. README's "Layout of the `numbergoup` package" has the table. Qt stays in
+  `ui_qt/` and Flet in `ui_mobile/`; everything below them is toolkit-free.
+- `libs/`: code meant for other projects too, one installable package each, importing
+  nothing from `numbergoup`:
+  - `arcadekit`: the game core (fixed steps, seeded randomness, replays), vectors,
+    collisions, the flipper. No dependencies.
+  - `sketchkit`: drawing in a game's own units (`Sketch`, `Fit`, `Palette`, `Camera`),
+    with Qt and Flet back ends.
+  - `sealbox`: encryption in an app's own `Format`, key files, recovery codes.
+- `tests/`: the app's tests; `tests/integration/`: phone and computer together.
+  `libs/<name>/tests/`: each library's own.
+- `tools/`: builds, previews, the benchmark, and `tools/audit/`.
+- `mobile/`: the Android project. `mobile/src/numbergoup` and the libraries there are
+  copies made by the build: never edit them.
+
+## Commands
+
+| When | Task |
+| --- | --- |
+| Once, and after the requirements change | `task setup` |
+| While working | `task fix`, `task test:unit`, `task test -- -k name` |
+| Before every commit | `task check` |
+| Changing a library | `task test:libs`, then `task test:packages` |
+| Touching the phone's drawing or a game | `task audit:perf` (and `task profile -- <case>`) |
+| An audit | `task audit` (writes `.audit/report.md`) |
+| Trying the app safely | `task preview` (a throwaway data folder), `task shots` |
+| Builds | `task build:desktop`, `task build:android` |
+| Releases | `task release:check -- v0.5.0` |
+
+The tasks set `NUMBERGOUP_SILENT=1`. Set it yourself for anything else you run (a
+script, a one-off test), so nothing plays sounds. Tests also run with
+`QT_QPA_PLATFORM=offscreen`, so no windows open.
+
+On Windows, `task build:android` needs an administrator's PowerShell (Flutter makes
+symlinks); the desktop build doesn't. Use full paths in the 32-bit PowerShell.
+
+## Code standards
+
+- **One module per concern** (maximum modularisation), with narrow interfaces, so a
+  change touches as little as possible. Split a module before it passes about 400
+  lines or a class before 25 methods; `task audit:structure` lists those over.
+- **Layers.** Put new code in the lowest layer that can hold it. A new top-level module
+  goes into `LAYERS` in `tests/test_architecture.py`. A UI component takes a host
+  interface from `ui_qt/host.py` listing exactly what it uses, never the main window.
+- **Libraries stand alone.** Code general enough for another project goes in `libs/`,
+  with no import from `numbergoup` and its dependencies declared in its own
+  `pyproject.toml`. Keep the app's sealed `Format` values (`numbergoup/sealing.py`)
+  exactly as they are: existing profiles depend on them.
+- **Style.** PEP 8 at 99 columns, Google-style docstrings (ruff enforces both). Every
+  public module, class and function has a docstring saying what it is for and, where
+  it isn't obvious, why. A docstring reference (`:class:`, `:meth:`, ...) must name
+  something real (`task audit:refs`).
+- **Suppressions say why**: `# noqa: S608 - names from SYNCED_TABLES, not from input`
+  (`task lint` refuses a bare `# noqa`). A `# type: ignore` names its code
+  (`[assignment]`), and says why if that isn't obvious.
+- **No dead code.** Delete what nothing uses. If vulture is wrong (Qt calling an
+  override, Flet reading an attribute), check it by hand, then `task audit:dead:allow`.
+- **Typed.** mypy checks everything, tests included: no untyped functions.
+- **Dependencies are pinned** in `requirements/` (dev tools exactly, with `==`), and
+  every import is declared (`task audit:deps`). The phone's packages are the `phone`
+  extra.
+- **Performance is a feature.** Each phone frame has a time and size budget in
+  `tools/bench_frames.py`. Flet sends only what changed, so reuse shapes
+  (`ShapeCache`), draw only what is in view, and update single controls, not the
+  page.
+
+## Testing standards
+
+Every change comes with tests at the level where it can break.
+
+| Level | Where | What it proves |
+| --- | --- | --- |
+| Unit | `tests/test_*.py`, `libs/*/tests/` | One module's rules, with no I/O beyond a temporary folder |
+| Component | `tests/test_qt_*.py`, `tests/test_phone_*.py` | A screen or service with its real collaborators; Qt offscreen, Flet with `phone_fakes` |
+| Integration | `tests/integration/` | Separate parts working together over real sockets and threads: pairing, syncing, giving a profile, a phone game reaching the computer |
+| Contract | `tests/fixtures/` | What older versions made still opens: data sealed by the old code (`vault_v1.json`), the old apps' databases (Daybook, NumberGoUp v1) |
+| Package | `task test:packages` | Each library's wheel, installed alone in a new virtual environment, passes its tests |
+| System | `task smoke`, the release build | An installed bundle makes a profile and opens its window |
+| Performance | `task audit:perf` | Frame time and bytes sent stay within budget |
+
+The rules:
+
+- Test behaviour through the public interface, not private names.
+- A test needs no network beyond localhost and no real profiles. Use temporary
+  folders, `ScryptCost(n=2**10)` for keys, and injected clocks (`clock=`, `now=`) so
+  dates are fixed.
+- A bug fix starts with a test that fails without it.
+- An integration test drives both ends for real: the desktop's server and responder
+  on `127.0.0.1`, the phone's `Companion`, and no mocks between them.
+- A change to a sealed format, the schema or the sync messages needs a fixture from
+  the old version that must keep opening.
+- Coverage (`task cov`, with branches) must not fall below the minimum in
+  `pyproject.toml`. The libraries are covered by their own tests.
+
+## The workflow
+
+1. **Plan.** Read the code you'll change and its tests. For anything bigger than a fix,
+   say the plan first. Decisions the user hasn't made are theirs to make.
+2. **Change** in small steps, with their tests, keeping the layers.
+3. **Check.** `task fix`, then `task check`. Nothing is done until it passes. Say so
+   plainly when something fails or was skipped.
+4. **Docs.** Update README (layout table, features) and `docs/` with the change.
+5. **Commit.** One sensible commit per piece of work: a short summary line, then what
+   changed and why. Write the message to a file and use `git commit -F <file>`: on
+   Windows, never pass it through a PowerShell here-string or a pipe. Asking for a
+   commit includes pushing it.
+6. **Versions** stay below 1.0 (1.0.0 is the finished app): a feature release bumps
+   the minor version. To release, bump `pyproject.toml`, `mobile/pyproject.toml` and
+   `numbergoup/domain/about.py`, run `task release:check -- vX.Y.0`, commit, push, and
+   push the tag only when asked. The workflow makes a draft release to check and
+   publish.
+
+## The audit
+
+`task audit` runs every check in `tools/audit/run.py` and writes `.audit/report.md`
+(not committed): a summary table, then each check's full output.
+
+| Check | Kind | Looks at |
+| --- | --- | --- |
+| policy | gate | ruff, formatting, suppression reasons |
+| types | gate | mypy |
+| refs | gate | docstring references name real things |
+| dead | gate | vulture, with its checked allow-list |
+| complexity | gate | no function rated D or worse (radon) |
+| deps | gate | imports match declared packages, app and each library (deptry) |
+| security | gate | known vulnerabilities in the pinned packages (pip-audit; online) |
+| perf | gate | phone frame budgets |
+| coverage | gate | the tests pass and cover enough |
+| structure | advisory | long modules, big classes, C-rated functions |
+
+For an audit by request, run `task audit`, then report by area:
+
+- policy compliance
+- modularisation and layers
+- test coverage, at each test level
+- redundant, legacy or hallucinated code
+- performance
+- dependencies and security
+
+For each finding give the file and line, why it matters, and the fix. Fix the gates
+first. Advisory findings need a judgement: split a module only where the split has a
+clear concern. Re-run the audit after fixing, and say what is still open.

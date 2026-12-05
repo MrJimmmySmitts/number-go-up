@@ -26,3 +26,5 @@ dist/
 build/
 # the libraries installed editable (requirements/libs.txt)
 *.egg-info/
+# the audit's report (tools/audit/run.py)
+.audit/

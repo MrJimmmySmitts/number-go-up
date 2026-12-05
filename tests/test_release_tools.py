@@ -142,12 +142,31 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(flow["on"]["push"]["branches"], ["main"])
         self.assertIn("pull_request", flow["on"])
         self.assertEqual(flow["permissions"], {"contents": "read"})
-        lint = self.commands(flow["jobs"]["lint"])
-        for command in ("ruff check .", "ruff format --check .", "mypy"):
-            self.assertIn(command, lint)
-        tests = self.commands(flow["jobs"]["test"])
-        self.assertIn("pytest -q tests libs", tests, "the libraries' tests too")
+        self.assertIn("task ci:lint", self.commands(flow["jobs"]["lint"]))
+        self.assertIn("task ci:test", self.commands(flow["jobs"]["test"]))
+        self.assertIn("task test:packages", self.commands(flow["jobs"]["packages"]))
         self.assertEqual(flow["env"]["NUMBERGOUP_SILENT"], "1")
+
+    def test_cis_tasks_run_the_tests_ruff_and_mypy(self) -> None:
+        tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text(encoding="utf-8"))["tasks"]
+
+        def commands(name: str) -> str:
+            """Return every command ``name`` runs, following the tasks it calls."""
+            found = []
+            for command in tasks[name]["cmds"]:
+                if isinstance(command, dict) and "task" in command:
+                    found.append(commands(command["task"]))
+                else:
+                    found.append(command["cmd"] if isinstance(command, dict) else command)
+            return "\n".join(found)
+
+        lint = commands("ci:lint")
+        for command in ("ruff check .", "ruff format --check .", "mypy", "dead.py", "deps"):
+            self.assertIn(command, lint)
+        tests = commands("ci:test")
+        self.assertIn("pytest -q -p no:cacheprovider tests libs", tests, "the libraries' too")
+        self.assertIn("bench_frames.py", tests)
+        self.assertEqual(tasks["test"]["env"]["QT_QPA_PLATFORM"], "offscreen")
 
     def test_a_tag_builds_everything_into_a_draft(self) -> None:
         flow = self.load("release.yml")
