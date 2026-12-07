@@ -18,6 +18,7 @@ mobile/src/numbergoup/
 mobile/src/arcadekit/
 mobile/src/sketchkit/
 mobile/src/sealbox/
+mobile/src/arcadeshell/
 # Android signing keys: never commit
 *.jks
 *.keystore

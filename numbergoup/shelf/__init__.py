@@ -1,0 +1,59 @@
+"""Every game that's been built, by cabinet, for the desktop and the phone (no toolkit).
+
+Each arcade game is one :class:`~arcadeshell.spec.GameSpec`, with its own
+module here, which both screens read (arcadeshell's Qt and Flet back ends): the
+rules and drawing are the app's own (:mod:`numbergoup.games`,
+:mod:`numbergoup.drawing`). A game with a page of its own (the Garden Shed) is
+in :data:`OWN_PAGES`. A spec's ``key`` is its cabinet's.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from arcadeshell.spec import GameSpec
+
+from numbergoup.games.cabinets import Cabinet
+from numbergoup.shelf.bricks import SPEC as BRICKS
+from numbergoup.shelf.mines import SPEC as MINES
+from numbergoup.shelf.pinball import SPEC as PINBALL
+from numbergoup.shelf.snake import SPEC as SNAKE
+from numbergoup.shelf.store import PHONE as STORE_UPRIGHT
+from numbergoup.shelf.store import SPEC as STORE
+
+SHELF: dict[Cabinet, GameSpec[Any]] = {
+    Cabinet.SNAKE: SNAKE,
+    Cabinet.MINES: MINES,
+    Cabinet.BRICKS: BRICKS,
+    Cabinet.PINBALL: PINBALL,
+    Cabinet.STORE: STORE,
+}
+"""The built arcade games, as the desktop plays them."""
+PHONE_SHELF: dict[Cabinet, GameSpec[Any]] = {**SHELF, Cabinet.STORE: STORE_UPRIGHT}
+"""The same games as the phone plays them (the shop stands upright)."""
+OWN_PAGES = frozenset({Cabinet.SHED})
+"""The built games that have a page (or phone screen) of their own rather than a spec."""
+COMING = "Coming soon"
+
+
+def spec_for(cabinet: Cabinet) -> GameSpec[Any] | None:
+    """Return ``cabinet``'s game on the desktop (``None``: not built, or a page of its own)."""
+    return SHELF.get(cabinet)
+
+
+def phone_spec_for(cabinet: Cabinet) -> GameSpec[Any] | None:
+    """Return ``cabinet``'s game on the phone (``None``: not built, or a screen of its own)."""
+    return PHONE_SHELF.get(cabinet)
+
+
+def built(cabinet: Cabinet) -> bool:
+    """Return whether ``cabinet``'s game has been built (and plays on both)."""
+    return cabinet in SHELF or cabinet in OWN_PAGES
+
+
+def cabinet_of(spec: GameSpec[Any]) -> Cabinet:
+    """Return the cabinet ``spec`` is the game of."""
+    cabinet = Cabinet.from_key(spec.key)
+    if cabinet is None:
+        raise KeyError(f"no cabinet for the game {spec.key!r}")
+    return cabinet

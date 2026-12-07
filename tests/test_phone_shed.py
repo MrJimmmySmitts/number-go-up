@@ -30,7 +30,7 @@ from numbergoup.drawing.shed.layout import TALL, TOOLS, tool_for
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.shed.crops import Crop
 from numbergoup.games.shed.shed import PLANT, STATIONS, Act
-from numbergoup.ui_mobile.arcade.shelf import on_phone, phone_spec_for
+from numbergoup.shelf import built, phone_spec_for
 from numbergoup.ui_mobile.companion import Companion
 
 TODAY = date(2026, 12, 5)
@@ -60,7 +60,7 @@ class TallLayoutTests(unittest.TestCase):
         self.assertIsNone(TALL.stand_at(TALL.width / 2, 0.1), "the gap at the top")
 
     def test_the_shed_is_on_the_phone_with_a_screen_of_its_own(self) -> None:
-        self.assertTrue(on_phone(Cabinet.SHED))
+        self.assertTrue(built(Cabinet.SHED))
         self.assertIsNone(phone_spec_for(Cabinet.SHED))
 
 

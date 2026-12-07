@@ -18,7 +18,7 @@ from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.ui_qt.arcade.shelf import COMING, OWN_PAGES, built
+from numbergoup.shelf import COMING, OWN_PAGES, built
 from numbergoup.ui_qt.style import rgba, set_kind
 from numbergoup.wording.arcade import record_note
 from numbergoup.wording.taproom import GAME_ICONS

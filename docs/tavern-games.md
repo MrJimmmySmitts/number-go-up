@@ -625,6 +625,13 @@ games (no names, layout or art from any). Only frames and placeholders:
   game adds a `GameSpec` (how to make, draw and control it) to `shelf.SHELF`. A spec can
   also say when its note shows (`waiting`, such as a ball waiting to be served) and where
   (`banner_at`), and whether the game follows the mouse (`follows_mouse`).
+- **Since 2026-12-08** (phase 5a of `docs/town-square.md`) the screens above, the desktop's
+  and the phone's, are alloworld-kits' `arcadeshell`, and each game is one toolkit-free
+  `GameSpec` in `numbergoup/shelf/` that both read (keys by name, the phone's touches and
+  help beside them). The app supplies the host: `ui_qt/arcade/keeper` and
+  `ui_mobile/views/game_view.PhoneKeeper` keep variants, records, finished games and prize
+  boxes in the profile, and add the Prizes button. The rest of this section is how it was
+  built.
 - **Drawing** (`drawing/`, layer 6) is shared: each game's `draw` works through the
   `Sketch` interface, which Qt's sketch and the phone's canvas sketch both give.
 - **Phone:** the Tavern tab has the Taproom's coin and takings, and the six games with

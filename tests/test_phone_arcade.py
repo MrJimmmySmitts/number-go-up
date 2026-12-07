@@ -1,4 +1,4 @@
-"""Tests for the phone games: touches, the play clock, the game screen and the Tavern's games.
+"""Tests for the phone's games: their touches, arcadeshell's screen on the profile, the Tavern.
 
 The page is a stand-in (see ``phone_fakes``); nothing here needs a phone.
 """
@@ -23,6 +23,9 @@ except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
 from arcadekit.core import Control, Phase
+from arcadeshell.play import EDGE, PHONE, Play, along
+from arcadeshell.records import clock_text
+from arcadeshell.spec import GameSpec
 from sealbox.keys import ScryptCost
 from sketchkit.camera import TAPPABLE
 from sketchkit.fit import Fit
@@ -38,34 +41,24 @@ from numbergoup.games.snake_levels.roam import Roam
 from numbergoup.games.store import Store
 from numbergoup.games.store_layout import TALL
 from numbergoup.palette import DARK, LIGHT
-from numbergoup.ui_mobile.arcade.play import (
-    EDGE,
-    OVER,
-    OVER_TAP,
-    PAUSED,
-    ZOOM_IN,
-    PhonePlay,
-    along,
-)
-from numbergoup.ui_mobile.arcade.shelf import (
-    BRICKS,
-    MINES,
-    PHONE_SHELF,
-    PINBALL,
-    SNAKE,
-    phone_spec_for,
-)
+from numbergoup.shelf import BRICKS, MINES, PHONE_SHELF, PINBALL, SNAKE, phone_spec_for
 from numbergoup.ui_mobile.companion import Companion
-from numbergoup.wording.arcade import clock_text
 
 TODAY = date(2026, 12, 5)
 START = datetime(2026, 12, 5, 8, 0, tzinfo=UTC)
 PASSWORD = "correct horse battery"  # a test profile's password
 QUICK = ScryptCost(n=2**10)
+PAUSED, OVER, OVER_TAP, ZOOM_IN = PHONE.paused, PHONE.over, PHONE.over_tap, PHONE.zoom_in
+MARGIN = 8.0  # (the phone screen's, round an unzoomed game)
 
 
-def snake_play() -> PhonePlay:
-    play = PhonePlay(SNAKE, seed=1)
+def touch_play(spec: GameSpec[Any], seed: int | None = None, variant: str = "") -> Play:
+    """Return a game of ``spec`` played as the phone plays it."""
+    return Play(spec, seed, variant or spec.first_variant(), touch=True, margin=MARGIN)
+
+
+def snake_play() -> Play:
+    play = touch_play(SNAKE, seed=1)
     play.width, play.height = 400.0, 400.0
     return play
 
@@ -81,7 +74,7 @@ class AlongTests(unittest.TestCase):
 class PlayTests(unittest.TestCase):
     def test_a_tap_or_an_arrow_sets_snake_off_and_arrows_steer(self) -> None:
         play = snake_play()
-        self.assertEqual(play.note(), SNAKE.ready)
+        self.assertEqual(play.note(), SNAKE.touch_ready)
         play.tap(200, 200)
         self.assertIs(play.game.phase, Phase.PLAYING, "a tap sets it off")
         self.assertEqual(play.note(), "")
@@ -112,7 +105,7 @@ class PlayTests(unittest.TestCase):
         self.assertFalse(play.paused)
 
     def test_the_end_is_reported_once_and_a_tap_may_start_again(self) -> None:
-        play = PhonePlay(SNAKE, seed=1, variant=CLASSIC)  # it has a wall to end on
+        play = touch_play(SNAKE, seed=1, variant=CLASSIC)  # it has a wall to end on
         play.width, play.height = 400.0, 400.0
         play.tap_control(Control.RIGHT)
         self.assertFalse(play.restarting)
@@ -123,7 +116,7 @@ class PlayTests(unittest.TestCase):
         self.assertTrue(play.restarting)
         self.assertTrue(play.just_over)
         self.assertFalse(play.just_over)
-        pinball = PhonePlay(PINBALL, seed=1)
+        pinball = touch_play(PINBALL, seed=1)
         pinball.game.end()
         self.assertEqual(pinball.note(), OVER, "Pinball starts again with New game")
         self.assertFalse(pinball.restarting)
@@ -135,7 +128,7 @@ class PlayTests(unittest.TestCase):
         self.assertAlmostEqual(play.fps, 60, delta=1)
 
     def test_taps_reach_only_a_game_played_by_taps(self) -> None:
-        play = PhonePlay(PINBALL, seed=1)
+        play = touch_play(PINBALL, seed=1)
         play.width, play.height = 400.0, 600.0
         play.tap(200, 200)
         self.assertEqual(play.game.inputs, [], "Pinball is held, not tapped")
@@ -151,7 +144,8 @@ class PlayTests(unittest.TestCase):
 
 class ShelfTests(unittest.TestCase):
     def test_every_game_is_on_the_phone(self) -> None:
-        from numbergoup.ui_mobile.arcade.shelf import STORE, on_phone
+        from numbergoup.shelf import STORE_UPRIGHT as STORE
+        from numbergoup.shelf import built
 
         self.assertIs(phone_spec_for(Cabinet.SNAKE), SNAKE)
         self.assertIs(phone_spec_for(Cabinet.MINES), MINES)
@@ -160,12 +154,12 @@ class ShelfTests(unittest.TestCase):
         self.assertIs(phone_spec_for(Cabinet.STORE), STORE)
         self.assertEqual(len(PHONE_SHELF), 5)
         self.assertIsNone(phone_spec_for(Cabinet.SHED), "the Shed has a screen of its own")
-        self.assertTrue(all(on_phone(cabinet) for cabinet in Cabinet))
+        self.assertTrue(all(built(cabinet) for cabinet in Cabinet))
 
 
 class BricksPlayTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.play = PhonePlay(BRICKS, seed=2)
+        self.play = touch_play(BRICKS, seed=2)
         self.play.width, self.play.height = 360.0, 560.0
         game = self.play.game
         assert isinstance(game, BrickCourt)
@@ -211,16 +205,16 @@ class BricksPlayTests(unittest.TestCase):
 
 
 class MinesPlayTests(unittest.TestCase):
-    def play(self, level: Level) -> PhonePlay:
-        play = PhonePlay(MINES, seed=3, variant=level.key)
+    def play(self, level: Level) -> Play:
+        play = touch_play(MINES, seed=3, variant=level.key)
         play.width, play.height = 360.0, 600.0
         return play
 
-    def at(self, play: PhonePlay, cell: tuple[int, int]) -> tuple[float, float]:
+    def at(self, play: Play, cell: tuple[int, int]) -> tuple[float, float]:
         x, y = cell
         return play.fit().to_screen(x + 0.5, y + 0.5)
 
-    def mines(self, play: PhonePlay) -> Mines:
+    def mines(self, play: Play) -> Mines:
         game = play.game
         assert isinstance(game, Mines)
         return game
@@ -379,10 +373,10 @@ class CanvasSketchTests(unittest.TestCase):
 class GameScreenTests(PhoneTestCase):
     def setUp(self) -> None:
         super().setUp()
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
         self.host = FakeHost(self.companion)
-        self.screen = GameScreen(self.host, SNAKE, seed=1)
+        self.screen = game_screen(self.host, SNAKE, seed=1)
         self.screen.play.width, self.screen.play.height = 360.0, 360.0
 
     def test_a_still_frame_sends_nothing_and_a_step_sends_the_canvas(self) -> None:
@@ -409,12 +403,12 @@ class GameScreenTests(PhoneTestCase):
         self.screen.frame(1 / 60)
         shapes = self.screen.board.canvas.shapes
         self.assertGreater(len(shapes), 100, "the board, the snake, the note")
-        self.assertNotIn(SNAKE.controls[0], texts(self.screen.control), "behind the help")
+        self.assertNotIn(SNAKE.touch_help[0], texts(self.screen.control), "behind the help")
         helper = find(self.screen.control, ft.IconButton, icon=ft.Icons.HELP_OUTLINE)
         fire(helper.on_click)
         dialog = self.host.page.show_dialog.call_args.args[0]
         self.assertIsInstance(dialog, ft.AlertDialog)
-        self.assertEqual(texts(dialog.content), list(SNAKE.controls))
+        self.assertEqual(texts(dialog.content), list(SNAKE.touch_help))
         check(dialog)
         fire(dialog.actions[0].on_click)
         self.host.page.pop_dialog.assert_called_once()
@@ -425,12 +419,12 @@ class GameScreenTests(PhoneTestCase):
 
         from numbergoup.games.arcade.player import Player
         from numbergoup.games.snake_levels.modes import EXPLORE
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
         self.assertEqual(self.companion.player(Cabinet.SNAKE), Player(1, {}))
         self.companion.set_variant(Cabinet.SNAKE, EXPLORE)
         with mock.patch.object(self.companion, "player", return_value=Player(3)):
-            screen = GameScreen(self.host, SNAKE, seed=1)
+            screen = game_screen(self.host, SNAKE, seed=1)
             game = screen.play.game
             assert isinstance(game, Roam)
             self.assertEqual(game.stats.level, 3)
@@ -440,10 +434,10 @@ class GameScreenTests(PhoneTestCase):
     def test_a_box_for_each_prize_the_game_earns(self) -> None:
         from dataclasses import replace
 
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
-        screen = GameScreen(self.host, replace(SNAKE, prizes=lambda game: game.score), seed=1)
-        button = screen.prizes_button
+        screen = game_screen(self.host, replace(SNAKE, prizes=lambda game: game.score), seed=1)
+        button = keeper(screen).prizes_button
         assert button is not None
         self.assertEqual(button.content, "Prizes")
         screen.play.game.score = 2
@@ -458,9 +452,9 @@ class GameScreenTests(PhoneTestCase):
         self.assertEqual(self.companion.prizes().boxes_for(Cabinet.SNAKE), 3)
 
     def test_a_game_without_prizes_has_no_button(self) -> None:
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
-        self.assertIsNone(GameScreen(self.host, MINES, seed=1).prizes_button)
+        self.assertIsNone(keeper(game_screen(self.host, MINES, seed=1)).prizes_button)
 
     def test_the_prizes_pop_up_opens_wears_and_buys(self) -> None:
         from unittest import mock
@@ -470,7 +464,7 @@ class GameScreenTests(PhoneTestCase):
         moss, sand = BY_KEY["snake.moss"], BY_KEY["snake.sand"]
         for _ in range(6):
             self.companion.earn_box(Cabinet.SNAKE)
-        popup = self.screen.show_prizes()
+        popup = keeper(self.screen).show_prizes(Cabinet.SNAKE)
         self.host.page.show_dialog.assert_called_once_with(popup.dialog)
         with mock.patch("numbergoup.service.prizes.pick", return_value=moss):
             for _ in range(6):
@@ -490,10 +484,10 @@ class GameScreenTests(PhoneTestCase):
         self.host.page.pop_dialog.assert_called_once()
 
     def test_the_arrows_play_and_the_end_is_noted(self) -> None:
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
         self.companion.set_variant(Cabinet.SNAKE, CLASSIC)  # it has a wall to end on
-        self.screen = GameScreen(self.host, SNAKE, seed=1)
+        self.screen = game_screen(self.host, SNAKE, seed=1)
         play = self.screen.play
         pad = self.screen.pad
         assert pad is not None
@@ -523,10 +517,10 @@ class GameScreenTests(PhoneTestCase):
         self.assertIs(self.screen.play.game.phase, Phase.READY)
 
     def test_a_tap_on_the_board_once_its_over_plays_again(self) -> None:
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
         self.companion.set_variant(Cabinet.SNAKE, CLASSIC)  # it has a wall to end on
-        self.screen = GameScreen(self.host, SNAKE, seed=1)
+        self.screen = game_screen(self.host, SNAKE, seed=1)
         self.screen.play.width, self.screen.play.height = 360.0, 360.0
         self.screen.play.tap_control(Control.RIGHT)
         for _ in range(40):
@@ -543,9 +537,9 @@ class GameScreenTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class BricksScreenTests(PhoneTestCase):
     def test_the_strip_steers_and_a_tap_plays_again(self) -> None:
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
-        screen = GameScreen(FakeHost(self.companion), BRICKS, seed=2)
+        screen = game_screen(FakeHost(self.companion), BRICKS, seed=2)
         screen.play.width, screen.play.height = 360.0, 560.0
         strip = screen.strip
         assert strip is not None
@@ -594,12 +588,12 @@ def _tap(x: float, y: float) -> Any:
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class EveryScreenTests(PhoneTestCase):
     def test_every_phone_game_opens_and_flet_accepts_its_screen(self) -> None:
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
         from numbergoup.ui_mobile.views.tavern_view import TavernScreen
 
         host = FakeHost(self.companion)
         for cabinet, spec in PHONE_SHELF.items():
-            screen = GameScreen(host, spec, seed=1)
+            screen = game_screen(host, spec, seed=1)
             screen.play.width, screen.play.height = 360.0, 560.0
             screen.frame(1 / 60)
             check(screen.control)  # (Flet refused an empty difficulty picker on Snake)
@@ -613,10 +607,10 @@ class EveryScreenTests(PhoneTestCase):
 class PinballScreenTests(PhoneTestCase):
     def setUp(self) -> None:
         super().setUp()
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
         self.host = FakeHost(self.companion)
-        self.screen = GameScreen(self.host, PINBALL, seed=1)
+        self.screen = game_screen(self.host, PINBALL, seed=1)
         self.screen.play.width, self.screen.play.height = 360.0, 560.0
         game = self.screen.play.game
         assert isinstance(game, Pinball)
@@ -642,7 +636,7 @@ class PinballScreenTests(PhoneTestCase):
         self.assertFalse(self.game.right.held)
 
     def test_launch_pulls_while_held_and_launches_on_letting_go(self) -> None:
-        self.assertEqual(self.screen.play.note(), PINBALL.ready)
+        self.assertEqual(self.screen.play.note(), PINBALL.touch_ready)
         launch = self.button("Launch")
         fire(launch.on_pan_down)
         self.screen.frame(0.5)
@@ -670,11 +664,10 @@ class ForgeScreenTests(PhoneTestCase):
     def test_the_forge_plays_and_quench_cools_the_ball(self) -> None:
         from numbergoup.games.forge.game import Forge
         from numbergoup.games.forge.modes import FORGE
-        from numbergoup.ui_mobile.arcade.shelf import BRICKS
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
         self.companion.set_variant(Cabinet.BRICKS, FORGE)
-        screen = GameScreen(FakeHost(self.companion), BRICKS, seed=1)
+        screen = game_screen(FakeHost(self.companion), BRICKS, seed=1)
         screen.play.width, screen.play.height = 360.0, 560.0
         game = screen.play.game
         assert isinstance(game, Forge)
@@ -694,11 +687,11 @@ class ForgeScreenTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class StoreScreenTests(PhoneTestCase):
     def test_the_shop_is_upright_and_played_by_taps(self) -> None:
-        from numbergoup.ui_mobile.arcade.shelf import STORE
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.shelf import STORE_UPRIGHT as STORE
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
         host = FakeHost(self.companion)
-        screen = GameScreen(host, STORE, seed=3)
+        screen = game_screen(host, STORE, seed=3)
         screen.play.width, screen.play.height = 360.0, 480.0
         game = screen.play.game
         assert isinstance(game, Store)
@@ -725,9 +718,9 @@ class StoreScreenTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class MinesScreenTests(PhoneTestCase):
     def screen(self) -> Any:
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
-        screen = GameScreen(self.host, MINES, seed=5)
+        screen = game_screen(self.host, MINES, seed=5)
         screen.play.width, screen.play.height = 360.0, 600.0
         return screen
 
@@ -808,6 +801,14 @@ class TavernGamesTests(PhoneTestCase):
         self.assertEqual([button.disabled for button in plays], [False] * 6)
         fire(plays[0].on_click)
         self.assertEqual(host.shown[-1], ("game", "snake"))
+
+
+def keeper(screen: Any) -> Any:
+    """Return the app's side of a game screen (the Prizes button is its)."""
+    from numbergoup.ui_mobile.views.game_view import PhoneKeeper
+
+    assert isinstance(screen.host, PhoneKeeper)
+    return screen.host
 
 
 def _all(control: object) -> list[object]:

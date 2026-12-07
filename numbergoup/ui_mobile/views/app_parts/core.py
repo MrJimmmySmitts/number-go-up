@@ -22,8 +22,9 @@ from numbergoup.sound import SoundPlayer
 from numbergoup.ui_mobile.companion import Companion
 
 if TYPE_CHECKING:
+    from arcadeshell.flet.screen import GameScreen
+
     from numbergoup.ui_mobile.autosync import AutoSync
-    from numbergoup.ui_mobile.views.game_view import GameScreen
     from numbergoup.ui_mobile.views.records_view import RecordsScreen
     from numbergoup.ui_mobile.views.shed_view import ShedScreen
     from numbergoup.ui_mobile.views.sound_output import FletOutput

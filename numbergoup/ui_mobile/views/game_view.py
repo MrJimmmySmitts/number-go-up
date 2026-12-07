@@ -1,180 +1,137 @@
-"""A game on the phone: its figures, the play area, its controls, Pause, New game and help.
+"""A game on the phone: arcadeshell's game screen, keeping what lasts in the open profile.
 
-The play area (:class:`~numbergoup.ui_mobile.arcade.board.Board`) is inside a
-gesture detector. While the screen is up, a loop on the page's event loop moves
-the game on by the time between frames (about 60 a second, fewer if the phone
-can't keep up) and redraws it with the shared drawing (:mod:`numbergoup.drawing`),
-updating only the canvases and figures that changed (a still frame sends
-nothing): zoomed and moved, for a game bigger than the screen, with a map of
-the whole in the corner. Taps and presses and
-holds go to the game as its spec says; so do the controls under the play area,
-kept there so a finger doesn't cover the game: arrow buttons (Snake), a strip
-to slide along (Brick Breaker's paddle), or buttons (Pinball's). Where the spec
-says, a tap on the play area once it's over starts again (and plays on). A game
-with variants (such as difficulties) gets a button for each, the one last
-picked remembered. How to play is behind the help button, in a pop-up. A
-finished game is noted, and syncs like everything else. The frames drawn a
-second show faintly, to see how the phone keeps up.
-
-Each concern is its own part in :mod:`numbergoup.ui_mobile.views.game_parts`:
-:class:`~numbergoup.ui_mobile.views.game_parts.clock.GameClock`,
-:class:`~numbergoup.ui_mobile.views.game_parts.records.GameRecords`,
-:class:`~numbergoup.ui_mobile.views.game_parts.touches.PlayAreaTouches` and
-:class:`~numbergoup.ui_mobile.views.game_parts.controls.GameControls`, on what
-:class:`~numbergoup.ui_mobile.views.game_parts.state.GameState` declares. This
-class builds the screen, and has Pause and New game.
+The screen itself (the figures, the play area, its touches and controls, Pause,
+New game and help) is arcadeshell's :class:`~arcadeshell.flet.screen.GameScreen`.
+A :class:`PhoneKeeper` is the app as that screen sees it: the variant last
+picked for each game, the records to beat (from every device that's synced),
+the finished games and the prize boxes they earn, all noted on the phone's copy
+of the profile, which then syncs like everything else. A game with prizes gets
+a Prizes button beside its name, showing how many boxes wait.
 """
 
 from __future__ import annotations
 
-from typing import Any
+import contextlib
+from typing import TYPE_CHECKING, Any
 
 import flet as ft
-from arcadekit.core import Control
+from arcadeshell.flet.screen import GameScreen
+from arcadeshell.records import Records
 
+from numbergoup.games.arcade.player import Player
 from numbergoup.games.prizes.catalogue import has_prizes
-from numbergoup.ui_mobile.arcade.board import Board
-from numbergoup.ui_mobile.arcade.play import PhonePlay
-from numbergoup.ui_mobile.arcade.shelf import PhoneSpec
-from numbergoup.ui_mobile.views.game_parts.clock import GameClock
-from numbergoup.ui_mobile.views.game_parts.controls import GameControls
-from numbergoup.ui_mobile.views.game_parts.records import GameRecords
-from numbergoup.ui_mobile.views.game_parts.touches import PlayAreaTouches
-from numbergoup.ui_mobile.views.help import help_button
-from numbergoup.ui_mobile.views.host import ScreenHost
-from numbergoup.wording.taproom import GAME_ICONS
+from numbergoup.shelf import cabinet_of
+from numbergoup.ui_mobile.views.prizes_view import PrizesPopup
+from numbergoup.wording.arcade import finished_text
+from numbergoup.wording.prizes import box_text, button_text
+
+if TYPE_CHECKING:
+    from arcadekit.core import ArcadeGame
+    from arcadeshell.spec import GameSpec
+    from sketchkit.palette import Palette
+
+    from numbergoup.games.cabinets import Cabinet
+    from numbergoup.games.prizes.collection import Collection
+    from numbergoup.ui_mobile.views.host import ScreenHost
 
 
-class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
-    """One game, full screen; :meth:`start` sets its clock going, :meth:`stop` stops it."""
+def game_screen(host: ScreenHost, spec: GameSpec[Any], seed: int | None = None) -> GameScreen:
+    """Return a screen with a new game of ``spec`` (from ``seed``, or a random one)."""
+    return GameScreen(PhoneKeeper(host), spec, seed)
 
-    def __init__(self, host: ScreenHost, spec: PhoneSpec[Any], seed: int | None = None) -> None:
-        """Build the screen with a new game of ``spec``."""
+
+class PhoneKeeper:
+    """The phone app, as a game screen sees it: arcadeshell's ``FletHost``."""
+
+    def __init__(self, host: ScreenHost) -> None:
+        """Keep the games' records in ``host``'s open profile."""
         self.host = host
-        self.spec = spec
-        self.play = PhonePlay(spec, seed, self._remembered(), self._player())
-        self.best = 0
-        self.fastest = None
-        self._running = False
-        self._boxes = 0
-        colours = host.colours
-        cabinet = spec.cabinet
-        self.score = ft.Text("0", size=22, weight=ft.FontWeight.W_700)
-        self.record = ft.Text("0", size=22, weight=ft.FontWeight.W_700)
-        self.time = ft.Text("0:00", size=22, weight=ft.FontWeight.W_700)
-        self.fps = ft.Text("", size=10, color=colours.faint)
-        self.pause_button = ft.OutlinedButton("Pause", on_click=lambda _e: self.toggle_pause())
-        figures = ft.Row(
-            [
-                _figure(spec.counter, self.score, colours.muted),
-                _figure("BEST", self.record, colours.muted),
-                _figure("TIME", self.time, colours.muted),
-            ],
-            spacing=24,
-        )
-        self.board = Board(spec, host.colours, self._resized)
-        board = self.board.control
-        self.halves: list[ft.GestureDetector] = []
-        self.touch: ft.Control
-        if spec.halves:
-            # Each half is its own detector, so two fingers can hold both flippers at once.
-            self.halves = [self._holder(ft.Container(), Control.LEFT, expand=True),
-                           self._holder(ft.Container(), Control.RIGHT, expand=True)]  # fmt: skip
-            row = ft.Row(
-                list[ft.Control](self.halves), spacing=0, left=0, top=0, right=0, bottom=0
-            )
-            self.touch = ft.Stack([board, row], expand=True)
-        elif spec.zooms:
-            self._pinch = 1.0  # the pinch's scale so far
-            self.touch = ft.GestureDetector(
-                content=board,
-                expand=True,
-                on_tap_up=self._tapped,  # (a tap, not the start of a press and hold)
-                on_long_press_start=self._held,
-                on_scale_start=self._pinched,  # (a scale gesture is a drag, too)
-                on_scale_update=self._pinching,
-            )
-        else:
-            self.touch = ft.GestureDetector(
-                content=board,
-                expand=True,
-                on_tap_up=self._tapped,
-                on_long_press_start=self._held,
-            )
-        self.game_buttons = ft.Row(
-            [self._button(button) for button in spec.buttons],
-            alignment=ft.MainAxisAlignment.CENTER,
-            spacing=16,
-        )
-        title = ft.Row(
-            [
-                ft.Text(
-                    f"{GAME_ICONS[cabinet]} {cabinet.label}", size=20, weight=ft.FontWeight.W_700
-                ),
-            ],
-            vertical_alignment=ft.CrossAxisAlignment.END,
-        )
-        # Only a game with prizes gets the button.
-        self.prizes_button: ft.TextButton | None = None
-        if has_prizes(cabinet):
-            self.prizes_button = ft.TextButton("Prizes", on_click=lambda _e: self.show_prizes())
-            title.controls.append(self.prizes_button)
-            self._show_boxes()
-        buttons = ft.Row(
-            [
-                self.pause_button,
-                ft.FilledButton(spec.new_label, on_click=lambda _e: self.new_game()),
-                help_button(host, f"How to play {cabinet.label}", spec.controls),
-                self.fps,
-            ],
-            alignment=ft.MainAxisAlignment.CENTER,
-        )
-        # Only a game with variants gets the buttons: Flet refuses an empty one, even hidden.
-        self.variants: ft.SegmentedButton | None = None
-        if spec.variants:
-            self.variants = ft.SegmentedButton(
-                segments=[
-                    ft.Segment(value=key, label=ft.Text(name)) for key, name in spec.variants
-                ],
-                selected=[self.play.variant],
-                show_selected_icon=False,
-                on_change=lambda event: self.pick(str(event.control.selected[0])),
-            )
-        top = [title, self.variants] if self.variants is not None else [title]
-        self.strip_width = 0.0
-        self.strip: ft.GestureDetector | None = self._strip() if spec.slides else None
-        self.pad: ft.Column | None = self._pad() if spec.pad else None
-        under: list[ft.Control] = [part for part in (self.strip, self.pad) if part is not None]
-        if spec.buttons:
-            under.append(self.game_buttons)
-        under.append(buttons)
-        self.control = ft.Column(
-            [*top, figures, self.touch, *under],
-            expand=True,
-            spacing=8,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-        )
-        self._read_best()
+        self.prizes_button: ft.TextButton | None = None  # once a game with prizes asks
 
-    # ----- Pause and New game -----
+    @property
+    def page(self) -> ft.Page:
+        """The Flet page (its loop runs the game's clock)."""
+        return self.host.page
 
-    def toggle_pause(self) -> None:
-        """Pause, or carry on."""
-        self.play.set_paused(not self.play.paused)
-        self.redraw()
+    @property
+    def colours(self) -> Palette:
+        """The palette matching the phone's light or dark mode."""
+        return self.host.colours
 
-    def new_game(self, variant: str | None = None) -> None:
-        """Start again on the same play area (at ``variant``, or the same one)."""
-        old = self.play
-        self.play = PhonePlay(
-            self.spec,
-            variant=old.variant if variant is None else variant,
-            player=self._player(),
+    def _found(self, work: Any) -> list[Any]:
+        """Return ``[work()]``, or ``[]`` if it failed (the problem is shown)."""
+        found: list[Any] = []
+        self.host.attempt(lambda: found.append(work()))
+        return found
+
+    def player(self, spec: GameSpec[Any]) -> Player:
+        """Return the game's stat's level and what's worn in it now (plain, if unreadable)."""
+        cabinet = cabinet_of(spec)
+        found = self._found(lambda: self.host.companion.player(cabinet))
+        return found[0] if found else Player()
+
+    def variant(self, spec: GameSpec[Any]) -> str:
+        """Return the variant last picked for the game (``""``: its first)."""
+        keys = [key for key, _name in spec.variants]
+        cabinet = cabinet_of(spec)
+        found = self._found(lambda: self.host.companion.variant(cabinet, keys)) if keys else []
+        return str(found[0]) if found else ""
+
+    def remember_variant(self, spec: GameSpec[Any], variant: str) -> None:
+        """Remember ``variant`` for the game (on this phone)."""
+        cabinet = cabinet_of(spec)
+        self.host.attempt(lambda: self.host.companion.set_variant(cabinet, variant))
+
+    def records(self, spec: GameSpec[Any], variant: str) -> Records:
+        """Return the game's best score and fastest win at ``variant`` (none, if unreadable)."""
+        found = self._found(self.host.companion.scores)
+        if not found:
+            return Records()
+        cabinet = cabinet_of(spec)
+        return Records(found[0].best(cabinet, variant), found[0].fastest(cabinet, variant))
+
+    def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
+        """Note a finished game; return what to say about it (a new record, say)."""
+        cabinet, finish = cabinet_of(spec), self.host.companion.finish_game
+        found = self._found(
+            lambda: finish(cabinet, game.score, variant, game.seconds, won=game.won)
         )
-        self.play.width, self.play.height = old.width, old.height
-        self._read_best()
-        self.redraw()
+        return finished_text(found[0]) if found else ""
 
+    def prize_earned(self, spec: GameSpec[Any]) -> str | None:
+        """Note a prize box earned; return what to say (``None``: it couldn't be noted)."""
+        cabinet = cabinet_of(spec)
+        found = self._found(lambda: self.host.companion.earn_box(cabinet))
+        if not found:
+            return None
+        self.show_boxes(cabinet)
+        return box_text(cabinet, found[0])
 
-def _figure(caption: str, value: ft.Text, colour: str) -> ft.Control:
-    return ft.Column([ft.Text(caption, size=10, color=colour), value], spacing=0)
+    def say(self, message: str) -> None:
+        """Show ``message`` at the bottom of the screen."""
+        self.host.toast(message)
+
+    def extras(self, spec: GameSpec[Any]) -> list[ft.Control]:
+        """Return a Prizes button for a game with prizes (nothing for one without)."""
+        cabinet = cabinet_of(spec)
+        if not has_prizes(cabinet):
+            return []
+        self.prizes_button = ft.TextButton("Prizes", on_click=lambda _e: self.show_prizes(cabinet))
+        self.show_boxes(cabinet)
+        return [self.prizes_button]
+
+    def show_prizes(self, cabinet: Cabinet) -> PrizesPopup:
+        """Pop up ``cabinet``'s prizes; return the pop-up."""
+        popup = PrizesPopup(self.host, cabinet, closed=lambda: self.show_boxes(cabinet))
+        popup.show()
+        return popup
+
+    def show_boxes(self, cabinet: Cabinet) -> None:
+        """Show how many of ``cabinet``'s prize boxes wait, on the Prizes button."""
+        button = self.prizes_button
+        found: list[Collection] = self._found(self.host.companion.prizes) if button else []
+        if button is None or not found:
+            return
+        button.content = button_text(found[0], cabinet)
+        with contextlib.suppress(RuntimeError):  # not on the page yet
+            button.update()

@@ -14,10 +14,10 @@ import flet as ft
 
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.ui_mobile.arcade.shelf import on_phone, phone_spec_for
+from numbergoup.shelf import built, phone_spec_for
 from numbergoup.ui_mobile.views.app_parts.core import AppCore
 from numbergoup.ui_mobile.views.create_view import create_screen
-from numbergoup.ui_mobile.views.game_view import GameScreen
+from numbergoup.ui_mobile.views.game_view import game_screen
 from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
@@ -130,7 +130,7 @@ class Screens(AppCore):
 
     def show_game(self, cabinet: Cabinet) -> None:
         """Open ``cabinet``'s game full screen; the back arrow returns to the Tavern tab."""
-        if not on_phone(cabinet):
+        if not built(cabinet):
             return
         self._page.navigation_bar = None
         self._page.appbar = ft.AppBar(
@@ -142,7 +142,7 @@ class Screens(AppCore):
             title=ft.Text("The Tavern"),
         )
         spec = phone_spec_for(cabinet)
-        screen = GameScreen(self, spec) if spec is not None else ShedScreen(self)
+        screen = game_screen(self, spec) if spec is not None else ShedScreen(self)
         self._show(ft.Container(screen.control, padding=12, expand=True))
         self._game = screen
         screen.start()

@@ -1,4 +1,4 @@
-"""Tests for the game page and game view, with a small test game, run offscreen."""
+"""Tests for a game's page in the app (arcadeshell's, kept in the book), run offscreen."""
 
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ def draw(sketch: object, game: Bounce) -> None:
 
 
 def shelf_of() -> dict[Cabinet, object]:
-    from numbergoup.ui_qt.arcade import shelf
+    from numbergoup import shelf
 
     return shelf.SHELF  # type: ignore[return-value]
 
@@ -101,19 +101,21 @@ class ArcadeTests(unittest.TestCase):
         cls.app = qt_app()
 
     def setUp(self) -> None:
+        from arcadeshell.spec import GameSpec
+
+        from numbergoup import shelf
         from numbergoup.ui_qt.app import MainWindow
-        from numbergoup.ui_qt.arcade import shelf
-        from numbergoup.ui_qt.arcade.spec import GameSpec
 
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         store = ProfileStore(Path(self._dir.name), cost=CHEAP)
         database, _ = store.create("Jim", "correct horse")
         self.spec = GameSpec(
-            Cabinet.SNAKE,
+            Cabinet.SNAKE.key,
+            Cabinet.SNAKE.label,
             lambda seed, _variant, _player: Bounce(seed),
             draw,
-            "Left and right steer",
+            controls="Left and right steer",
             ready="Press a key to start",
         )
         patch = mock.patch.dict(shelf.SHELF, {Cabinet.SNAKE: self.spec})
@@ -250,7 +252,7 @@ class ArcadeTests(unittest.TestCase):
         from numbergoup.games.snake_levels.modes import EXPLORE
         from numbergoup.games.snake_levels.roam import Roam
         from numbergoup.service.arcade import variant_setting
-        from numbergoup.ui_qt.arcade import snake
+        from numbergoup.shelf import snake
 
         self.book.set_setting(variant_setting(Cabinet.SNAKE), EXPLORE)
         level = mock.patch.object(self.book.arcade, "level", return_value=4)
@@ -269,7 +271,7 @@ class ArcadeTests(unittest.TestCase):
     def test_a_box_for_each_prize_the_game_earns(self) -> None:
         from dataclasses import replace
 
-        from numbergoup.ui_qt.arcade import shelf
+        from numbergoup import shelf
 
         boxed = replace(self.spec, prizes=lambda game: game.score)
         with mock.patch.dict(shelf.SHELF, {Cabinet.SNAKE: boxed}):
@@ -294,7 +296,7 @@ class ArcadeTests(unittest.TestCase):
         moss, sand = BY_KEY["snake.moss"], BY_KEY["snake.sand"]
         self.open()
         self.view.stop()
-        dialog = PrizesDialog(self.page.host, Cabinet.SNAKE)
+        dialog = PrizesDialog(self.page.app, Cabinet.SNAKE)
         self.addCleanup(dialog.deleteLater)
         self.assertFalse(dialog.open_button.isEnabled(), "no box yet")
         for _ in range(6):
@@ -321,7 +323,7 @@ class ArcadeTests(unittest.TestCase):
         from numbergoup.games.arcade.variants import CLASSIC
         from numbergoup.games.snake import Snake
         from numbergoup.service.arcade import variant_setting
-        from numbergoup.ui_qt.arcade import snake
+        from numbergoup.shelf import snake
 
         self.book.set_setting(variant_setting(Cabinet.SNAKE), CLASSIC)
         with mock.patch.dict(shelf_of(), {Cabinet.SNAKE: snake.SPEC}):

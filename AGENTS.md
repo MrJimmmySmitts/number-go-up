@@ -22,6 +22,8 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
   - `sketchkit`: drawing in a game's own units (`Sketch`, `Fit`, `Palette`, `Camera`),
     with Qt and Flet back ends.
   - `sealbox`: encryption in an app's own `Format`, key files, recovery codes.
+  - `arcadeshell`: a game's screens on the desktop (Qt) and the phone (Flet) from one
+    `GameSpec`; the app supplies a `GameHost` (`ui_qt/arcade/keeper`, `ui_mobile/views/game_view`).
 - `tests/`: the app's tests; `tests/integration/`: phone and computer together. The
   libraries' tests are in alloworld-kits.
 - `tools/`: builds, previews, the benchmark, and `tools/audit/`.

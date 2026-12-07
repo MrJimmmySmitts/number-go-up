@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.ui_qt.arcade.shelf import spec_for
+from numbergoup.shelf import spec_for
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.main_window.pages import Page, SquarePages

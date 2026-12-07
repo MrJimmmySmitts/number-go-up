@@ -1,6 +1,7 @@
 # The libraries from alloworld-kits (github.com/MrJimmmySmitts/alloworld-kits), pinned by
 # tag (the same as pyproject.toml's dependencies). To change a library and the app together,
 # `task setup:kits` installs them editable from a copy beside this repository instead.
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=arcadekit
-sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=sketchkit
-sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=sealbox
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=arcadekit
+sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=sketchkit
+sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=sealbox
+arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=arcadeshell

@@ -8,12 +8,12 @@ patience, and the door a placeholder.
 from __future__ import annotations
 
 from arcadekit.vector import Vec
+from arcadeshell.records import clock_text
 from sketchkit.palette import Palette
 from sketchkit.sketch import Sketch
 
 from numbergoup.games.store import GOODS, MOST_STOCK, STARS, Customer, Good, Note, Store
 from numbergoup.games.store_layout import WIDE, Box
-from numbergoup.wording.arcade import clock_text
 
 SMALL = 0.55  # text, in units
 PIP = 0.62  # a stock pip's size

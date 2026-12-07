@@ -11,7 +11,7 @@ import flet as ft
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.service.taproom import TaproomState
-from numbergoup.ui_mobile.arcade.shelf import on_phone
+from numbergoup.shelf import built
 from numbergoup.ui_mobile.tavern import Tavern
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.wording.arcade import record_note
@@ -73,7 +73,7 @@ class TavernScreen:
 
     def _game(self, cabinet: Cabinet, tavern: Tavern) -> ft.Control:
         colours = self.host.colours
-        ready = on_phone(cabinet)
+        ready = built(cabinet)
         shed = cabinet is Cabinet.SHED
         note = shed_note(tavern.shed) if shed else record_note(tavern.scores, cabinet)
         words = ft.Column(

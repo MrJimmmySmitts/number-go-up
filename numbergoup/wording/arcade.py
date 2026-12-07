@@ -1,16 +1,12 @@
-"""What the arcade games say: times, and how a finished game went (shared by both UIs)."""
+"""What the arcade games say: how a finished game went, and a game's record (both UIs)."""
 
 from __future__ import annotations
+
+from arcadeshell.records import clock_text
 
 from numbergoup.games.arcade.scores import Scores
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.service.arcade import Finished
-
-
-def clock_text(seconds: float) -> str:
-    """Return a time played, such as ``1:05``."""
-    minutes, rest = divmod(int(seconds), 60)
-    return f"{minutes}:{rest:02d}"
 
 
 def finished_text(done: Finished) -> str:

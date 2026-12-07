@@ -83,6 +83,20 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    keep opening. The panel has three views (Month, Entries, Plan) and turns the months; the
    default layout puts it small in the top right, beside a small Add tasks, and a saved
    layout gets it in the first free space.
-5. **The games**, one at a time: the renames, then Magical Locks, Expeditions, Dungeon
-   Delve and Arcane Supplies.
+5. **The games**, one at a time, each also a product of its own (decided 2026-12-08): a
+   standalone game in its own public repository, with its own progression, for the
+   desktop and Android, which this app imports and supplies with the character's level,
+   cosmetics, coin, prize boxes and synced scores. The shared libraries live in
+   [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits).
+   - **5a. The Forge** (Brick Breaker). Done so far: the libraries moved to alloworld-kits
+     (v0.1.0); the game screens became a library there, `arcadeshell` (v0.2.0), which
+     this app now uses, each game one `GameSpec` in `numbergoup/shelf/`. Next: The
+     Forge's own repository (`the-forge`: the rules, drawing, smith levels, local best
+     scores and blades, the classic and forge modes, desktop and APK builds), then this
+     app importing it.
+   - **5b. Greenhouse** (the Garden Shed).
+   - **5c. Magical Locks** (Minesweeper).
+   - **5d. Expeditions** (Snake).
+   - **5e. Dungeon Delve** (Pinball); needs a design first.
+   - **5f. Arcane Supplies** (the Storefront); needs a design first.
 6. **The phone.** The Town Square, the board, the calendar and the budget on Android.

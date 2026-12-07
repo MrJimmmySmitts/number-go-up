@@ -18,7 +18,7 @@ from numbergoup.storage.files import default_data_dir
 PACKAGES = {"cryptography": "cryptography", "PySide6": "PySide6-Essentials"}
 # The libraries from alloworld-kits (import name to the name shown); not on PyPI, so pip
 # installs them from the app's requirements file, which pins each one's release.
-LIBRARIES = {name: name for name in ("arcadekit", "sketchkit", "sealbox")}
+LIBRARIES = {name: name for name in ("arcadekit", "sketchkit", "sealbox", "arcadeshell")}
 REQUIREMENTS = "requirements/app.txt"
 
 

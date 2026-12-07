@@ -123,7 +123,7 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.assertTrue(present(self.window.panels).grid.isVisible())
 
     def test_a_game_not_built_yet_says_so(self) -> None:
-        from numbergoup.ui_qt.arcade import shelf
+        from numbergoup import shelf
 
         with mock.patch.dict(shelf.SHELF):  # (every game is built now: take one off the shelf)
             del shelf.SHELF[Cabinet.STORE]

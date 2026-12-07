@@ -35,8 +35,11 @@ from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa:
 
 from numbergoup.games.snake_levels.roam import Roam  # noqa: E402
 from numbergoup.palette import DARK  # noqa: E402
-from numbergoup.ui_mobile.arcade import shelf  # noqa: E402
-from numbergoup.ui_mobile.views.game_view import GameScreen  # noqa: E402
+from arcadeshell.flet.screen import MARGIN, GameScreen  # noqa: E402
+from arcadeshell.play import Play  # noqa: E402
+from numbergoup.games.cabinets import Cabinet  # noqa: E402
+from numbergoup.shelf import PHONE_SHELF  # noqa: E402
+from numbergoup.ui_mobile.views.game_view import game_screen  # noqa: E402
 
 FRAMES = 60
 FRAME = 1 / 60
@@ -53,6 +56,9 @@ class Host:
     def attempt(self, work: object) -> bool:
         """Do nothing (a finished game isn't saved here)."""
         return False
+
+    def toast(self, message: str, *, error: bool = False) -> None:
+        """Say nothing."""
 
 
 Act = Callable[[GameScreen, int], None]
@@ -113,15 +119,41 @@ def mines_pan(screen: GameScreen, frame: int) -> None:
 
 
 CASES = [
-    Case("snake playing", shelf.SNAKE, "classic", (360, 360), snake_go, 25, 0.5),
-    Case("snake explore", shelf.SNAKE, "levels", (360, 360), snake_go, 25, 0.5),
-    Case("snake explore sliding", shelf.SNAKE, "levels", (360, 360), snake_slide, 25, 4.0),
-    Case("mines expert idle", shelf.MINES, "expert", (360, 560), mines_start, 30, 0.1),
-    Case("mines expert panning", shelf.MINES, "expert", (360, 560), mines_pan, 40, 2.0),
-    Case("mines beginner idle", shelf.MINES, "beginner", (360, 560), mines_start, 25, 0.1),
-    Case("pinball", shelf.PINBALL, "", (360, 560), idle, 25, 0.1),
-    Case("bricks", shelf.BRICKS, "", (360, 560), idle, 25, 0.1),
-    Case("forge", shelf.BRICKS, "forge", (360, 560), serve, 25, 0.5),
+    Case("snake playing", PHONE_SHELF[Cabinet.SNAKE], "classic", (360, 360), snake_go, 25, 0.5),
+    Case("snake explore", PHONE_SHELF[Cabinet.SNAKE], "levels", (360, 360), snake_go, 25, 0.5),
+    Case(
+        "snake explore sliding",
+        PHONE_SHELF[Cabinet.SNAKE],
+        "levels",
+        (360, 360),
+        snake_slide,
+        25,
+        4.0,
+    ),
+    Case(
+        "mines expert idle", PHONE_SHELF[Cabinet.MINES], "expert", (360, 560), mines_start, 30, 0.1
+    ),
+    Case(
+        "mines expert panning",
+        PHONE_SHELF[Cabinet.MINES],
+        "expert",
+        (360, 560),
+        mines_pan,
+        40,
+        2.0,
+    ),
+    Case(
+        "mines beginner idle",
+        PHONE_SHELF[Cabinet.MINES],
+        "beginner",
+        (360, 560),
+        mines_start,
+        25,
+        0.1,
+    ),
+    Case("pinball", PHONE_SHELF[Cabinet.PINBALL], "", (360, 560), idle, 25, 0.1),
+    Case("bricks", PHONE_SHELF[Cabinet.BRICKS], "", (360, 560), idle, 25, 0.1),
+    Case("forge", PHONE_SHELF[Cabinet.BRICKS], "forge", (360, 560), serve, 25, 0.5),
 ]
 
 
@@ -132,9 +164,9 @@ def pack(thing: object) -> bytes:
 
 def measure(case: Case) -> tuple[float, float]:
     """Return (milliseconds, kilobytes) a frame of ``case`` takes, on average."""
-    screen = GameScreen(Host(), case.spec, seed=1)
+    screen = game_screen(Host(), case.spec, seed=1)  # type: ignore[arg-type] - enough of a host
     if case.variant:
-        screen.play = type(screen.play)(case.spec, 1, case.variant)
+        screen.play = Play(case.spec, 1, case.variant, touch=True, margin=MARGIN)
     screen.play.width, screen.play.height = case.size
     case.act(screen, 0)
     screen.frame(FRAME)

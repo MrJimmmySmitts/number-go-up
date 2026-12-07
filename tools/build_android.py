@@ -31,7 +31,7 @@ BUNDLED = MOBILE / "src" / "numbergoup"
 LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
 # The libraries the phone uses (from alloworld-kits, wherever they're installed), each beside
 # the core, less any Qt.
-LIBRARIES = ("arcadekit", "sketchkit", "sealbox")
+LIBRARIES = ("arcadekit", "sketchkit", "sealbox", "arcadeshell")
 LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
 RELEASE = "--release"

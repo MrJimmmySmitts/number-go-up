@@ -117,12 +117,12 @@ class GameToComputerTests(unittest.TestCase):
     def play_snake_into_the_wall(self) -> int:
         """Play Classic Snake on the phone's game screen until it ends; return the score."""
         from numbergoup.games.arcade.variants import CLASSIC
-        from numbergoup.ui_mobile.arcade.shelf import SNAKE
-        from numbergoup.ui_mobile.views.game_view import GameScreen
+        from numbergoup.shelf.snake import SPEC
+        from numbergoup.ui_mobile.views.game_view import game_screen
 
         self.phone.set_variant(Cabinet.SNAKE, CLASSIC)  # (the open world has no wall)
         host = FakeHost(self.phone)
-        screen = GameScreen(host, SNAKE, seed=1)
+        screen = game_screen(host, SPEC, seed=1)
         screen.play.width, screen.play.height = 360.0, 360.0
         screen.play.tap(10, 10)  # (sets it off)
         for _ in range(200):

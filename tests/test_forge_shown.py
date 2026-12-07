@@ -38,7 +38,6 @@ from numbergoup.games.forge.stats import SmithStats, for_level
 from numbergoup.games.ledger import Entry
 from numbergoup.games.prizes.catalogue import BY_KEY, SLOTS, Slot
 from numbergoup.palette import DARK, LIGHT
-from numbergoup.ui_mobile.arcade.shelf import BRICKS
 
 
 class Recorder:
@@ -225,10 +224,10 @@ class VariantTests(unittest.TestCase):
         self.assertIsInstance(make(1, CLASSIC, Player(4)), Bricks, "a separate mode")
 
     def test_both_uis_offer_them(self) -> None:
-        from numbergoup.ui_qt.arcade.bricks import SPEC
+        from numbergoup.shelf import PHONE_SHELF, SHELF
 
-        for spec in (SPEC, BRICKS):
-            with self.subTest(type(spec).__name__):
+        for spec in (SHELF[Cabinet.BRICKS], PHONE_SHELF[Cabinet.BRICKS]):
+            with self.subTest(spec.name):
                 self.assertEqual(spec.variants, MODES)
                 self.assertIsInstance(spec.make(1, FORGE, Player()), Forge)
                 self.assertIs(spec.prizes, boxes_earned)
