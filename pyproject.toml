@@ -12,8 +12,8 @@ dependencies = [
     "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sketchkit",
     "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sealbox",
     "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadeshell",
-    # The Forge, Brick Breaker as its own game, by commit (as requirements/libs.txt).
-    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@06acddc9409d151394dbd35bcfb3ea8c1fc2a075",
+    # The Forge, Brick Breaker as its own game, by tag (as requirements/libs.txt).
+    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.1.0",
 ]
 
 [project.optional-dependencies]
