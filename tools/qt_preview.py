@@ -5,8 +5,8 @@ Usage:
 
 By default it uses a new temporary data folder, so your real profiles are never
 touched. ``--seed`` puts an old unencrypted database there first (a journal
-bullet, a few finished tasks and some events), to show the first-run import and
-some XP.
+bullet, a few finished tasks, some events and a budget), to show the first-run
+import and some XP.
 ``--data`` uses (and keeps) a folder of your choosing. ``--shots`` walks through
 the login screens and the main window in light and dark, saves a PNG of each,
 and exits.
@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from PySide6.QtWidgets import QApplication, QCheckBox, QLineEdit, QPushButton, QWidget
 
+from numbergoup.domain.budget import Flow
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.domain.notes import NoteColour
 from numbergoup.profiles import ProfileStore
@@ -58,6 +59,20 @@ if args.seed and not (folder / DATABASE_NAME).exists():
     old.calendar.add_event(old.today(), "Market day")
     old.calendar.add_event(old.today(), "Dentist", "14:30")
     old.calendar.add_event(old.today() + timedelta(days=3), "Guild meeting", "19:00")
+    for name, flow, amount in (
+        ("Wages", Flow.INCOME, "3,200"),
+        ("Rent", Flow.SPENDING, "1,450"),
+        ("Groceries", Flow.SPENDING, "400"),
+        ("Eating out", Flow.SPENDING, "120"),
+    ):
+        old.budget.add_category(name, flow, amount)
+    for name, amount, note in (
+        ("Wages", "3,200", ""),
+        ("Rent", "1,450", ""),
+        ("Groceries", "86.40", "market"),
+        ("Eating out", "138.50", "birthday dinner"),
+    ):
+        old.budget.add_entry(old.today(), name, amount, note)
     today_bit = 1 << old.today().weekday()
     for title, days in (("Sweep the floor", today_bit), ("Take out the bins", today_bit << 1 | 1)):
         old.tasks.set_schedule(old.tasks.find(title)[0].task.id, days & 0b1111111 or 1)

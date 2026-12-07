@@ -163,6 +163,13 @@ def games_stylesheet(p: Palette) -> str:
         background: {p.track}; border: none; border-radius: 4px; max-height: 8px;
     }}
     QProgressBar#growth::chunk {{ background: {p.green}; border-radius: 4px; }}
+    QProgressBar#budget {{
+        background: {p.track}; border: none; border-radius: 3px; max-height: 6px;
+    }}
+    QProgressBar#budget::chunk {{ background: {p.primary}; border-radius: 3px; }}
+    QProgressBar#budget[flow="income"]::chunk {{ background: {p.green}; }}
+    QProgressBar#budget[over="true"]::chunk {{ background: {p.red}; }}
+    QLabel#budgetLeft {{ color: {p.text}; font-size: 15pt; font-weight: 700; }}
     QFrame#plotCard {{
         background: {p.raised}; border: 1px solid {p.border}; border-radius: 14px;
     }}

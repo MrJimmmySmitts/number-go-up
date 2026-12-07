@@ -21,7 +21,7 @@ from numbergoup.domain.text import now_text
 from numbergoup.storage.retag import retag_catalogue
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 10  # 7: uids, stamps, tombstones (sync); 8: new stats; 9: ledger; 10: events
+SCHEMA_VERSION = 11  # 7: sync; 8: new stats; 9: ledger; 10: events; 11: the budget
 
 
 SCHEMA = """
@@ -98,6 +98,32 @@ CREATE TABLE IF NOT EXISTS events (
     updated_at  TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_by_day ON events (day, time);
+
+CREATE TABLE IF NOT EXISTS budget_categories (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL CHECK (length(trim(name)) > 0 AND length(name) <= 40),
+    flow        TEXT    NOT NULL CHECK (flow IN ('income', 'spending')),
+    amount      INTEGER NOT NULL                                    -- cents a month
+                        CHECK (typeof(amount) = 'integer'
+                               AND amount BETWEEN 0 AND 100000000000),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS budget_entries (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day         TEXT    NOT NULL CHECK (date(day) IS day),          -- ISO date
+    category    TEXT    NOT NULL                                    -- its category's name
+                        CHECK (length(trim(category)) > 0 AND length(category) <= 40),
+    flow        TEXT    NOT NULL CHECK (flow IN ('income', 'spending')),
+    amount      INTEGER NOT NULL                                    -- cents
+                        CHECK (typeof(amount) = 'integer'
+                               AND amount BETWEEN 1 AND 100000000000),
+    note        TEXT    NOT NULL DEFAULT '' CHECK (length(note) <= 200),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS budget_entries_by_day ON budget_entries (day);
 
 CREATE TABLE IF NOT EXISTS settings (
     key         TEXT    PRIMARY KEY,

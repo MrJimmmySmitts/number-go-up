@@ -1,7 +1,8 @@
 # The Town Square: design
 
-Status (2026-12-07): phases 1 to 3 are built (the Town Square, coin, Side Quests; the
-Adventurer's Board and panels placed more than once; the Calendar); phases 4 to 6 are next. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
+Status (2026-12-07): phases 1 to 4 are built (the Town Square, coin, Side Quests; the
+Adventurer's Board and panels placed more than once; the Calendar; the Budget); phases 5
+and 6 are next. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
 differ; the games' own rules there still hold.
 
 ## 1. Decisions (2026-12-07)
@@ -68,7 +69,18 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    bullets, linking to the journal. The default layout puts it beside the board, with the
    journal wide below, and Notes and Side Quests small; a saved layout gets it in the first
    free space.
-4. **Budget.** Its own tables, synced, with the same care.
+4. **Budget (built).** Two new tables (schema 11): `budget_categories` (the plan: a name,
+   income or spending, and an amount a month) and `budget_entries` (money in or out on a
+   day, under its category's name, with a note). Both sync, as `budget_category` and
+   `budget_entry` changes (protocol 4); amounts are whole cents, and the database refuses
+   anything of another shape (a fraction of a cent, a negative or huge amount, a bad day or
+   flow). Entries name their category rather than point at it, so an entry from another
+   device, or one whose category was deleted, still shows, as not in the plan; renaming a
+   category takes its entries along. The same name planned on two devices adds up. No
+   currency is named. `tests/fixtures/schema_v10.sql` is a profile from before, which must
+   keep opening. The panel has three views (Month, Entries, Plan) and turns the months; the
+   default layout puts it small in the top right, beside a small Add tasks, and a saved
+   layout gets it in the first free space.
 5. **The games**, one at a time: the renames, then Magical Locks, Expeditions, Dungeon
    Delve and Arcane Supplies.
 6. **The phone.** The Town Square, the board, the calendar and the budget on Android.

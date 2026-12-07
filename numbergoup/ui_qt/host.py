@@ -110,6 +110,10 @@ class CalendarHost(HasBook, Coloured, Feedback, JournalDays, Protocol):
     """What the Calendar panel uses."""
 
 
+class BudgetHost(HasBook, Coloured, Feedback, Protocol):
+    """What the Budget panel uses."""
+
+
 class DialogHost(HasBook, Coloured, Feedback, Protocol):
     """What the new-task dialog uses."""
 

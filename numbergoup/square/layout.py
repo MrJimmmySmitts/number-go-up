@@ -79,6 +79,7 @@ class PanelKind(Enum):
     QUESTS = ("taproom", "Side Quests", True)  # stored by its name from when it was the Taproom
     ROUTINE = ("routine", "Add tasks", False)
     CALENDAR = ("calendar", "Calendar", False)
+    BUDGET = ("budget", "Budget", False)
 
     def __init__(self, key: str, label: str, repeatable: bool) -> None:
         """Unpack the member's value into named attributes."""
@@ -205,7 +206,8 @@ def make(placements: Iterable[Placement]) -> Layout:
 DEFAULT = make(
     (
         Placement(PanelKind.STATS, 0, 0, Size.WIDE),
-        Placement(PanelKind.ROUTINE, 2, 0, Size.WIDE),
+        Placement(PanelKind.ROUTINE, 2, 0, Size.SMALL),
+        Placement(PanelKind.BUDGET, 3, 0, Size.SMALL),
         Placement(PanelKind.BOARD, 0, 1, Size.SQUARE),
         Placement(PanelKind.CALENDAR, 2, 1, Size.SQUARE),
         Placement(PanelKind.JOURNAL, 0, 3, Size.WIDE),

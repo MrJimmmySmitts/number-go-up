@@ -140,8 +140,9 @@ class StoredTests(unittest.TestCase):
         self.assertEqual(where(layout, "challenges"), (2, 3, Size.WIDE))
         self.assertEqual(where(layout, "taproom"), (2, 0, Size.SMALL))
         self.assertEqual(layout.get("taproom").kind, K.QUESTS)  # type: ignore[union-attr]
-        self.assertEqual(len(list(layout)), len(OLD_DEFAULT) + 1, "nothing lost")
+        self.assertEqual(len(list(layout)), len(OLD_DEFAULT) + 2, "nothing lost")
         self.assertEqual(where(layout, "calendar"), (0, 4, Size.WIDE), "new since: below")
+        self.assertEqual(where(layout, "budget"), (2, 4, Size.WIDE), "and beside it")
 
     def test_panels_added_since_a_layout_was_saved_are_put_in(self) -> None:
         layout = parse(format_2([("journal", 0, 0, "long")]))

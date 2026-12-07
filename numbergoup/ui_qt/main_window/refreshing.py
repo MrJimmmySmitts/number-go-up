@@ -18,6 +18,7 @@ from PySide6.QtCore import QPoint
 
 from numbergoup.service.hub import (
     TOPIC_ARCADE,
+    TOPIC_BUDGET,
     TOPIC_EVENTS,
     TOPIC_JOURNAL_XP,
     TOPIC_NOTES,
@@ -93,6 +94,8 @@ class Refreshing:
             self.panels.notes.refresh_list()
         elif topic == TOPIC_EVENTS and self.panels is not None:
             self.panels.calendar.refresh()
+        elif topic == TOPIC_BUDGET and self.panels is not None:
+            self.panels.budget.refresh()
 
     def refresh(self, *, animate: bool = True) -> None:
         """Redraw everything that depends on logged tasks and XP."""
@@ -171,6 +174,8 @@ class Refreshing:
             self.panels.journal.show_day(today)
         if self.panels is not None and self.panels.calendar.picked == previous:
             self.panels.calendar.pick(today)
+        if self.panels is not None:
+            self.panels.budget.follow_today(previous)
         self._journal_tier.reset()
         with contextlib.suppress(OSError, sqlite3.Error):
             self.book.back_up()
