@@ -1,8 +1,9 @@
 """One panel in the Town Square's grid, with the cover Unlock Mode puts over it.
 
 In Unlock Mode the cover hides the panel's own controls (so nothing is done by
-accident) and offers a drag handle, a size picker, and a grip in the
-bottom-right corner to drag the panel bigger or smaller. The slot only reports
+accident) and offers a drag handle, a size picker, a grip in the bottom-right
+corner to drag the panel bigger or smaller, and, on a panel there's another of,
+a way to take it away. The slot only reports
 what the user does; :class:`~numbergoup.ui_qt.square.arranger.Arranger`
 decides what happens.
 """
@@ -16,15 +17,15 @@ from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen, QPol
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
 from sketchkit.palette import Palette
 
-from numbergoup.square import PanelKind, Size
+from numbergoup.square.layout import PanelKind, Size
 from numbergoup.ui_qt.square.size_icon import size_icon
 from numbergoup.ui_qt.style import set_kind
 
 DRAG_THRESHOLD = 6
 GRIP_SIZE = 28
 
-SizeChoices = Callable[[PanelKind], list[tuple[Size, bool]]]
-"""The sizes a panel may take now: each with whether there's room for it."""
+SizeChoices = Callable[[str], list[tuple[Size, bool]]]
+"""The sizes the panel placed as a name may take now: each with whether there's room for it."""
 
 
 def size_text(size: Size) -> str:
@@ -99,11 +100,12 @@ class UnlockCover(QFrame):
     drag_ended = Signal(QPoint)
 
     def __init__(
-        self, kind: PanelKind, choices: SizeChoices, palette: Palette, parent: QWidget
+        self, kind: PanelKind, name: str, choices: SizeChoices, palette: Palette, parent: QWidget
     ) -> None:
-        """Cover ``parent``; ``choices`` lists the sizes when the picker opens."""
+        """Cover ``parent`` (the panel placed as ``name``); ``choices`` lists its sizes."""
         super().__init__(parent)
         self.kind = kind
+        self.name = name
         self._palette = palette
         self._choices = choices
         self._pressed: QPoint | None = None
@@ -115,9 +117,9 @@ class UnlockCover(QFrame):
         box.setContentsMargins(12, 8, 12, 8)
         box.setSpacing(12)
         box.addStretch(1)
-        for text, name in (("⠿", "unlockHandle"), (kind.label, "unlockName")):
+        for text, style in (("⠿", "unlockHandle"), (kind.label, "unlockName")):
             label = QLabel(text)
-            label.setObjectName(name)
+            label.setObjectName(style)
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             box.addWidget(label)
@@ -128,9 +130,17 @@ class UnlockCover(QFrame):
         self.size_menu.aboutToShow.connect(self._fill_menu)
         self.size_button.setMenu(self.size_menu)
         box.addWidget(self.size_button, alignment=Qt.AlignmentFlag.AlignVCenter)
+        self.remove_button = QPushButton("✕ Remove")
+        self.remove_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.remove_button.setToolTip(f"Take this {kind.label} away (another stays)")
+        set_kind(self.remove_button, kind="picker")
+        self.remove_button.clicked.connect(lambda _checked=False: self.on_remove())
+        self.remove_button.hide()
+        box.addWidget(self.remove_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         box.addStretch(1)
         self.grip = ResizeGrip(self)
         self.on_size: Callable[[Size], None] = lambda _size: None
+        self.on_remove: Callable[[], None] = lambda: None
         self.hide()
 
     def show_size(self, size: Size) -> None:
@@ -147,7 +157,7 @@ class UnlockCover(QFrame):
 
     def _fill_menu(self) -> None:
         self.size_menu.clear()
-        for size, room in self._choices(self.kind):
+        for size, room in self._choices(self.name):
             icon = size_icon(size, self._palette.primary, self._palette.border)
             action = self.size_menu.addAction(icon, size_text(size))
             action.setCheckable(True)
@@ -189,25 +199,27 @@ class PanelSlot(QWidget):
     """Holds one panel; covers it while Unlock Mode is on."""
 
     def __init__(
-        self, kind: PanelKind, panel: QWidget, choices: SizeChoices, palette: Palette
+        self, kind: PanelKind, name: str, panel: QWidget, choices: SizeChoices, palette: Palette
     ) -> None:
-        """Hold ``panel`` (a ``kind``)."""
+        """Hold ``panel`` (a ``kind``, placed as ``name``)."""
         super().__init__()
         self.kind = kind
+        self.name = name
         self.panel = panel
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.addWidget(panel)
-        self.cover = UnlockCover(kind, choices, palette, self)
+        self.cover = UnlockCover(kind, name, choices, palette, self)
 
     def set_size(self, size: Size) -> None:
         """Let the panel switch to (or from) its compact form for ``size``."""
         fit_panel(self.panel, size)
 
-    def set_unlocked(self, on: bool, size: Size | None = None) -> None:
-        """Show or hide the cover (labelled with ``size``)."""
+    def set_unlocked(self, on: bool, size: Size | None = None, *, removable: bool = False) -> None:
+        """Show or hide the cover (labelled with ``size``; with Remove if ``removable``)."""
         if size is not None:
             self.cover.show_size(size)
+        self.cover.remove_button.setVisible(removable)
         self.cover.setVisible(on)
         if on:
             self.cover.setGeometry(self.rect())

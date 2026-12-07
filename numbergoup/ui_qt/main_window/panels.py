@@ -1,21 +1,24 @@
 """The Town Square's panels, built together and laid out in a grid.
 
+The Character panel, the journal, notes and Add tasks are made once each. The
+Adventurer's Board and Side Quests can be placed more than once: a panel is
+made for each copy the layout places (:meth:`SquarePanels.make_slot`), and the
+copies are found in the grid, so one taken away is gone from here too.
+
 See :mod:`numbergoup.ui_qt.square`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING
 
-from numbergoup.square import PanelKind, Size
+from numbergoup.square.layout import Layout, PanelKind, Size
 from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
-from numbergoup.ui_qt.gallery.board import GalleryBoard
-from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
+from numbergoup.ui_qt.gallery.adventurers import AdventurersBoard
 from numbergoup.ui_qt.quests.panel import SideQuestsPanel
 from numbergoup.ui_qt.routine.panel import RoutinePanel
 from numbergoup.ui_qt.square.grid import SquareGrid
@@ -27,54 +30,64 @@ if TYPE_CHECKING:
 
     from numbergoup.ui_qt.host import PanelsHost
 
+SizeChoices = Callable[[str], list[tuple[Size, bool]]]
 
-@dataclass
+
 class SquarePanels:
     """Every panel in The Town Square, and the grid that holds them."""
 
-    strip: CharacterStrip
-    boards: list[GalleryBoard | ChallengeStrip]
-    """Daily tasks, weekly duties and challenges, in that order."""
-    journal: JournalPanel
-    notes: NotesPanel
-    quests: SideQuestsPanel
-    routine: RoutinePanel
-    grid: SquareGrid
-
-    @classmethod
-    def build(
-        cls,
+    def __init__(
+        self,
         host: PanelsHost,
         journal_day: date,
-        size_choices: Callable[[PanelKind], list[tuple[Size, bool]]],
+        layout: Layout,
+        size_choices: SizeChoices,
         palette: Palette,
-    ) -> SquarePanels:
-        """Make every panel for ``host``, the journal open on ``journal_day``."""
-        strip = CharacterStrip(host)
-        boards: list[GalleryBoard | ChallengeStrip] = [
-            GalleryBoard(host, GalleryBoard.DAILY),
-            GalleryBoard(host, GalleryBoard.DUTIES),
-            ChallengeStrip(host),
-        ]
-        journal = JournalPanel(host, journal_day)
-        notes = NotesPanel(host)
-        quests = SideQuestsPanel(host)
-        routine = RoutinePanel(host)
-        panels: dict[PanelKind, QWidget] = {
-            PanelKind.STATS: strip,
-            PanelKind.QUESTS: quests,
-            PanelKind.ROUTINE: routine,
-            PanelKind.DAILY: boards[0],
-            PanelKind.DUTIES: boards[1],
-            PanelKind.CHALLENGES: boards[2],
-            PanelKind.JOURNAL: journal,
-            PanelKind.NOTES: notes,
+    ) -> None:
+        """Make the panels ``layout`` places, for ``host``, the journal open on ``journal_day``."""
+        self._host = host
+        self._choices = size_choices
+        self._palette = palette
+        self.strip = CharacterStrip(host)
+        self.journal = JournalPanel(host, journal_day)
+        self.notes = NotesPanel(host)
+        self.routine = RoutinePanel(host)
+        once: dict[PanelKind, QWidget] = {
+            PanelKind.STATS: self.strip,
+            PanelKind.JOURNAL: self.journal,
+            PanelKind.NOTES: self.notes,
+            PanelKind.ROUTINE: self.routine,
         }
-        grid = SquareGrid(
-            (PanelSlot(kind, panel, size_choices, palette) for kind, panel in panels.items()),
-            palette,
-        )
-        return cls(strip, boards, journal, notes, quests, routine, grid)
+        slots = [
+            PanelSlot(kind, kind.key, panel, size_choices, palette) for kind, panel in once.items()
+        ]
+        slots += [
+            self.make_slot(placement.kind, placement.name)
+            for placement in layout
+            if placement.kind.repeatable
+        ]
+        self.grid = SquareGrid(slots, palette)
+
+    def make_slot(self, kind: PanelKind, name: str) -> PanelSlot:
+        """Make a new panel of a repeatable ``kind``, placed as ``name``, in its slot."""
+        panel: QWidget
+        if kind is PanelKind.BOARD:
+            panel = AdventurersBoard(self._host, name)
+        elif kind is PanelKind.QUESTS:
+            panel = SideQuestsPanel(self._host)
+        else:
+            raise ValueError(f"{kind.label} is made once, with the window")
+        return PanelSlot(kind, name, panel, self._choices, self._palette)
+
+    @property
+    def boards(self) -> list[AdventurersBoard]:
+        """Return every Adventurer's Board, in the order they were placed."""
+        return [s.panel for s in self.grid.slots.values() if isinstance(s.panel, AdventurersBoard)]
+
+    @property
+    def quests(self) -> list[SideQuestsPanel]:
+        """Return every Side Quests panel."""
+        return [s.panel for s in self.grid.slots.values() if isinstance(s.panel, SideQuestsPanel)]
 
     def refresh(self, *, animate: bool) -> None:
         """Redraw the panels that depend on logged tasks and XP (not Side Quests)."""

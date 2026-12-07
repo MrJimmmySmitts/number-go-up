@@ -43,7 +43,6 @@ class GalleryBoard(QFrame):
     """A titled carousel of task cards, a page at a time: daily tasks or weekly duties."""
 
     DAILY = "daily"
-    DUTIES = "duties"
 
     def __init__(self, host: BoardHost, kind: str, parent: QWidget | None = None) -> None:
         """Build the board; call :meth:`refresh` after tasks change."""
@@ -67,9 +66,11 @@ class GalleryBoard(QFrame):
         box.setSpacing(8)
         top = QHBoxLayout()
         top.setSpacing(8)
+        self._top = top
         heading = QLabel("Daily tasks" if kind == self.DAILY else "Weekly duties")
         heading.setObjectName("heading")
         top.addWidget(heading)
+        self._heading = heading
         self._subtitle = QLabel("")
         self._subtitle.setObjectName("faint")
         top.addWidget(self._subtitle)
@@ -114,6 +115,11 @@ class GalleryBoard(QFrame):
         row.addWidget(self._rarity_button)
         self._paint_filters()
         return row
+
+    def show_in_heading(self, widget: QWidget) -> None:
+        """Show ``widget`` in place of the heading (the Adventurer's Board's view switch)."""
+        self._heading.hide()
+        self._top.insertWidget(0, widget)
 
     def fit_to(self, *, short: bool, narrow: bool) -> None:
         """Show the compact form when the panel is one row tall or one column wide."""

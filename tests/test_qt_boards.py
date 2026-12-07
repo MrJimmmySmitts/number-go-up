@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -49,6 +50,13 @@ CHEAP = ScryptCost(n=2**10)
 WEDNESDAY = date(2026, 12, 2)  # mid-week, so the week has days before and after it
 
 
+OLD_LAYOUT = json.dumps({"format": 2, "panels": [
+    {"panel": key, "column": column, "row": row, "size": size}
+    for key, column, row, size in (
+        ("stats", 0, 0, "wide"), ("taproom", 2, 0, "small"), ("routine", 3, 0, "small"),
+        ("daily", 0, 1, "square"), ("journal", 2, 1, "wide"), ("notes", 2, 2, "wide"),
+        ("duties", 0, 3, "wide"), ("challenges", 2, 3, "wide"),
+    )]})  # fmt: skip
 EVERYDAY_IDEAS = {item.title for item in CATALOGUE if item.question in ("every_day", "would_like")}
 
 
@@ -75,14 +83,16 @@ class QtBoardTests(unittest.TestCase):
         for state in self.book.tasks.states():  # enough cards for a few pages
             if state.task.title in EVERYDAY_IDEAS:
                 self.book.tasks.set_starred(state.task.id, True)
+        # The task panels as format 2 stored them: three boards, one on each view.
+        self.book.set_setting("tavern.layout", OLD_LAYOUT)
         self.window = MainWindow(self.book)
         self.window.resize(1440, 900)
         self.window.show()
         self.settle()
         daily, duties, challenges = present(self.window.panels).boards
-        self.daily = of_type(daily, GalleryBoard)
-        self.duties = of_type(duties, GalleryBoard)
-        self.challenges = of_type(challenges, ChallengeStrip)
+        self.daily = of_type(daily.view, GalleryBoard)
+        self.duties = of_type(duties.view, GalleryBoard)
+        self.challenges = of_type(challenges.view, ChallengeStrip)
 
     def tearDown(self) -> None:
         self.window.close()

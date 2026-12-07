@@ -6,9 +6,10 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.domain.constants import APP_NAME
+from numbergoup.square.layout import PanelKind
 from numbergoup.ui_qt.square.settings_menu import SettingsButton
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.wording.coin import coin_text
@@ -57,11 +58,19 @@ class TitleBar(QFrame):
 
         self.records = self._button("◆  Records", host.open_records)
         self.reset = self._button("↺  Reset layout", self._reset)
+        self.add = self._button("＋  Add panel", lambda: None)
+        self.add.setToolTip("Place another Adventurer's Board or Side Quests")
+        self.add_menu = QMenu(self.add)
+        for kind in PanelKind:
+            if kind.repeatable:
+                action = self.add_menu.addAction(kind.label)
+                action.triggered.connect(lambda _checked=False, kind=kind: host.add_panel(kind))
+        self.add.setMenu(self.add_menu)
         self.unlock = self._button(UNLOCK_TEXT, lambda: host.set_unlocked(not host.unlocked))
         self.settings = SettingsButton(host)
         self.mini = self._button("Mini view", host.open_mini)
         set_kind(self.mini, accent=True)
-        for button in (self.records, self.reset, self.unlock, self.settings, self.mini):
+        for button in (self.records, self.add, self.reset, self.unlock, self.settings, self.mini):
             row.addWidget(button, alignment=Qt.AlignmentFlag.AlignVCenter)
         self.show_unlocked(host.unlocked)
 
@@ -93,3 +102,4 @@ class TitleBar(QFrame):
         )
         set_kind(self.unlock, on=on)
         self.reset.setVisible(on)
+        self.add.setVisible(on)

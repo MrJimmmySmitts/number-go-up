@@ -35,9 +35,11 @@ class ChallengeStrip(QFrame):
         box.setSpacing(8)
         top = QHBoxLayout()
         top.setSpacing(8)
+        self._top = top
         heading = QLabel("Challenges")
         heading.setObjectName("heading")
         top.addWidget(heading)
+        self._heading = heading
         self._subtitle = QLabel("")
         self._subtitle.setObjectName("faint")
         top.addWidget(self._subtitle)
@@ -49,6 +51,11 @@ class ChallengeStrip(QFrame):
         box.addLayout(top)
         box.addWidget(self.gallery, 1)
         self.refresh()
+
+    def show_in_heading(self, widget: QWidget) -> None:
+        """Show ``widget`` in place of the heading (the Adventurer's Board's view switch)."""
+        self._heading.hide()
+        self._top.insertWidget(0, widget)
 
     def fit_to(self, *, short: bool, narrow: bool) -> None:
         """Show the compact form when the panel is one row tall or one column wide."""

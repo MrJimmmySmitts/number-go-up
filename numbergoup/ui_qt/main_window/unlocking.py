@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from numbergoup.ui_qt.main_window.layout import UNLOCK_HINT
 
 if TYPE_CHECKING:
-    from numbergoup.square import Layout
+    from numbergoup.square.layout import Layout, PanelKind
     from numbergoup.ui_qt.main_window.layout import SquareLayout
     from numbergoup.ui_qt.square.title_bar import TitleBar
 
@@ -55,6 +55,10 @@ class Unlocking:
     def reset_layout(self) -> None:
         """Put the panels back where a new profile has them."""
         self.square_layout.reset()
+
+    def add_panel(self, kind: PanelKind) -> None:
+        """Place another panel of ``kind`` in the first free space (in Unlock Mode)."""
+        self.square_layout.add(kind)
 
     @property
     def layout_shown(self) -> Layout:

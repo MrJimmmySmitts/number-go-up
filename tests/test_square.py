@@ -1,4 +1,4 @@
-"""Tests for the Town Square's layout model (numbergoup.square)."""
+"""Tests for the Town Square's layout as values, and as stored (numbergoup.square)."""
 
 from __future__ import annotations
 
@@ -7,46 +7,63 @@ import os
 import sys
 import unittest
 from pathlib import Path
-from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.square import (
+from numbergoup.square.arrange import add
+from numbergoup.square.layout import (
     COLUMNS,
     DEFAULT,
     MAX_ROWS,
     VISIBLE_ROWS,
+    Layout,
     LayoutError,
     PanelKind,
     Placement,
     Size,
     make,
-    move,
-    nearest_size,
-    parse,
-    resize,
-    sizes_that_fit,
 )
+from numbergoup.square.stored import parse, to_text
 
 K = PanelKind
 
+OLD_DEFAULT = [  # the default layout of format 2, before the Adventurer's Board
+    ("stats", 0, 0, "wide"), ("taproom", 2, 0, "small"), ("routine", 3, 0, "small"),
+    ("daily", 0, 1, "square"), ("journal", 2, 1, "wide"), ("notes", 2, 2, "wide"),
+    ("duties", 0, 3, "wide"), ("challenges", 2, 3, "wide"),
+]  # fmt: skip
 
-def where(layout, kind: PanelKind) -> tuple[int, int, Size]:  # type: ignore[no-untyped-def]
-    placement = layout.get(kind)
-    assert placement is not None
+
+def where(layout: Layout, name: str) -> tuple[int, int, Size]:
+    """Return where the panel ``name`` is, and its size."""
+    placement = layout.get(name)
+    assert placement is not None, name
     return placement.column, placement.row, placement.size
 
 
+def format_2(panels: list[tuple[str, int, int, str]]) -> str:
+    """Return ``panels`` stored as format 2 did."""
+    return json.dumps({"format": 2, "panels": [
+        {"panel": key, "column": column, "row": row, "size": size}
+        for key, column, row, size in panels]})  # fmt: skip
+
+
+def format_3(panels: list[dict[str, object]]) -> str:
+    """Return ``panels`` stored in format 3."""
+    return json.dumps({"format": 3, "panels": panels})
+
+
 class LayoutTests(unittest.TestCase):
-    def test_the_default_fills_one_screen_with_every_panel(self) -> None:
+    def test_the_default_fills_one_screen_with_one_of_each_panel(self) -> None:
+        self.assertEqual([p.kind for p in DEFAULT].count(K.BOARD), 1)
         self.assertEqual({p.kind for p in DEFAULT}, set(PanelKind))
         self.assertEqual(DEFAULT.rows, VISIBLE_ROWS, "no scrolling to start with")
         cells = [cell for p in DEFAULT for cell in p.cells()]
         self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS, "every cell used once")
-        self.assertEqual(where(DEFAULT, K.STATS), (0, 0, Size.WIDE))
-        self.assertEqual(where(DEFAULT, K.QUESTS), (2, 0, Size.SMALL))
-        self.assertEqual(where(DEFAULT, K.ROUTINE), (3, 0, Size.SMALL))
+        self.assertEqual(where(DEFAULT, "stats"), (0, 0, Size.WIDE))
+        self.assertEqual(where(DEFAULT, "board"), (0, 1, Size.SQUARE))
+        self.assertEqual(where(DEFAULT, "taproom"), (2, 3, Size.WIDE))
 
     def test_the_sizes_and_their_names(self) -> None:
         self.assertEqual(
@@ -61,150 +78,104 @@ class LayoutTests(unittest.TestCase):
         for kind in PanelKind:
             self.assertEqual(kind.sizes, tuple(Size), "every panel can take every size")
 
-    def test_make_refuses_overlaps_repeats_and_the_edges(self) -> None:
+    def test_which_panels_can_be_placed_again(self) -> None:
+        self.assertEqual({k for k in PanelKind if k.repeatable}, {K.BOARD, K.QUESTS})
+        self.assertEqual(K.BOARD.label, "Adventurer's Board")
+
+    def test_a_placement_is_named_after_its_kind_unless_named(self) -> None:
+        self.assertEqual(Placement(K.QUESTS, 0, 0, Size.SMALL).name, "taproom")
+        self.assertEqual(Placement(K.BOARD, 0, 0, Size.SMALL, "board-2").name, "board-2")
+
+    def test_make_refuses_overlaps_and_the_edges(self) -> None:
         stats = Placement(K.STATS, 0, 0, Size.BANNER)
         with self.assertRaisesRegex(LayoutError, "cover Character"):
             make([stats, Placement(K.JOURNAL, 3, 0, Size.SMALL)])
-        with self.assertRaisesRegex(LayoutError, "twice"):
-            make([stats, Placement(K.STATS, 0, 1, Size.BANNER)])
         with self.assertRaisesRegex(LayoutError, "doesn't fit"):
             make([Placement(K.JOURNAL, 3, 0, Size.WIDE)])
         with self.assertRaisesRegex(LayoutError, "doesn't fit"):
             make([Placement(K.JOURNAL, 0, MAX_ROWS, Size.SMALL)])
 
+    def test_make_refuses_names_that_are_bad_or_taken(self) -> None:
+        for name in ("Board", "2nd", "board two", "board;drop", "x" * 25, "-board"):
+            with self.assertRaisesRegex(LayoutError, "name of its own", msg=name):
+                make([Placement(K.BOARD, 0, 0, Size.SMALL, name)])
+        with self.assertRaisesRegex(LayoutError, "name of its own"):
+            make([Placement(K.BOARD, 0, 0, Size.SMALL, "b"),
+                  Placement(K.QUESTS, 1, 0, Size.SMALL, "b")])  # fmt: skip
+        with self.assertRaisesRegex(LayoutError, "name of its own"):  # placed twice
+            make([Placement(K.STATS, 0, 0, Size.SMALL), Placement(K.STATS, 1, 0, Size.SMALL)])
+
+    def test_a_panel_shown_once_goes_by_its_own_name(self) -> None:
+        with self.assertRaisesRegex(LayoutError, "its own name"):
+            make([Placement(K.STATS, 0, 0, Size.SMALL, "stats-2")])
+        with self.assertRaisesRegex(LayoutError, "its own name"):
+            make([Placement(K.JOURNAL, 0, 0, Size.SMALL, "board")])
+
+    def test_copies_of_a_repeatable_panel(self) -> None:
+        layout = make([Placement(K.BOARD, 0, 0, Size.WIDE),
+                       Placement(K.BOARD, 2, 0, Size.WIDE, "board-2")])  # fmt: skip
+        self.assertEqual([p.name for p in layout.of_kind(K.BOARD)], ["board", "board-2"])
+        self.assertEqual(layout.of_kind(K.NOTES), [])
+        self.assertIsNone(layout.get("board-3"))
+
     def test_rows_grow_with_the_panels(self) -> None:
         layout = make([Placement(K.JOURNAL, 0, 5, Size.SQUARE)])
         self.assertEqual(layout.rows, 7)
 
-    def test_stored_and_read_back(self) -> None:
-        self.assertEqual(parse(DEFAULT.to_text()), DEFAULT)
-        changed = resize(DEFAULT, K.STATS, Size.WIDE)
-        self.assertEqual(parse(changed.to_text()), changed)
 
-    def test_anything_broken_or_old_reads_as_the_default(self) -> None:
-        old = json.dumps({"format": 1, "panels": [
-            {"panel": "stats", "column": 0, "row": 0, "size": "banner"}]})  # fmt: skip
-        for text in (None, "", "not json", "[]", old,
-                     json.dumps({"format": 2, "panels": [{"panel": "nope"}]}),
-                     json.dumps({"format": 2, "panels": [
-                         {"panel": "daily", "column": 0, "row": 0, "size": "tall"}]}),
-                     ):  # fmt: skip
-            self.assertEqual(parse(text), DEFAULT, text)
+class StoredTests(unittest.TestCase):
+    def test_stored_and_read_back(self) -> None:
+        self.assertEqual(parse(to_text(DEFAULT)), DEFAULT)
+        copies = add(add(DEFAULT, K.BOARD), K.QUESTS)
+        self.assertEqual(parse(to_text(copies)), copies, "copies keep their names")
+        self.assertEqual(json.loads(to_text(DEFAULT))["format"], 3)
+
+    def test_the_old_task_panels_become_three_boards(self) -> None:
+        layout = parse(format_2(OLD_DEFAULT))
+        boards = layout.of_kind(K.BOARD)
+        self.assertEqual([p.name for p in boards], ["daily", "duties", "challenges"])
+        self.assertEqual(where(layout, "daily"), (0, 1, Size.SQUARE), "each kept its place")
+        self.assertEqual(where(layout, "duties"), (0, 3, Size.WIDE))
+        self.assertEqual(where(layout, "challenges"), (2, 3, Size.WIDE))
+        self.assertEqual(where(layout, "taproom"), (2, 0, Size.SMALL))
+        self.assertEqual(layout.get("taproom").kind, K.QUESTS)  # type: ignore[union-attr]
+        self.assertEqual(len(list(layout)), len(OLD_DEFAULT), "nothing added or lost")
 
     def test_panels_added_since_a_layout_was_saved_are_put_in(self) -> None:
-        layout = parse(json.dumps({"format": 2, "panels": [
-            {"panel": "journal", "column": 0, "row": 0, "size": "long"}]}))  # fmt: skip
+        layout = parse(format_2([("journal", 0, 0, "long")]))
         self.assertEqual({p.kind for p in layout}, set(PanelKind))
-        self.assertEqual(where(layout, K.JOURNAL), (0, 0, Size.LONG), "kept where it was")
-        self.assertEqual(where(layout, K.STATS), (1, 0, Size.WIDE), "first free space")
-        saved = [p for p in DEFAULT if p.kind not in (K.QUESTS, K.ROUTINE)]  # from before them
-        older = parse(json.dumps({"format": 2, "panels": [
-            {"panel": p.kind.key, "column": p.column, "row": p.row, "size": p.size.key}
-            for p in saved]}))  # fmt: skip
-        self.assertEqual(where(older, K.QUESTS), (2, 0, Size.WIDE), "its space was free")
-        self.assertEqual(where(older, K.ROUTINE), (0, 4, Size.WIDE), "no room: below the rest")
+        self.assertEqual(where(layout, "journal"), (0, 0, Size.LONG), "kept where it was")
+        self.assertEqual(where(layout, "stats"), (1, 0, Size.WIDE), "first free space")
+        self.assertEqual(where(layout, "board"), (1, 1, Size.WIDE))
 
-    def test_the_taproom_saved_before_is_side_quests_now(self) -> None:
-        layout = parse(json.dumps({"format": 2, "panels": [
-            {"panel": "taproom", "column": 1, "row": 2, "size": "square"}]}))  # fmt: skip
-        self.assertEqual(where(layout, K.QUESTS), (1, 2, Size.SQUARE))
-        self.assertEqual(K.QUESTS.label, "Side Quests")
+    def test_a_missing_kind_gets_a_name_still_free(self) -> None:
+        board = {"panel": "board", "name": "taproom", "column": 0, "row": 0, "size": "small"}
+        layout = parse(format_3([board]))
+        self.assertEqual(layout.get("taproom").kind, K.BOARD)  # type: ignore[union-attr]
+        self.assertEqual([p.name for p in layout.of_kind(K.QUESTS)], ["taproom-2"])
 
-
-class MoveTests(unittest.TestCase):
-    def test_moving_into_empty_cells(self) -> None:
-        layout = resize(DEFAULT, K.STATS, Size.WIDE)
-        self.assertEqual(where(move(layout, K.STATS, 2, 0), K.STATS), (2, 0, Size.WIDE))
-
-    def test_dropping_on_a_panel_trades_places_and_both_keep_their_sizes(self) -> None:
-        moved = move(DEFAULT, K.DUTIES, 2, 1)  # Weekly duties (2×1) onto the journal (2×1)
-        self.assertEqual(where(moved, K.DUTIES), (2, 1, Size.WIDE))
-        self.assertEqual(where(moved, K.JOURNAL), (0, 3, Size.WIDE))
-
-    def test_trading_with_a_bigger_panel_pushes_things_down(self) -> None:
-        moved = move(DEFAULT, K.JOURNAL, 0, 1)  # the journal (2×1) onto Daily tasks (2×2)
-        self.assertEqual(where(moved, K.JOURNAL), (0, 1, Size.WIDE))
-        # Daily tasks takes the journal's place, which runs into Notes: Notes goes down a
-        # row, into Challenges, which goes down in turn.
-        self.assertEqual(where(moved, K.DAILY), (2, 1, Size.SQUARE))
-        self.assertEqual(where(moved, K.NOTES)[:2], (2, 3))
-        self.assertEqual(where(moved, K.CHALLENGES)[:2], (2, 4))
-        self.assertGreater(moved.rows, 4, "the Town Square now scrolls")
-        cells = [cell for p in moved for cell in p.cells()]
-        self.assertEqual(len(cells), len(set(cells)), "nothing overlaps")
-
-    def test_moving_stays_inside_the_sides(self) -> None:
-        layout = resize(DEFAULT, K.STATS, Size.WIDE)
-        self.assertEqual(where(move(layout, K.STATS, 9, -3), K.STATS)[:2], (2, 0))
-
-    def test_moving_below_everything_makes_a_new_row(self) -> None:
-        moved = move(DEFAULT, K.NOTES, 0, 4)
-        self.assertEqual(where(moved, K.NOTES), (0, 4, Size.WIDE))
-        self.assertEqual(moved.rows, 5)
-
-    def test_a_row_left_empty_below_the_screen_closes_up(self) -> None:
-        layout = move(DEFAULT, K.DUTIES, 0, 4)
-        self.assertEqual(layout.rows, 5, "challenges still in row 3")
-        layout = move(layout, K.CHALLENGES, 2, 4)  # row 3 now empty
-        self.assertEqual(where(layout, K.DUTIES)[:2], (0, 3))
-        self.assertEqual(where(layout, K.CHALLENGES)[:2], (2, 3))
-        self.assertEqual(layout.rows, VISIBLE_ROWS, "no scrolling past nothing")
-
-    def test_empty_rows_on_the_screen_stay(self) -> None:
-        layout = make([Placement(K.STATS, 0, 0, Size.BANNER), Placement(K.NOTES, 0, 3, Size.WIDE)])
-        moved = move(layout, K.NOTES, 2, 3)
-        self.assertEqual(where(moved, K.NOTES)[:2], (2, 3))
-
-    def test_moving_onto_itself_changes_nothing(self) -> None:
-        self.assertEqual(move(DEFAULT, K.DAILY, 0, 1), DEFAULT)
-
-
-class ResizeTests(unittest.TestCase):
-    def test_growing_pushes_what_it_covers_down(self) -> None:
-        grown = resize(DEFAULT, K.DAILY, Size.BANNER)
-        self.assertEqual(where(grown, K.DAILY), (0, 1, Size.BANNER))
-        self.assertEqual(where(grown, K.JOURNAL), (2, 2, Size.WIDE))
-        self.assertEqual(where(grown, K.NOTES), (2, 3, Size.WIDE))
-        self.assertEqual(where(grown, K.CHALLENGES), (2, 4, Size.WIDE))
-        self.assertEqual(grown.rows, 5)
-        self.assertEqual(where(grown, K.STATS), (0, 0, Size.WIDE), "above it, untouched")
-
-    def test_shrinking_leaves_a_gap(self) -> None:
-        shrunk = resize(DEFAULT, K.DAILY, Size.SMALL)
-        self.assertEqual(where(shrunk, K.DAILY), (0, 1, Size.SMALL))
-        self.assertIsNone(shrunk.at(1, 1))
-        self.assertEqual(where(shrunk, K.JOURNAL), where(DEFAULT, K.JOURNAL))
-
-    def test_growing_near_the_side_slides_back_inside(self) -> None:
-        layout = make([Placement(K.JOURNAL, 3, 0, Size.SMALL)])
-        self.assertEqual(
-            where(resize(layout, K.JOURNAL, Size.SQUARE), K.JOURNAL), (2, 0, Size.SQUARE)
-        )
-
-    def test_no_room_left(self) -> None:
-        with mock.patch("numbergoup.square.MAX_ROWS", VISIBLE_ROWS):  # a grid that can't grow
-            with self.assertRaisesRegex(LayoutError, "no room left"):
-                resize(DEFAULT, K.NOTES, Size.BANNER)
-            self.assertNotIn(Size.BANNER, sizes_that_fit(DEFAULT, K.NOTES))
-            self.assertIn(Size.SMALL, sizes_that_fit(DEFAULT, K.NOTES))
-
-    def test_the_tallest_stack_still_fits(self) -> None:
-        stacked = DEFAULT
-        for kind in PanelKind:
-            stacked = resize(stacked, kind, Size.LONG)
-        self.assertLessEqual(stacked.rows, MAX_ROWS)
-
-    def test_every_size_fits_the_default(self) -> None:
-        self.assertEqual(sizes_that_fit(DEFAULT, K.DUTIES), list(Size))
-
-    def test_a_dragged_corner_snaps_to_the_nearest_size(self) -> None:
-        self.assertIs(nearest_size(K.JOURNAL, 2, 2), Size.SQUARE, "exact")
-        self.assertIs(nearest_size(K.JOURNAL, 1, 2), Size.LONG)
-        self.assertIs(nearest_size(K.JOURNAL, 3, 1), Size.WIDE, "ties go to the smaller")
-        self.assertIs(nearest_size(K.JOURNAL, 4, 2), Size.BANNER)
-        self.assertIs(nearest_size(K.JOURNAL, 1, 4), Size.LONG)
-        self.assertIs(nearest_size(K.JOURNAL, 4, 4), Size.BANNER)
-        self.assertIs(nearest_size(K.JOURNAL, 0, 0), Size.SMALL)
+    def test_anything_broken_hostile_or_old_reads_as_the_default(self) -> None:
+        good = {"panel": "board", "name": "board", "column": 0, "row": 0, "size": "wide"}
+        too_many = [dict(good, name=f"b{n}", row=n % MAX_ROWS) for n in range(49)]
+        texts = [
+            None, "", "not json", "[]", "{}", 42,
+            json.dumps({"format": 1, "panels": [
+                {"panel": "stats", "column": 0, "row": 0, "size": "banner"}]}),
+            json.dumps({"format": 4, "panels": [good]}),
+            format_2([("nope", 0, 0, "wide")]),
+            format_2([("daily", 0, 0, "tall")]),
+            format_3([{k: v for k, v in good.items() if k != "name"}]),
+            format_3([dict(good, name="'; DROP TABLE settings; --")]),
+            format_3([dict(good, name=["board"])]),
+            format_3([dict(good, column="0; 1")]),
+            format_3([dict(good, row=-1)]),
+            format_3([good, good]),
+            format_3([dict(good, panel="stats", name="board")]),
+            format_3(too_many),
+            json.dumps({"format": 3, "panels": "board"}),
+        ]  # fmt: skip
+        for text in texts:
+            self.assertEqual(parse(text), DEFAULT, text)
 
 
 if __name__ == "__main__":

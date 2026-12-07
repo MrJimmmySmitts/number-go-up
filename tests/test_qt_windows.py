@@ -152,7 +152,7 @@ class QtWindowTests(unittest.TestCase):
         self.assertIn("Fri", dialog.schedule_note())
 
     def test_board_new_button_opens_the_dialog_with_the_search_text(self) -> None:
-        daily = of_type(present(self.window.panels).boards[0], GalleryBoard)
+        daily = of_type(present(self.window.panels).boards[0].view, GalleryBoard)
         QTest.keyClicks(present(daily._search), "kayak")
         with mock.patch.object(self.window, "new_task") as opened:
             daily._new_task()

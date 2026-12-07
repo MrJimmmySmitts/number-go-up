@@ -28,7 +28,7 @@ from numbergoup.domain.skills import Skill
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.square import PanelKind
+from numbergoup.square.layout import Size
 
 CHEAP = ScryptCost(n=2**10)
 PASSWORD = "correct horse"
@@ -63,8 +63,8 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.window.call(self.book.tasks.log, task.id)
 
     def test_the_panel_shows_every_game(self) -> None:
-        panel = present(self.window.panels).quests
-        self.assertIs(present(self.window.panels).grid.slots[PanelKind.QUESTS].panel, panel)
+        panel = present(self.window.panels).quests[0]
+        self.assertIs(present(self.window.panels).grid.slots["taproom"].panel, panel)
         self.assertTrue(panel.isVisible())
         self.assertEqual([card.cabinet for card in panel.cards], list(Cabinet))
         notes = dict.fromkeys(Cabinet, "Not played yet")
@@ -72,7 +72,10 @@ class SideQuestsWindowTests(unittest.TestCase):
         for card in panel.cards:
             self.assertTrue(card.play.isEnabled(), "every game is built")
             self.assertEqual(card.note.text(), notes[card.cabinet])
-        self.assertGreater(panel.gallery.pages, 1, "a page of games at a time")
+        self.window.set_unlocked(True)
+        present(self.window.square_layout.arranger).choose_size("taproom", Size.SMALL)
+        self.app.processEvents()
+        self.assertGreater(panel.gallery.pages, 1, "small: a page of games at a time")
 
     def test_the_coin_is_in_the_title_bar(self) -> None:
         coin = present(self.window.title_bar).coin
@@ -81,7 +84,7 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.assertIn("40", coin.text(), "finishing a task pays coin at once")
 
     def test_play_opens_a_game_and_back_returns_to_the_panels(self) -> None:
-        card = present(self.window.panels).quests.cards[0]
+        card = present(self.window.panels).quests[0].cards[0]
         card.play.click()
         self.assertTrue(self.window.game_open)
         self.assertFalse(

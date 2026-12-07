@@ -1,14 +1,14 @@
 """The main window, The Town Square: title bar, the panels, status line. Opens maximised.
 
-The title bar (:mod:`~numbergoup.ui_qt.square.title_bar`) has Records, Unlock
-Mode, Settings (sound, volume, theme, linking a phone) and Mini view, and the coin. The panels
-(the character strip, Side Quests, Add tasks, daily tasks, weekly duties,
-challenges, the bullet journal and notes) sit in a grid laid out by the profile's saved
-:class:`~numbergoup.square.Layout`; Unlock Mode moves and resizes them. The task
-panels use press-and-hold to complete, with rewards and a task menu. It also
-opens the Records window, the new-task dialog and Mini view. A game's page takes
-the panels' place until Back or Esc, and so does the routine survey (a new
-profile opens on it).
+The title bar (:mod:`~numbergoup.ui_qt.square.title_bar`) has Records, Unlock Mode,
+Settings (sound, volume, theme, linking a phone) and Mini view, and the coin. The panels
+(the character strip, Add tasks, the Adventurer's Board, the bullet journal, notes and
+Side Quests, the board and Side Quests perhaps more than once) sit in a grid laid out by
+the profile's saved :class:`~numbergoup.square.layout.Layout`; Unlock Mode moves,
+resizes, adds and removes them. The task panels use press-and-hold to complete, with
+rewards and a task menu. It also opens the Records window, the new-task dialog and Mini
+view. A game's page takes the panels' place until Back or Esc, and so does the routine
+survey (a new profile opens on it).
 
 Each concern lives in its own module under :mod:`numbergoup.ui_qt.main_window`.
 What other components may call on the window (``ui_qt.host``) comes from its
@@ -151,10 +151,11 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         page, column = styled_page(palette)
         self.title_bar = TitleBar(self)
         column.addWidget(self.title_bar)
-        self.panels = SquarePanels.build(
-            self, self._journal_day, self.square_layout.size_choices, palette
+        layout = self.square_layout
+        self.panels = SquarePanels(
+            self, self._journal_day, layout.shown, layout.size_choices, palette
         )
-        self.square_layout.arrange(self.panels.grid)
+        self.square_layout.arrange(self.panels.grid, self.panels.make_slot)
         self.pages = SquarePages(self, self.panels.grid)
         column.addWidget(self.pages, 1)
         self._status = StatusLine()

@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from numbergoup.games.cabinets import Cabinet
     from numbergoup.service.book import Book
     from numbergoup.sound import SoundPlayer
+    from numbergoup.square.layout import PanelKind
     from numbergoup.ui_qt.hold import HoldTarget
     from numbergoup.ui_qt.phone_link import PhoneLink
 
@@ -175,6 +176,9 @@ class TitleHost(SettingsHost, Protocol):
 
     def reset_layout(self) -> None:
         """Put the panels back where a new profile has them."""
+
+    def add_panel(self, kind: PanelKind) -> None:
+        """Place another panel of ``kind`` (in Unlock Mode)."""
 
     def open_records(self) -> None:
         """Show the Records window."""

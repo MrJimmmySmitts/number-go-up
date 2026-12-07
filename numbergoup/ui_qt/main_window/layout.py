@@ -10,8 +10,9 @@ from typing import TYPE_CHECKING
 from PySide6.QtWidgets import QApplication
 
 from numbergoup.service.book import Book
-from numbergoup.square import Layout, PanelKind, Size, parse
-from numbergoup.ui_qt.square.arranger import Arranger
+from numbergoup.square.layout import Layout, PanelKind, Size
+from numbergoup.square.stored import parse, to_text
+from numbergoup.ui_qt.square.arranger import Arranger, MakeSlot
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import Feedback
@@ -20,7 +21,8 @@ if TYPE_CHECKING:
 LAYOUT_SETTING = "tavern.layout"  # its name from when the home page was the Tavern
 UNLOCK_HINT = (
     "Unlock Mode: drag a panel to move it (onto another to swap them; anything in the way"
-    " moves down); drag its corner or pick a size to resize it. Lock the layout when done."
+    " moves down); drag its corner or pick a size to resize it; Add panel places another"
+    " board or Side Quests. Lock the layout when done."
 )
 
 
@@ -35,10 +37,15 @@ class SquareLayout:
         self.arranger: Arranger | None = None
         """Moves the panels of the grid now showing (``None`` before one's built)."""
 
-    def arrange(self, grid: SquareGrid) -> None:
-        """Lay out a newly built ``grid`` as the layout was last shown."""
+    def arrange(self, grid: SquareGrid, make_slot: MakeSlot) -> None:
+        """Lay out a newly built ``grid`` as the layout was last shown.
+
+        ``make_slot`` makes the panel for a copy placed while it's showing.
+        """
         self._layout = self.shown
-        self.arranger = Arranger(grid, self._layout, save=self._save, refuse=self._refuse)
+        self.arranger = Arranger(
+            grid, self._layout, save=self._save, refuse=self._refuse, make_slot=make_slot
+        )
 
     def forget(self) -> None:
         """Let go of the grid (the window is closing)."""
@@ -68,13 +75,18 @@ class SquareLayout:
         if self.arranger is not None:
             self.arranger.reset()
 
-    def size_choices(self, kind: PanelKind) -> list[tuple[Size, bool]]:
-        """Return the sizes ``kind``'s panel could take, and whether each fits."""
-        return self.arranger.size_choices(kind) if self.arranger is not None else []
+    def size_choices(self, name: str) -> list[tuple[Size, bool]]:
+        """Return the sizes the panel placed as ``name`` could take, and whether each fits."""
+        return self.arranger.size_choices(name) if self.arranger is not None else []
+
+    def add(self, kind: PanelKind) -> None:
+        """Place another panel of ``kind`` (in Unlock Mode)."""
+        if self.arranger is not None:
+            self.arranger.add(kind)
 
     def _save(self, layout: Layout) -> None:
         self._layout = layout
-        self._feedback.call(self._book.set_setting, LAYOUT_SETTING, layout.to_text())
+        self._feedback.call(self._book.set_setting, LAYOUT_SETTING, to_text(layout))
 
     def _refuse(self, reason: str) -> None:
         self._feedback.say(reason, error=True)

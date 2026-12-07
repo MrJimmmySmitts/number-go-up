@@ -31,7 +31,6 @@ from numbergoup.domain.schedule import EVERY_DAY
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.routine import Answer, mark_survey_due
-from numbergoup.square import PanelKind
 
 CHEAP = ScryptCost(n=2**10)
 FRIDAY = 1 << 4
@@ -192,7 +191,7 @@ class SurveyTests(unittest.TestCase):
         self.open(new=False)
         self.assertFalse(self.window.survey_open)
         panel = present(self.window.panels).routine
-        self.assertIs(present(self.window.panels).grid.slots[PanelKind.ROUTINE].panel, panel)
+        self.assertIs(present(self.window.panels).grid.slots["routine"].panel, panel)
         self.assertTrue(panel.isVisible())
         self.assertEqual(panel._subtitle.text(), "0 tasks so far")
 
@@ -253,10 +252,14 @@ class SurveyTests(unittest.TestCase):
         self.open(new=False)
         texts = [w.text() for w in self.window.findChildren(type(self.page.title))]
         self.assertIn(NO_DAILY, texts)
+        board = present(self.window.panels).boards[0]
+        board.show_view("challenges")  # built when first shown
+        texts = [w.text() for w in self.window.findChildren(type(self.page.title))]
         self.assertIn(NONE_YET, texts)
+        board.show_view("daily")
         self.book.routine.answer("every_day", [Answer("Feed the chooks")])
         self.settle()
-        daily = [card.task for card in present(self.window.panels).boards[0].cards()]
+        daily = [card.task for card in board.cards()]
         self.assertEqual([(t.title, t.weekdays) for t in daily], [("Feed the chooks", EVERY_DAY)])
 
 
