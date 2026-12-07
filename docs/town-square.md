@@ -112,8 +112,8 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
        [greenhouse](https://github.com/MrJimmmySmitts/greenhouse) (0.1.0), with three new
        crops (bean, pepper, pumpkin) and three stands open to start, one more a level. The
        app's own shed code is gone: its service, page and phone screen use the
-       Greenhouse's tracker, panel and screen. Both games are pinned by commit until
-       their next tags.
+       Greenhouse's tracker, panel and screen. The Forge (v0.1.1) and the
+       Greenhouse (v0.1.0) are pinned by their release tags.
    - **5c. Magical Locks** (Minesweeper).
    - **5d. Expeditions** (Snake).
    - **5e. Dungeon Delve** (Pinball); needs a design first.

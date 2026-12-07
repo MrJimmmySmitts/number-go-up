@@ -5,8 +5,8 @@ arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirec
 sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sketchkit
 sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sealbox
 arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadeshell
-# The games of their own, pinned by commit until their next tags: The Forge
+# The games of their own, pinned by release tag: The Forge
 # (github.com/MrJimmmySmitts/the-forge), Brick Breaker, and the Greenhouse
 # (github.com/MrJimmmySmitts/greenhouse). Both bring savekit, from the same kits tag.
-theforge @ git+https://github.com/MrJimmmySmitts/the-forge@c252eefec0a0f3d65559dc2b151bb23a2c56171e
-greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@01190dff54fb52b7a9a44cb26645eba174e82a99
+theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.1.1
+greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.1.0

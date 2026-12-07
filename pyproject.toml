@@ -13,9 +13,9 @@ dependencies = [
     "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sealbox",
     "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadeshell",
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker) and the
-    # Greenhouse, by commit until their next tags.
-    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@c252eefec0a0f3d65559dc2b151bb23a2c56171e",
-    "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@01190dff54fb52b7a9a44cb26645eba174e82a99",
+    # Greenhouse, by release tag.
+    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.1.1",
+    "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.1.0",
 ]
 
 [project.optional-dependencies]
