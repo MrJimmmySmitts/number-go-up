@@ -132,9 +132,9 @@ class ArcadeTests(unittest.TestCase):
 
     def open(self) -> None:
         card = self.snake_card()
-        self.assertTrue(card.play.isEnabled())
+        self.assertTrue(card.ready)
         self.assertEqual(card.note.text(), "Not played yet")
-        card.play.click()
+        QTest.mouseClick(card, Qt.MouseButton.LeftButton)
         self.app.processEvents()
         self.page = present(self.window.pages).game
         self.view = self.page.view

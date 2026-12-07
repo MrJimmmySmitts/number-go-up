@@ -15,6 +15,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
     from qt_fakes import qt_app
 except ImportError:  # the Qt UI is optional
@@ -70,7 +72,7 @@ class SideQuestsWindowTests(unittest.TestCase):
         notes = dict.fromkeys(Cabinet, "Not played yet")
         notes[Cabinet.SHED] = "Nothing planted yet"
         for card in panel.cards:
-            self.assertTrue(card.play.isEnabled(), "every game is built")
+            self.assertTrue(card.ready, "every game is built")
             self.assertEqual(card.note.text(), notes[card.cabinet])
         self.window.set_unlocked(True)
         present(self.window.square_layout.arranger).choose_size("taproom", Size.SMALL)
@@ -83,9 +85,35 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.earn("Swim across the bay")
         self.assertIn("40", coin.text(), "finishing a task pays coin at once")
 
-    def test_play_opens_a_game_and_back_returns_to_the_panels(self) -> None:
+    def test_each_card_is_a_button_and_fits_inside_the_panel(self) -> None:
+        panel = present(self.window.panels).quests[0]
+        view = panel.gallery.rail.viewport()
+        for card in panel.cards:
+            self.assertEqual(card.cursor().shape(), Qt.CursorShape.PointingHandCursor)
+            self.assertTrue(card.chevron.isVisibleTo(card), "a chevron says it opens")
+            self.assertEqual(card.focusPolicy(), Qt.FocusPolicy.StrongFocus)
+            self.assertLessEqual(card.height(), view.height(), card.cabinet.label)
+            self.assertTrue(card.note.isVisible(), "the record shows, not cut off")
+        self.window.set_unlocked(True)
+        present(self.window.square_layout.arranger).choose_size("taproom", Size.SMALL)
+        self.window.set_unlocked(False)
+        self.app.processEvents()
+        self.assertLessEqual(panel.cards[0].height(), view.height(), "small too")
+
+    def test_enter_on_a_card_opens_its_game(self) -> None:
         card = present(self.window.panels).quests[0].cards[0]
-        card.play.click()
+        QTest.keyClick(card, Qt.Key.Key_Return)
+        self.assertTrue(self.window.game_open)
+
+    def test_a_press_let_go_off_the_card_opens_nothing(self) -> None:
+        card = present(self.window.panels).quests[0].cards[0]
+        QTest.mousePress(card, Qt.MouseButton.LeftButton)
+        QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=card.rect().bottomRight() * 2)
+        self.assertFalse(self.window.game_open)
+
+    def test_clicking_a_card_opens_a_game_and_back_returns_to_the_panels(self) -> None:
+        card = present(self.window.panels).quests[0].cards[0]
+        QTest.mouseClick(card, Qt.MouseButton.LeftButton)
         self.assertTrue(self.window.game_open)
         self.assertFalse(
             present(self.window.panels).grid.isVisible(), "the game takes the panels' place"

@@ -119,7 +119,8 @@ real tasks do.
   (1 for Common up to 40 for Legendary), shown on each card and in the title bar. Undoing a
   task takes it back. Tasks still give XP too, for your one character level.
 - **Side Quests.** The games, as a panel of cards a page at a time (like the task boards),
-  each with its record and **Play**: Snake, Minesweeper, Brick Breaker, Pinball, the Garden
+  each with its record; the whole card is the button (a pointing hand, a › by the name, and
+  a highlight on hover), and it fits the panel's height: Snake, Minesweeper, Brick Breaker, Pinball, the Garden
   Shed and the Storefront. They're being re-themed for the Town Square in turn
   (Expeditions, Magical Locks, The Forge, Dungeon Delve, the Greenhouse and Arcane
   Supplies). Your character level makes the games that grow (Snake's open world and the
@@ -155,7 +156,7 @@ real tasks do.
   counter: click the shelf with what the customer at the front wants to sell it, haggle
   for more (too much and they leave), order crates before the shelves run out, and don't
   keep anyone waiting too long.
-  **Play** opens a game in place of the panels: Space pauses (so does switching away), Enter
+  Clicking a card (or Enter on it) opens the game in place of the panels: Space pauses (so does switching away), Enter
   starts again once it's over, and Esc goes back. Best scores and times are kept and sync.
 - **Legacy: the Taproom.** The Taproom's takings, upgrades and tiers are hidden on the
   computer. What they earned and cost still counts in your coin, and the phone shows them

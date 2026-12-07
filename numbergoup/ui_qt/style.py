@@ -157,6 +157,10 @@ def games_stylesheet(p: Palette) -> str:
         background: {p.raised}; border: 1px solid {p.border}; border-radius: 16px;
     }}
     QFrame#roomCard[built="true"] {{ border: 1px solid {p.green}; }}
+    QFrame#roomCard[built="true"]:hover, QFrame#roomCard[built="true"]:focus {{
+        background: {p.primary_soft}; border: 2px solid {p.primary};
+    }}
+    QLabel#roomChevron {{ color: {p.primary}; font-size: 20pt; font-weight: 700; }}
     QLabel#roomIcon {{ font-size: 22pt; border-radius: 14px; }}
     QLabel#built {{ color: {p.green}; font-weight: 600; }}
     QProgressBar#growth {{
