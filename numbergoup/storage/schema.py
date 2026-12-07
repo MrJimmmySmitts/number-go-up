@@ -21,7 +21,7 @@ from numbergoup.domain.text import now_text
 from numbergoup.storage.retag import retag_catalogue
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 9  # 7: uids, stamps and tombstones, for sync; 8: the new stats; 9: the ledger
+SCHEMA_VERSION = 10  # 7: uids, stamps, tombstones (sync); 8: new stats; 9: ledger; 10: events
 
 
 SCHEMA = """
@@ -86,6 +86,18 @@ CREATE TABLE IF NOT EXISTS ledger (
     at          TEXT    NOT NULL               -- ISO time, UTC
 );
 CREATE INDEX IF NOT EXISTS ledger_by_game ON ledger (game);
+
+CREATE TABLE IF NOT EXISTS events (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day         TEXT    NOT NULL CHECK (date(day) IS day),          -- ISO date
+    time        TEXT    NOT NULL DEFAULT ''                         -- '' (all day) or HH:MM
+                        CHECK (time = '' OR (time GLOB '[0-2][0-9]:[0-5][0-9]'
+                                             AND time < '24:00')),
+    title       TEXT    NOT NULL CHECK (length(trim(title)) > 0 AND length(title) <= 200),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS events_by_day ON events (day, time);
 
 CREATE TABLE IF NOT EXISTS settings (
     key         TEXT    PRIMARY KEY,

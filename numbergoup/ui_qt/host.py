@@ -10,6 +10,8 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
 if TYPE_CHECKING:
+    from datetime import date
+
     from PySide6.QtCore import QPoint
     from PySide6.QtWidgets import QWidget
     from sketchkit.palette import Palette
@@ -95,6 +97,17 @@ class TaskMenuHost(HasBook, Coloured, Feedback, Undo, Protocol):
 
 class EditorHost(HasBook, Coloured, Feedback, Protocol):
     """What the journal and notes panels use."""
+
+
+class JournalDays(Protocol):
+    """Opening the bullet journal on a day."""
+
+    def show_journal_day(self, day: date) -> None:
+        """Open the bullet journal on ``day``."""
+
+
+class CalendarHost(HasBook, Coloured, Feedback, JournalDays, Protocol):
+    """What the Calendar panel uses."""
 
 
 class DialogHost(HasBook, Coloured, Feedback, Protocol):
@@ -220,7 +233,16 @@ class RoutineHost(HasBook, Coloured, Feedback, NewTasks, SurveyVisits, Protocol)
 
 
 class PanelsHost(
-    HasBook, Coloured, Feedback, TaskMenus, Holds, NewTasks, QuestVisits, SurveyVisits, Protocol
+    HasBook,
+    Coloured,
+    Feedback,
+    TaskMenus,
+    Holds,
+    NewTasks,
+    QuestVisits,
+    SurveyVisits,
+    JournalDays,
+    Protocol,
 ):
     """What The Town Square's panels use between them (each takes its own part of this)."""
 

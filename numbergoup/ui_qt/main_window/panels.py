@@ -1,6 +1,6 @@
 """The Town Square's panels, built together and laid out in a grid.
 
-The Character panel, the journal, notes and Add tasks are made once each. The
+The Character panel, the journal, notes, Add tasks and the calendar are made once each. The
 Adventurer's Board and Side Quests can be placed more than once: a panel is
 made for each copy the layout places (:meth:`SquarePanels.make_slot`), and the
 copies are found in the grid, so one taken away is gone from here too.
@@ -15,6 +15,7 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from numbergoup.square.layout import Layout, PanelKind, Size
+from numbergoup.ui_qt.calendar.panel import CalendarPanel
 from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
@@ -52,11 +53,13 @@ class SquarePanels:
         self.journal = JournalPanel(host, journal_day)
         self.notes = NotesPanel(host)
         self.routine = RoutinePanel(host)
+        self.calendar = CalendarPanel(host)
         once: dict[PanelKind, QWidget] = {
             PanelKind.STATS: self.strip,
             PanelKind.JOURNAL: self.journal,
             PanelKind.NOTES: self.notes,
             PanelKind.ROUTINE: self.routine,
+            PanelKind.CALENDAR: self.calendar,
         }
         slots = [
             PanelSlot(kind, kind.key, panel, size_choices, palette) for kind, panel in once.items()
@@ -95,6 +98,7 @@ class SquarePanels:
         for board in self.boards:
             board.refresh()
         self.routine.refresh()
+        self.calendar.refresh()
 
     def save_pending(self) -> date:
         """Save journal bullets and any unsaved note now; return the journal's day."""

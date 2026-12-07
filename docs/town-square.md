@@ -1,7 +1,7 @@
 # The Town Square: design
 
-Status (2026-12-07): phases 1 and 2 are built (the Town Square, coin, Side Quests; the
-Adventurer's Board and panels placed more than once); phases 3 to 6 are next. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
+Status (2026-12-07): phases 1 to 3 are built (the Town Square, coin, Side Quests; the
+Adventurer's Board and panels placed more than once; the Calendar); phases 4 to 6 are next. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
 differ; the games' own rules there still hold.
 
 ## 1. Decisions (2026-12-07)
@@ -59,7 +59,15 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    view only when it's first shown. Saved layouts convert: the three task panels become
    three boards named `daily`, `duties` and `challenges`, each on its old view. The
    default layout has one board, and Side Quests is wide in the bottom right.
-3. **Calendar.** A new `events` table, synced; a fixture of the old schema keeps opening.
+3. **Calendar (built).** A new `events` table (schema 10: a day, a time or all day, a
+   title), synced as `event` changes (protocol 3, so both devices need this version); the
+   database itself refuses an event of any other shape, so one from another device can't
+   slip in. `tests/fixtures/schema_v9.sql` is a profile from before, which must keep
+   opening. The panel shows a month beside the picked day: events, duties due from today
+   on (every-day tasks aren't marked, or every day would be), tasks done and journal
+   bullets, linking to the journal. The default layout puts it beside the board, with the
+   journal wide below, and Notes and Side Quests small; a saved layout gets it in the first
+   free space.
 4. **Budget.** Its own tables, synced, with the same care.
 5. **The games**, one at a time: the renames, then Magical Locks, Expeditions, Dungeon
    Delve and Arcane Supplies.

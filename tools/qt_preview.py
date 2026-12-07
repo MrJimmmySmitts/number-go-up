@@ -5,7 +5,8 @@ Usage:
 
 By default it uses a new temporary data folder, so your real profiles are never
 touched. ``--seed`` puts an old unencrypted database there first (a journal
-bullet and a few finished tasks), to show the first-run import and some XP.
+bullet, a few finished tasks and some events), to show the first-run import and
+some XP.
 ``--data`` uses (and keeps) a folder of your choosing. ``--shots`` walks through
 the login screens and the main window in light and dark, saves a PNG of each,
 and exits.
@@ -16,6 +17,7 @@ import os
 import sys
 import tempfile
 import time
+from datetime import timedelta
 from pathlib import Path
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
@@ -53,6 +55,9 @@ if args.seed and not (folder / DATABASE_NAME).exists():
     old.routine.answer("weekly", [Answer("Sweep the floor"), Answer("Take out the bins")])
     for title in SEEDED_TASKS:
         old.tasks.log(old.tasks.find(title)[0].task.id)
+    old.calendar.add_event(old.today(), "Market day")
+    old.calendar.add_event(old.today(), "Dentist", "14:30")
+    old.calendar.add_event(old.today() + timedelta(days=3), "Guild meeting", "19:00")
     today_bit = 1 << old.today().weekday()
     for title, days in (("Sweep the floor", today_bit), ("Take out the bins", today_bit << 1 | 1)):
         old.tasks.set_schedule(old.tasks.find(title)[0].task.id, days & 0b1111111 or 1)

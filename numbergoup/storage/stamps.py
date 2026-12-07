@@ -34,6 +34,7 @@ SYNCED_TABLES = {
     "logs": "log",
     "notes": "note",
     "ledger": "ledger",
+    "events": "event",
 }
 
 SYNC_SCHEMA = """
@@ -44,7 +45,7 @@ CREATE TABLE IF NOT EXISTS device (
 
 CREATE TABLE IF NOT EXISTS tombstones (
     uid         TEXT    PRIMARY KEY,           -- the deleted row's uid
-    kind        TEXT    NOT NULL,              -- task, journal, log or note
+    kind        TEXT    NOT NULL,              -- task, journal, log, note, ledger or event
     stamp       TEXT    NOT NULL               -- when it was deleted
 );
 
@@ -193,7 +194,7 @@ def assign_ids(connection: sqlite3.Connection) -> None:
         uid = fixed if fixed is not None and fixed not in taken else new_uid()
         taken.add(uid)
         connection.execute("UPDATE tasks SET uid = ? WHERE id = ?", (uid, task_id))
-    for table in ("journal_entries", "notes"):
+    for table in ("journal_entries", "notes", "events"):
         connection.execute(f"UPDATE {table} SET uid = ngu_uid() WHERE uid = ''")  # noqa: S608 - table names from SYNCED_TABLES, never input  # nosec B608
     connection.execute(
         "UPDATE logs SET uid = (SELECT t.uid FROM tasks t WHERE t.id = logs.task_id) || '@' || day"

@@ -78,6 +78,7 @@ class PanelKind(Enum):
     NOTES = ("notes", "Notes", False)
     QUESTS = ("taproom", "Side Quests", True)  # stored by its name from when it was the Taproom
     ROUTINE = ("routine", "Add tasks", False)
+    CALENDAR = ("calendar", "Calendar", False)
 
     def __init__(self, key: str, label: str, repeatable: bool) -> None:
         """Unpack the member's value into named attributes."""
@@ -206,9 +207,10 @@ DEFAULT = make(
         Placement(PanelKind.STATS, 0, 0, Size.WIDE),
         Placement(PanelKind.ROUTINE, 2, 0, Size.WIDE),
         Placement(PanelKind.BOARD, 0, 1, Size.SQUARE),
-        Placement(PanelKind.JOURNAL, 2, 1, Size.SQUARE),
-        Placement(PanelKind.NOTES, 0, 3, Size.WIDE),
-        Placement(PanelKind.QUESTS, 2, 3, Size.WIDE),
+        Placement(PanelKind.CALENDAR, 2, 1, Size.SQUARE),
+        Placement(PanelKind.JOURNAL, 0, 3, Size.WIDE),
+        Placement(PanelKind.NOTES, 2, 3, Size.SMALL),
+        Placement(PanelKind.QUESTS, 3, 3, Size.SMALL),
     )
 )
 """The layout a new profile starts with: everything on one screen, one board for all tasks."""

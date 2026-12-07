@@ -107,6 +107,14 @@ def stylesheet(palette: Palette) -> str:
         font-weight: 400; padding: 2px 12px;
     }}
     QPushButton[kind="date"]:hover {{ background: {p.hover}; }}
+    QPushButton[kind="day"] {{
+        background: transparent; color: {p.text}; border: 1px solid transparent;
+        border-radius: 6px; padding: 1px; font-size: 9pt;
+    }}
+    QPushButton[kind="day"]:hover {{ background: {p.hover}; }}
+    QPushButton[kind="day"][other="true"] {{ color: {p.faint}; }}
+    QPushButton[kind="day"][today="true"] {{ border: 1px solid {p.primary}; font-weight: 700; }}
+    QPushButton[kind="day"]:checked {{ background: {p.primary_soft}; color: {p.primary}; }}
     QPushButton[kind="secondary"]:disabled {{ background: {p.track}; color: {p.faint}; }}
     QCalendarWidget QWidget {{ alternate-background-color: {p.field}; }}
     QCalendarWidget QAbstractItemView {{

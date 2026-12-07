@@ -4,7 +4,7 @@ Merging is idempotent and order-independent: the same changes merged twice, or
 in any order, or split across several syncs, leave the same data. So a sync
 that stops halfway can simply run again.
 
-* A row (task, journal bullet, note, log, shared setting) is written if its stamp
+* A row (task, journal bullet, note, event, log, shared setting) is written if its stamp
   is newer than both this device's copy and any tombstone for it. It keeps its
   stamp, so it doesn't count as a new change here.
 * A delete removes the row and keeps the sender's tombstone. Tasks are never

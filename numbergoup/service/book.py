@@ -10,9 +10,11 @@ from typing import Any
 from numbergoup.domain.settings import UNLINKED_DEVICES
 from numbergoup.games.ledger import utc_now
 from numbergoup.service.arcade import ArcadeService
+from numbergoup.service.calendar import CalendarService
 from numbergoup.service.challenges import ChallengeService
 from numbergoup.service.hub import (
     TOPIC_ARCADE,
+    TOPIC_EVENTS,
     TOPIC_JOURNAL,
     TOPIC_JOURNAL_XP,
     TOPIC_NOTES,
@@ -61,6 +63,7 @@ class Book:
         self.routine = RoutineService(self._hub)
         self.challenges = ChallengeService(self._hub, self.tasks)
         self.notes = NoteService(self._hub)
+        self.calendar = CalendarService(self._hub)
         self.taproom = TaproomService(self._hub, self.progress, now)
         self.arcade = ArcadeService(self._hub, now)
         self.shed = ShedService(self._hub, now)
@@ -151,6 +154,7 @@ class Book:
                 TOPIC_JOURNAL,
                 TOPIC_JOURNAL_XP,
                 TOPIC_NOTES,
+                TOPIC_EVENTS,
                 TOPIC_TAPROOM,
                 TOPIC_ARCADE,
                 TOPIC_PRIZES,

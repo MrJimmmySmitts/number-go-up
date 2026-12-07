@@ -63,7 +63,8 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS, "every cell used once")
         self.assertEqual(where(DEFAULT, "stats"), (0, 0, Size.WIDE))
         self.assertEqual(where(DEFAULT, "board"), (0, 1, Size.SQUARE))
-        self.assertEqual(where(DEFAULT, "taproom"), (2, 3, Size.WIDE))
+        self.assertEqual(where(DEFAULT, "calendar"), (2, 1, Size.SQUARE), "beside the board")
+        self.assertEqual(where(DEFAULT, "taproom"), (3, 3, Size.SMALL))
 
     def test_the_sizes_and_their_names(self) -> None:
         self.assertEqual(
@@ -139,7 +140,8 @@ class StoredTests(unittest.TestCase):
         self.assertEqual(where(layout, "challenges"), (2, 3, Size.WIDE))
         self.assertEqual(where(layout, "taproom"), (2, 0, Size.SMALL))
         self.assertEqual(layout.get("taproom").kind, K.QUESTS)  # type: ignore[union-attr]
-        self.assertEqual(len(list(layout)), len(OLD_DEFAULT), "nothing added or lost")
+        self.assertEqual(len(list(layout)), len(OLD_DEFAULT) + 1, "nothing lost")
+        self.assertEqual(where(layout, "calendar"), (0, 4, Size.WIDE), "new since: below")
 
     def test_panels_added_since_a_layout_was_saved_are_put_in(self) -> None:
         layout = parse(format_2([("journal", 0, 0, "long")]))

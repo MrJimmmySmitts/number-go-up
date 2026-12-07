@@ -18,6 +18,7 @@ from PySide6.QtCore import QPoint
 
 from numbergoup.service.hub import (
     TOPIC_ARCADE,
+    TOPIC_EVENTS,
     TOPIC_JOURNAL_XP,
     TOPIC_NOTES,
     TOPIC_TAPROOM,
@@ -90,6 +91,8 @@ class Refreshing:
             self._journal_changed()
         elif topic == TOPIC_NOTES and self.panels is not None:
             self.panels.notes.refresh_list()
+        elif topic == TOPIC_EVENTS and self.panels is not None:
+            self.panels.calendar.refresh()
 
     def refresh(self, *, animate: bool = True) -> None:
         """Redraw everything that depends on logged tasks and XP."""
@@ -109,6 +112,7 @@ class Refreshing:
         self._refresh_quests()  # the journal earns coin too
         if self.panels is not None:
             self.panels.journal.update_count()
+            self.panels.calendar.refresh()  # the day's journal mark
         self._refresh_windows()
         rose = self._journal_tier.rose()
         if rose is None:
@@ -151,12 +155,22 @@ class Refreshing:
         if self.panels is not None:
             self._journal_day = self.panels.save_pending()
 
+    # ----- showing a day -----
+
+    def show_journal_day(self, day: date) -> None:
+        """Open the bullet journal on ``day`` (from the calendar)."""
+        if self.panels is not None:
+            self.panels.journal.show_day(day)
+            self.panels.journal.editor.setFocus()
+
     # ----- a new day -----
 
     def _new_day(self, previous: date, today: date) -> None:
         """Roll over at midnight."""
         if self.panels is not None and self.panels.journal.day == previous:
             self.panels.journal.show_day(today)
+        if self.panels is not None and self.panels.calendar.picked == previous:
+            self.panels.calendar.pick(today)
         self._journal_tier.reset()
         with contextlib.suppress(OSError, sqlite3.Error):
             self.book.back_up()

@@ -54,6 +54,14 @@ class LogStore:
             )
         return cursor.rowcount > 0
 
+    def logged_between(self, first: date, last: date) -> list[tuple[int, date]]:
+        """Return ``(task id, day)`` for each log from ``first`` to ``last`` (both included)."""
+        rows = self._db.connection.execute(
+            "SELECT task_id, day FROM logs WHERE day BETWEEN ? AND ? ORDER BY logged_at, id",
+            (first.isoformat(), last.isoformat()),
+        )
+        return [(int(row[0]), date.fromisoformat(row[1])) for row in rows]
+
     def logged_on(self, day: date) -> list[tuple[int, str, int]]:
         """Return ``(task id, logged at, XP)`` for each task logged on ``day``, earliest first."""
         rows = self._db.connection.execute(

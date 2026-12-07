@@ -6,7 +6,8 @@ JSON-friendly, ready to be sent.
 
 Kinds and their ``data``:
 
-* ``task``, ``journal``, ``note``, ``ledger`` (a game's entry): the row's columns, as
+* ``task``, ``journal``, ``note``, ``ledger`` (a game's entry), ``event`` (on the
+  calendar): the row's columns, as
   listed in :data:`ROW_FIELDS`;
 * ``log``: ``task`` (the task's uid), ``day``, ``logged_at`` and ``awards``
   (skill name -> XP); awards travel with their log;
@@ -43,6 +44,7 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
     "journal": ("journal_entries", ("entry_date", "position", "text", "created_at", "updated_at")),
     "note": ("notes", ("title", "body", "colour", "created_at", "updated_at")),
     "ledger": ("ledger", ("game", "action", "data", "at")),
+    "event": ("events", ("day", "time", "title", "created_at", "updated_at")),
 }
 LOG = "log"
 SETTING = "setting"

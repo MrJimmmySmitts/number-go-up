@@ -10,7 +10,7 @@ tracking. Everything you put in it stays on your own devices, encrypted.
 
 ## What the app keeps, and where
 
-- Your **profiles** (tasks, journal, notes, progress and the Town Square) are kept only on the
+- Your **profiles** (tasks, journal, notes, calendar events, progress and the Town Square) are kept only on the
   device you use, in the app's own folder. Each profile is encrypted with a key that only
   your password (or your recovery code) can unlock. Its backups are encrypted the same way.
 - AlloWorld Inc never receives any of it, and can't read it or recover it for you. If you

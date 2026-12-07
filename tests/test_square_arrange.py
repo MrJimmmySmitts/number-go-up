@@ -23,7 +23,6 @@ from numbergoup.square.arrange import (
     sizes_that_fit,
 )
 from numbergoup.square.layout import (
-    DEFAULT,
     MAX_ROWS,
     VISIBLE_ROWS,
     Layout,
@@ -36,10 +35,22 @@ from numbergoup.square.layout import (
 
 K = PanelKind
 
-# The default:   stats   stats   routine routine
+# The layout these tests change (the default before the calendar), so they don't change
+# whenever the default does:
+#                stats   stats   routine routine
 #                board   board   journal journal
 #                board   board   journal journal
 #                notes   notes   taproom taproom
+SQUARE = make(
+    (
+        Placement(K.STATS, 0, 0, Size.WIDE),
+        Placement(K.ROUTINE, 2, 0, Size.WIDE),
+        Placement(K.BOARD, 0, 1, Size.SQUARE),
+        Placement(K.JOURNAL, 2, 1, Size.SQUARE),
+        Placement(K.NOTES, 0, 3, Size.WIDE),
+        Placement(K.QUESTS, 2, 3, Size.WIDE),
+    )
+)
 
 
 def where(layout: Layout, name: str) -> tuple[int, int, Size]:
@@ -67,16 +78,16 @@ def grid_that_cannot_grow() -> Iterator[None]:
 
 class MoveTests(unittest.TestCase):
     def test_moving_into_empty_cells(self) -> None:
-        layout = resize(DEFAULT, "stats", Size.SMALL)
+        layout = resize(SQUARE, "stats", Size.SMALL)
         self.assertEqual(where(move(layout, "stats", 1, 0), "stats"), (1, 0, Size.SMALL))
 
     def test_dropping_on_a_panel_trades_places_and_both_keep_their_sizes(self) -> None:
-        moved = move(DEFAULT, "notes", 2, 3)  # notes (2×1) onto Side Quests (2×1)
+        moved = move(SQUARE, "notes", 2, 3)  # notes (2×1) onto Side Quests (2×1)
         self.assertEqual(where(moved, "notes"), (2, 3, Size.WIDE))
         self.assertEqual(where(moved, "taproom"), (0, 3, Size.WIDE))
 
     def test_trading_with_a_bigger_panel_pushes_things_down(self) -> None:
-        moved = move(DEFAULT, "routine", 0, 1)  # Add tasks (2×1) onto the board (2×2)
+        moved = move(SQUARE, "routine", 0, 1)  # Add tasks (2×1) onto the board (2×2)
         self.assertEqual(where(moved, "routine"), (0, 1, Size.WIDE))
         # The board takes Add tasks' place, which runs into the journal: the journal
         # goes down a row, into Side Quests, which goes down in turn.
@@ -88,16 +99,16 @@ class MoveTests(unittest.TestCase):
         self.assertTrue(no_overlaps(moved))
 
     def test_moving_stays_inside_the_sides(self) -> None:
-        layout = resize(DEFAULT, "stats", Size.SMALL)
+        layout = resize(SQUARE, "stats", Size.SMALL)
         self.assertEqual(where(move(layout, "stats", 9, -3), "stats")[:2], (3, 0))
 
     def test_moving_below_everything_makes_a_new_row(self) -> None:
-        moved = move(DEFAULT, "notes", 0, 4)
+        moved = move(SQUARE, "notes", 0, 4)
         self.assertEqual(where(moved, "notes"), (0, 4, Size.WIDE))
         self.assertEqual(moved.rows, 5)
 
     def test_a_row_left_empty_below_the_screen_closes_up(self) -> None:
-        layout = move(DEFAULT, "notes", 0, 4)
+        layout = move(SQUARE, "notes", 0, 4)
         self.assertEqual(layout.rows, 5, "Side Quests still in row 3")
         layout = move(layout, "taproom", 2, 4)  # row 3 now empty
         self.assertEqual(where(layout, "notes")[:2], (0, 3))
@@ -110,22 +121,22 @@ class MoveTests(unittest.TestCase):
         self.assertEqual(where(moved, "notes")[:2], (2, 3))
 
     def test_moving_onto_itself_changes_nothing(self) -> None:
-        self.assertEqual(move(DEFAULT, "board", 0, 1), DEFAULT)
+        self.assertEqual(move(SQUARE, "board", 0, 1), SQUARE)
 
     def test_a_copy_moves_on_its_own(self) -> None:
-        layout = add(DEFAULT, K.BOARD)
+        layout = add(SQUARE, K.BOARD)
         moved = move(layout, "board-2", 2, 4)
         self.assertEqual(where(moved, "board-2"), (2, 4, Size.WIDE))
-        self.assertEqual(where(moved, "board"), where(DEFAULT, "board"), "the first stays")
+        self.assertEqual(where(moved, "board"), where(SQUARE, "board"), "the first stays")
 
     def test_a_panel_not_placed_is_refused(self) -> None:
         with self.assertRaisesRegex(LayoutError, "isn't in the Town Square"):
-            move(DEFAULT, "board-2", 0, 0)
+            move(SQUARE, "board-2", 0, 0)
 
 
 class ResizeTests(unittest.TestCase):
     def test_growing_pushes_what_it_covers_down(self) -> None:
-        grown = resize(DEFAULT, "board", Size.BANNER)
+        grown = resize(SQUARE, "board", Size.BANNER)
         self.assertEqual(where(grown, "board"), (0, 1, Size.BANNER))
         self.assertEqual(where(grown, "journal"), (2, 2, Size.SQUARE))
         self.assertEqual(where(grown, "notes"), (0, 3, Size.WIDE))
@@ -134,10 +145,10 @@ class ResizeTests(unittest.TestCase):
         self.assertEqual(where(grown, "stats"), (0, 0, Size.WIDE), "above it, untouched")
 
     def test_shrinking_leaves_a_gap(self) -> None:
-        shrunk = resize(DEFAULT, "board", Size.SMALL)
+        shrunk = resize(SQUARE, "board", Size.SMALL)
         self.assertEqual(where(shrunk, "board"), (0, 1, Size.SMALL))
         self.assertIsNone(shrunk.at(1, 1))
-        self.assertEqual(where(shrunk, "journal"), where(DEFAULT, "journal"))
+        self.assertEqual(where(shrunk, "journal"), where(SQUARE, "journal"))
 
     def test_growing_near_the_side_slides_back_inside(self) -> None:
         layout = make([Placement(K.JOURNAL, 3, 0, Size.SMALL)])
@@ -148,18 +159,18 @@ class ResizeTests(unittest.TestCase):
     def test_no_room_left(self) -> None:
         with grid_that_cannot_grow():
             with self.assertRaisesRegex(LayoutError, "no room left"):
-                resize(DEFAULT, "notes", Size.BANNER)
-            self.assertNotIn(Size.BANNER, sizes_that_fit(DEFAULT, "notes"))
-            self.assertIn(Size.SMALL, sizes_that_fit(DEFAULT, "notes"))
+                resize(SQUARE, "notes", Size.BANNER)
+            self.assertNotIn(Size.BANNER, sizes_that_fit(SQUARE, "notes"))
+            self.assertIn(Size.SMALL, sizes_that_fit(SQUARE, "notes"))
 
     def test_the_tallest_stack_still_fits(self) -> None:
-        stacked = DEFAULT
-        for placement in DEFAULT:
+        stacked = SQUARE
+        for placement in SQUARE:
             stacked = resize(stacked, placement.name, Size.LONG)
         self.assertLessEqual(stacked.rows, MAX_ROWS)
 
     def test_every_size_fits_the_default(self) -> None:
-        self.assertEqual(sizes_that_fit(DEFAULT, "board"), list(Size))
+        self.assertEqual(sizes_that_fit(SQUARE, "board"), list(Size))
 
     def test_a_dragged_corner_snaps_to_the_nearest_size(self) -> None:
         self.assertIs(nearest_size(K.JOURNAL, 2, 2), Size.SQUARE, "exact")
@@ -173,7 +184,7 @@ class ResizeTests(unittest.TestCase):
 
 class CopyTests(unittest.TestCase):
     def test_a_copy_goes_in_the_first_free_space_with_a_name_of_its_own(self) -> None:
-        once = add(DEFAULT, K.BOARD)
+        once = add(SQUARE, K.BOARD)
         self.assertEqual(where(once, "board-2"), (0, 4, Size.WIDE), "below a full screen")
         twice = add(once, K.BOARD)
         self.assertEqual(where(twice, "board-3"), (2, 4, Size.WIDE))
@@ -182,29 +193,29 @@ class CopyTests(unittest.TestCase):
         self.assertTrue(no_overlaps(quests))
 
     def test_new_names(self) -> None:
-        self.assertEqual(new_name(DEFAULT, K.BOARD), "board-2")
-        self.assertEqual(new_name(remove(add(DEFAULT, K.BOARD), "board"), K.BOARD), "board")
+        self.assertEqual(new_name(SQUARE, K.BOARD), "board-2")
+        self.assertEqual(new_name(remove(add(SQUARE, K.BOARD), "board"), K.BOARD), "board")
         gap = make([Placement(K.BOARD, 0, 0, Size.SMALL),
                     Placement(K.BOARD, 1, 0, Size.SMALL, "board-3")])  # fmt: skip
         self.assertEqual(new_name(gap, K.BOARD), "board-2", "the first number free")
 
     def test_a_panel_shown_once_cant_be_added_again(self) -> None:
-        for kind in (K.STATS, K.JOURNAL, K.NOTES, K.ROUTINE):
+        for kind in (K.STATS, K.JOURNAL, K.NOTES, K.ROUTINE, K.CALENDAR):
             with self.assertRaisesRegex(LayoutError, "only be shown once", msg=kind.label):
-                add(DEFAULT, kind)
+                add(add(SQUARE, kind) if kind is K.CALENDAR else SQUARE, kind)
 
     def test_no_room_for_a_copy(self) -> None:
         with grid_that_cannot_grow(), self.assertRaisesRegex(LayoutError, "no room left"):
-            add(DEFAULT, K.BOARD)
+            add(SQUARE, K.BOARD)
 
     def test_taking_a_copy_away(self) -> None:
-        layout = add(DEFAULT, K.BOARD)
-        self.assertEqual(remove(layout, "board-2"), DEFAULT)
+        layout = add(SQUARE, K.BOARD)
+        self.assertEqual(remove(layout, "board-2"), SQUARE)
         first_gone = remove(layout, "board")
         self.assertEqual([p.name for p in first_gone.of_kind(K.BOARD)], ["board-2"])
 
     def test_a_row_left_empty_by_a_removal_closes_up(self) -> None:
-        layout = add(add(add(DEFAULT, K.BOARD), K.BOARD), K.QUESTS)  # rows 4 and 5
+        layout = add(add(add(SQUARE, K.BOARD), K.BOARD), K.QUESTS)  # rows 4 and 5
         layout = remove(remove(layout, "board-2"), "board-3")
         self.assertEqual(where(layout, "taproom-2"), (0, 4, Size.WIDE))
         self.assertEqual(layout.rows, 5)
@@ -212,9 +223,9 @@ class CopyTests(unittest.TestCase):
     def test_the_last_of_a_kind_stays(self) -> None:
         for name in ("board", "taproom", "stats", "journal"):
             with self.assertRaisesRegex(LayoutError, "keeps at least one", msg=name):
-                remove(DEFAULT, name)
+                remove(SQUARE, name)
         with self.assertRaisesRegex(LayoutError, "isn't in the Town Square"):
-            remove(DEFAULT, "board-2")
+            remove(SQUARE, "board-2")
 
 
 if __name__ == "__main__":
