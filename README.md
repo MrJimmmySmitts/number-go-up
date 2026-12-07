@@ -32,13 +32,17 @@ view** swaps to a small always-on-top window and back. The title bar shows your 
 has Records, Unlock Mode, Settings (sound, volume, light or dark, Link a phone) and Mini
 view. (The plan for the Town Square is in [docs/town-square.md](docs/town-square.md).)
 
-The panels (Character, Add tasks, the Budget, the Adventurer's Board, the Calendar, Bullet
-journal, Notes and Side Quests) sit on a grid 4 columns wide; 4 rows fill the screen, and the square scrolls when
+The panels (Character, Add tasks, the Adventurer's Board, Bullet journal, Notes and Side
+Quests) sit on a grid 4 columns wide; 4 rows fill the screen, and the square scrolls when
 panels reach further down. The **Adventurer's Board** holds the tasks, with a switch in its
 heading between three views: Daily, Weekly (duties on their days) and Challenges. Each
 shows its cards a page at a time: the page in focus sits in the middle with faded glimpses
 of the pages either side, and the round arrows, the dots underneath, a click on a faded
 glimpse or the mouse wheel turn the page (press and hold a card to complete it).
+
+**Set aside for now:** the Calendar and the Budget below are built, and their data keeps
+and syncs, but their panels aren't placed on the square (and come out of saved layouts)
+until they've had more work. `SET_ASIDE` in `numbergoup/square/layout.py` lists them.
 
 The **Calendar** shows a month beside the day picked. Each day is marked with your events
 (◆), the weekly duties still due (○), the tasks done (✓) and journal bullets (✎); the

@@ -33,7 +33,6 @@ from sealbox.keys import ScryptCost
 from numbergoup.domain.budget import Flow
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.square.layout import Size
 
 CHEAP = ScryptCost(n=2**10)
 MONDAY = date(2026, 12, 7)
@@ -66,6 +65,7 @@ class BudgetPanelTests(unittest.TestCase):
         self.app.processEvents()
         self.addCleanup(self.window.close)
         self.panel: BudgetPanel = present(self.window.panels).budget
+        self.panel.fit_to(short=True, narrow=True)  # set aside, so placed by hand: small
 
     def lines(self) -> dict[str, str]:
         rows = self.panel.month.lines.rows()
@@ -75,12 +75,10 @@ class BudgetPanelTests(unittest.TestCase):
         return present(self.window._status).text()
 
     def grow(self) -> None:
-        self.window.set_unlocked(True)
-        present(self.window.square_layout.arranger).choose_size("budget", Size.SQUARE)
-        self.window.set_unlocked(False)
+        self.panel.fit_to(short=False, narrow=False)
 
     def test_it_opens_small_on_this_month(self) -> None:
-        self.assertTrue(present(self.window.panels).grid.slots["budget"].isVisible())
+        self.assertFalse(present(self.window.panels).grid.slots["budget"].isVisible(), "aside")
         self.assertEqual(self.panel.title.text(), "December 2026")
         self.assertTrue(self.panel.switches["month"].isChecked())
         self.assertEqual(self.panel.month.left.text(), "3,000.00 left")

@@ -203,16 +203,20 @@ def make(placements: Iterable[Placement]) -> Layout:
     return Layout(placements)
 
 
+SET_ASIDE = frozenset({PanelKind.CALENDAR, PanelKind.BUDGET})
+"""Kinds set aside for now: never placed, and taken out of saved layouts.
+
+Their data and syncing go on; take a kind out of here to bring its panel back.
+"""
+
 DEFAULT = make(
     (
         Placement(PanelKind.STATS, 0, 0, Size.WIDE),
-        Placement(PanelKind.ROUTINE, 2, 0, Size.SMALL),
-        Placement(PanelKind.BUDGET, 3, 0, Size.SMALL),
+        Placement(PanelKind.ROUTINE, 2, 0, Size.WIDE),
         Placement(PanelKind.BOARD, 0, 1, Size.SQUARE),
-        Placement(PanelKind.CALENDAR, 2, 1, Size.SQUARE),
-        Placement(PanelKind.JOURNAL, 0, 3, Size.WIDE),
-        Placement(PanelKind.NOTES, 2, 3, Size.SMALL),
-        Placement(PanelKind.QUESTS, 3, 3, Size.SMALL),
+        Placement(PanelKind.JOURNAL, 2, 1, Size.SQUARE),
+        Placement(PanelKind.NOTES, 0, 3, Size.WIDE),
+        Placement(PanelKind.QUESTS, 2, 3, Size.WIDE),
     )
 )
 """The layout a new profile starts with: everything on one screen, one board for all tasks."""

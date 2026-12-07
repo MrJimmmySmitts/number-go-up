@@ -79,14 +79,11 @@ class SquareTests(unittest.TestCase):
             self.assertTrue(slot.isVisible(), placement.name)
             self.assertFalse(slot.cover.isVisible(), "covers only in Unlock Mode")
         grid = present(self.window.panels).grid
-        board, calendar = self.slot("board").geometry(), self.slot("calendar").geometry()
-        self.assertLess(board.right(), calendar.left(), "the board left, the calendar right")
+        board, journal = self.slot("board").geometry(), self.slot("journal").geometry()
+        self.assertLess(board.right(), journal.left(), "the board on the left, the journal right")
         stats, routine = self.slot("stats").geometry(), self.slot("routine").geometry()
         self.assertEqual((stats.top(), stats.left()), (0, 0), "the character, top left")
-        budget = self.slot("budget").geometry()
-        self.assertEqual((budget.top(), budget.right()), (0, grid.width() - 1), "top right")
-        self.assertLess(routine.right(), budget.left(), "Add tasks beside it")
-        self.assertEqual(routine.top(), 0)
+        self.assertEqual((routine.top(), routine.right()), (0, grid.width() - 1), "Add tasks")
         quests = self.slot("taproom").geometry()
         self.assertEqual((quests.right(), quests.bottom()), (grid.width() - 1, grid.height() - 1))
         self.assertEqual(grid.rows, 4)
@@ -109,8 +106,7 @@ class SquareTests(unittest.TestCase):
         self.assertGreater(grid.height(), view.viewport().height(), "taller: it scrolls")
         self.window.square_layout.arranger.choose_size("board", Size.SQUARE)  # others stay down
         self.assertEqual(grid.rows, 5)
-        self.drag("notes", onto_cell=(2, 1))  # into the gap the calendar left
-        self.drag("taproom", onto_cell=(3, 1))
+        self.drag("taproom", onto_cell=(2, 1))  # into the gap the journal left
         self.assertEqual(grid.rows, 4, "the emptied row goes")
         self.assertAlmostEqual(grid.height(), view.viewport().height(), delta=4)
 
@@ -155,10 +151,10 @@ class SquareTests(unittest.TestCase):
 
     def test_dropping_a_panel_on_another_trades_places_keeping_sizes(self) -> None:
         self.window.set_unlocked(True)
-        self.drag("notes", onto="taproom")  # both 1x1
+        self.drag("notes", onto="taproom")  # both 2x1
         layout = self.window.layout_shown
-        self.assertEqual((layout.get("notes").column, layout.get("notes").row), (3, 3))
-        self.assertEqual((layout.get("taproom").column, layout.get("taproom").row), (2, 3))
+        self.assertEqual((layout.get("notes").column, layout.get("notes").row), (2, 3))
+        self.assertEqual((layout.get("taproom").column, layout.get("taproom").row), (0, 3))
 
     def test_a_bigger_panel_traded_in_pushes_others_down(self) -> None:
         self.window.set_unlocked(True)
@@ -181,7 +177,7 @@ class SquareTests(unittest.TestCase):
         self.assertEqual(grid.rows, 5, "a spare row to drop into")
         cover.drag_moved.emit(grid.mapToGlobal(grid.cell_rect(0, 4).center()))
         self.assertTrue(grid._mark.isVisible() and grid._mark.fits)
-        self.assertEqual(grid._mark.geometry(), grid.cell_rect(0, 4, 1, 1))
+        self.assertEqual(grid._mark.geometry(), grid.cell_rect(0, 4, 2, 1))
         cover.drag_ended.emit(grid.mapToGlobal(grid.cell_rect(0, 4).center()))
         self.assertEqual(self.window.layout_shown.get("notes").row, 4)
         self.assertEqual(grid.rows, 5, "its row stays; the spare one goes")
@@ -266,11 +262,11 @@ class SquareTests(unittest.TestCase):
         ):
             self.window.square_layout.arranger.choose_size("notes", Size.BANNER)
         self.assertIn("no room left", self.window._status.text())
-        self.assertEqual(self.window.layout_shown.get("notes").size, Size.SMALL)
+        self.assertEqual(self.window.layout_shown.get("notes").size, Size.WIDE)
 
     def test_the_size_picker_names_each_size_with_a_picture(self) -> None:
         self.window.set_unlocked(True)
-        cover = self.slot("journal").cover
+        cover = self.slot("notes").cover
         self.assertIn("Wide · 2×1", cover.size_button.text())
         cover.size_menu.aboutToShow.emit()
         actions = cover.size_menu.actions()

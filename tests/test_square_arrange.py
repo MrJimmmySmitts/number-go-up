@@ -200,7 +200,7 @@ class CopyTests(unittest.TestCase):
         self.assertEqual(new_name(gap, K.BOARD), "board-2", "the first number free")
 
     def test_a_panel_shown_once_cant_be_added_again(self) -> None:
-        for kind in (K.STATS, K.JOURNAL, K.NOTES, K.ROUTINE, K.CALENDAR):
+        for kind in (K.STATS, K.JOURNAL, K.NOTES, K.ROUTINE):
             with self.assertRaisesRegex(LayoutError, "only be shown once", msg=kind.label):
                 add(add(SQUARE, kind) if kind is K.CALENDAR else SQUARE, kind)
 

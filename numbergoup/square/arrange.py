@@ -21,6 +21,7 @@ from dataclasses import replace
 from numbergoup.square.layout import (
     COLUMNS,
     MAX_ROWS,
+    SET_ASIDE,
     VISIBLE_ROWS,
     Layout,
     LayoutError,
@@ -108,11 +109,12 @@ def with_every_panel(layout: Layout) -> Layout:
     """Return ``layout`` with any kind it lacks (one added since it was saved) put in.
 
     Each goes in the first free space it fits as :attr:`Size.WIDE`; one with no
-    room is left out.
+    room is left out. Kinds in :data:`~numbergoup.square.layout.SET_ASIDE` are
+    taken out instead, leaving their cells empty.
     """
-    placements = list(layout)
+    placements = [p for p in layout if p.kind not in SET_ASIDE]
     for kind in PanelKind:
-        if layout.of_kind(kind):
+        if kind in SET_ASIDE or layout.of_kind(kind):
             continue
         spot = _free_spot(placements, kind, new_name(make(placements), kind))
         if spot is not None:
@@ -122,6 +124,8 @@ def with_every_panel(layout: Layout) -> Layout:
 
 def add(layout: Layout, kind: PanelKind) -> Layout:
     """Place another panel of ``kind`` in the first free space (:attr:`Size.WIDE`)."""
+    if kind in SET_ASIDE:
+        raise LayoutError(f"{kind.label} is set aside for now.")
     if layout.of_kind(kind) and not kind.repeatable:
         raise LayoutError(f"{kind.label} can only be shown once.")
     placements = list(layout)

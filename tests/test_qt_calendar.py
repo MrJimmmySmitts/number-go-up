@@ -32,7 +32,6 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.square.layout import Size
 
 CHEAP = ScryptCost(n=2**10)
 MONDAY = date(2026, 12, 7)
@@ -65,6 +64,7 @@ class CalendarPanelTests(unittest.TestCase):
         self.app.processEvents()
         self.addCleanup(self.window.close)
         self.panel: CalendarPanel = present(self.window.panels).calendar
+        self.panel.fit_to(short=False, narrow=False)  # set aside, so placed by hand
 
     def cell(self, day: date):  # type: ignore[no-untyped-def]
         return self.panel.month.cells[self.panel.month.dates.index(day)]
@@ -73,7 +73,7 @@ class CalendarPanelTests(unittest.TestCase):
         return [row.text() for row in self.panel.agenda.rows()]  # type: ignore[attr-defined]
 
     def test_it_opens_on_today_with_the_month_marked(self) -> None:
-        self.assertTrue(present(self.window.panels).grid.slots["calendar"].isVisible())
+        self.assertFalse(present(self.window.panels).grid.slots["calendar"].isVisible(), "aside")
         self.assertEqual(self.panel.title.text(), "December 2026")
         today = self.cell(MONDAY)
         self.assertTrue(today.isChecked())
@@ -159,9 +159,7 @@ class CalendarPanelTests(unittest.TestCase):
         self.assertEqual(journal.day, MONDAY)
 
     def test_one_row_tall_it_shows_only_the_day_and_steps_by_days(self) -> None:
-        self.window.set_unlocked(True)
-        present(self.window.square_layout.arranger).choose_size("calendar", Size.WIDE)
-        self.window.set_unlocked(False)
+        self.panel.fit_to(short=True, narrow=False)
         self.assertTrue(self.panel.compact)
         self.assertFalse(self.panel.month.isVisibleTo(self.panel))
         self.assertEqual(self.panel.title.text(), "Mon 7 Dec")

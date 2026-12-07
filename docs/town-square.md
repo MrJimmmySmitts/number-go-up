@@ -1,8 +1,10 @@
 # The Town Square: design
 
-Status (2026-12-07): phases 1 to 4 are built (the Town Square, coin, Side Quests; the
+Status (2026-12-08): phases 1 to 4 are built (the Town Square, coin, Side Quests; the
 Adventurer's Board and panels placed more than once; the Calendar; the Budget); phases 5
-and 6 are next. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
+and 6 are next. The Calendar and the Budget are set aside for now (2026-12-08): they need
+more work and aren't essential, so their panels aren't placed (`SET_ASIDE`), while their
+data keeps and syncs. The default layout is phase 2's again. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
 differ; the games' own rules there still hold.
 
 ## 1. Decisions (2026-12-07)
