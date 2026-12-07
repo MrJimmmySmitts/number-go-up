@@ -21,7 +21,7 @@ def maps(rows_by_key: dict[ChunkKey, tuple[str, ...]]) -> Maker:
     def make(seed: int, key: ChunkKey) -> Chunk:
         del seed
         read = read_map(rows_by_key.get(key, EMPTY), (key[0] * SIZE, key[1] * SIZE))
-        return Chunk(key, {t.cell: t for t in read.things}, set(read.food), read.start)
+        return Chunk(key, {t.cell: t for t in read.things}, dict(read.food), read.start)
 
     return make
 

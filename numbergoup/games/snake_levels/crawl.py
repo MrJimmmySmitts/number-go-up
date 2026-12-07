@@ -13,6 +13,10 @@ turns, the tail moving first. What's new:
   above the snake's Bite (a treasure crate).
 * **Enemies** move about (:mod:`numbergoup.games.snake_levels.enemies`); one
   that touches the snake bites a cell off its tail, then rests a while.
+* **Pickups** (:mod:`numbergoup.games.snake_levels.pickups`) feed the snake, and
+  some give it an effect for a while (:attr:`Crawler.effects`): a chilli makes
+  bumps free and its Bite twice as hard, a thimble blocks the next few bites or
+  bumps, cheese keeps mice and moths off.
 * A snake with no length left, or that runs into itself, ends the game.
 
 :class:`Crawler` keeps the snake and these rules; a subclass says where things
@@ -28,25 +32,26 @@ from arcadekit.core import ArcadeGame, Control, Phase
 
 from numbergoup.games.prizes.catalogue import Cosmetic, Slot
 from numbergoup.games.snake import MOST_QUEUED, WAYS, Crash, Way
+from numbergoup.games.snake_levels.effects import Effects
 from numbergoup.games.snake_levels.enemies import Sight, next_cell
+from numbergoup.games.snake_levels.pickups import CHILLI_BITE, Food
 from numbergoup.games.snake_levels.stats import SnakeStats
 from numbergoup.games.snake_levels.things import Cell, Kind, Thing
 
 SHOWN_CELLS = 3  # a snake laid out afresh is this long, and grows into the rest
-APPLE_POINTS = 1
 CRATE_DROP = 1 / 3  # the chance a broken crate leaves an apple
 BITE_REST = 120  # steps an enemy that has bitten keeps off: a second
 SLOW_MOVES = 4  # moves a cobweb slows the snake for
-SLOW_STEPS = 6  # extra steps a move takes while slowed
+SLOW_STEPS = 10  # extra steps a move takes while slowed
 TAKERS = (Kind.MOTH, Kind.VACUUM)
-"""The enemies that take food they move onto."""
+"""The enemies that take the food they move onto."""
 
 
 class Crawler(ArcadeGame):
     """The snake and its rules, played with its ``stats`` (from Hearth level).
 
     A subclass gives :attr:`pace`, :attr:`enemies`, :meth:`thing_at`,
-    :meth:`remove`, :meth:`has_food`, :meth:`take_food`, :meth:`add_food` and
+    :meth:`remove`, :meth:`food_at`, :meth:`take_food`, :meth:`add_food` and
     :meth:`food_in_sight`, :meth:`relocate` and :meth:`arrived`.
     """
 
@@ -64,6 +69,7 @@ class Crawler(ArcadeGame):
         self.bash_now = False
         self.slow = 0  # moves left slowed by a cobweb
         self.bumped: Cell | None = None  # what the snake is stalled against
+        self.effects = Effects()
         self._since_move = 0
 
     # ----- what a subclass says -----
@@ -86,16 +92,16 @@ class Crawler(ArcadeGame):
         """Take ``thing`` off the board (broken, or a cobweb torn)."""
         raise NotImplementedError
 
-    def has_food(self, cell: Cell) -> bool:
-        """Return whether there's food at ``cell``."""
+    def food_at(self, cell: Cell) -> Food | None:
+        """Return the food at ``cell``, or ``None``."""
         raise NotImplementedError
 
     def take_food(self, cell: Cell) -> None:
         """Take the food at ``cell`` away."""
         raise NotImplementedError
 
-    def add_food(self, cell: Cell) -> None:
-        """Put food at ``cell`` (a crate's drop)."""
+    def add_food(self, cell: Cell, food: Food = Food.APPLE) -> None:
+        """Put ``food`` at ``cell`` (a crate's drop)."""
         raise NotImplementedError
 
     def food_in_sight(self) -> tuple[Cell, ...]:
@@ -142,6 +148,10 @@ class Crawler(ArcadeGame):
             return False
         (x, y), (neck_x, neck_y) = self.body[0], self.body[1]
         return (way.across, way.down) == (neck_x - x, neck_y - y)
+
+    def has_food(self, cell: Cell) -> bool:
+        """Return whether there's food at ``cell``."""
+        return self.food_at(cell) is not None
 
     def blocked(self, cell: Cell) -> bool:
         """Return whether an enemy can't move into ``cell``: something solid is there."""
@@ -192,7 +202,8 @@ class Crawler(ArcadeGame):
         self._since_move = 0
 
     def update(self) -> None:
-        """Move the snake when it's time (or bash again), then the enemies."""
+        """Count the effects down, move the snake when it's time (or bash again), then enemies."""
+        self.effects.tick()
         if self.stalled:
             self._drop_turns_back()
             if self.turns or self.bash_now or self.stall == 1:
@@ -234,10 +245,9 @@ class Crawler(ArcadeGame):
         if thing is not None:  # a cobweb: torn, and it slows the snake a while
             self.remove(thing)
             self.slow = SLOW_MOVES
-        if self.has_food(ahead):
-            self.take_food(ahead)
-            self.score += APPLE_POINTS
-            self.grow += self.stats.growth
+        food = self.food_at(ahead)
+        if food is not None:
+            self._eat(ahead, food)
         self.arrived(ahead)
 
     def lose_cell(self) -> None:
@@ -258,11 +268,22 @@ class Crawler(ArcadeGame):
         while self.turns and self.back(self.turns[0]):
             self.turns.popleft()
 
+    def _eat(self, cell: Cell, food: Food) -> None:
+        """Eat ``food`` at ``cell``: its points, its length, and its effect if it has one."""
+        self.take_food(cell)
+        self.score += food.points
+        self.grow += food.growth(self.stats.appetite)
+        self.effects.start(food)
+
     def _bump(self, cell: Cell, thing: Thing) -> None:
-        """Run into ``thing``: harm it, lose length, and stall unless it broke."""
+        """Run into ``thing``: harm it, lose length, and stall unless it broke.
+
+        A chilli doubles the bash and saves the length; a thimble saves it too.
+        """
         self.bumped = cell
-        broke = thing.harm(self.stats.damage)
-        if self.random.random() >= self.stats.save_chance:
+        hot = self.effects.on(Food.CHILLI)
+        broke = thing.harm(self.stats.damage * (CHILLI_BITE if hot else 1))
+        if not hot and not self.effects.block() and self.random.random() >= self.stats.save_chance:
             self.lose_cell()
         if self.over:
             return
@@ -279,7 +300,13 @@ class Crawler(ArcadeGame):
             self.add_food(thing.cell)
 
     def _move_enemies(self) -> None:
-        sight = Sight(frozenset(self.body), self.body[-1], self.food_in_sight(), self.stats.notice)
+        sight = Sight(
+            frozenset(self.body),
+            self.body[-1],
+            self.food_in_sight(),
+            self.stats.notice,
+            calm=self.effects.on(Food.CHEESE),
+        )
         for thing in self.enemies:
             thing.rest = max(thing.rest - 1, 0)
             thing.since_move += 1
@@ -299,8 +326,9 @@ class Crawler(ArcadeGame):
                 self.take_food(cell)
 
     def _bitten(self, thing: Thing) -> None:
-        """``thing`` bites a cell off the snake's tail, turns away and rests."""
-        self.lose_cell()
+        """``thing`` bites a cell off the tail (unless a thimble blocks it), turns and rests."""
+        if not self.effects.block():
+            self.lose_cell()
         thing.rest = BITE_REST
         thing.way = (-thing.way[0], -thing.way[1])
 

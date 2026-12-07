@@ -18,6 +18,7 @@ from numbergoup.games.snake_levels.chunks import (
     make_chunk,
 )
 from numbergoup.games.snake_levels.maps import SIZE
+from numbergoup.games.snake_levels.pickups import Food
 from numbergoup.games.snake_levels.things import Cell, Thing
 
 NEAR = 2
@@ -93,17 +94,17 @@ class World:
 
     # ----- food -----
 
-    def has_food(self, cell: Cell) -> bool:
-        """Return whether there's food at ``cell``."""
-        return cell in self.chunk_at(cell).food
+    def food_at(self, cell: Cell) -> Food | None:
+        """Return the food at ``cell``, or ``None``."""
+        return self.chunk_at(cell).food.get(cell)
 
     def take_food(self, cell: Cell) -> None:
         """Take the food at ``cell`` away: it doesn't grow back."""
-        self.chunk_at(cell).food.discard(cell)
+        self.chunk_at(cell).food.pop(cell, None)
 
-    def add_food(self, cell: Cell) -> None:
-        """Put food at ``cell``."""
-        self.chunk_at(cell).food.add(cell)
+    def add_food(self, cell: Cell, food: Food = Food.APPLE) -> None:
+        """Put ``food`` at ``cell``."""
+        self.chunk_at(cell).food[cell] = food
 
     def food_near(self, cell: Cell) -> tuple[Cell, ...]:
         """Return the food in the chunks :meth:`around` ``cell``, in order of cell."""

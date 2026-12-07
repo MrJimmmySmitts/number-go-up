@@ -27,6 +27,7 @@ from numbergoup.games.snake_levels.chunks import (
     ring_of,
 )
 from numbergoup.games.snake_levels.maps import DEN, SIZE, read_map
+from numbergoup.games.snake_levels.pickups import Food
 from numbergoup.games.snake_levels.roam import (
     FASTEST_PACE,
     RING_POINTS,
@@ -120,7 +121,9 @@ class ChunkTests(unittest.TestCase):
 
         def apples(ring: int) -> int:
             return sum(
-                len(read_map(generate(ring, random.Random(seed)), (0, 0)).food)
+                list(read_map(generate(ring, random.Random(seed)), (0, 0)).food.values()).count(
+                    Food.APPLE
+                )
                 for seed in range(200)
             )
 
@@ -154,7 +157,7 @@ class WorldTests(unittest.TestCase):
         self.assertIs(world.chunk((2, 1)), chunk)
         for food in list(chunk.food):
             world.take_food(food)
-            self.assertFalse(world.has_food(food))
+            self.assertIsNone(world.food_at(food))
         self.assertFalse(world.chunk((2, 1)).food, "eaten food doesn't grow back")
 
     def test_the_order_chunks_are_found_in_doesnt_matter(self) -> None:

@@ -12,7 +12,8 @@ SPEC = GameSpec(
     make,
     draw_snake,
     "Arrow keys or WASD steer. In Explore, running into something costs a cell:"
-    " turn away, or keep going to bash it",
+    " turn away, or keep going to bash it. A chilli, thimble or cheese helps for a few"
+    " seconds",
     ready="Press an arrow key to set off",
     variants=MODES,
     prizes=boxes_earned,

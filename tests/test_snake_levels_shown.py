@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from arcadekit.core import Control
 from snake_worlds import EMPTY, den, maps, play, put, steps
 
-from numbergoup.drawing.snake_levels import draw, draw_snake, header_text
+from numbergoup.drawing.snake_levels import draw, draw_snake, footer_text, header_text
 from numbergoup.drawing.snake_look import look_of
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.scores import GAME, PLAYED, build
@@ -25,6 +25,7 @@ from numbergoup.games.prizes.catalogue import BY_KEY, CATALOGUE, Slot
 from numbergoup.games.snake import Snake
 from numbergoup.games.snake_levels.chunks import DEN_KEY
 from numbergoup.games.snake_levels.modes import CLASSIC, EXPLORE, MODES, boxes_earned, make
+from numbergoup.games.snake_levels.pickups import Food
 from numbergoup.games.snake_levels.roam import TOP, Roam
 from numbergoup.games.snake_levels.stats import for_level
 from numbergoup.games.snake_levels.things import Kind, Thing, treasure_crate
@@ -59,6 +60,8 @@ def everything() -> Roam:
     left, top = game.view
     cells = iter((left + x, top + 2) for x in range(0, 24, 2))
     put(game, *[Thing(kind, next(cells)) for kind in Kind], treasure_crate(next(cells)))
+    for x, food in enumerate(Food):
+        game.add_food((left + 2 * x, top + 4), food)
     game.press(Control.RIGHT)
     return game
 
@@ -73,6 +76,32 @@ class DrawingTests(unittest.TestCase):
             self.assertTrue({"b", "B", "m", "r", "V"} <= letters, "a letter on each enemy")
             self.assertIn("Ring 0", letters)
             self.assertIn(Roam(1).stats.summary, letters, "under the view")
+
+    def test_each_pickup_has_a_shape_of_its_own(self) -> None:
+        def marks(food: Food) -> list[str]:
+            game = Roam(1, maker=maps({DEN_KEY: den("    S")}))
+            game.add_food((game.view[0], game.view[1] + 2), food)
+            plain, sketch = Recorder(), Recorder()
+            draw(plain, Roam(1, maker=maps({DEN_KEY: den("    S")})))  # type: ignore[arg-type]
+            draw(sketch, game)  # type: ignore[arg-type]
+            return [repr(mark) for mark in sketch.marks if mark not in plain.marks]
+
+        shapes = [marks(food) for food in Food]
+        self.assertTrue(all(shapes), "every pickup is drawn")
+        self.assertEqual(len({tuple(shape) for shape in shapes}), len(Food), "and differently")
+
+    def test_the_line_under_shows_the_effects_and_their_seconds(self) -> None:
+        game = everything()
+        self.assertEqual(footer_text(game), game.stats.summary, "Hearth's stats with none on")
+        game.effects.start(Food.CHILLI)
+        game.effects.start(Food.THIMBLE)
+        self.assertEqual(footer_text(game), "Chilli 8s · Thimble 12s, 3 blocks")
+        for _ in range(121):
+            game.effects.tick()
+        self.assertEqual(footer_text(game), "Chilli 7s · Thimble 11s, 3 blocks", "rounded up")
+        sketch = Recorder()
+        draw(sketch, game)  # type: ignore[arg-type]
+        self.assertIn(footer_text(game), sketch.words())
 
     def test_the_line_above_says_the_ring_and_the_length(self) -> None:
         game = everything()

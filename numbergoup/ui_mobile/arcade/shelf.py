@@ -95,6 +95,8 @@ SNAKE = PhoneSpec(
         "Explore: the world has no edge, and gets harder each ring further out. Your length"
         " is your health: running into something costs a cell; turn away, or keep going to"
         " bash it. Apples don't grow back, so keep moving.",
+        "Pickups last a few seconds: a chilli makes bumps free and your bite hotter, a"
+        " thimble blocks the next bites, and cheese keeps mice and moths away.",
         "Classic: eat apples to grow, and don't hit the walls or yourself. It speeds up as it"
         " grows.",
         "Once it's over, tap the board to play again.",

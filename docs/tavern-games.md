@@ -298,12 +298,15 @@ Being built, in phases:
    levels' game so both can use them (`crawl`), the den and chunk maps (`maps`), chunks
    made by ring with the way-through check (`chunks`), the world keeping what changed
    (`world`), and the game on it (`roam`): apples only, enemies near the head, rings
-   scored. A run starts 6 long in the den, at 14 steps a move, one fewer for each new
-   ring down to 8. A chunk has 2 to 4 crates, 1 to 3 dust piles, and from ring 2
-   cobwebs and the odd treasure crate; 4 or 5 apples in ring 1, one fewer every two
-   rings, down to 1 or 2; about one enemy for every two rings (at most 6): bunnies from
-   ring 1, moths and beetles from 2, mice from 3, and a robot vacuum in about one chunk
-   in seven from ring 4.
+   scored. A run starts 6 long in the den, at 22 steps a move (about 5.5 cells a
+   second), one fewer for each new ring down to 14. A chunk has 1 or 2 crates, up to 1
+   dust pile, and from ring 2 up to 1 cobweb and the odd treasure crate; 3 or 4 apples
+   in ring 1, one fewer every two rings, down to 1 or 2; up to 1 enemy in rings 1 and 2,
+   one more every three rings after (at most 3): bunnies from ring 1, moths and beetles
+   from 2, mice from 3, and a robot vacuum in about one chunk in ten from ring 4.
+   (Slowed and thinned out on 2026-12-07: the first pace, 14 steps down to 8, was too
+   fast to steer, and the first spawns too busy; enemies now take half as long again
+   between moves.)
 2. **On screen** (done): a view of 24 by 16 cells (`view`) follows the head, moving only
    when the head comes within 7 cells of a side or 5 of the top or bottom, and then just
    enough. Enemies move within two chunks of the head's (one was too few: the view could
@@ -316,8 +319,17 @@ Being built, in phases:
    are gone (the handmade rooms come back as landmarks in phase 4). The frame benchmark
    has `snake explore` (0.21 KB a frame) and `snake explore sliding`, the view moving every
    frame, far past real play (3.3 KB).
-3. **Pickups**: bread, golden apples, chilli, thimble and cheese, spread by ring, with
-   their timers shown.
+3. **Pickups** (done): food is a pickup by cell (`pickups`), and the timed ones give an
+   effect counted down a step at a time (`effects`). An apple is 1 point and a cell
+   (more with Appetite); a bread crust a cell and no points; a golden apple 5 points
+   and 3 cells (more with Appetite). A chilli (8 s) makes bumps cost nothing and the
+   Bite twice as hard (a plain snake can break treasure with it); a thimble (12 s)
+   blocks the next 3 bites or bumps; cheese (10 s) keeps mice and moths off the snake.
+   Each treat is 1 point, and eating one again starts it afresh. A chunk has 0 or 1
+   crust (one more from ring 4); a chilli or thimble in about one chunk in five from
+   ring 2, cheese from ring 3, and a golden apple in about one in seven from ring 3.
+   Moths and the vacuum go for any pickup. The line under the view shows the effects
+   on and their seconds (and a thimble's blocks) in place of Hearth's stats.
 4. **Landmarks, keys and chests**: the handmade set pieces placed at their rings, locked
    doors and chests with their keys, and a box for each chest.
 

@@ -2,14 +2,15 @@
 
 Only what's in the view is drawn (:mod:`numbergoup.games.snake_levels.view`),
 each cell where it falls in the view. A line above it says the ring the head is
-in, the furthest reached, and the length; a line under it, what Hearth gives the
-snake. The chequer stays with the screen, so a view that moves changes only the
-things on it (the phone sends only what changed). Everything is drawn in an order
-that holds from frame to frame, the cast's enemies last, so an enemy moving
-doesn't shift what's drawn after it. Each thing is a plain shape in a colour,
-with a letter for an enemy and dots for health still to take, so the cast reads
-at a glance on a phone. The snake shows where it's stalled. :func:`draw_snake`
-draws either of Snake's variants, for the UIs' specs.
+in, the furthest reached, and the length; a line under it, the effects on the
+snake and the seconds each has left, or else what Hearth gives it. The chequer
+stays with the screen, so a view that moves changes only the things on it (the
+phone sends only what changed). Everything is drawn in an order that holds from
+frame to frame, the cast's enemies last, so an enemy moving doesn't shift what's
+drawn after it. Each thing is a plain shape in a colour, with a letter for an
+enemy and dots for health still to take, and each pickup a shape of its own, so
+the cast reads at a glance on a phone. The snake shows where it's stalled.
+:func:`draw_snake` draws either of Snake's variants, for the UIs' specs.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from sketchkit.sketch import XY, Sketch
 from numbergoup.drawing import snake as classic
 from numbergoup.drawing.snake_look import SnakeLook, draw_trail, look_of
 from numbergoup.games.snake import COLUMNS, ROWS, Snake
+from numbergoup.games.snake_levels.pickups import Food
 from numbergoup.games.snake_levels.roam import BOTTOM, TOP, Roam
 from numbergoup.games.snake_levels.things import Cell, Kind, Thing
 from numbergoup.games.snake_levels.view import in_view
@@ -49,6 +51,21 @@ def header_text(game: Roam) -> tuple[str, str, str]:
     return f"Ring {game.ring}", f"Furthest ring {game.furthest}", f"Length {game.length}"
 
 
+def footer_text(game: Roam) -> str:
+    """Return the line under the view: the effects on and their seconds, or Hearth's stats.
+
+    A thimble says how many blocks it has left too.
+    """
+    shown = game.effects.shown()
+    if not shown:
+        return game.stats.summary
+    parts = []
+    for food, seconds in shown:
+        blocks = f", {game.effects.blocks} blocks" if food is Food.THIMBLE else ""
+        parts.append(f"{food.label} {seconds}s{blocks}")
+    return " · ".join(parts)
+
+
 def draw(sketch: Sketch, game: Roam) -> None:
     """Draw the line above the view, the view's cells, things and food, and the snake."""
     colours = sketch.colours
@@ -56,9 +73,10 @@ def draw(sketch: Sketch, game: Roam) -> None:
     sketch.text(
         COLUMNS / 2,
         TOP + ROWS + BOTTOM / 2,
-        game.stats.summary,
-        colour=colours.muted,
+        footer_text(game),
+        colour=colours.amber if game.effects.left else colours.muted,
         points=sketch.points(0.5),
+        bold=bool(game.effects.left),
     )
     sketch.frame(0, TOP, COLUMNS, ROWS)
     look = look_of(game.worn, colours)
@@ -68,25 +86,28 @@ def draw(sketch: Sketch, game: Roam) -> None:
     still, enemies, food = _in_view(game)
     for thing in still:
         _thing(sketch, thing, _place(game, thing.cell))
-    for cell in food:
-        x, y = _place(game, cell)
-        sketch.circle(Vec(x + 0.5, y + 0.5), classic.APPLE, fill=look.apple)
+    for cell, eaten in food:
+        _food(sketch, eaten, _place(game, cell), look)
     for thing in enemies:
         _thing(sketch, thing, _place(game, thing.cell))
     _snake(sketch, game, look)
 
 
-def _in_view(game: Roam) -> tuple[list[Thing], list[Thing], list[Cell]]:
+def _in_view(game: Roam) -> tuple[list[Thing], list[Thing], list[tuple[Cell, Food]]]:
     """Return what's in view: the things that stay put, the enemies, and the food, by cell."""
     still: list[Thing] = []
     enemies: list[Thing] = []
-    food: list[Cell] = []
+    food: list[tuple[Cell, Food]] = []
     for chunk in game.world.made_over(game.view, COLUMNS, ROWS):
         for cell, thing in chunk.things.items():
             if in_view(game.view, cell):
                 (enemies if thing.kind.enemy else still).append(thing)
-        food.extend(cell for cell in chunk.food if in_view(game.view, cell))
-    return sorted(still, key=_by_cell), sorted(enemies, key=_by_cell), sorted(food)
+        food.extend(item for item in chunk.food.items() if in_view(game.view, item[0]))
+    return (
+        sorted(still, key=_by_cell),
+        sorted(enemies, key=_by_cell),
+        sorted(food, key=lambda item: item[0]),
+    )
 
 
 def _by_cell(thing: Thing) -> Cell:
@@ -150,6 +171,30 @@ def _thing(sketch: Sketch, thing: Thing, place: tuple[int, int]) -> None:
     sketch.box(x + GAP, y + GAP, 1 - 2 * GAP, 1 - 2 * GAP, fill=fill, radius=0.1)
     if kind is Kind.CRATE:
         _pips(sketch, thing, place, colours.text)
+
+
+def _food(sketch: Sketch, food: Food, place: tuple[int, int], look: SnakeLook) -> None:
+    """Draw ``food`` in the cell at ``place``: each pickup a shape and colour of its own."""
+    colours = sketch.colours
+    x, y = place
+    centre = Vec(x + 0.5, y + 0.5)
+    if food is Food.APPLE:
+        sketch.circle(centre, classic.APPLE, fill=look.apple)
+    elif food is Food.GOLDEN:
+        sketch.circle(centre, classic.APPLE, fill=colours.amber, line=colours.text)
+    elif food is Food.CRUST:
+        sketch.box(x + 0.2, y + 0.3, 0.6, 0.4, fill=colours.amber, radius=0.15)
+    elif food is Food.CHILLI:
+        sketch.box(x + 0.35, y + 0.25, 0.3, 0.6, fill=colours.red, radius=0.15)
+        sketch.line(XY(x + 0.5, y + 0.25), XY(x + 0.62, y + 0.1), colour=colours.green)
+    elif food is Food.THIMBLE:
+        sketch.box(
+            x + 0.25, y + 0.25, 0.5, 0.55, fill=colours.muted, line=colours.text, radius=0.12
+        )
+    else:  # cheese: a wedge with holes
+        sketch.box(x + 0.15, y + 0.3, 0.7, 0.45, fill=colours.amber, radius=0.05)
+        sketch.circle(Vec(x + 0.35, y + 0.5), 0.07, fill=colours.bg)
+        sketch.circle(Vec(x + 0.62, y + 0.58), 0.06, fill=colours.bg)
 
 
 def _enemy(sketch: Sketch, thing: Thing, place: tuple[int, int], colours: Palette) -> None:

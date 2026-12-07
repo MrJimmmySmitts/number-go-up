@@ -27,6 +27,7 @@ from sealbox.keys import ScryptCost
 from sketchkit.camera import TAPPABLE
 from sketchkit.fit import Fit
 
+from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.brick_court import BrickCourt
 from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
@@ -111,7 +112,8 @@ class PlayTests(unittest.TestCase):
         self.assertFalse(play.paused)
 
     def test_the_end_is_reported_once_and_a_tap_may_start_again(self) -> None:
-        play = snake_play()
+        play = PhonePlay(SNAKE, seed=1, variant=CLASSIC)  # it has a wall to end on
+        play.width, play.height = 400.0, 400.0
         play.tap_control(Control.RIGHT)
         self.assertFalse(play.restarting)
         for _ in range(40):
@@ -488,7 +490,6 @@ class GameScreenTests(PhoneTestCase):
         self.host.page.pop_dialog.assert_called_once()
 
     def test_the_arrows_play_and_the_end_is_noted(self) -> None:
-        from numbergoup.games.arcade.variants import CLASSIC
         from numbergoup.ui_mobile.views.game_view import GameScreen
 
         self.companion.set_variant(Cabinet.SNAKE, CLASSIC)  # it has a wall to end on
@@ -522,6 +523,11 @@ class GameScreenTests(PhoneTestCase):
         self.assertIs(self.screen.play.game.phase, Phase.READY)
 
     def test_a_tap_on_the_board_once_its_over_plays_again(self) -> None:
+        from numbergoup.ui_mobile.views.game_view import GameScreen
+
+        self.companion.set_variant(Cabinet.SNAKE, CLASSIC)  # it has a wall to end on
+        self.screen = GameScreen(self.host, SNAKE, seed=1)
+        self.screen.play.width, self.screen.play.height = 360.0, 360.0
         self.screen.play.tap_control(Control.RIGHT)
         for _ in range(40):
             self.screen.frame(0.25)

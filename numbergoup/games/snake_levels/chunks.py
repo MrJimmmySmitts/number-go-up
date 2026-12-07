@@ -8,7 +8,8 @@ alone.
 
 A chunk's **ring** is how many chunks it is from the den: the larger of across
 and down. Further out there are more enemies, then tougher ones, more stones and
-fewer apples. Stones come in short clumps that never touch the chunk's edge, so
+fewer apples; crusts and the rarer pickups (:data:`TREATS`) come in as apples
+run short. Stones come in short clumps that never touch the chunk's edge, so
 every edge is open and joins its neighbour's; a clump that would cut any cell
 off is taken back.
 """
@@ -21,32 +22,41 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from numbergoup.games.snake_levels.enemies import WAYS
-from numbergoup.games.snake_levels.maps import APPLE, DEN, SIZE, TREASURE, read_map
+from numbergoup.games.snake_levels.maps import DEN, SIZE, TREASURE, read_map
+from numbergoup.games.snake_levels.pickups import Food
 from numbergoup.games.snake_levels.things import Cell, Kind, Thing
 
 ChunkKey = tuple[int, int]
 """A chunk's place: (across, down), in chunks from the den."""
 DEN_KEY: ChunkKey = (0, 0)
-MOST_CLUMPS = 6
-MOST_ENEMIES = 6
+MOST_CLUMPS = 4
+MOST_ENEMIES = 3
 TREASURE_FROM = 2  # the first ring with treasure crates
 TREASURE_CHANCE = 0.25
 VACUUM_FROM = 4  # the first ring with the odd robot vacuum
-VACUUM_CHANCE = 0.15
+VACUUM_CHANCE = 0.1
 CAST = ((Kind.BUNNY, 1), (Kind.MOTH, 2), (Kind.BEETLE, 2), (Kind.MOUSE, 3))
 """Each wandering enemy, and the first ring it's found in."""
+CRUSTS_MORE_FROM = 4  # the first ring with a crust more, as apples run short
+TREATS = (
+    (Food.CHILLI, 2, 0.2),
+    (Food.THIMBLE, 2, 0.2),
+    (Food.GOLDEN, 3, 0.15),
+    (Food.CHEESE, 3, 0.2),
+)
+"""Each rarer pickup, the first ring it's found in, and the chance a chunk has one."""
 
 
 @dataclass
 class Chunk:
-    """One chunk of the world as it is now: its things and food, by cell.
+    """One chunk of the world as it is now: its things and food (all the pickups), by cell.
 
     ``start`` is where the snake's head starts, in the den.
     """
 
     key: ChunkKey
     things: dict[Cell, Thing] = field(default_factory=dict)
-    food: set[Cell] = field(default_factory=set)
+    food: dict[Cell, Food] = field(default_factory=dict)
     start: Cell | None = None
 
 
@@ -80,7 +90,7 @@ def make_chunk(seed: int, key: ChunkKey) -> Chunk:
         for thing in things.values():
             if thing.kind.enemy:
                 thing.way = turns.choice(WAYS)
-    return Chunk(key, things, set(read.food), read.start)
+    return Chunk(key, things, dict(read.food), read.start)
 
 
 def generate(ring: int, rng: random.Random) -> tuple[str, ...]:
@@ -88,18 +98,22 @@ def generate(ring: int, rng: random.Random) -> tuple[str, ...]:
     grid = [[" "] * SIZE for _ in range(SIZE)]
     for _ in range(min(ring, MOST_CLUMPS - 1) + rng.randrange(2)):
         _add_clump(grid, rng)
-    _scatter(grid, rng, Kind.CRATE.char, 2 + rng.randrange(3))
+    _scatter(grid, rng, Kind.CRATE.char, 1 + rng.randrange(2))
     if ring >= TREASURE_FROM and rng.random() < TREASURE_CHANCE:
         _scatter(grid, rng, TREASURE, 1)
-    _scatter(grid, rng, Kind.DUST.char, 1 + rng.randrange(3))
+    _scatter(grid, rng, Kind.DUST.char, rng.randrange(2))
     if ring >= TREASURE_FROM:
-        _scatter(grid, rng, Kind.COBWEB.char, rng.randrange(3))
-    _scatter(grid, rng, APPLE, max(4 - ring // 2, 1) + rng.randrange(2))
+        _scatter(grid, rng, Kind.COBWEB.char, rng.randrange(2))
+    _scatter(grid, rng, Food.APPLE.char, max(3 - ring // 2, 1) + rng.randrange(2))
     cast = [kind for kind, first in CAST if ring >= first]
-    for _ in range(min((ring + 1) // 2 + rng.randrange(2), MOST_ENEMIES)):
+    for _ in range(min(ring // 3 + rng.randrange(2), MOST_ENEMIES)):
         _scatter(grid, rng, rng.choice(cast).char, 1)
     if ring >= VACUUM_FROM and rng.random() < VACUUM_CHANCE:
         _scatter(grid, rng, Kind.VACUUM.char, 1)
+    _scatter(grid, rng, Food.CRUST.char, rng.randrange(2) + (ring >= CRUSTS_MORE_FROM))
+    for food, first, chance in TREATS:
+        if ring >= first and rng.random() < chance:
+            _scatter(grid, rng, food.char, 1)
     return tuple("".join(row).rstrip() for row in grid)
 
 

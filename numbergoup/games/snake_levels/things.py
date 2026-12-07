@@ -31,11 +31,11 @@ class Kind(Enum):
     DUST = (".", "Dust pile", 1, True, 0, 2)
     DOOR = ("D", "Locked door", None, True, 0, 0)
     COBWEB = ("~", "Cobweb", None, False, 0, 0)
-    BUNNY = ("b", "Dust bunny", 1, True, 30, 1)
-    BEETLE = ("e", "Beetle", 3, True, 20, 3)
-    MOTH = ("m", "Moth", 1, True, 16, 1)
-    MOUSE = ("r", "Mouse", 2, True, 24, 2)
-    VACUUM = ("V", "Robot vacuum", 10, True, 28, 10)
+    BUNNY = ("b", "Dust bunny", 1, True, 45, 1)
+    BEETLE = ("e", "Beetle", 3, True, 30, 3)
+    MOTH = ("m", "Moth", 1, True, 24, 1)
+    MOUSE = ("r", "Mouse", 2, True, 36, 2)
+    VACUUM = ("V", "Robot vacuum", 10, True, 42, 10)
 
     def __init__(  # noqa: PLR0917 - an Enum member's value arrives as positional arguments
         self, char: str, label: str, health: int | None, solid: bool, steps: int, points: int

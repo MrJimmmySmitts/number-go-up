@@ -1,18 +1,19 @@
 """How the enemies move: where each wants to go next (no toolkit).
 
 :func:`next_cell` only chooses; the game (:mod:`numbergoup.games.snake_levels.crawl`)
-then moves the enemy, or lets it bite the snake or take an apple. All of it
+then moves the enemy, or lets it bite the snake or take food. All of it
 draws on the game's seeded randomness, so a game replays exactly.
 
 * A **dust bunny** wanders, rarely doubling back.
 * A **beetle** walks in a straight line and turns back at anything in its way.
-* A **moth** flies to the nearest apple.
+* A **moth** flies to the nearest food.
 * A **mouse** chases the snake's tail once it's near enough (Nerve keeps it off
   longer); otherwise it wanders.
 * The **robot vacuum** patrols: straight on, turning right at anything in its way.
 
 An enemy that has just bitten (``rest`` above 0) keeps off the snake until it
-can bite again.
+can bite again, and so do mice and moths while the snake has had cheese
+(:data:`CALMED`).
 """
 
 from __future__ import annotations
@@ -27,6 +28,8 @@ from numbergoup.games.snake_levels.things import Cell, Kind, Thing
 WAYS = ((1, 0), (0, 1), (-1, 0), (0, -1))
 Open = Callable[[tuple[int, int]], bool]
 """Whether an enemy may step along a way."""
+CALMED = frozenset({Kind.MOUSE, Kind.MOTH})
+"""The enemies cheese keeps off the snake."""
 
 
 class Field(Protocol):
@@ -39,12 +42,16 @@ class Field(Protocol):
 
 @dataclass(frozen=True)
 class Sight:
-    """What enemies are after: the snake's cells, its tail, the apples, and how near to chase."""
+    """What enemies are after: the snake's cells, its tail, the food, and how near to chase.
+
+    ``calm``: the snake has had cheese, so :data:`CALMED` enemies keep off it.
+    """
 
     body: frozenset[Cell]
     tail: Cell
-    apples: tuple[Cell, ...]
+    food: tuple[Cell, ...]
     notice: int
+    calm: bool = False
 
 
 def ahead(cell: Cell, way: tuple[int, int]) -> Cell:
@@ -59,16 +66,17 @@ def distance(a: Cell, b: Cell) -> int:
 
 def next_cell(thing: Thing, field: Field, sight: Sight, rng: random.Random) -> Cell | None:
     """Return the cell ``thing`` moves into next (turning it), or ``None`` to stay put."""
+    kind = thing.kind
+    keep_off = bool(thing.rest) or (sight.calm and kind in CALMED)
 
     def open_(way: tuple[int, int]) -> bool:
         cell = ahead(thing.cell, way)
-        return not field.blocked(cell) and not (thing.rest and cell in sight.body)
+        return not field.blocked(cell) and not (keep_off and cell in sight.body)
 
-    kind = thing.kind
-    if kind is Kind.MOTH and sight.apples:
-        target = min(sight.apples, key=lambda apple: distance(apple, thing.cell))
+    if kind is Kind.MOTH and sight.food:
+        target = min(sight.food, key=lambda food: distance(food, thing.cell))
         return _towards(thing, target, open_) or _wander(thing, open_, rng)
-    if kind is Kind.MOUSE and not thing.rest and distance(thing.cell, sight.tail) <= sight.notice:
+    if kind is Kind.MOUSE and not keep_off and distance(thing.cell, sight.tail) <= sight.notice:
         return _towards(thing, sight.tail, open_) or _wander(thing, open_, rng)
     if kind is Kind.BEETLE:
         return _straight(thing, open_, [(-thing.way[0], -thing.way[1])])
