@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ALLOWLIST = Path(__file__).with_name("vulture_allowlist.py")
-PATHS = ["numbergoup", "libs", "NumberGoUp.pyw", "tests", "tools"]
+PATHS = ["numbergoup", "NumberGoUp.pyw", "tests", "tools"]
 EXCLUDE = "*/mobile/*"  # the phone build's copies (the allow-list in tools/ is read)
 CONFIDENCE = "60"
 HEADER = '''"""Names vulture would call unused that are used: generated, then checked by hand.

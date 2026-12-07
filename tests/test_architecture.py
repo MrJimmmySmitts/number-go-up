@@ -33,7 +33,6 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 
 PACKAGE = Path(__file__).resolve().parent.parent / "numbergoup"
-LIBS = Path(__file__).resolve().parent.parent / "libs"
 LAYERS = {
     "domain": 0,
     "catalogue": 1,
@@ -227,22 +226,6 @@ class ArchitectureTests(unittest.TestCase):
                         if alias.name.startswith("_")
                     ]
         self.assertEqual(problems, [], "make shared names public instead")
-
-    def test_the_libraries_stand_alone(self) -> None:
-        """A library imports no app code, and sketchkit's core no toolkit (only its back ends)."""
-        problems = []
-        for path in sorted(LIBS.rglob("src/**/*.py")):
-            source = path.relative_to(LIBS).as_posix()
-            for module in all_imports(path):
-                top = module.split(".")[0]
-                if top == "numbergoup":
-                    problems.append(f"{source} imports {module}")
-                core = "/sketchkit/" in source and not any(
-                    part in source for part in ("/sketchkit/qt/", "/sketchkit/flet/")
-                )
-                if core and top in {"flet", "PySide6"}:
-                    problems.append(f"{source} needs {top}")
-        self.assertEqual(problems, [])
 
     def test_every_module_imports(self) -> None:
         """Each module loads on its own, even ones only the type checker or a phone reads."""

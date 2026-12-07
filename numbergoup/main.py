@@ -16,8 +16,10 @@ from numbergoup.storage.files import default_data_dir
 
 # The import name each needed package has, and the pip package that provides it.
 PACKAGES = {"cryptography": "cryptography", "PySide6": "PySide6-Essentials"}
-# The libraries in libs/, and where pip finds them (from the folder the launcher is in).
-LIBRARIES = {name: f"./libs/{name}" for name in ("arcadekit", "sketchkit", "sealbox")}
+# The libraries from alloworld-kits (import name to the name shown); not on PyPI, so pip
+# installs them from the app's requirements file, which pins each one's release.
+LIBRARIES = {name: name for name in ("arcadekit", "sketchkit", "sealbox")}
+REQUIREMENTS = "requirements/app.txt"
 
 
 def missing_packages(needed: dict[str, str]) -> list[str]:
@@ -26,17 +28,19 @@ def missing_packages(needed: dict[str, str]) -> list[str]:
 
 
 def missing_message(packages: Sequence[str]) -> str:
-    """Return what to tell someone missing ``packages``."""
+    """Return what to tell someone missing ``packages`` (pip names, or libraries' names).
+
+    A missing library is installed with everything else from :data:`REQUIREMENTS`.
+    """
     names = " and ".join(f"'{name}'" for name in packages)
-    where = (
-        " in the folder the app is in (its libs folder holds its libraries)"
-        if any(name.startswith("./libs/") for name in packages)
-        else ""
-    )
+    if any(name in LIBRARIES for name in packages):
+        where, install = " in the folder the app is in", f"-r {REQUIREMENTS}"
+    else:
+        where, install = "", " ".join(packages)
     return (
         f"{APP_NAME} needs {names} to run.\n\n"
         f"Install by running this in a terminal{where}, then start the app again:\n\n"
-        f"    python -m pip install {' '.join(packages)}"
+        f"    python -m pip install {install}"
     )
 
 

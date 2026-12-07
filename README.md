@@ -20,7 +20,7 @@ Needs Python 3.11+ and:
 python -m pip install -r requirements/app.txt
 ```
 (from this folder: it installs `cryptography`, `PySide6-Essentials` and `qrcode`, and the
-libraries in `libs/`)
+libraries from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits), at the release pinned; it needs `git`)
 
 Double-click `NumberGoUp.pyw`, or `pythonw NumberGoUp.pyw`, or `python -m numbergoup`.
 The launcher only imports the `numbergoup` package beside it, so keep the two together.
@@ -215,16 +215,16 @@ sounds/                       generated sound effects, shared
 The checks are tasks in `Taskfile.yml`, run with [Task](https://taskfile.dev) (`task --list`
 shows them all); `AGENTS.md` says how the work is done here: the code and testing
 standards, the workflow and the audit. The tools are pinned in `requirements/dev.txt`:
-`task setup` installs them, from the repository's root (it also installs the libraries
-in `libs/`, editable). GitHub Actions runs `task ci:lint`, `task ci:test` (on Linux and
-Windows), `task test:packages` and `task ci:security` on every push to `main` and every
+`task setup` installs them, from the repository's root (with the libraries at their pinned
+release; `task setup:kits` installs them editable from a copy of alloworld-kits beside
+this repository instead, to change a library and the app together). GitHub Actions runs
+`task ci:lint`, `task ci:test` (on Linux and Windows) and `task ci:security` on every push to `main` and every
 pull request, and again every Monday for newly found vulnerabilities
 (`.github/workflows/checks.yml`).
 
 ```
 task check              # before every commit: lint, types, references, dead code, every test
 task test:unit          # the quick tests; task test:integration for phone and computer together
-task test:packages      # each library built as a wheel and tested alone
 task cov                # the tests under coverage, with branches
 task audit              # every audit check, into .audit/report.md
 task audit:security     # known CVEs (pip-audit) and unsafe code patterns (bandit)
@@ -259,8 +259,10 @@ another module's private names.
 | 8 | `smoke` | `--smoke-test`: checks an installed copy works (a throwaway profile, the main window off screen; its Qt part is `ui_qt/smoke`) |
 | 9 | `main` | Start-up: check the packages are installed, then open the Qt UI (or run the smoke test) |
 
-### Libraries (`libs/`)
-Code meant for other projects too lives in `libs/`, one folder per library, each with its own `pyproject.toml`, README and tests, importing nothing from `numbergoup` (`tests/test_architecture.py` checks):
+### Libraries ([alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits))
+Code meant for other projects too lives in its own repository, [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits), one package per
+folder, each with its own `pyproject.toml`, README and tests, importing nothing from any
+app (its own tests check). They moved there from `libs/` on 2026-12-08, with their history:
 
 | Library | What's in it | Needs |
 | --- | --- | --- |
@@ -268,7 +270,11 @@ Code meant for other projects too lives in `libs/`, one folder per library, each
 | `sketchkit` | Drawing in a game's units: `sketch` (the `Sketch` interface, points), `fit`, `palette`, `camera`; back ends `qt` (`QtSketch`) and `flet` (`CanvasSketch`, marks, and the `ShapeCache` that sends only what changed) | PySide6 or Flet, for a back end |
 | `sealbox` | Envelope encryption: `seal` (AES-256-GCM in an app's `Format`, `Sealer`, HKDF), `keys` (`KeyFile`: a data key under a password and a recovery code) | `cryptography` |
 
-The app installs them editable (`requirements/libs.txt`); the Android build copies them beside the app's code.
+The app pins one release of them by its git tag (`requirements/libs.txt` and
+`pyproject.toml`: `v0.1.0`); a new release of the kits means moving the tag in both. The
+Android build copies them, from wherever they're installed, beside the app's code. Each
+feature of the app is meant to become a product of its own in the same way (the plan is in
+[docs/town-square.md](docs/town-square.md), phase 5).
 
 ## Adding a feature
 - Put it in its own module (or package) in the right layer, and connect it at one place.

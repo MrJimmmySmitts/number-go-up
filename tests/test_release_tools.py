@@ -40,11 +40,9 @@ def requirement_names(path: Path) -> dict[str, str]:
     """Return each requirement in ``path`` (following ``-r``), name to the whole line."""
     found: dict[str, str] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.split("#")[0].strip()
+        line = re.split(r"(?:^|\s)#", line)[0].strip()  # a comment, not a URL's #fragment
         if line.startswith("-r "):
             found |= requirement_names(path.parent / line[3:].strip())
-        elif line.startswith("-e "):  # one of libs/, by its folder's name
-            found[Path(line[3:].strip()).name] = line
         elif line:
             name = re.split(r"[<>=\[ ]", line)[0].lower()
             found[name] = line
@@ -97,15 +95,18 @@ class RequirementsTests(unittest.TestCase):
         with (ROOT / "pyproject.toml").open("rb") as stream:
             declared = tomllib.load(stream)["project"]["dependencies"]
         listed = requirement_names(ROOT / "requirements" / "app.txt")
-        published = [line for line in listed.values() if not line.startswith("-e ")]
-        self.assertEqual(sorted(published), sorted(declared))
+        self.assertEqual(sorted(listed.values()), sorted(declared))
 
-    def test_every_library_is_installed_with_the_app(self) -> None:
-        libraries = sorted(path.parent.name for path in (ROOT / "libs").glob("*/pyproject.toml"))
+    def test_every_library_is_pinned_to_one_release_of_the_kits(self) -> None:
         listed = requirement_names(ROOT / "requirements" / "app.txt")
-        self.assertEqual(libraries, ["arcadekit", "sealbox", "sketchkit"])
-        for name in libraries:
-            self.assertEqual(listed.get(name), f"-e ./libs/{name}", name)
+        kits = "git+https://github.com/MrJimmmySmitts/alloworld-kits@"
+        tags = set()
+        for name in ("arcadekit", "sketchkit", "sealbox"):
+            line = listed[name]
+            self.assertTrue(line.startswith(f"{name} @ {kits}v"), line)
+            self.assertTrue(line.endswith(f"#subdirectory={name}"), line)
+            tags.add(line.split("@")[2].split("#")[0])
+        self.assertEqual(len(tags), 1, "every library from the same tag")
 
     def test_the_phone_versions_match_mobile_pyproject(self) -> None:
         with (ROOT / "mobile" / "pyproject.toml").open("rb") as stream:
@@ -144,7 +145,6 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(flow["permissions"], {"contents": "read"})
         self.assertIn("task ci:lint", self.commands(flow["jobs"]["lint"]))
         self.assertIn("task ci:test", self.commands(flow["jobs"]["test"]))
-        self.assertIn("task test:packages", self.commands(flow["jobs"]["packages"]))
         self.assertIn("task ci:security", self.commands(flow["jobs"]["security"]))
         self.assertIn("schedule", flow["on"], "weekly, for vulnerabilities found since")
         self.assertEqual(flow["env"]["NUMBERGOUP_SILENT"], "1")
@@ -166,7 +166,7 @@ class WorkflowTests(unittest.TestCase):
         for command in ("ruff check .", "ruff format --check .", "mypy", "dead.py", "deps"):
             self.assertIn(command, lint)
         tests = commands("ci:test")
-        self.assertIn("pytest -q -p no:cacheprovider tests libs", tests, "the libraries' too")
+        self.assertIn("pytest -q -p no:cacheprovider tests", tests)
         self.assertIn("bench_frames.py", tests)
         security = commands("ci:security")
         for tool in ("pip_audit", "bandit"):

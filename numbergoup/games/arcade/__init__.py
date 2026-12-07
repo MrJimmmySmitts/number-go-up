@@ -4,5 +4,5 @@
   ledger, and the best scores worked out from them.
 
 The games' core (fixed steps, replays, vectors and collisions) is the
-``arcadekit`` library (``libs/arcadekit``); their drawing is ``sketchkit``'s.
+``arcadekit`` library (from ``alloworld-kits``); their drawing is ``sketchkit``'s.
 """

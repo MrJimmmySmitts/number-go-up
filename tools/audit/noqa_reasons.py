@@ -1,6 +1,6 @@
 """Find lint suppressions that don't say why: ``python tools/audit/noqa_reasons.py [paths]``.
 
-Every ``# noqa: CODE`` in the app and the libraries must give a reason after a
+Every ``# noqa: CODE`` in the app must give a reason after a
 dash (``# noqa: S608 - table names from SYNCED_TABLES, never input``), so a
 reader can tell a considered exception from a silenced warning. Bandit's
 ``# nosec`` must name its check (``# nosec B608``) and have a reason too: its
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT = ["numbergoup", "libs", "NumberGoUp.pyw"]
+DEFAULT = ["numbergoup", "NumberGoUp.pyw"]
 NOQA = re.compile(r"#\s*noqa(?P<rest>[^\n]*)")
 NOSEC = re.compile(r"#\s*nosec(?P<rest>[^#\n]*)")
 NOSEC_NAMED = re.compile(r"\s+B[0-9]{3}(?:\s*,\s*B[0-9]{3})*(?P<why>\s+-\s+\S)?")

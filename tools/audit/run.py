@@ -24,16 +24,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / ".audit" / "report.md"
 PY = sys.executable
-LIBRARIES = sorted(path.parent.name for path in (ROOT / "libs").glob("*/pyproject.toml"))
 REQUIREMENTS = ["requirements/dev.txt", "requirements/build-desktop.txt"]
 REQUIREMENTS += ["requirements/build-android.txt"]
-CODE = ("numbergoup", "libs")
+CODE = ("numbergoup",)
 RADON = ("python", "-m", "radon", "cc", *CODE, "-s", "-n")  # then the lowest rank to list
 PIP_AUDIT = ("python", "-m", "pip_audit", "--progress-spinner", "off")
 # Bandit over the code and tools (pyproject.toml leaves out tests and builds).
 BANDIT = ("python", "-m", "bandit", "-c", "pyproject.toml", "-r", *CODE, "NumberGoUp.pyw", "tools")
 BANDIT_GATE = ("-q", "--severity-level", "medium", "--confidence-level", "medium")
-PYTEST = ("-m", "pytest", "-q", "-p", "no:cacheprovider", "tests", "libs")
+PYTEST = ("-m", "pytest", "-q", "-p", "no:cacheprovider", "tests")
 
 
 @dataclass(frozen=True)
@@ -84,11 +83,8 @@ CHECKS = [
     ),
     Check(
         "deps",
-        "Imports match the declared packages (deptry), for the app and each library",
-        (
-            step("python", "-m", "deptry", "."),
-            *(step("python", "-m", "deptry", ".", cwd=f"libs/{name}") for name in LIBRARIES),
-        ),
+        "Imports match the declared packages (deptry)",
+        (step("python", "-m", "deptry", "."),),
     ),
     Check(
         "security",

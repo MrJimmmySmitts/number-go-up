@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCES = [ROOT / "numbergoup", ROOT / "libs"]
+SOURCES = [ROOT / "numbergoup"]
 MODULE_LINES = 400
 CLASS_METHODS = 25
 

@@ -20,7 +20,7 @@ from types import ModuleType
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCES = [ROOT / "numbergoup", *sorted((ROOT / "libs").glob("*/src/*"))]
+SOURCES = [ROOT / "numbergoup"]
 ROLE = re.compile(
     r":(?:mod|class|meth|func|attr|data|exc|obj|const|type):`~?\.?(?P<target>[\w.]+)`"
 )

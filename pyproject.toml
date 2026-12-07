@@ -5,7 +5,13 @@ description = "RPG-style life task tracker, bullet journal and note taker"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["cryptography>=42", "PySide6-Essentials>=6.8", "qrcode>=7.4"]
+dependencies = [
+    "cryptography>=42", "PySide6-Essentials>=6.8", "qrcode>=7.4",
+    # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=sketchkit",
+    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=sealbox",
+]
 
 [project.optional-dependencies]
 phone = ["flet==1.1.4", "flet-audio==1.1.4"]  # the phone's UI (mobile/pyproject.toml builds it)
@@ -41,13 +47,11 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 # Test names say what they test, so test methods and classes need no docstrings.
 "tests/*" = ["S", "PL", "ARG", "N", "DTZ", "E731", "SLF001", "D1", "T20"]
-"libs/*/tests/*" = ["S", "PL", "ARG", "N", "DTZ", "E731", "SLF001", "D1", "T20"]
 "tools/*" = ["ALL"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["numbergoup", "tests", "NumberGoUp.pyw", "libs"]  # the tests are typed too
-mypy_path = ["libs/arcadekit/src", "libs/sketchkit/src", "libs/sealbox/src"]
+files = ["numbergoup", "tests", "NumberGoUp.pyw"]  # the tests are typed too
 explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true
@@ -63,8 +67,8 @@ exclude_dirs = ["tests", "mobile", "build", "dist", ".venv"]
 
 # The dependency check (task audit:deps): the code's imports against the declared packages.
 [tool.deptry]
-known_first_party = ["numbergoup", "arcadekit", "sketchkit", "sealbox"]  # the libraries: libs/
-extend_exclude = ["mobile", "libs/.*/tests", "tools"]  # the build's copies; tests; dev tools
+known_first_party = ["numbergoup"]
+extend_exclude = ["mobile", "tools"]  # the build's copies; dev tools
 
 [tool.deptry.package_module_name_map]
 PySide6-Essentials = "PySide6"
@@ -75,7 +79,7 @@ DEP003 = ["shiboken6"]  # PySide6's own binding layer, installed and versioned w
 
 [tool.coverage.run]
 branch = true
-source = ["numbergoup", "arcadekit", "sketchkit", "sealbox"]
+source = ["numbergoup"]  # the libraries are covered by their own tests (alloworld-kits)
 omit = ["numbergoup/__main__.py"]  # two lines that only call main()
 
 [tool.coverage.report]

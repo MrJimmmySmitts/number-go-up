@@ -517,7 +517,7 @@ but not a copy (no names, layout or art from it):
 - **Plunger:** hold down or Enter to pull it back (fully in a second) and let go to launch.
   A weak launch rolls back to try again.
 - **Flippers** (left: ←, A or Z; right: →, D or /) swing up in about 0.04 seconds and fall
-  back more slowly. They're moving bars (`arcadekit.flipper`, `libs/arcadekit`): the ball bounces off
+  back more slowly. They're moving bars (`arcadekit.flipper`, in alloworld-kits): the ball bounces off
   them relative to their motion where it meets them, so the tip hits hardest, and they turn
   in the same small pieces the ball moves in, so a swing can't pass through the ball.
   Holding one up cradles the ball.

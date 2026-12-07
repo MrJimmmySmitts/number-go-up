@@ -23,9 +23,18 @@ tasks:
   # ----- setting up -----
 
   setup:
-    desc: Install what the app, the tests and the audit need (the libraries editable)
+    desc: Install what the app, the tests and the audit need (the libraries at their pinned tag)
     cmds:
       - "{{.PYTHON}} -m pip install -r requirements/dev.txt"
+
+  setup:kits:
+    desc: Install the libraries editable from alloworld-kits beside this repository, to change both
+    vars:
+      KITS: '{{.KITS | default "../../AlloWorldKits/alloworld-kits"}}'
+    cmds:
+      - >-
+        {{.PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit
+        -e {{.KITS}}/sealbox
 
   # ----- the everyday loop -----
 
@@ -60,17 +69,17 @@ tasks:
   # ----- tests -----
 
   test:
-    desc: Every test - the app's (unit and integration) and the libraries'
+    desc: Every test, unit and integration (the libraries test themselves, in alloworld-kits)
     env: &offscreen
       QT_QPA_PLATFORM: offscreen  # no windows pop up
     cmds:
-      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests libs {{.CLI_ARGS}}"
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests {{.CLI_ARGS}}"
 
   test:unit:
     desc: The unit and component tests only (fast; no sockets or threads between ends)
     env: *offscreen
     cmds:
-      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests libs --ignore=tests/integration {{.CLI_ARGS}}"
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests --ignore=tests/integration {{.CLI_ARGS}}"
 
   test:integration:
     desc: The integration tests - phone and computer together over localhost
@@ -78,22 +87,11 @@ tasks:
     cmds:
       - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests/integration {{.CLI_ARGS}}"
 
-  test:libs:
-    desc: The libraries' own tests
-    env: *offscreen
-    cmds:
-      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider libs {{.CLI_ARGS}}"
-
-  test:packages:
-    desc: Each library built as a wheel and tested alone in a new virtual environment
-    cmds:
-      - "{{.PYTHON}} tools/test_packages.py {{.CLI_ARGS}}"
-
   cov:
     desc: Every test under coverage (with branches), then the report
     env: *offscreen
     cmds:
-      - "{{.PYTHON}} -m coverage run -m pytest -q -p no:cacheprovider tests libs"
+      - "{{.PYTHON}} -m coverage run -m pytest -q -p no:cacheprovider tests"
       - "{{.PYTHON}} -m coverage report"
 
   # ----- the audit (tools/audit/run.py; AGENTS.md has the procedure) -----
@@ -128,7 +126,7 @@ tasks:
     cmds: ["{{.PYTHON}} tools/audit/run.py complexity"]
 
   audit:deps:
-    desc: "Audit: the imports match the declared packages (deptry), app and libraries"
+    desc: "Audit: the imports match the declared packages (deptry)"
     cmds: ["{{.PYTHON}} tools/audit/run.py deps"]
 
   audit:security:
@@ -146,13 +144,13 @@ tasks:
     desc: "Unsafe code patterns of medium risk or more (bandit; offline, quick)"
     cmds:
       - >-
-        {{.PYTHON}} -m bandit -c pyproject.toml -r numbergoup libs NumberGoUp.pyw tools
+        {{.PYTHON}} -m bandit -c pyproject.toml -r numbergoup NumberGoUp.pyw tools
         -q --severity-level medium --confidence-level medium
 
   audit:bandit:notes:
     desc: "Bandit's low-risk notes too, to look over (advisory: always lists some)"
     cmds:
-      - "{{.PYTHON}} -m bandit -c pyproject.toml -r numbergoup libs NumberGoUp.pyw tools -q"
+      - "{{.PYTHON}} -m bandit -c pyproject.toml -r numbergoup NumberGoUp.pyw tools -q"
 
   audit:perf:
     desc: "Audit: each phone game's frame within its time and size budget"

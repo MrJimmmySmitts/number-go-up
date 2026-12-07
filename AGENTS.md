@@ -14,15 +14,16 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
   from another's private names, with no cycles; `tests/test_architecture.py` enforces
   it. README's "Layout of the `numbergoup` package" has the table. Qt stays in
   `ui_qt/` and Flet in `ui_mobile/`; everything below them is toolkit-free.
-- `libs/`: code meant for other projects too, one installable package each, importing
-  nothing from `numbergoup`:
+- The libraries, in their own repository,
+  [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits) (moved out of
+  `libs/`), one installable package each, importing no app; pinned here by tag:
   - `arcadekit`: the game core (fixed steps, seeded randomness, replays), vectors,
     collisions, the flipper. No dependencies.
   - `sketchkit`: drawing in a game's own units (`Sketch`, `Fit`, `Palette`, `Camera`),
     with Qt and Flet back ends.
   - `sealbox`: encryption in an app's own `Format`, key files, recovery codes.
-- `tests/`: the app's tests; `tests/integration/`: phone and computer together.
-  `libs/<name>/tests/`: each library's own.
+- `tests/`: the app's tests; `tests/integration/`: phone and computer together. The
+  libraries' tests are in alloworld-kits.
 - `tools/`: builds, previews, the benchmark, and `tools/audit/`.
 - `mobile/`: the Android project. `mobile/src/numbergoup` and the libraries there are
   copies made by the build: never edit them.
@@ -34,7 +35,7 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
 | Once, and after the requirements change | `task setup` |
 | While working | `task fix`, `task test:unit`, `task test -- -k name` |
 | Before every commit | `task check` |
-| Changing a library | `task test:libs`, then `task test:packages` |
+| Changing a library | In alloworld-kits beside this repository: `task setup:kits` here, change and `task check` there, then release a tag there and move the pins here |
 | Touching the phone's drawing or a game | `task audit:perf` (and `task profile -- <case>`) |
 | Adding or upgrading a package | `task audit:cves` |
 | Touching sync, encryption, files or anything run as a command | `task audit:bandit`, `task audit:bandit:notes` |
@@ -58,9 +59,11 @@ symlinks); the desktop build doesn't. Use full paths in the 32-bit PowerShell.
 - **Layers.** Put new code in the lowest layer that can hold it. A new top-level module
   goes into `LAYERS` in `tests/test_architecture.py`. A UI component takes a host
   interface from `ui_qt/host.py` listing exactly what it uses, never the main window.
-- **Libraries stand alone.** Code general enough for another project goes in `libs/`,
-  with no import from `numbergoup` and its dependencies declared in its own
-  `pyproject.toml`. Keep the app's sealed `Format` values (`numbergoup/sealing.py`)
+- **Libraries and products stand alone.** Code general enough for another project goes in
+  alloworld-kits, with no import from `numbergoup` and its dependencies declared in its
+  own `pyproject.toml`; a feature that can be a product (a game) gets a repository of its
+  own, which the app imports.
+  Pins move to a new tag in `requirements/libs.txt` and `pyproject.toml` together. Keep the app's sealed `Format` values (`numbergoup/sealing.py`)
   exactly as they are: existing profiles depend on them.
 - **Style.** PEP 8 at 99 columns, Google-style docstrings (ruff enforces both). Every
   public module, class and function has a docstring saying what it is for and, where
@@ -115,13 +118,12 @@ Every change comes with tests at the level where it can break.
 
 | Level | Where | What it proves |
 | --- | --- | --- |
-| Unit | `tests/test_*.py`, `libs/*/tests/` | One module's rules, with no I/O beyond a temporary folder |
+| Unit | `tests/test_*.py` (the libraries' in alloworld-kits) | One module's rules, with no I/O beyond a temporary folder |
 | Component | `tests/test_qt_*.py`, `tests/test_phone_*.py` | A screen or service with its real collaborators; Qt offscreen, Flet with `phone_fakes` |
 | Integration | `tests/integration/` | Separate parts working together over real sockets and threads: pairing, syncing, giving a profile, a phone game reaching the computer |
 | Contract | `tests/fixtures/` | What older versions made still opens: data sealed by the old code (`vault_v1.json`), the old apps' databases (Daybook, NumberGoUp v1) |
-| Package | `task test:packages` | Each library's wheel, installed alone in a new virtual environment, passes its tests |
 | System | `task smoke`, the release build | An installed bundle makes a profile and opens its window |
-| Security | `tests/test_sync_protocol.py`, `tests/test_sync_merge.py`, `libs/sealbox/tests/` | Hostile input is refused or stays harmless: wrong keys and passwords, damaged key files, reflected and oversized messages, used codes, SQL in synced text |
+| Security | `tests/test_sync_protocol.py`, `tests/test_sync_merge.py` (and sealbox's own, in alloworld-kits) | Hostile input is refused or stays harmless: wrong keys and passwords, damaged key files, reflected and oversized messages, used codes, SQL in synced text |
 | Performance | `task audit:perf` | Frame time and bytes sent stay within budget |
 
 The rules:

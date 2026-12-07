@@ -19,6 +19,6 @@ The package is laid out in layers, each depending only on the ones before it:
 ``storage`` (the database); ``sync`` (merging copies of a profile); ``profiles``,
 ``service`` (the operations the UI calls) and ``sound``; ``ui_qt`` (the Qt UI) and
 ``ui_mobile`` (the Android UI, Flet); and ``main`` (start-up). Code shared with
-other projects is in the libraries under ``libs/``: ``arcadekit``, ``sketchkit``
-and ``sealbox``.
+other projects is in the libraries from ``alloworld-kits``: ``arcadekit``,
+``sketchkit`` and ``sealbox``.
 """

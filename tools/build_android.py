@@ -17,6 +17,7 @@ docs/install-android.md); this script never sees the passwords, Flet reads them
 from the environment itself.
 """
 
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -28,7 +29,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MOBILE = ROOT / "mobile"
 BUNDLED = MOBILE / "src" / "numbergoup"
 LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
-# The libraries the phone uses (libs/<name>/src/<name>), each beside the core, less any Qt.
+# The libraries the phone uses (from alloworld-kits, wherever they're installed), each beside
+# the core, less any Qt.
 LIBRARIES = ("arcadekit", "sketchkit", "sealbox")
 LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
@@ -68,7 +70,10 @@ def signing_problem(environ: dict[str, str]) -> str:
 def copy_core() -> None:
     copies = [(ROOT / "numbergoup", BUNDLED, LEFT_OUT)]
     for name in LIBRARIES:
-        source = ROOT / "libs" / name / "src" / name
+        spec = importlib.util.find_spec(name)
+        if spec is None or not spec.submodule_search_locations:
+            raise SystemExit(f"{name} isn't installed: run task setup first.")
+        source = Path(next(iter(spec.submodule_search_locations)))
         copies.append((source, MOBILE / "src" / name, LIBRARY_LEFT_OUT))
     for source, target, left_out in copies:
         if target.exists():

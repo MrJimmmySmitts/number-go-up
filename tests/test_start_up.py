@@ -48,9 +48,10 @@ class StartUpTests(unittest.TestCase):
         ):
             self.assertEqual(start_up.run_qt(Path(self._dir.name)), 1)
         text = shown.call_args.args[0]
-        self.assertIn("python -m pip install cryptography PySide6-Essentials ./libs/", text)
+        self.assertIn("python -m pip install -r requirements/app.txt", text, "pins the libraries")
         self.assertIn("'cryptography' and 'PySide6-Essentials'", text)
-        self.assertIn("in the folder the app is in", text, "the libraries are found from there")
+        self.assertIn("'arcadekit'", text)
+        self.assertIn("in the folder the app is in", text, "where the requirements are")
         self.assertNotIn("folder", start_up.missing_message(["cryptography"]))
 
     def test_a_plain_error_is_a_message_box_on_windows_else_stderr(self) -> None:
