@@ -37,7 +37,7 @@ class SquarePages(QStackedWidget):
 
     @property
     def game_open(self) -> bool:
-        """Return whether a game's page (an arcade game's, or the Garden Shed) is showing."""
+        """Return whether a game's page (an arcade game's, or the Greenhouse) is showing."""
         return self.showing(self.game) or self.showing(self.shed)
 
     @property

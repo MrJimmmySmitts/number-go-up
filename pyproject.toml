@@ -8,12 +8,14 @@ license-files = ["LICENSE"]
 dependencies = [
     "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sketchkit",
-    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sealbox",
-    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadeshell",
-    # The Forge, Brick Breaker as its own game, by tag (as requirements/libs.txt).
-    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.1.0",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sketchkit",
+    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sealbox",
+    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadeshell",
+    # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker) and the
+    # Greenhouse, by commit until their next tags.
+    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@c252eefec0a0f3d65559dc2b151bb23a2c56171e",
+    "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@01190dff54fb52b7a9a44cb26645eba174e82a99",
 ]
 
 [project.optional-dependencies]
@@ -28,6 +30,7 @@ extend-include = ["*.pyw"]
 extend-exclude = [
     "tests/fixtures", "mobile/build", "mobile/src/numbergoup", "mobile/src/arcadekit",
     "mobile/src/sketchkit", "mobile/src/sealbox", "mobile/src/arcadeshell", "mobile/src/theforge",
+    "mobile/src/savekit", "mobile/src/greenhouse",
 ]
 
 [tool.ruff.lint]
@@ -59,7 +62,7 @@ explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true
 check_untyped_defs = true
-exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell|theforge)/"]
+exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell|theforge|savekit|greenhouse)/"]
 
 # The unsafe-pattern scan (task audit:bandit). Ruff's S rules are bandit's, run on every
 # lint; bandit itself runs too, for its own report and the checks ruff hasn't taken on.

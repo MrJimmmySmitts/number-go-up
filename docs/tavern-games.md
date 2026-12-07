@@ -535,6 +535,11 @@ but not a copy (no names, layout or art from it):
 
 ### Garden Shed (built)
 
+Now the **Greenhouse**, a game of its own in
+[greenhouse](https://github.com/MrJimmmySmitts/greenhouse), with gardener levels and new
+crops; the app imports it ([town-square.md](town-square.md), phase 5b). What follows is
+how it was built here.
+
 A shed that grows in real time, opened full size in place of the panels. Only frames and
 placeholders, no art:
 

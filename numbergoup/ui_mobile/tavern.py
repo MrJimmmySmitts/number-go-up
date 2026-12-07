@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from greenhouse.greenhouse import Greenhouse
+
 from numbergoup.games.arcade.scores import Scores
-from numbergoup.games.shed.shed import Shed
 from numbergoup.service.book import Book
 from numbergoup.service.taproom import TaproomState
 
@@ -21,7 +22,7 @@ class Tavern:
 
     taproom: TaproomState
     scores: Scores  # the games' records
-    shed: Shed  # the Garden Shed as it is now
+    shed: Greenhouse  # the Greenhouse as it is now
 
 
 def tavern_of(book: Book) -> Tavern:

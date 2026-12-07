@@ -1,18 +1,19 @@
-"""The Tavern on the phone: the Taproom's takings, the games' records and prizes, the Shed.
+"""The Tavern on the phone: the Taproom's takings, the games' records and prizes, the Greenhouse.
 
-:class:`Games` is the part of the companion the Tavern, game and Shed screens
-use. A finished game and the Shed's work are changes, so they sync like
+:class:`Games` is the part of the companion the Tavern, game and Greenhouse
+screens use. A finished game and the Greenhouse's work are changes, so they sync like
 everything else; the variant last picked for a game stays on this phone.
 """
 
 from __future__ import annotations
+
+from greenhouse.greenhouse import Act, Greenhouse
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.scores import Scores
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.prizes.catalogue import Cosmetic, Slot
 from numbergoup.games.prizes.collection import Collection
-from numbergoup.games.shed.shed import Act, Shed
 from numbergoup.service.arcade import Finished, variant_setting
 from numbergoup.service.prizes import Opened
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
@@ -95,12 +96,16 @@ class Games(OpenProfile):
         """Take off what's worn in ``cabinet``'s ``slot``."""
         self._change(lambda book: book.prizes.take_off(cabinet, slot))
 
-    def shed(self) -> Shed:
-        """Return the Garden Shed as it is now."""
+    def shed(self) -> Greenhouse:
+        """Return the Greenhouse as it is now."""
         return self._with_book(lambda book: book.shed.state())
 
+    def gardener(self) -> int:
+        """Return the gardener's level in the Greenhouse: the character's."""
+        return self._with_book(lambda book: book.shed.level())
+
     def tend(self, act: Act) -> None:
-        """Do ``act`` in the Garden Shed now.
+        """Do ``act`` in the Greenhouse now.
 
         Raises:
             UserError: if it can't be done now (saying why).

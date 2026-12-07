@@ -28,7 +28,7 @@ TOPIC_TAPROOM = "taproom"
 TOPIC_ARCADE = "arcade"
 """A game was finished (best scores may have changed)."""
 TOPIC_SHED = "shed"
-"""Something was done in the Garden Shed."""
+"""Something was done in the Greenhouse."""
 TOPIC_PRIZES = "prizes"
 """A game's prize box was earned or opened, a cosmetic bought, put on or taken off."""
 

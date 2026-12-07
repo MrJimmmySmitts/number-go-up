@@ -50,7 +50,7 @@ class PageNavigation:
 
     @property
     def game_open(self) -> bool:
-        """Return whether a game's page (an arcade game's, or the Garden Shed) is showing."""
+        """Return whether a game's page (an arcade game's, or the Greenhouse) is showing."""
         return self.pages is not None and self.pages.game_open
 
     def open_game(self, cabinet: Cabinet) -> None:

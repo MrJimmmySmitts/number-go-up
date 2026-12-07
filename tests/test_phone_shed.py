@@ -1,4 +1,4 @@
-"""Tests for the Garden Shed on the phone: its layout, the companion's tending, and the screen.
+"""Tests for the Greenhouse on the phone: the companion's tending, and the Greenhouse's screen.
 
 The page is a stand-in (see ``phone_fakes``); nothing here needs a phone.
 """
@@ -23,13 +23,13 @@ try:
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
+from greenhouse.crops import Crop
+from greenhouse.drawing.layout import TALL, TOOLS, tool_for
+from greenhouse.greenhouse import PLANT, Act
 from sealbox.keys import ScryptCost
 
 from numbergoup.domain.errors import UserError
-from numbergoup.drawing.shed.layout import TALL, TOOLS, tool_for
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.shed.crops import Crop
-from numbergoup.games.shed.shed import PLANT, STATIONS, Act
 from numbergoup.shelf import built, phone_spec_for
 from numbergoup.ui_mobile.companion import Companion
 
@@ -40,26 +40,8 @@ QUICK = ScryptCost(n=2**10)
 WIDTH = 360.0  # the stands' width on the test "phone", in pixels
 
 
-class TallLayoutTests(unittest.TestCase):
-    def test_two_to_a_row_with_the_last_in_the_middle(self) -> None:
-        self.assertEqual(len(TALL.stands), STATIONS)
-        self.assertIsNone(TALL.bench)
-        self.assertIsNone(TALL.info)
-        first, second, last = TALL.stands[0], TALL.stands[1], TALL.stands[-1]
-        self.assertEqual(first.top, second.top)
-        self.assertLess(first.left + first.width, second.left, "side by side, apart")
-        self.assertAlmostEqual(last.left + last.width / 2, TALL.width / 2)
-        for place in TALL.stands:
-            self.assertLessEqual(place.left + place.width, TALL.width)
-            self.assertLessEqual(place.top + place.height, TALL.height)
-
-    def test_stands_are_found_where_they_are(self) -> None:
-        for index, place in enumerate(TALL.stands):
-            middle = (place.left + place.width / 2, place.top + place.height / 2)
-            self.assertEqual(TALL.stand_at(*middle), index)
-        self.assertIsNone(TALL.stand_at(TALL.width / 2, 0.1), "the gap at the top")
-
-    def test_the_shed_is_on_the_phone_with_a_screen_of_its_own(self) -> None:
+class ShelfTests(unittest.TestCase):
+    def test_the_greenhouse_is_on_the_phone_with_a_screen_of_its_own(self) -> None:
         self.assertTrue(built(Cabinet.SHED))
         self.assertIsNone(phone_spec_for(Cabinet.SHED))
 
@@ -98,15 +80,20 @@ class CompanionShedTests(ShedTestCase):
             self.companion.tend(water.act(0))
         self.assertEqual(self.changes, 0)
 
+    def test_the_gardener_is_the_character(self) -> None:
+        self.assertEqual(self.companion.gardener(), 1)
+        with self.assertRaisesRegex(UserError, "opens at gardener level 2"):
+            self.companion.tend(Act(PLANT, 3, crop=Crop.CARROT))
+
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class ShedScreenTests(ShedTestCase):
     def setUp(self) -> None:
         super().setUp()
-        from numbergoup.ui_mobile.views.shed_view import ShedScreen
+        from numbergoup.ui_mobile.views.shed_view import shed_screen
 
         self.host = FakeHost(self.companion)
-        self.screen = ShedScreen(self.host)
+        self.screen = shed_screen(self.host)
         self.screen.width = WIDTH
 
     def tap_stand(self, index: int) -> None:
@@ -134,12 +121,14 @@ class ShedScreenTests(ShedTestCase):
         self.assertIn("Nothing harvested yet", texts(self.screen.control))
 
     def test_help_pops_up_how_to_tend_it(self) -> None:
-        from numbergoup.wording.shed import TAP_CONTROLS
+        from greenhouse.words import TAP_CONTROLS
+
+        from numbergoup.ui_mobile.views.shed_view import GARDENER
 
         helper = find(self.screen.control, ft.IconButton, icon=ft.Icons.HELP_OUTLINE)
         fire(helper.on_click)
         dialog = self.host.page.show_dialog.call_args.args[0]
-        self.assertEqual(texts(dialog.content), list(TAP_CONTROLS))
+        self.assertEqual(texts(dialog.content), [*TAP_CONTROLS, GARDENER])
         fire(dialog.actions[0].on_click)
         self.host.page.pop_dialog.assert_called_once()
 
@@ -160,12 +149,15 @@ class ShedScreenTests(ShedTestCase):
 
     def test_planting_watering_and_a_refusal(self) -> None:
         self.supply("carrot")
+        self.tap_stand(1)
         self.tap_stand(2)
-        self.tap_stand(3)
         shed = self.companion.shed()
-        self.assertEqual([shed.pots[s].crop for s in (2, 3)], [Crop.CARROT, Crop.CARROT])
-        self.assertEqual(self.screen.selected, 3)
-        self.assertTrue(any("Stand 4: Carrot" in words for words in texts(self.screen.control)))
+        self.assertEqual([shed.pots[s].crop for s in (1, 2)], [Crop.CARROT, Crop.CARROT])
+        self.assertEqual(self.screen.selected, 2)
+        self.assertTrue(any("Stand 3: Carrot" in words for words in texts(self.screen.control)))
+        self.supply("lettuce")
+        self.tap_stand(3)
+        self.assertTrue(any("opens at gardener level 2" in words for words in self.host.toasts))
         self.supply("water")
         self.tap_stand(0)
         self.assertTrue(any("nothing planted there" in words for words in self.host.toasts))
@@ -173,15 +165,15 @@ class ShedScreenTests(ShedTestCase):
 
     def test_a_ripe_crop_is_harvested_with_empty_hands(self) -> None:
         self.supply("lettuce")
-        self.tap_stand(5)
+        self.tap_stand(2)
         self.supply("water")
-        self.tap_stand(5)
+        self.tap_stand(2)
         self.supply("water")  # put down: empty hands
         self.now += timedelta(hours=Crop.LETTUCE.hours + 0.5)
         self.screen.refresh()
         self.assertTrue(any("Tap it with empty hands" in words
                             for words in texts(self.screen.control)))  # fmt: skip
-        self.tap_stand(5)
+        self.tap_stand(2)
         self.assertIn("Harvested a lettuce, and two of its seeds.", self.host.toasts)
         self.assertEqual(self.companion.shed().total_harvested, 1)
 

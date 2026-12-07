@@ -34,7 +34,7 @@ tasks:
     cmds:
       - >-
         {{.PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit
-        -e {{.KITS}}/sealbox -e {{.KITS}}/arcadeshell[qt]
+        -e {{.KITS}}/sealbox -e {{.KITS}}/savekit -e {{.KITS}}/arcadeshell[qt]
 
   setup:forge:
     desc: Install The Forge editable from the-forge beside this repository, to change both
@@ -42,6 +42,13 @@ tasks:
       FORGE: '{{.FORGE | default "../../TheForge/the-forge"}}'
     cmds:
       - "{{.PYTHON}} -m pip install --no-deps -e {{.FORGE}}"
+
+  setup:greenhouse:
+    desc: Install the Greenhouse editable from greenhouse beside this repository, to change both
+    vars:
+      GREENHOUSE: '{{.GREENHOUSE | default "../../Greenhouse/greenhouse"}}'
+    cmds:
+      - "{{.PYTHON}} -m pip install --no-deps -e {{.GREENHOUSE}}"
 
   # ----- the everyday loop -----
 

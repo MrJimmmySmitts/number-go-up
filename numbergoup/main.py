@@ -16,9 +16,9 @@ from numbergoup.storage.files import default_data_dir
 
 # The import name each needed package has, and the pip package that provides it.
 PACKAGES = {"cryptography": "cryptography", "PySide6": "PySide6-Essentials"}
-# The libraries from alloworld-kits and The Forge (import name to the name shown); not on PyPI,
-# so pip installs them from the app's requirements file, which pins each one's release.
-LIBRARY_NAMES = ("arcadekit", "sketchkit", "sealbox", "arcadeshell", "theforge")
+# The libraries from alloworld-kits and the games of their own (import name to the name shown);
+# not on PyPI, so pip installs them from the app's requirements file, which pins each release.
+LIBRARY_NAMES = ("arcadekit", "sketchkit", "sealbox", "arcadeshell", "theforge", "greenhouse")
 LIBRARIES = {name: name for name in LIBRARY_NAMES}
 REQUIREMENTS = "requirements/app.txt"
 

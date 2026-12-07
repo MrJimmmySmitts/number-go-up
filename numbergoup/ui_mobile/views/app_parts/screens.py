@@ -22,7 +22,7 @@ from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
 from numbergoup.ui_mobile.views.records_view import RecordsScreen
-from numbergoup.ui_mobile.views.shed_view import ShedScreen
+from numbergoup.ui_mobile.views.shed_view import shed_screen
 from numbergoup.ui_mobile.views.tavern_view import TavernScreen
 from numbergoup.ui_mobile.views.today_view import TodayScreen
 
@@ -142,7 +142,7 @@ class Screens(AppCore):
             title=ft.Text("The Tavern"),
         )
         spec = phone_spec_for(cabinet)
-        screen = game_screen(self, spec) if spec is not None else ShedScreen(self)
+        screen = game_screen(self, spec) if spec is not None else shed_screen(self)
         self._show(ft.Container(screen.control, padding=12, expand=True))
         self._game = screen
         screen.start()

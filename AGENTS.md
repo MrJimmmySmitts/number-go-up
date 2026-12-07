@@ -27,8 +27,11 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
 - The games that are products of their own, each in its own repository, pinned here by
   tag: [the-forge](https://github.com/MrJimmmySmitts/the-forge) (`theforge`,
   Brick Breaker: `numbergoup/shelf/bricks` gives it the character's level, what's worn
-  and the prize boxes). `task setup:forge` installs it editable from beside this
-  repository, to change both.
+  and the prize boxes) and [greenhouse](https://github.com/MrJimmmySmitts/greenhouse)
+  (`greenhouse`, once the Garden Shed: `numbergoup/service/shed` plays the ledger's
+  `shed` entries through it, with the character's level as the gardener's; its panel
+  and phone screen are the app's pages). `task setup:forge` and `task setup:greenhouse`
+  install them editable from beside this repository, to change both.
 - `tests/`: the app's tests; `tests/integration/`: phone and computer together. The
   libraries' tests are in alloworld-kits.
 - `tools/`: builds, previews, the benchmark, and `tools/audit/`.

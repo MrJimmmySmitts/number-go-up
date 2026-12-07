@@ -3,7 +3,7 @@
 Each arcade game is one :class:`~arcadeshell.spec.GameSpec`, with its own
 module here, which both screens read (arcadeshell's Qt and Flet back ends): the
 rules and drawing are the app's own (:mod:`numbergoup.games`,
-:mod:`numbergoup.drawing`). A game with a page of its own (the Garden Shed) is
+:mod:`numbergoup.drawing`). A game with a page of its own (the Greenhouse) is
 in :data:`OWN_PAGES`. A spec's ``key`` is its cabinet's.
 """
 

@@ -1,7 +1,7 @@
 """The Town Square's six games, its Side Quests (no toolkit).
 
 They were built one at a time, simplest first: Snake, Minesweeper, Brick
-Breaker, Pinball, the Garden Shed, then the Storefront. Each game's rules live
+Breaker, Pinball, the Greenhouse, then the Storefront. Each game's rules live
 in its own module of :mod:`numbergoup.games`, most built on the shared arcade
 core (:mod:`numbergoup.games.arcade`). See ``docs/tavern-games.md``.
 """
@@ -29,7 +29,7 @@ class Cabinet(Enum):
     PINBALL = ("pinball", "Pinball", "Keep the ball in play with the flippers.")
     SHED = (
         "shed",
-        "Garden Shed",
+        "Greenhouse",
         "Pot, water and feed your plants; keep the weeds and bugs down.",
     )
     STORE = ("store", "Storefront", "Serve the customers who visit your shop.")

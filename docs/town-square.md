@@ -96,7 +96,24 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      builds); and this app imports it (`theforge`), giving it the character's level as
      the smith's, what's worn as its trim, and a prize box for each blade Fine or
      better. Brick Breaker keeps its cabinet, so its scores stay its own.
-   - **5b. Greenhouse** (the Garden Shed).
+   - **5b. Greenhouse** (the Garden Shed), done. Decided 2026-12-08:
+     - Its own repository, `greenhouse`, with the rules, drawing and words, a desktop
+       window and an Android app. It replays the app's shed entries exactly (the pests'
+       times are drawn from each entry), so saved gardens don't change.
+     - **Gardener levels** of its own: harvests give experience; levels open more stands
+       and new crops. In the app the character's level does that, as with the smith; a
+       stand already in use stays open, and a level never changes what's replayed.
+     - The app calls it the **Greenhouse** now, on both UIs; its ledger key stays
+       `shed`, so gardens and sync are untouched. It earns nothing in the app yet.
+     - The save code The Forge and the Greenhouse share (the save folder on each
+       platform, writing whole, putting a damaged file aside) moves to alloworld-kits
+       as `savekit`.
+     - Built: `savekit` in alloworld-kits v0.4.0, The Forge moved onto it (0.1.1), and
+       [greenhouse](https://github.com/MrJimmmySmitts/greenhouse) (0.1.0), with three new
+       crops (bean, pepper, pumpkin) and three stands open to start, one more a level. The
+       app's own shed code is gone: its service, page and phone screen use the
+       Greenhouse's tracker, panel and screen. Both games are pinned by commit until
+       their next tags.
    - **5c. Magical Locks** (Minesweeper).
    - **5d. Expeditions** (Snake).
    - **5e. Dungeon Delve** (Pinball); needs a design first.

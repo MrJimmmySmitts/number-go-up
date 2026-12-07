@@ -46,7 +46,7 @@ class Book:
     Each area has its own service: :attr:`journal`, :attr:`tasks`, :attr:`routine` (the
     routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`,
     :attr:`arcade` (the games' scores), :attr:`prizes` (the games' cosmetic boxes) and
-    :attr:`shed` (the Garden Shed). What they share
+    :attr:`shed` (the Greenhouse). What they share
     (today's date, change notifications and preferences) is here too.
     """
 
@@ -69,7 +69,7 @@ class Book:
         self.budget = BudgetService(self._hub)
         self.taproom = TaproomService(self._hub, self.progress, now)
         self.arcade = ArcadeService(self._hub, now)
-        self.shed = ShedService(self._hub, now)
+        self.shed = ShedService(self._hub, self.arcade.level, now)
         self.prizes = PrizeService(self._hub, now)
 
     @property

@@ -23,10 +23,10 @@ from numbergoup.ui_mobile.companion import Companion
 
 if TYPE_CHECKING:
     from arcadeshell.flet.screen import GameScreen
+    from greenhouse.phone.screen import GreenhouseScreen
 
     from numbergoup.ui_mobile.autosync import AutoSync
     from numbergoup.ui_mobile.views.records_view import RecordsScreen
-    from numbergoup.ui_mobile.views.shed_view import ShedScreen
     from numbergoup.ui_mobile.views.sound_output import FletOutput
     from numbergoup.ui_mobile.views.tavern_view import TavernScreen
     from numbergoup.ui_mobile.views.today_view import TodayScreen
@@ -49,7 +49,7 @@ class AppCore:
     _body: ft.Container
     _screens: list[TodayScreen | TavernScreen | RecordsScreen]  # by tab
     _auto: AutoSync | None
-    _game: GameScreen | ShedScreen | None  # the game on screen, if one is
+    _game: GameScreen | GreenhouseScreen | None  # the game on screen, if one is
 
     @property
     def page(self) -> ft.Page:

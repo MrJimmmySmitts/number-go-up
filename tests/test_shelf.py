@@ -31,7 +31,7 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual(set(SHELF) | OWN_PAGES, set(Cabinet))
         self.assertEqual(set(PHONE_SHELF), set(SHELF))
         self.assertTrue(all(built(cabinet) for cabinet in Cabinet))
-        self.assertIsNone(spec_for(Cabinet.SHED), "the Garden Shed has a page of its own")
+        self.assertIsNone(spec_for(Cabinet.SHED), "the Greenhouse has a page of its own")
         self.assertIsNone(phone_spec_for(Cabinet.SHED))
 
     def test_a_spec_is_named_from_its_cabinet(self) -> None:

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from greenhouse.words import note
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.ui_qt.gallery.carousel import Carousel
 from numbergoup.ui_qt.quests.card import QuestCard
-from numbergoup.wording.shed import shed_note
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestsHost
@@ -52,7 +52,7 @@ class SideQuestsPanel(QFrame):
         self._subtitle.setVisible(not narrow)
 
     def refresh(self) -> None:
-        """Show each game's latest record (the Garden Shed's: how its plants are)."""
+        """Show each game's latest record (the Greenhouse's: how its plants are)."""
         book = self.host.book
         scores = self.host.call(book.arcade.scores)
         if scores is not None:
@@ -61,4 +61,4 @@ class SideQuestsPanel(QFrame):
         shed = self.host.call(book.shed.state)
         if shed is not None:
             card = next(card for card in self.cards if card.cabinet is Cabinet.SHED)
-            card.show_note(shed_note(shed))
+            card.show_note(note(shed))

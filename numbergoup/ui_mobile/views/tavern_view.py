@@ -1,6 +1,6 @@
 """The Tavern tab: coin and takings, with Collect, then the six games.
 
-Each game shows its record (the Garden Shed, what's growing) and has Play.
+Each game shows its record (the Greenhouse, what's growing) and has Play.
 The upgrades are on the computer.
 The words come from :mod:`numbergoup.wording`, as on the desktop.
 """
@@ -8,6 +8,7 @@ The words come from :mod:`numbergoup.wording`, as on the desktop.
 from __future__ import annotations
 
 import flet as ft
+from greenhouse.words import note as greenhouse_note
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.service.taproom import TaproomState
@@ -16,7 +17,6 @@ from numbergoup.ui_mobile.tavern import Tavern
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.wording.arcade import record_note
 from numbergoup.wording.coin import coin_text
-from numbergoup.wording.shed import shed_note
 from numbergoup.wording.taproom import (
     GAME_ICONS,
     TAVERN_ICON,
@@ -75,7 +75,7 @@ class TavernScreen:
         colours = self.host.colours
         ready = built(cabinet)
         shed = cabinet is Cabinet.SHED
-        note = shed_note(tavern.shed) if shed else record_note(tavern.scores, cabinet)
+        note = greenhouse_note(tavern.shed) if shed else record_note(tavern.scores, cabinet)
         words = ft.Column(
             [
                 ft.Text(
