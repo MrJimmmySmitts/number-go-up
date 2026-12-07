@@ -33,5 +33,5 @@ def make(seed: int, variant: str, player: Player | None = None) -> Snake | Roam:
 
 
 def boxes_earned(game: Snake | Roam) -> int:
-    """Return the prize boxes ``game`` has earned so far: one for each new ring reached."""
-    return game.furthest if isinstance(game, Roam) else 0
+    """Return the prize boxes ``game`` has earned so far: one a new ring, one a chest opened."""
+    return game.furthest + game.chests if isinstance(game, Roam) else 0

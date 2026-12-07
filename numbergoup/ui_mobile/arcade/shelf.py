@@ -97,6 +97,8 @@ SNAKE = PhoneSpec(
         " bash it. Apples don't grow back, so keep moving.",
         "Pickups last a few seconds: a chilli makes bumps free and your bite hotter, a"
         " thimble blocks the next bites, and cheese keeps mice and moths away.",
+        "Landmarks further out hide a chest: find the keys to open their doors and the"
+        " chest, for a prize box.",
         "Classic: eat apples to grow, and don't hit the walls or yourself. It speeds up as it"
         " grows.",
         "Once it's over, tap the board to play again.",

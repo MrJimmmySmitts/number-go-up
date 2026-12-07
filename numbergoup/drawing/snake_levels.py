@@ -47,8 +47,14 @@ def draw_snake(sketch: Sketch, game: Snake | Roam) -> None:
 
 
 def header_text(game: Roam) -> tuple[str, str, str]:
-    """Return the line above the view: the ring the head is in, the furthest, the length."""
-    return f"Ring {game.ring}", f"Furthest ring {game.furthest}", f"Length {game.length}"
+    """Return the line above the view: the ring the head is in, the furthest, the length.
+
+    The keys held join the furthest ring, when there are any.
+    """
+    furthest = f"Furthest ring {game.furthest}"
+    if game.keys:
+        furthest += f" · {game.keys} key" + ("s" if game.keys > 1 else "")
+    return f"Ring {game.ring}", furthest, f"Length {game.length}"
 
 
 def footer_text(game: Roam) -> str:
@@ -160,6 +166,16 @@ def _thing(sketch: Sketch, thing: Thing, place: tuple[int, int]) -> None:
     if kind is Kind.DUST:
         sketch.circle(Vec(x + 0.5, y + 0.6), 0.22, fill=colours.muted)
         return
+    if kind is Kind.KEY:
+        sketch.circle(Vec(x + 0.32, y + 0.5), 0.16, line=colours.amber)
+        sketch.line(XY(x + 0.48, y + 0.5), XY(x + 0.85, y + 0.5), colour=colours.amber)
+        sketch.line(XY(x + 0.75, y + 0.5), XY(x + 0.75, y + 0.68), colour=colours.amber)
+        return
+    if kind is Kind.CHEST:
+        sketch.box(x + GAP, y + 0.2, 1 - 2 * GAP, 0.65, fill=colours.amber, radius=0.08)
+        sketch.box(x + GAP, y + 0.2, 1 - 2 * GAP, 0.22, fill=colours.purple, radius=0.08)
+        sketch.box(x + 0.43, y + 0.38, 0.14, 0.16, fill=colours.text)
+        return
     if kind.enemy:
         _enemy(sketch, thing, place, colours)
         return
@@ -171,6 +187,9 @@ def _thing(sketch: Sketch, thing: Thing, place: tuple[int, int]) -> None:
     sketch.box(x + GAP, y + GAP, 1 - 2 * GAP, 1 - 2 * GAP, fill=fill, radius=0.1)
     if kind is Kind.CRATE:
         _pips(sketch, thing, place, colours.text)
+    if kind is Kind.DOOR:  # a keyhole
+        sketch.circle(Vec(x + 0.5, y + 0.42), 0.1, fill=colours.bg)
+        sketch.box(x + 0.46, y + 0.45, 0.08, 0.2, fill=colours.bg)
 
 
 def _food(sketch: Sketch, food: Food, place: tuple[int, int], look: SnakeLook) -> None:

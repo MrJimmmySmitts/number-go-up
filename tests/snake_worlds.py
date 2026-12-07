@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from arcadekit.core import Control
 
 from numbergoup.games.snake_levels.chunks import DEN_KEY, Chunk, ChunkKey, Maker
@@ -9,6 +11,7 @@ from numbergoup.games.snake_levels.maps import SIZE, read_map
 from numbergoup.games.snake_levels.roam import Roam
 from numbergoup.games.snake_levels.stats import SnakeStats
 from numbergoup.games.snake_levels.things import Thing
+from numbergoup.palette import LIGHT
 
 EMPTY = ("",) * SIZE
 START_ROW = 8
@@ -68,6 +71,27 @@ def steps(game: Roam, count: int) -> None:
     """Play ``count`` steps."""
     for _ in range(count):
         game.step()
+
+
+class Recorder:
+    """A sketch that notes what it's asked to draw."""
+
+    def __init__(self, colours: Any = LIGHT) -> None:
+        self.colours = colours
+        self.marks: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
+
+    def __getattr__(self, name: str) -> Any:
+        def mark(*args: Any, **kwargs: Any) -> float:
+            self.marks.append((name, args, kwargs))
+            return 10.0
+
+        return mark
+
+    def named(self, name: str) -> list[tuple[Any, ...]]:
+        return [args for kind, args, _ in self.marks if kind == name]
+
+    def words(self) -> list[str]:
+        return [args[2] for args in self.named("text")]
 
 
 def put(game: Roam, *things: Thing) -> None:

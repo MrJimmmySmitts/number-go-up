@@ -254,7 +254,7 @@ Still open (ideas from 2026-12-05; nothing chosen yet):
 - **Where a run starts**: always at level 1, or at the furthest level reached (sessions
   are short). The open world below may settle it: a run always starts at the den.
 
-### Snake's open world (being built)
+### Snake's open world (built)
 
 Decided (2026-12-06): Snake's levels become a roguelike. Bumping, the grace window,
 length as health, Hearth's stats, the cast and the prizes stay; the board, the goals and
@@ -330,8 +330,17 @@ Being built, in phases:
    ring 2, cheese from ring 3, and a golden apple in about one in seven from ring 3.
    Moths and the vacuum go for any pickup. The line under the view shows the effects
    on and their seconds (and a thimble's blocks) in place of Hearth's stats.
-4. **Landmarks, keys and chests**: the handmade set pieces placed at their rings, locked
-   doors and chests with their keys, and a box for each chest.
+4. **Landmarks, keys and chests** (done): four handmade chunks (`landmarks`), each with
+   one chest and the keys to reach it inside: the stone garden (from ring 2, a walled
+   garden with a door), the pantry (from 3, a chest boxed in by crates, its key among
+   cobwebs), the mouse hole (from 4, a door within a door, with mice) and the robot
+   vacuum's lair (from 5, a walled hall it patrols). From its ring, a chunk is a
+   landmark about one time in eight, chosen with its own randomness, so the other
+   chunks are made as before. A key is picked up in passing and kept for the run;
+   running into a locked door or chest with one uses it and opens it, and without one
+   the snake stalls but loses nothing. A chest is 20 points, leaves a golden apple and
+   earns a box. Enemies no longer step onto anything (a key or a cobweb would have gone
+   under them). The keys held show beside the furthest ring.
 
 ### Minesweeper (built)
 

@@ -13,7 +13,7 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from arcadekit.core import Control
-from snake_worlds import EMPTY, den, maps, play, put, steps
+from snake_worlds import EMPTY, Recorder, den, maps, play, put, steps
 
 from numbergoup.drawing.snake_levels import draw, draw_snake, footer_text, header_text
 from numbergoup.drawing.snake_look import look_of
@@ -33,32 +33,11 @@ from numbergoup.palette import DARK, LIGHT
 from numbergoup.ui_mobile.arcade.shelf import SNAKE
 
 
-class Recorder:
-    """A sketch that notes what it's asked to draw."""
-
-    def __init__(self, colours: Any = LIGHT) -> None:
-        self.colours = colours
-        self.marks: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
-
-    def __getattr__(self, name: str) -> Any:
-        def mark(*args: Any, **kwargs: Any) -> float:
-            self.marks.append((name, args, kwargs))
-            return 10.0
-
-        return mark
-
-    def named(self, name: str) -> list[tuple[Any, ...]]:
-        return [args for kind, args, _ in self.marks if kind == name]
-
-    def words(self) -> list[str]:
-        return [args[2] for args in self.named("text")]
-
-
 def everything() -> Roam:
     """Return a run with one of everything in view, the snake set off."""
     game = Roam(1, maker=maps({DEN_KEY: den("    S  a")}))
     left, top = game.view
-    cells = iter((left + x, top + 2) for x in range(0, 24, 2))
+    cells = iter((left + x, top + y) for y in (2, 6) for x in range(0, 24, 2))
     put(game, *[Thing(kind, next(cells)) for kind in Kind], treasure_crate(next(cells)))
     for x, food in enumerate(Food):
         game.add_food((left + 2 * x, top + 4), food)

@@ -11,7 +11,8 @@ and down. Further out there are more enemies, then tougher ones, more stones and
 fewer apples; crusts and the rarer pickups (:data:`TREATS`) come in as apples
 run short. Stones come in short clumps that never touch the chunk's edge, so
 every edge is open and joins its neighbour's; a clump that would cut any cell
-off is taken back.
+off is taken back. Now and then a chunk is a handmade landmark instead
+(:mod:`numbergoup.games.snake_levels.landmarks`).
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from numbergoup.games.snake_levels.enemies import WAYS
+from numbergoup.games.snake_levels.landmarks import landmark_for
 from numbergoup.games.snake_levels.maps import DEN, SIZE, TREASURE, read_map
 from numbergoup.games.snake_levels.pickups import Food
 from numbergoup.games.snake_levels.things import Cell, Kind, Thing
@@ -77,8 +79,11 @@ def ring_of(key: ChunkKey) -> int:
 
 def make_chunk(seed: int, key: ChunkKey) -> Chunk:
     """Return the chunk at ``key`` as a run with ``seed`` first finds it."""
+    landmark = landmark_for(seed, ring_of(key), str(key))
     if key == DEN_KEY:
         rows = DEN
+    elif landmark is not None:
+        rows = landmark.rows
     else:
         rng = random.Random(f"{seed}:{key}")  # noqa: S311 - a game's chunk, seeded to repeat
         rows = generate(ring_of(key), rng)

@@ -30,7 +30,9 @@ class Kind(Enum):
     STONE = ("#", "Stone", None, True, 0, 0)
     DUST = (".", "Dust pile", 1, True, 0, 2)
     DOOR = ("D", "Locked door", None, True, 0, 0)
+    CHEST = ("C", "Chest", None, True, 0, 20)
     COBWEB = ("~", "Cobweb", None, False, 0, 0)
+    KEY = ("k", "Key", None, False, 0, 0)
     BUNNY = ("b", "Dust bunny", 1, True, 45, 1)
     BEETLE = ("e", "Beetle", 3, True, 30, 3)
     MOTH = ("m", "Moth", 1, True, 24, 1)
@@ -47,6 +49,11 @@ class Kind(Enum):
         self.solid = solid
         self.steps = steps
         self.points = points
+
+    @property
+    def locked(self) -> bool:
+        """Return whether a key opens it (it can't be broken)."""
+        return self is Kind.DOOR or self is Kind.CHEST
 
     @property
     def enemy(self) -> bool:

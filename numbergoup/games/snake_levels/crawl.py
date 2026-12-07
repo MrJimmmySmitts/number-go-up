@@ -17,6 +17,9 @@ turns, the tail moving first. What's new:
   some give it an effect for a while (:attr:`Crawler.effects`): a chilli makes
   bumps free and its Bite twice as hard, a thimble blocks the next few bites or
   bumps, cheese keeps mice and moths off.
+* **Keys** are picked up by passing over them. Running into a locked door or a
+  chest with one uses it and opens it (a chest leaves a golden apple); without
+  one the snake stalls, but loses nothing: a lock never harms it.
 * A snake with no length left, or that runs into itself, ends the game.
 
 :class:`Crawler` keeps the snake and these rules; a subclass says where things
@@ -70,6 +73,8 @@ class Crawler(ArcadeGame):
         self.slow = 0  # moves left slowed by a cobweb
         self.bumped: Cell | None = None  # what the snake is stalled against
         self.effects = Effects()
+        self.keys = 0  # keys held
+        self.chests = 0  # chests opened
         self._since_move = 0
 
     # ----- what a subclass says -----
@@ -154,9 +159,11 @@ class Crawler(ArcadeGame):
         return self.food_at(cell) is not None
 
     def blocked(self, cell: Cell) -> bool:
-        """Return whether an enemy can't move into ``cell``: something solid is there."""
-        thing = self.thing_at(cell)
-        return thing is not None and thing.kind.solid
+        """Return whether an enemy can't move into ``cell``: anything is there.
+
+        Even a cobweb or a key: an enemy moved onto one would take its place.
+        """
+        return self.thing_at(cell) is not None
 
     # ----- input -----
 
@@ -228,6 +235,9 @@ class Crawler(ArcadeGame):
         x, y = self.head
         ahead = (x + self.way.across, y + self.way.down)
         thing = self.thing_at(ahead)
+        if thing is not None and thing.kind.locked:
+            self._unlock(ahead, thing)
+            return
         if thing is not None and thing.kind.solid:
             self._bump(ahead, thing)
             return
@@ -242,9 +252,8 @@ class Crawler(ArcadeGame):
             self.body.pop()
         if self.slow:
             self.slow -= 1
-        if thing is not None:  # a cobweb: torn, and it slows the snake a while
-            self.remove(thing)
-            self.slow = SLOW_MOVES
+        if thing is not None:
+            self._pass_over(thing)
         food = self.food_at(ahead)
         if food is not None:
             self._eat(ahead, food)
@@ -274,6 +283,28 @@ class Crawler(ArcadeGame):
         self.score += food.points
         self.grow += food.growth(self.stats.appetite)
         self.effects.start(food)
+
+    def _pass_over(self, thing: Thing) -> None:
+        """Pass over ``thing``: a key is picked up, a cobweb torn (and it slows the snake)."""
+        self.remove(thing)
+        if thing.kind is Kind.KEY:
+            self.keys += 1
+        else:
+            self.slow = SLOW_MOVES
+
+    def _unlock(self, cell: Cell, thing: Thing) -> None:
+        """Open a locked door or chest with a key, or stall at it, losing nothing."""
+        self.bumped = cell
+        if not self.keys:
+            self.stall = self.stats.window
+            return
+        self.keys -= 1
+        self.remove(thing)
+        self.bumped = None
+        self.score += thing.points
+        if thing.kind is Kind.CHEST:
+            self.chests += 1
+            self.add_food(cell, Food.GOLDEN)
 
     def _bump(self, cell: Cell, thing: Thing) -> None:
         """Run into ``thing``: harm it, lose length, and stall unless it broke.
