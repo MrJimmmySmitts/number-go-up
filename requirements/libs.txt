@@ -1,7 +1,9 @@
 # The libraries from alloworld-kits (github.com/MrJimmmySmitts/alloworld-kits), pinned by
 # tag (the same as pyproject.toml's dependencies). To change a library and the app together,
 # `task setup:kits` installs them editable from a copy beside this repository instead.
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=arcadekit
-sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=sketchkit
-sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=sealbox
-arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=arcadeshell
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadekit
+sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sketchkit
+sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sealbox
+arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadeshell
+# The Forge (github.com/MrJimmmySmitts/the-forge): Brick Breaker, its own game, pinned by commit
+theforge @ git+https://github.com/MrJimmmySmitts/the-forge@06acddc9409d151394dbd35bcfb3ea8c1fc2a075

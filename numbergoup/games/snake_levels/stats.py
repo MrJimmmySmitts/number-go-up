@@ -11,8 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from arcadekit.core import STEPS_A_SECOND
-
-from numbergoup.games.arcade.growth import raise_in_turn
+from arcadekit.growth import raise_in_turn
 
 ORDER = ("bite", "hide", "reflex", "appetite", "nerve")
 """The stats in the order character levels raise them."""

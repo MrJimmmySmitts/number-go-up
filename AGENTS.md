@@ -24,6 +24,11 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
   - `sealbox`: encryption in an app's own `Format`, key files, recovery codes.
   - `arcadeshell`: a game's screens on the desktop (Qt) and the phone (Flet) from one
     `GameSpec`; the app supplies a `GameHost` (`ui_qt/arcade/keeper`, `ui_mobile/views/game_view`).
+- The games that are products of their own, each in its own repository, pinned here by
+  commit or tag: [the-forge](https://github.com/MrJimmmySmitts/the-forge) (`theforge`,
+  Brick Breaker: `numbergoup/shelf/bricks` gives it the character's level, what's worn
+  and the prize boxes). `task setup:forge` installs it editable from beside this
+  repository, to change both.
 - `tests/`: the app's tests; `tests/integration/`: phone and computer together. The
   libraries' tests are in alloworld-kits.
 - `tools/`: builds, previews, the benchmark, and `tools/audit/`.

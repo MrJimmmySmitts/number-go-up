@@ -463,7 +463,10 @@ Decided (2026-12-05):
   catch), star metal (rare, deep in the wall), tongs (catch and re-aim the ball), the
   whetstone, and reworking a blade.
 
-To build, in steps:
+To build, in steps (all done; since phase 5a of the Town Square the forge is its own game,
+[the-forge](https://github.com/MrJimmmySmitts/the-forge), and the modules named below are
+its: `theforge.forge`, `theforge.court`, `theforge.drawing`, with the stats raised by
+`arcadekit.growth`. The app's side is `numbergoup/shelf/bricks`):
 
 1. **The rules** (done): `numbergoup/games/forge/`, toolkit-free and tested, on a court
    shared with the classic (`games/brick_court`: the field, the paddle, the ball and its

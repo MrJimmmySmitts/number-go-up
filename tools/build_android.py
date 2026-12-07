@@ -29,10 +29,10 @@ ROOT = Path(__file__).resolve().parent.parent
 MOBILE = ROOT / "mobile"
 BUNDLED = MOBILE / "src" / "numbergoup"
 LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
-# The libraries the phone uses (from alloworld-kits, wherever they're installed), each beside
-# the core, less any Qt.
-LIBRARIES = ("arcadekit", "sketchkit", "sealbox", "arcadeshell")
-LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt")
+# The libraries the phone uses (from alloworld-kits, and The Forge, wherever they're installed),
+# each beside the core, less any Qt and The Forge's own windows (its desktop and phone apps).
+LIBRARIES = ("arcadekit", "sketchkit", "sealbox", "arcadeshell", "theforge")
+LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt", "desktop", "phone")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
 RELEASE = "--release"
 AAB = "--aab"

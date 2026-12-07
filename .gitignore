@@ -19,6 +19,7 @@ mobile/src/arcadekit/
 mobile/src/sketchkit/
 mobile/src/sealbox/
 mobile/src/arcadeshell/
+mobile/src/theforge/
 # Android signing keys: never commit
 *.jks
 *.keystore

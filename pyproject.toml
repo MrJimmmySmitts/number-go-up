@@ -8,10 +8,12 @@ license-files = ["LICENSE"]
 dependencies = [
     "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=sketchkit",
-    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=sealbox",
-    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.2.0#subdirectory=arcadeshell",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sketchkit",
+    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sealbox",
+    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadeshell",
+    # The Forge, Brick Breaker as its own game, by commit (as requirements/libs.txt).
+    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@06acddc9409d151394dbd35bcfb3ea8c1fc2a075",
 ]
 
 [project.optional-dependencies]
@@ -25,7 +27,7 @@ target-version = "py311"
 extend-include = ["*.pyw"]
 extend-exclude = [
     "tests/fixtures", "mobile/build", "mobile/src/numbergoup", "mobile/src/arcadekit",
-    "mobile/src/sketchkit", "mobile/src/sealbox", "mobile/src/arcadeshell",
+    "mobile/src/sketchkit", "mobile/src/sealbox", "mobile/src/arcadeshell", "mobile/src/theforge",
 ]
 
 [tool.ruff.lint]
@@ -57,7 +59,7 @@ explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true
 check_untyped_defs = true
-exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell)/"]
+exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell|theforge)/"]
 
 # The unsafe-pattern scan (task audit:bandit). Ruff's S rules are bandit's, run on every
 # lint; bandit itself runs too, for its own report and the checks ruff hasn't taken on.

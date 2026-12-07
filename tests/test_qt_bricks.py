@@ -25,8 +25,8 @@ from arcadekit.core import Phase
 from arcadekit.vector import Vec
 from checks import present
 from sealbox.keys import ScryptCost
+from theforge.court import HEIGHT, PADDLE_TOP, BrickCourt
 
-from numbergoup.games.brick_court import HEIGHT, PADDLE_TOP, BrickCourt
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
@@ -94,7 +94,7 @@ class BricksPageTests(unittest.TestCase):
         self.assertIn("quenches", self.page.controls.text())
 
     def test_the_forge_is_picked_above_the_field_and_s_quenches(self) -> None:
-        from numbergoup.games.forge.game import Forge
+        from theforge.forge.game import Forge
 
         self.page.bar.variant_buttons["forge"].click()
         self.app.processEvents()

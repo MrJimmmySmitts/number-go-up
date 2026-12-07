@@ -36,6 +36,13 @@ tasks:
         {{.PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit
         -e {{.KITS}}/sealbox -e {{.KITS}}/arcadeshell[qt]
 
+  setup:forge:
+    desc: Install The Forge editable from the-forge beside this repository, to change both
+    vars:
+      FORGE: '{{.FORGE | default "../../TheForge/the-forge"}}'
+    cmds:
+      - "{{.PYTHON}} -m pip install --no-deps -e {{.FORGE}}"
+
   # ----- the everyday loop -----
 
   fix:

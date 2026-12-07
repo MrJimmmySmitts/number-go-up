@@ -29,10 +29,10 @@ from arcadeshell.spec import GameSpec
 from sealbox.keys import ScryptCost
 from sketchkit.camera import TAPPABLE
 from sketchkit.fit import Fit
+from theforge.classic import Bricks
+from theforge.court import BrickCourt
 
 from numbergoup.games.arcade.variants import CLASSIC
-from numbergoup.games.brick_court import BrickCourt
-from numbergoup.games.bricks import Bricks
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.mines import Level, Mines
 from numbergoup.games.pinball import Pinball
@@ -319,8 +319,9 @@ class CanvasSketchTests(unittest.TestCase):
     def test_every_game_draws_on_the_phone(self) -> None:
         from sketchkit.flet.canvas import CanvasSketch
         from sketchkit.flet.shapes import make_all
+        from theforge.drawing import classic as bricks
 
-        from numbergoup.drawing import bricks, mines, pinball, snake, store
+        from numbergoup.drawing import mines, pinball, snake, store
         from numbergoup.games.mines import Mines
         from numbergoup.games.pinball import Pinball
 
@@ -662,8 +663,9 @@ class PinballScreenTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class ForgeScreenTests(PhoneTestCase):
     def test_the_forge_plays_and_quench_cools_the_ball(self) -> None:
-        from numbergoup.games.forge.game import Forge
-        from numbergoup.games.forge.modes import FORGE
+        from theforge.forge.game import Forge
+        from theforge.modes import FORGE
+
         from numbergoup.ui_mobile.views.game_view import game_screen
 
         self.companion.set_variant(Cabinet.BRICKS, FORGE)

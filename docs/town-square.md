@@ -88,12 +88,14 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    desktop and Android, which this app imports and supplies with the character's level,
    cosmetics, coin, prize boxes and synced scores. The shared libraries live in
    [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits).
-   - **5a. The Forge** (Brick Breaker). Done so far: the libraries moved to alloworld-kits
-     (v0.1.0); the game screens became a library there, `arcadeshell` (v0.2.0), which
-     this app now uses, each game one `GameSpec` in `numbergoup/shelf/`. Next: The
-     Forge's own repository (`the-forge`: the rules, drawing, smith levels, local best
-     scores and blades, the classic and forge modes, desktop and APK builds), then this
-     app importing it.
+   - **5a. The Forge** (Brick Breaker), done: the libraries moved to alloworld-kits
+     (v0.1.0); the game screens became a library there, `arcadeshell` (v0.2.0), each
+     game one `GameSpec` in `numbergoup/shelf/`; The Forge is its own game in
+     [the-forge](https://github.com/MrJimmmySmitts/the-forge) (the rules, drawing, smith
+     levels, local best scores and blades, the classic and forge modes, desktop and APK
+     builds); and this app imports it (`theforge`), giving it the character's level as
+     the smith's, what's worn as its trim, and a prize box for each blade Fine or
+     better. Brick Breaker keeps its cabinet, so its scores stay its own.
    - **5b. Greenhouse** (the Garden Shed).
    - **5c. Magical Locks** (Minesweeper).
    - **5d. Expeditions** (Snake).
