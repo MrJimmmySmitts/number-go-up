@@ -1,4 +1,4 @@
-"""A task's right-click menu: undo, pin, schedule, rarity, category, skills, rename, delete."""
+"""A task's right-click menu: undo, pin, schedule, rarity, category, rename, delete."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES
-from numbergoup.domain.skills import Skill
 from numbergoup.domain.tasks import Task, TaskState
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_qt.widgets.icons import dot_icon
@@ -87,15 +86,6 @@ def build_task_menu(host: TaskMenuHost, state: TaskState) -> QMenu:
             category.label,
             functools.partial(host.call, tasks.set_category, task.id, category),
             checked=category is task.category,
-        )
-
-    skills = menu.addMenu("Skills")
-    for skill in Skill:
-        item(
-            skills,
-            f"{skill.short}   {skill.label}",
-            functools.partial(host.call, tasks.set_skills, task.id, set(task.skills) ^ {skill}),
-            checked=skill in task.skills,
         )
 
     item(menu, "Rename…", functools.partial(rename, host, task))

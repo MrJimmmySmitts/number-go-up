@@ -1,7 +1,7 @@
 """A game's page: the way back, the score bar, the game, and how to play.
 
-It takes the place of the Tavern's panels, like the Taproom's page; Back or Esc
-goes back to the Taproom. Each finished game is noted
+It takes the place of the Town Square's panels until Back or Esc. Each finished
+game is noted
 (:meth:`~numbergoup.service.arcade.ArcadeService.finish`), and a new record (the
 best score, or the fastest win against the clock) is announced. The variant
 last picked (such as a difficulty) is remembered for each game.
@@ -17,7 +17,6 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWi
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.prizes.catalogue import has_prizes
-from numbergoup.palette import skill_colour
 from numbergoup.service.arcade import variant_setting
 from numbergoup.ui_qt.arcade.prizes import PrizesDialog
 from numbergoup.ui_qt.arcade.score_bar import ScoreBar
@@ -48,16 +47,14 @@ class ArcadePage(QWidget):
 
         top = QHBoxLayout()
         top.setSpacing(14)
-        self.back = QPushButton("‹ The Taproom")
+        self.back = QPushButton("‹ The Town Square")
         set_kind(self.back, kind="secondary")
-        self.back.setToolTip("Back to the Taproom (Esc)")
+        self.back.setToolTip("Back to the Town Square (Esc)")
         self.back.clicked.connect(lambda _checked=False: host.close_game())
         top.addWidget(self.back)
         self.title = QLabel("")
         self.title.setObjectName("pageTitle")
         top.addWidget(self.title)
-        self.stat = QLabel("")
-        top.addWidget(self.stat)
         top.addStretch(1)
         self.prizes = QPushButton("Prizes")
         set_kind(self.prizes, kind="secondary")
@@ -82,7 +79,7 @@ class ArcadePage(QWidget):
         self.view.finished.connect(self._finished)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
-        """Go back to the Taproom on Esc (the game passes on keys it doesn't use)."""
+        """Go back to the Town Square on Esc (the game passes on keys it doesn't use)."""
         if event.key() == Qt.Key.Key_Escape:
             self.host.close_game()
             event.accept()
@@ -93,9 +90,6 @@ class ArcadePage(QWidget):
         """Put a new game of ``spec`` on the page (from ``seed``, or a random one)."""
         cabinet = spec.cabinet
         self.title.setText(f"{GAME_ICONS[cabinet]} {cabinet.label}")
-        colour = skill_colour(cabinet.stat, self.host.colours)
-        self.stat.setText(f"{cabinet.stat.label} game")
-        self.stat.setStyleSheet(f"color: {colour}; font-weight: 600;")
         self.controls.setText(f"{spec.controls}  ·  Space pauses  ·  Esc goes back")
         self.bar.set_captions(spec.counter, timed=cabinet.timed)
         variant = self._remembered(spec)
@@ -145,9 +139,9 @@ class ArcadePage(QWidget):
         self.view.setFocus()
 
     def _player(self, spec: GameSpec[Any]) -> Player:
-        """Return the game's stat's level and what's worn in it now (plain, if unreadable)."""
+        """Return the character's level and what's worn in the game now (plain, if unreadable)."""
         book, cabinet = self.host.book, spec.cabinet
-        level = self.host.call(book.arcade.stat_level, cabinet) or 1
+        level = self.host.call(book.arcade.level) or 1
         collection = self.host.call(book.prizes.collection)
         return Player(level, collection.worn_in(cabinet) if collection is not None else {})
 

@@ -80,10 +80,7 @@ class TaskService:
             return False
         if not words:
             return True
-        haystack = " ".join(
-            [task.title, task.category.label, task.rarity.value]
-            + [f"{skill.label} {skill.short}" for skill in task.skills]
-        ).casefold()
+        haystack = " ".join([task.title, task.category.label, task.rarity.value]).casefold()
         return all(word in haystack for word in words)
 
     def find(
@@ -92,7 +89,7 @@ class TaskService:
         """Search the whole catalogue.
 
         Args:
-            query: Words that must all appear in the title, category, rarity or skills.
+            query: Words that must all appear in the title, category or rarity.
             category: Only tasks in this category, if given.
             rarity: Only tasks of this rarity, if given.
 
@@ -252,9 +249,9 @@ class TaskService:
             raise UserError("Already logged today. It can be logged again tomorrow.")
         bonus = streak_bonus(run_ending(logged, today - timedelta(days=1)))
         before = self._progress.snapshot()
-        awards = dict.fromkeys(task.skills, with_bonus(task.rarity.xp, bonus))
-        self._log_store.set_log(task_id, today, awards)
-        outcome = self._progress.outcome(before, awards, bonus, task.rarity, task)
+        xp = with_bonus(task.rarity.xp, bonus)
+        self._log_store.set_log(task_id, today, {task.skills[0]: xp})  # stored by its first stat
+        outcome = self._progress.outcome(before, xp, bonus, task.rarity, task)
         self._hub.notify(TOPIC_TASKS)
         return outcome
 
@@ -286,13 +283,6 @@ class TaskService:
     def set_category(self, task_id: int, category: Category) -> None:
         """Move a task to another category."""
         self._change(task_id, category=category)
-
-    def set_skills(self, task_id: int, skills: Iterable[Skill]) -> None:
-        """Change which skills a task trains (at least one)."""
-        chosen = ordered_skills(skills)
-        if not chosen:
-            raise UserError("A task needs at least one skill.")
-        self._change(task_id, skills=chosen)
 
     def delete(self, task_id: int) -> None:
         """Remove a task from the catalogue. XP it already earned is kept."""

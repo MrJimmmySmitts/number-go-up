@@ -51,7 +51,7 @@ TAKERS = (Kind.MOTH, Kind.VACUUM)
 
 
 class Crawler(ArcadeGame):
-    """The snake and its rules, played with its ``stats`` (from Hearth level).
+    """The snake and its rules, played with its ``stats`` (from the character's level).
 
     A subclass gives :attr:`pace`, :attr:`enemies`, :meth:`thing_at`,
     :meth:`remove`, :meth:`food_at`, :meth:`take_food`, :meth:`add_food` and

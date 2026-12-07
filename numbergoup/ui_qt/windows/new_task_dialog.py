@@ -21,8 +21,8 @@ from numbergoup.catalogue import guess_category
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES, describe_schedule
-from numbergoup.domain.skills import Skill, suggest_skills
-from numbergoup.palette import rarity_colour, skill_colour, tint
+from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
+from numbergoup.palette import rarity_colour, tint
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.icons import dot_icon
 
@@ -47,7 +47,7 @@ def toggle_style(on: bool, colour: str, palette: Palette) -> str:
 
 
 class NewTaskDialog(QDialog):
-    """A small window for adding your own task: title, category, rarity, skills, schedule."""
+    """A small window for adding your own task: title, category, rarity, schedule."""
 
     def __init__(
         self, host: DialogHost, title: str = "", category: Category | None = None
@@ -63,8 +63,6 @@ class NewTaskDialog(QDialog):
         )
         self.rarity = Rarity.COMMON
         self._category = category
-        self.skills: set[Skill] = set()
-        self._skills_touched = False
         self.weekdays = 0
 
         box = QVBoxLayout(self)
@@ -74,7 +72,7 @@ class NewTaskDialog(QDialog):
         self.title_box = QLineEdit(title)
         self.title_box.setPlaceholderText("What's the task?")
         self.title_box.setMinimumWidth(380)
-        self.title_box.textEdited.connect(lambda _text: self._suggest())
+        self.title_box.textEdited.connect(lambda _text: self._paint())
         self.title_box.returnPressed.connect(self.add)
         box.addWidget(self.title_box)
 
@@ -86,20 +84,6 @@ class NewTaskDialog(QDialog):
         pickers.addWidget(self._rarity_button)
         pickers.addStretch(1)
         box.addLayout(pickers)
-
-        skills = QHBoxLayout()
-        skills.setSpacing(3)
-        skills.addWidget(self._named(QLabel("Trains"), "small"))
-        skills.addSpacing(4)
-        self._skill_buttons: dict[Skill, QPushButton] = {}
-        for skill in Skill:
-            button = QPushButton(skill.short)
-            button.setToolTip(skill.label)
-            button.clicked.connect(functools.partial(self.toggle_skill, skill))
-            skills.addWidget(button)
-            self._skill_buttons[skill] = button
-        skills.addStretch(1)
-        box.addLayout(skills)
 
         days = QHBoxLayout()
         days.setSpacing(3)
@@ -128,7 +112,7 @@ class NewTaskDialog(QDialog):
         buttons.addWidget(add)
         box.addSpacing(4)
         box.addLayout(buttons)
-        self._suggest()
+        self._paint()
         self.title_box.setFocus()
 
     @staticmethod
@@ -148,17 +132,6 @@ class NewTaskDialog(QDialog):
     def category(self) -> Category:
         """Return the chosen category, or the one guessed from the title."""
         return self._category or guess_category(self.title_box.text())
-
-    def _suggest(self) -> None:
-        if not self._skills_touched:
-            self.skills = set(suggest_skills(self.title_box.text()))
-        self._paint()
-
-    def toggle_skill(self, skill: Skill, _checked: bool = False) -> None:
-        """Turn a skill on or off."""
-        self._skills_touched = True
-        self.skills ^= {skill}
-        self._paint()
 
     def toggle_day(self, bit: int, _checked: bool = False) -> None:
         """Turn a weekday on or off."""
@@ -182,10 +155,6 @@ class NewTaskDialog(QDialog):
         self._rarity_button.setText(f"{self.rarity.label}  ▾")
         self._rarity_button.setIcon(dot_icon(colour))
         self._category_button.setText(f"{self.category().label}  ▾")
-        for skill, button in self._skill_buttons.items():
-            button.setStyleSheet(
-                toggle_style(skill in self.skills, skill_colour(skill, palette), palette)
-            )
         for bit, button in self._day_buttons.items():
             chosen = bool(self.weekdays & bit) and self.weekdays != EVERY_DAY
             button.setStyleSheet(toggle_style(chosen, palette.primary, palette))
@@ -243,7 +212,7 @@ class NewTaskDialog(QDialog):
             book.tasks.add,
             self.title_box.text(),
             self.rarity,
-            self.skills,
+            suggest_skills(self.title_box.text()) or (DEFAULT_SKILL,),  # legacy, kept unseen
             self.category(),
             self.weekdays,
         )

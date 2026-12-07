@@ -2,7 +2,7 @@
 
 The classic game is :mod:`numbergoup.games.bricks`; this is its next version,
 on the same court (:mod:`numbergoup.games.brick_court`), in parts:
-:mod:`~numbergoup.games.forge.stats` (what Might level gives the smith),
+:mod:`~numbergoup.games.forge.stats` (what the character's level gives the smith),
 :mod:`~numbergoup.games.forge.blocks` (the cast),
 :mod:`~numbergoup.games.forge.blade` (quality, grades and heat),
 :mod:`~numbergoup.games.forge.commissions` (the handmade walls),

@@ -1,10 +1,10 @@
-"""The Tavern's grid: panels placed by a :class:`~numbergoup.tavern.Layout`.
+"""The Town Square's grid: panels placed by a :class:`~numbergoup.square.Layout`.
 
-The grid has :data:`~numbergoup.tavern.COLUMNS` equal columns, and rows each a
-quarter of the visible height (:data:`~numbergoup.tavern.VISIBLE_ROWS` fill the
+The grid has :data:`~numbergoup.square.COLUMNS` equal columns, and rows each a
+quarter of the visible height (:data:`~numbergoup.square.VISIBLE_ROWS` fill the
 screen), never shorter than :data:`MIN_ROW_HEIGHT`. It places its panels itself,
 so a cell's rectangle is plain arithmetic. When the panels reach below the
-visible rows the grid grows taller and :class:`TavernView` scrolls it. In
+visible rows the grid grows taller and :class:`SquareView` scrolls it. In
 Unlock Mode it outlines the empty cells; while a panel is dragged it adds one
 spare row (to drop it into) and shows where it would land.
 """
@@ -18,8 +18,8 @@ from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import QFrame, QScrollArea, QWidget
 from sketchkit.palette import Palette
 
-from numbergoup.tavern import COLUMNS, MAX_ROWS, VISIBLE_ROWS, Layout, PanelKind, Placement
-from numbergoup.ui_qt.tavern.slot import PanelSlot
+from numbergoup.square import COLUMNS, MAX_ROWS, VISIBLE_ROWS, Layout, PanelKind, Placement
+from numbergoup.ui_qt.square.slot import PanelSlot
 
 SPACING = 14
 MIN_ROW_HEIGHT = 190  # a one-row panel's compact form fits in this
@@ -46,7 +46,7 @@ class _DropMark(QWidget):
         painter.end()
 
 
-class TavernGrid(QWidget):
+class SquareGrid(QWidget):
     """Places :class:`PanelSlot` widgets on the grid; draws the cells in Unlock Mode."""
 
     def __init__(self, slots: Iterable[PanelSlot], palette: Palette) -> None:
@@ -191,10 +191,10 @@ class TavernGrid(QWidget):
         painter.end()
 
 
-class TavernView(QScrollArea):
+class SquareView(QScrollArea):
     """Scrolls the grid up and down when its panels reach below the screen."""
 
-    def __init__(self, grid: TavernGrid) -> None:
+    def __init__(self, grid: SquareGrid) -> None:
         """Show ``grid``, its rows sized to this view's height."""
         super().__init__()
         self.grid = grid

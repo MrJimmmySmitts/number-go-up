@@ -1,4 +1,4 @@
-"""Brick Breaker, Might's game: the classic (no toolkit).
+"""Brick Breaker: the classic (no toolkit).
 
 A wall of bricks hangs near the top of the field. Bounce the ball off the
 paddle to break them; a ball that gets past the paddle is lost, and losing the

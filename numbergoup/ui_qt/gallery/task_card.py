@@ -12,9 +12,11 @@ from sketchkit.palette import mix
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import describe_schedule
 from numbergoup.domain.tasks import TaskState
-from numbergoup.palette import rarity_colour, skill_colour, tint
+from numbergoup.games.coin import coin_for
+from numbergoup.palette import rarity_colour, tint
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 from numbergoup.ui_qt.widgets.pill import Pill
+from numbergoup.wording.coin import coin_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CardHost
@@ -99,11 +101,13 @@ class TaskCard(QFrame):
 
         bottom = QHBoxLayout()
         bottom.setSpacing(3)
-        for skill in self.task.skills:
-            tone = skill_colour(skill, palette)
+        for text, tone in (
+            (f"+{state.reward} XP", palette.primary),
+            (coin_text(coin_for(self.task.rarity)), palette.amber),
+        ):
             bottom.addWidget(
                 Pill(
-                    f"{skill.short} +{state.reward}",
+                    text,
                     palette.faint if finished else tone,
                     palette.track if finished else tint(tone, palette),
                 )

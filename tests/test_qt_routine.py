@@ -1,4 +1,4 @@
-"""Tests for the routine survey's page and the Tavern's Add tasks panel, run offscreen."""
+"""Tests for the routine survey's page and the Town Square's Add tasks panel, run offscreen."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ from numbergoup.domain.schedule import EVERY_DAY
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.routine import Answer, mark_survey_due
-from numbergoup.tavern import PanelKind
+from numbergoup.square import PanelKind
 
 CHEAP = ScryptCost(n=2**10)
 FRIDAY = 1 << 4
@@ -99,7 +99,7 @@ class SurveyTests(unittest.TestCase):
         self.assertTrue(self.window.survey_open)
         self.assertTrue(self.page.first_run)
         self.assertTrue(self.page.welcome.isVisible())
-        self.assertFalse(self.page.back_to_tavern.isVisible(), "answer or skip, on a new profile")
+        self.assertFalse(self.page.back_to_square.isVisible(), "answer or skip, on a new profile")
         self.assertTrue(self.page.skip.isVisible())
         self.assertEqual(self.page.step.text(), "Question 1 of 5")
         self.assertEqual(self.page.prompt.text(), QUESTIONS[0].prompt)
@@ -128,7 +128,7 @@ class SurveyTests(unittest.TestCase):
         self.answer("Ring the bank")
         self.page.next.click()
         self.settle()
-        self.assertFalse(self.window.survey_open, "back to the Tavern")
+        self.assertFalse(self.window.survey_open, "back to the Town Square")
         self.assertFalse(self.book.routine.due)
         self.assertIn("Added", self.status())
         self.assertIn("Ring the bank", self.titles())
@@ -188,7 +188,7 @@ class SurveyTests(unittest.TestCase):
 
     # ----- later, from the Add tasks panel -----
 
-    def test_an_existing_profile_opens_on_the_tavern(self) -> None:
+    def test_an_existing_profile_opens_on_the_town_square(self) -> None:
         self.open(new=False)
         self.assertFalse(self.window.survey_open)
         panel = present(self.window.panels).routine
@@ -202,7 +202,7 @@ class SurveyTests(unittest.TestCase):
         panel.survey.click()
         self.assertTrue(self.window.survey_open)
         self.assertFalse(self.page.first_run)
-        self.assertTrue(self.page.back_to_tavern.isVisible())
+        self.assertTrue(self.page.back_to_square.isVisible())
         self.assertFalse(self.page.welcome.isVisible())
         QTest.keyClick(self.page, Qt.Key.Key_Escape)
         self.assertFalse(self.window.survey_open, "Esc goes back")

@@ -24,7 +24,7 @@ MODES = ((FORGE, "Forge"), (CLASSIC, "Classic"))
 def make(seed: int, variant: str, player: Player | None = None) -> Bricks | Forge:
     """Return a new game of ``variant`` (the forge for anything but :data:`CLASSIC`).
 
-    ``player`` brings Might's level, which gives the smith its stats at the forge
+    ``player`` brings the character's level, which gives the smith its stats at the forge
     (the classic has none), and the cosmetics it's drawn in, in either.
     """
     player = player or Player()

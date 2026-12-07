@@ -25,10 +25,12 @@ from numbergoup.domain.progress import character_title
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
 from numbergoup.domain.tasks import TaskState
+from numbergoup.games.coin import coin_for
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
+from numbergoup.wording.coin import coin_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import MiniHost
@@ -79,9 +81,9 @@ class MiniRow(QFrame):
             f"color: {palette.text if self.task.rarity is Rarity.COMMON else colour};"
         )
         column.addWidget(title)
-        tags = "  ".join(skill.short for skill in self.task.skills)
+        coin = coin_text(coin_for(self.task.rarity))
         extra = f"   ▲ {state.streak}" if state.streak >= 2 else ""
-        column.addWidget(named(QLabel(f"{tags}  +{state.reward}{extra}"), "tiny"))
+        column.addWidget(named(QLabel(f"+{state.reward} XP  {coin}{extra}"), "tiny"))
         row.addLayout(column, 1)
 
     @property

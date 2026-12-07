@@ -1,6 +1,6 @@
-"""The smith's stats, which come from Might level only (no toolkit).
+"""The smith's stats, which come from the character's level only (no toolkit).
 
-Might level 1 gives the plain smith, who can clear every wall. Each level above
+Level 1 gives the plain smith, who can clear every wall. Each level above
 it raises one stat in turn (Arm, Grip, Temper, Eye, Stamina, then Arm again),
 up to each one's most (:func:`~numbergoup.games.arcade.growth.raise_in_turn`).
 """
@@ -15,7 +15,7 @@ from numbergoup.games.arcade.growth import raise_in_turn
 from numbergoup.games.brick_court import BALLS, PADDLE_WIDTH
 
 ORDER = ("arm", "grip", "temper", "eye", "stamina")
-"""The stats in the order Might levels raise them."""
+"""The stats in the order character levels raise them."""
 MOST = {"arm": 2, "grip": 2, "temper": 2, "eye": 2, "stamina": 2}
 """How far each stat can be raised above the plain smith's."""
 GRIP_WIDTH = 0.8  # each point of Grip widens the paddle this much, in units
@@ -32,17 +32,17 @@ class SmithStats:
     temper: int = 0
     eye: int = 0
     stamina: int = 0
-    might: int = 1  # the Might level they come from
+    level: int = 1  # the character level they come from
 
     @property
     def summary(self) -> str:
-        """Return what Might gives the smith, in words, for showing under the field."""
+        """Return what the level gives the smith, in words, for showing under the field."""
         raised = [
             f"{name.capitalize()} +{getattr(self, name)}" for name in ORDER if getattr(self, name)
         ]
         if not raised:
-            return f"Might {self.might}: the plain smith. Might tasks make you stronger"
-        return f"Might {self.might}: " + " · ".join(raised)
+            return f"Level {self.level}: the plain smith. Tasks make you stronger"
+        return f"Level {self.level}: " + " · ".join(raised)
 
     @property
     def damage(self) -> int:
@@ -76,5 +76,5 @@ class SmithStats:
 
 
 def for_level(level: int) -> SmithStats:
-    """Return the stats Might ``level`` gives (level 1 or below: the plain smith)."""
-    return SmithStats(**raise_in_turn(level, ORDER, MOST), might=max(level, 1))
+    """Return the stats character ``level`` gives (level 1 or below: the plain smith)."""
+    return SmithStats(**raise_in_turn(level, ORDER, MOST), level=max(level, 1))

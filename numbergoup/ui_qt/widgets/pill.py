@@ -1,4 +1,4 @@
-"""A small rounded tag: a coloured label such as a skill code or a streak."""
+"""A small rounded tag: a coloured label such as the XP or coin a task pays, or a streak."""
 
 from __future__ import annotations
 

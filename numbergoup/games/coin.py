@@ -1,4 +1,4 @@
-"""Coin: what finished tasks pay, to spend in the Tavern."""
+"""Coin: what finished tasks pay, to spend in the Town Square."""
 
 from __future__ import annotations
 

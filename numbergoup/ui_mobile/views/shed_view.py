@@ -25,7 +25,6 @@ from numbergoup.drawing.shed.draw import draw, tool_words
 from numbergoup.drawing.shed.layout import TALL, TOOLS, Tool
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.shed.shed import HARVEST, Act, Shed
-from numbergoup.palette import skill_colour
 from numbergoup.ui_mobile.views.help import help_button
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.wording.shed import (
@@ -63,7 +62,6 @@ class ShedScreen:
                 ft.Text(
                     f"{GAME_ICONS[cabinet]} {cabinet.label}", size=20, weight=ft.FontWeight.W_700
                 ),
-                ft.Text(f"{cabinet.stat.label} game", color=skill_colour(cabinet.stat, colours)),
             ],
             vertical_alignment=ft.CrossAxisAlignment.END,
         )

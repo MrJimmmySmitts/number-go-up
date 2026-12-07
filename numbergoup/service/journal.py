@@ -121,9 +121,9 @@ class JournalService:
         task = self._task_store.journal_task()
         before = self._progress.snapshot()
         state = self.state(day)
-        awards = dict.fromkeys(task.skills, state.reward) if state.tier else {}
-        self._log_store.set_log(task.id, day, awards)
-        outcome = self._progress.outcome(before, awards, state.bonus_percent, state.tier, task)
+        xp = state.reward if state.tier else 0
+        self._log_store.set_log(task.id, day, {task.skills[0]: xp} if xp else {})
+        outcome = self._progress.outcome(before, xp, state.bonus_percent, state.tier, task)
         self.last_outcome = (state, outcome)
         if notify:
             self._hub.notify(TOPIC_JOURNAL_XP)

@@ -1,4 +1,4 @@
-"""Snake, Hearth's game: the classic (no toolkit).
+"""Snake: the classic (no toolkit).
 
 The snake moves one cell at a time across a walled grid. Steer it with the
 arrow keys onto the apple: it grows a cell and scores a point, and a new apple

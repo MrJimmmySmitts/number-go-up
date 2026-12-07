@@ -22,7 +22,10 @@ class TaskKind(str, Enum):
 
 @dataclass
 class Task:
-    """Something worth doing, which trains one or more skills when logged."""
+    """Something worth doing, which pays XP and coin by its rarity when logged.
+
+    ``skills`` are its legacy stats (:mod:`numbergoup.domain.skills`), kept but unused.
+    """
 
     id: int
     title: str
@@ -59,7 +62,7 @@ class TaskState:
 
     @property
     def reward(self) -> int:
-        """Return the XP each skill gets for logging it today (or got, if done)."""
+        """Return the XP for logging it today (or got, if done)."""
         return with_bonus(self.task.rarity.xp, self.bonus_percent)
 
 

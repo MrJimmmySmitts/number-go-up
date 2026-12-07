@@ -31,8 +31,8 @@ from checks import present
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.skills import Skill
 from numbergoup.palette import LIGHT
+from numbergoup.wording.coin import coin_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.widgets.date_picker import DatePicker
@@ -43,9 +43,9 @@ TODAY = date(2026, 12, 3)
 
 def outcome(**changes: object) -> Outcome:
     fields: dict[str, object] = {
-        "awards": {Skill.MIGHT: 10},
+        "xp": 10,
+        "coin": 1,
         "bonus_percent": 0,
-        "skill_level_ups": [],
         "character_level_up": None,
         "new_records": [],
         "rarity": Rarity.COMMON,
@@ -150,14 +150,15 @@ class RewardTests(WidgetTestCase):
         self.assertNotEqual(fill, LIGHT.primary)
         self.assertIsNone(celebration(outcome(rarity=Rarity.LEGENDARY), LIGHT), "no task")
 
-    def test_xp_chips_rise_and_include_a_streak_bonus(self) -> None:
+    def test_xp_and_coin_chips_rise_with_a_streak_bonus(self) -> None:
         from numbergoup.ui_qt.rewards import float_awards
 
-        earned = outcome(awards={Skill.MIGHT: 10, Skill.WITS: 5}, bonus_percent=20)
+        earned = outcome(xp=12, coin=1, bonus_percent=20)
         chips = float_awards(self.parent, QPoint(590, 300), earned, LIGHT)
         texts = [label.text() for label in chips.findChildren(QLabel)]
-        self.assertEqual(len(texts), 3)
+        self.assertEqual(texts[:2], ["+12 XP", f"+{coin_text(1)}"])
         self.assertIn("streak +20%", texts)
+        self.assertFalse(any("MGT" in text for text in texts), "no stats")
         self.assertLessEqual(chips.x() + chips.width(), self.parent.width(), "kept inside")
 
 

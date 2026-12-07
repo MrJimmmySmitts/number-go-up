@@ -1,8 +1,8 @@
-"""Snake's open world: enemies, obstacles and the snake's stats from Hearth (no toolkit).
+"""Snake's open world: enemies, obstacles and the snake's stats from the level (no toolkit).
 
 The classic game is :mod:`numbergoup.games.snake`; this is its next version, a
 roguelike with no borders, in parts: :mod:`~numbergoup.games.snake_levels.stats`
-(what Hearth level gives the snake), :mod:`~numbergoup.games.snake_levels.things`
+(what the character's level gives the snake), :mod:`~numbergoup.games.snake_levels.things`
 (the cast), :mod:`~numbergoup.games.snake_levels.enemies` (how the cast moves),
 :mod:`~numbergoup.games.snake_levels.pickups` (what the snake eats),
 :mod:`~numbergoup.games.snake_levels.effects` (the timed effects),

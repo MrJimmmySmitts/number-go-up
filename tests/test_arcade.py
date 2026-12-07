@@ -79,14 +79,14 @@ class ArcadeServiceTests(unittest.TestCase):
         self.addCleanup(book.close)
         return book
 
-    def test_a_game_gets_the_level_of_its_stat(self) -> None:
-        self.assertEqual(self.book.arcade.stat_level(Cabinet.SNAKE), 1)
-        task = self.book.tasks.add("Clean the oven", Rarity.LEGENDARY, [Skill.HEARTH])
-        self.book.tasks.log(task.id)
-        hearth = self.book.progress.skills()[Skill.HEARTH].level
-        self.assertGreater(hearth, 1)
-        self.assertEqual(self.book.arcade.stat_level(Cabinet.SNAKE), hearth)
-        self.assertEqual(self.book.arcade.stat_level(Cabinet.BRICKS), 1, "Might's, not Hearth's")
+    def test_every_game_gets_the_character_level(self) -> None:
+        self.assertEqual(self.book.arcade.level(), 1)
+        for title in ("Clean the oven", "Swim across the bay", "Call grandma"):
+            task = self.book.tasks.add(title, Rarity.LEGENDARY, [Skill.HEARTH])
+            self.book.tasks.log(task.id)
+        level = self.book.progress.character().level
+        self.assertGreater(level, 1)
+        self.assertEqual(self.book.arcade.level(), level, "whatever the tasks' old stats")
 
     def test_finishing_games_keeps_the_best(self) -> None:
         first = self.book.arcade.finish(Cabinet.SNAKE, 30, seconds=41.27)

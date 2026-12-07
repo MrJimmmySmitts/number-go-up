@@ -13,13 +13,9 @@ from numbergoup.ui_mobile.views.host import ScreenHost
 
 def outcome_text(item: TodayTask, outcome: Outcome) -> str:
     """Return the message after completing a task, such as ``+40 XP · Level 8!``."""
-    xp = sum(outcome.awards.values())
-    message = f"{item.title}: +{xp} XP"
+    message = f"{item.title}: +{outcome.xp} XP"
     if outcome.character_level_up:
         message += f"  ·  Level {outcome.character_level_up}!"
-    elif outcome.skill_level_ups:
-        skill, level = outcome.skill_level_ups[0]
-        message += f"  ·  {skill.label} {level}!"
     return message
 
 

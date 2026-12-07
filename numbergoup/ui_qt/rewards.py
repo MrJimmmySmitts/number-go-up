@@ -1,4 +1,4 @@
-"""Reward effects (Qt): XP chips that float up from a finished task, and the celebration toast."""
+"""Reward effects (Qt): XP and coin chips that float up from a finished task, and the toast."""
 
 from __future__ import annotations
 
@@ -8,9 +8,10 @@ from sketchkit.palette import Palette, mix
 
 from numbergoup.domain.progress import Outcome, character_title
 from numbergoup.domain.rarity import Rarity
-from numbergoup.palette import rarity_colour, skill_colour, tint
+from numbergoup.palette import rarity_colour, tint
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_qt.widgets.pill import Pill
+from numbergoup.wording.coin import coin_text
 
 FLOAT_MS = 800
 FLOAT_RISE = 36
@@ -24,7 +25,6 @@ def celebration(outcome: Outcome, palette: Palette) -> tuple[list[str], list[str
     if outcome.character_level_up:
         level = outcome.character_level_up
         lines.append(f"You are now level {level}  ·  {character_title(level)}")
-    lines += [f"{skill.label} reached level {level}" for skill, level in outcome.skill_level_ups]
     if lines:
         headings.append("LEVEL UP")
     if outcome.new_records:
@@ -41,14 +41,16 @@ def celebration(outcome: Outcome, palette: Palette) -> tuple[list[str], list[str
 
 
 def float_awards(parent: QWidget, origin: QPoint, outcome: Outcome, palette: Palette) -> QWidget:
-    """Show the XP earned as chips rising from ``origin`` (in ``parent``'s coordinates)."""
+    """Show the XP and coin earned rising from ``origin`` (in ``parent``'s coordinates)."""
     holder = QWidget(parent)
     holder.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
     row = QHBoxLayout(holder)
     row.setContentsMargins(0, 0, 0, 0)
     row.setSpacing(4)
-    for skill, amount in outcome.awards.items():
-        row.addWidget(Pill(f"+{amount} {skill.short}", "#FFFFFF", skill_colour(skill, palette)))
+    if outcome.xp:
+        row.addWidget(Pill(f"+{outcome.xp} XP", "#FFFFFF", palette.primary))
+    if outcome.coin:
+        row.addWidget(Pill(f"+{coin_text(outcome.coin)}", "#FFFFFF", palette.amber))
     if outcome.bonus_percent:
         row.addWidget(
             Pill(f"streak +{outcome.bonus_percent}%", palette.amber, tint(palette.amber, palette))

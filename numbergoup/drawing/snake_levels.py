@@ -3,7 +3,7 @@
 Only what's in the view is drawn (:mod:`numbergoup.games.snake_levels.view`),
 each cell where it falls in the view. A line above it says the ring the head is
 in, the furthest reached, and the length; a line under it, the effects on the
-snake and the seconds each has left, or else what Hearth gives it. The chequer
+snake and the seconds each has left, or else what the level gives it. The chequer
 stays with the screen, so a view that moves changes only the things on it (the
 phone sends only what changed). Everything is drawn in an order that holds from
 frame to frame, the cast's enemies last, so an enemy moving doesn't shift what's
@@ -58,7 +58,7 @@ def header_text(game: Roam) -> tuple[str, str, str]:
 
 
 def footer_text(game: Roam) -> str:
-    """Return the line under the view: the effects on and their seconds, or Hearth's stats.
+    """Return the line under the view: the effects on and their seconds, or the level's stats.
 
     A thimble says how many blocks it has left too.
     """

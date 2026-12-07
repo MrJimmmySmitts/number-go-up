@@ -55,8 +55,8 @@ class StatsTests(unittest.TestCase):
         self.assertIn("the plain smith", plain.summary)
 
     def test_each_level_raises_the_next_stat(self) -> None:
-        self.assertEqual(for_level(3), SmithStats(arm=1, grip=1, might=3))
-        self.assertEqual(for_level(3).summary, "Might 3: Arm +1 · Grip +1")
+        self.assertEqual(for_level(3), SmithStats(arm=1, grip=1, level=3))
+        self.assertEqual(for_level(3).summary, "Level 3: Arm +1 · Grip +1")
         top = for_level(99)
         self.assertEqual({name: getattr(top, name) for name in ORDER}, MOST)
         self.assertEqual(top.damage, 3)

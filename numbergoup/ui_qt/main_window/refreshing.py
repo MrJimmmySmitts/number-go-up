@@ -33,9 +33,9 @@ if TYPE_CHECKING:
     from numbergoup.service.book import Book
     from numbergoup.sound import SoundPlayer
     from numbergoup.ui_qt.main_window.days import JournalTierWatch
-    from numbergoup.ui_qt.main_window.pages import TavernPages
-    from numbergoup.ui_qt.main_window.panels import TavernPanels
-    from numbergoup.ui_qt.tavern.title_bar import TitleBar
+    from numbergoup.ui_qt.main_window.pages import SquarePages
+    from numbergoup.ui_qt.main_window.panels import SquarePanels
+    from numbergoup.ui_qt.square.title_bar import TitleBar
     from numbergoup.ui_qt.windows.mini import MiniWindow
     from numbergoup.ui_qt.windows.records import RecordsWindow
 
@@ -43,8 +43,8 @@ if TYPE_CHECKING:
 class Refreshing:
     """The main window's redrawing after changes, and its day rolling over (a mixin for it)."""
 
-    panels: TavernPanels | None
-    pages: TavernPages | None
+    panels: SquarePanels | None
+    pages: SquarePages | None
     title_bar: TitleBar | None
     sounds: SoundPlayer
     _journal_day: date
@@ -85,7 +85,7 @@ class Refreshing:
         if topic == TOPIC_TASKS:
             self.refresh(animate=True)
         elif topic in {TOPIC_TAPROOM, TOPIC_ARCADE}:
-            self._refresh_taproom()
+            self._refresh_quests()
         elif topic == TOPIC_JOURNAL_XP:
             self._journal_changed()
         elif topic == TOPIC_NOTES and self.panels is not None:
@@ -98,7 +98,7 @@ class Refreshing:
         self._render_summary()
         if self.pages is not None and self.pages.survey_open:
             self.pages.survey.refresh()
-        self._refresh_taproom()
+        self._refresh_quests()
         self._refresh_windows()
 
     def _journal_changed(self) -> None:
@@ -106,6 +106,7 @@ class Refreshing:
         if self.panels is not None:
             self.panels.strip.refresh(animate=True)
         self._render_summary()
+        self._refresh_quests()  # the journal earns coin too
         if self.panels is not None:
             self.panels.journal.update_count()
         self._refresh_windows()
@@ -121,12 +122,13 @@ class Refreshing:
         if state.tier is not None:
             self.say(f"Journal reached {state.tier.label} today.")
 
-    def _refresh_taproom(self) -> None:
-        """Show the latest coin (tasks earn it) and takings."""
+    def _refresh_quests(self) -> None:
+        """Show the latest coin (tasks earn it) and the games' records."""
         if self.panels is not None:
-            self.panels.taproom.refresh()
-        if self.pages is not None:
-            self.pages.refresh_taproom()
+            self.panels.quests.refresh()
+        if self.title_bar is not None:
+            with contextlib.suppress(sqlite3.Error):  # shown again at the next change
+                self.title_bar.set_coin(self.book.taproom.coin())
 
     def _refresh_windows(self) -> None:
         for window in (self.records, self.mini):

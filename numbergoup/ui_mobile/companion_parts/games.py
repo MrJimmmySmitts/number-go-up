@@ -37,9 +37,7 @@ class Games(OpenProfile):
     def player(self, cabinet: Cabinet) -> Player:
         """Return what the player brings to ``cabinet``'s game: its stat's level, what's worn."""
         return self._with_book(
-            lambda book: Player(
-                book.arcade.stat_level(cabinet), book.prizes.collection().worn_in(cabinet)
-            )
+            lambda book: Player(book.arcade.level(), book.prizes.collection().worn_in(cabinet))
         )
 
     def variant(self, cabinet: Cabinet, keys: list[str]) -> str:

@@ -319,7 +319,6 @@ class ScreenTests(unittest.TestCase):
 
     def test_messages(self) -> None:
         from numbergoup.domain.progress import Outcome
-        from numbergoup.domain.skills import Skill
         from numbergoup.sync.session import SyncResult
         from numbergoup.ui_mobile.views.app_parts.syncing import sync_text
         from numbergoup.ui_mobile.views.hold import hold_row, subtitle
@@ -327,7 +326,7 @@ class ScreenTests(unittest.TestCase):
 
         item = TodayTask(1, "Run", Rarity.RARE, 40, 3, False)
         self.assertEqual(subtitle(item), "Rare  ·  +40 XP  ·  ▲ 3")
-        outcome = Outcome({Skill.MIGHT: 40}, 0, [], 8, [])
+        outcome = Outcome(40, 4, 0, 8, [])
         self.assertEqual(outcome_text(item, outcome), "Run: +40 XP  ·  Level 8!")
         self.assertEqual(
             sync_text(SyncResult("x", "Desk", 0, 0, 0)), "Synced with Desk: nothing new."

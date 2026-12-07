@@ -1,9 +1,9 @@
-"""One panel in the Tavern's grid, with the cover Unlock Mode puts over it.
+"""One panel in the Town Square's grid, with the cover Unlock Mode puts over it.
 
 In Unlock Mode the cover hides the panel's own controls (so nothing is done by
 accident) and offers a drag handle, a size picker, and a grip in the
 bottom-right corner to drag the panel bigger or smaller. The slot only reports
-what the user does; :class:`~numbergoup.ui_qt.tavern.arranger.Arranger`
+what the user does; :class:`~numbergoup.ui_qt.square.arranger.Arranger`
 decides what happens.
 """
 
@@ -16,9 +16,9 @@ from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen, QPol
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
 from sketchkit.palette import Palette
 
-from numbergoup.tavern import PanelKind, Size
+from numbergoup.square import PanelKind, Size
+from numbergoup.ui_qt.square.size_icon import size_icon
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.tavern.size_icon import size_icon
 
 DRAG_THRESHOLD = 6
 GRIP_SIZE = 28

@@ -17,7 +17,6 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWi
 from numbergoup.drawing.shed.layout import tool_for
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.shed.shed import HARVEST, Act
-from numbergoup.palette import skill_colour
 from numbergoup.ui_qt.shed.view import ShedView
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.wording.shed import harvest_text
@@ -47,17 +46,14 @@ class ShedPage(QWidget):
 
         top = QHBoxLayout()
         top.setSpacing(14)
-        self.back = QPushButton("‹ The Taproom")
+        self.back = QPushButton("‹ The Town Square")
         set_kind(self.back, kind="secondary")
-        self.back.setToolTip("Back to the Taproom (Esc)")
+        self.back.setToolTip("Back to the Town Square (Esc)")
         self.back.clicked.connect(lambda _checked=False: host.close_game())
         top.addWidget(self.back)
         title = QLabel(f"{GAME_ICONS[cabinet]} {cabinet.label}")
         title.setObjectName("pageTitle")
         top.addWidget(title)
-        stat = QLabel(f"{cabinet.stat.label} game")
-        stat.setStyleSheet(f"color: {skill_colour(cabinet.stat, host.colours)}; font-weight: 600;")
-        top.addWidget(stat)
         top.addStretch(1)
         outer.addLayout(top)
 
@@ -132,7 +128,7 @@ class ShedPage(QWidget):
         return done
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
-        """Go back to the Taproom on Esc."""
+        """Go back to the Town Square on Esc."""
         if event.key() == Qt.Key.Key_Escape:
             self.host.close_game()
             event.accept()

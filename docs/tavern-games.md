@@ -1,5 +1,10 @@
 # The Tavern games: design
 
+> **Superseded in part (2026-12-07)** by [town-square.md](town-square.md): the home page is
+> the Town Square, the stats are legacy, the games take the character level and are the
+> Side Quests, and the Taproom's takings and upgrades are legacy. The games' own rules here
+> still hold.
+
 Status (2026-12-05): **the games have been redone.** The first set (the Garden, the Forge,
 the Library, the Observatory, the Adventurers' board and the hearth fire) was scaffolding
 and is gone. In its place are six well-known kinds of game, each done properly and fun in

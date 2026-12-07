@@ -130,8 +130,8 @@ def stylesheet(palette: Palette) -> str:
     }}
     QSlider[muted="true"]::sub-page:horizontal {{ background: {p.faint}; }}
     QSlider[muted="true"]::handle:horizontal {{ border: 2px solid {p.faint}; }}
-    {tavern_stylesheet(p)}
-    {taproom_stylesheet(p)}
+    {square_stylesheet(p)}
+    {games_stylesheet(p)}
     """
 
 
@@ -141,15 +141,10 @@ def rgba(colour: str, alpha: float) -> str:
     return f"rgba({red}, {green}, {blue}, {round(alpha * 255)})"
 
 
-def taproom_stylesheet(p: Palette) -> str:
-    """Return the styles for the Taproom and its games: coin, takings, cards and choices."""
+def games_stylesheet(p: Palette) -> str:
+    """Return the styles for the games: the Side Quests' cards, the pages and their choices."""
     return f"""
-    QLabel#coinCount {{ font-family: {SERIF}; font-size: 26pt; color: {p.amber}; }}
     QLabel#pageTitle {{ font-family: {SERIF}; font-size: 26pt; color: {p.text}; }}
-    QProgressBar#takings {{
-        background: {p.track}; border: none; border-radius: 5px; max-height: 10px;
-    }}
-    QProgressBar#takings::chunk {{ background: {p.amber}; border-radius: 5px; }}
     QFrame#roomCard {{
         background: {p.raised}; border: 1px solid {p.border}; border-radius: 16px;
     }}
@@ -190,14 +185,15 @@ def taproom_stylesheet(p: Palette) -> str:
     """
 
 
-def tavern_stylesheet(p: Palette) -> str:
-    """Return the styles for the Tavern's title bar and Unlock Mode."""
+def square_stylesheet(p: Palette) -> str:
+    """Return the styles for the Town Square's title bar (with its coin) and Unlock Mode."""
     return f"""
     QFrame#titleBar {{
         background: {p.surface}; border: 1px solid {p.border}; border-radius: 22px;
     }}
     QLabel#kicker {{ color: {p.primary}; font-size: 9pt; font-weight: 700; }}
-    QLabel#tavernTitle {{ font-family: {SERIF}; font-size: 34pt; color: {p.text}; }}
+    QLabel#squareTitle {{ font-family: {SERIF}; font-size: 34pt; color: {p.text}; }}
+    QLabel#titleCoin {{ font-family: {SERIF}; font-size: 20pt; color: {p.amber}; }}
     QLabel#titleInfo {{ color: {p.muted}; font-size: 11pt; }}
     QPushButton[kind="bar"] {{
         background: {p.bg}; color: {p.text}; border: 1px solid {p.border};

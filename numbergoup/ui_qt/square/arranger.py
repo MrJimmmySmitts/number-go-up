@@ -1,10 +1,10 @@
 """Unlock Mode: turning drags and size picks into layout changes.
 
 The :class:`Arranger` keeps the layout being edited. A drag or a size pick is
-tried on the layout model (:mod:`numbergoup.tavern`), which pushes other panels
+tried on the layout model (:mod:`numbergoup.square`), which pushes other panels
 down to make room; one it can't make is refused with the reason. Dragging a
 panel's corner snaps it to the nearest size
-(:func:`~numbergoup.tavern.nearest_size`). Locking saves the layout.
+(:func:`~numbergoup.square.nearest_size`). Locking saves the layout.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from dataclasses import replace
 
 from PySide6.QtCore import QPoint
 
-from numbergoup.tavern import (
+from numbergoup.square import (
     COLUMNS,
     DEFAULT,
     MAX_ROWS,
@@ -28,15 +28,15 @@ from numbergoup.tavern import (
     resize,
     sizes_that_fit,
 )
-from numbergoup.ui_qt.tavern.grid import TavernGrid
+from numbergoup.ui_qt.square.grid import SquareGrid
 
 
 class Arranger:
-    """Moves and resizes the panels in a :class:`TavernGrid` while Unlock Mode is on."""
+    """Moves and resizes the panels in a :class:`SquareGrid` while Unlock Mode is on."""
 
     def __init__(
         self,
-        grid: TavernGrid,
+        grid: SquareGrid,
         layout: Layout,
         *,
         save: Callable[[Layout], object],

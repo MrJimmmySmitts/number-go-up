@@ -146,7 +146,7 @@ class BricksPageTests(unittest.TestCase):
         self.assertGreater(game.ball.position.y, HEIGHT)
         self.assertIn("New best: 42", self.status())
         self.window.close_game()
-        cards = present(self.window.pages).taproom.cards
+        cards = present(self.window.panels).quests.cards
         card = next(card for card in cards if card.cabinet is Cabinet.BRICKS)
         self.assertEqual(card.note.text(), "Best 42  ·  1 played")
 

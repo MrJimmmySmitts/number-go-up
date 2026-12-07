@@ -14,8 +14,8 @@ seven are kept), and sound effects are generated into ``sounds``. Unencrypted da
 including from the app's earlier name, Daybook, is imported into the first profile.
 
 The package is laid out in layers, each depending only on the ones before it:
-``domain`` (records and rules); ``catalogue``, ``sealing``, ``palette``, ``tavern`` and
-``games`` (the Tavern's rules);
+``domain`` (records and rules); ``catalogue``, ``sealing``, ``palette``, ``square`` and
+``games`` (the Town Square's rules);
 ``storage`` (the database); ``sync`` (merging copies of a profile); ``profiles``,
 ``service`` (the operations the UI calls) and ``sound``; ``ui_qt`` (the Qt UI) and
 ``ui_mobile`` (the Android UI, Flet); and ``main`` (start-up). Code shared with

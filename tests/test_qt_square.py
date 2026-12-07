@@ -1,4 +1,4 @@
-"""Tests for the Tavern's panel grid and Unlock Mode in the Qt main window, run offscreen."""
+"""Tests for the Town Square's panel grid and Unlock Mode in the Qt main window, run offscreen."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from sealbox.keys import ScryptCost
 
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.tavern import DEFAULT, LayoutError, PanelKind, Size, parse
+from numbergoup.square import DEFAULT, LayoutError, PanelKind, Size, parse
 
 CHEAP = ScryptCost(n=2**10)
 PASSWORD = "correct horse"
@@ -37,7 +37,7 @@ def _no_room(*_args: object) -> None:
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
-class TavernTests(unittest.TestCase):
+class SquareTests(unittest.TestCase):
     app: QApplication
 
     @classmethod
@@ -80,11 +80,11 @@ class TavernTests(unittest.TestCase):
         self.assertLess(
             daily.right(), journal.left(), "Daily tasks on the left, the journal right"
         )
-        stats, taproom = self.slot(K.STATS).geometry(), self.slot(K.TAPROOM).geometry()
+        stats, quests = self.slot(K.STATS).geometry(), self.slot(K.QUESTS).geometry()
         self.assertEqual((stats.top(), stats.left()), (0, 0), "the character, top left")
         routine = self.slot(K.ROUTINE).geometry()
-        self.assertEqual(taproom.top(), 0)
-        self.assertLess(stats.right(), taproom.left(), "the Taproom beside it")
+        self.assertEqual(quests.top(), 0)
+        self.assertLess(stats.right(), quests.left(), "Side Quests beside it")
         self.assertEqual((routine.top(), routine.right()), (0, grid.width() - 1), "Add tasks")
         self.assertEqual(grid.rows, 4)
 
@@ -100,13 +100,13 @@ class TavernTests(unittest.TestCase):
         view = grid.parentWidget().parentWidget()  # viewport, then the scroll area
         self.assertAlmostEqual(grid.height(), view.viewport().height(), delta=4, msg="fills it")
         self.window.set_unlocked(True)
-        self.window.tavern_layout.arranger.choose_size(
+        self.window.square_layout.arranger.choose_size(
             K.DAILY, Size.BANNER
         )  # pushes the rest down
         self.app.processEvents()
         self.assertEqual(grid.rows, 5)
         self.assertGreater(grid.height(), view.viewport().height(), "taller: it scrolls")
-        self.window.tavern_layout.arranger.choose_size(
+        self.window.square_layout.arranger.choose_size(
             K.DAILY, Size.SQUARE
         )  # the others stay pushed
         self.assertEqual(grid.rows, 5)
@@ -124,7 +124,7 @@ class TavernTests(unittest.TestCase):
             present(self.window.panels).grid.rows, 4, "no spare row until a panel is dragged"
         )
 
-        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.WIDE)
+        self.window.square_layout.arranger.choose_size(K.STATS, Size.WIDE)
         self.assertEqual(self.window.layout_shown.get(K.STATS).size, Size.WIDE)
         self.assertEqual(self.book_setting(), "", "not saved until locked")
         self.window.title_bar.unlock.click()
@@ -243,7 +243,7 @@ class TavernTests(unittest.TestCase):
         far_right = grid.mapToGlobal(grid.cell_rect(3, 1).center())
         cover.drag_moved.emit(far_right)  # not dragging yet: ignored
         cover.drag_started.emit(start)
-        with mock.patch("numbergoup.ui_qt.tavern.arranger.move", side_effect=_no_room):
+        with mock.patch("numbergoup.ui_qt.square.arranger.move", side_effect=_no_room):
             cover.drag_moved.emit(far_right)
             self.assertTrue(grid._mark.isVisible())
             self.assertFalse(grid._mark.fits)
@@ -253,17 +253,17 @@ class TavernTests(unittest.TestCase):
         self.assertEqual(self.window.layout_shown, daily)
         grip = self.slot(K.STATS).cover.grip
         grip.started.emit()
-        with mock.patch("numbergoup.ui_qt.tavern.arranger.resize", side_effect=_no_room):
+        with mock.patch("numbergoup.ui_qt.square.arranger.resize", side_effect=_no_room):
             grip.moved.emit(grid.mapToGlobal(grid.cell_rect(3, 3).center()))
             self.assertFalse(grid._mark.fits)
 
     def test_no_room_left_is_refused_with_a_reason(self) -> None:
         self.window.set_unlocked(True)
         with (
-            mock.patch("numbergoup.tavern.MAX_ROWS", 4),  # a grid that can't grow
+            mock.patch("numbergoup.square.MAX_ROWS", 4),  # a grid that can't grow
             mock.patch("numbergoup.ui_qt.main_window.layout.QApplication.beep"),
         ):
-            self.window.tavern_layout.arranger.choose_size(K.NOTES, Size.BANNER)
+            self.window.square_layout.arranger.choose_size(K.NOTES, Size.BANNER)
         self.assertIn("no room left", self.window._status.text())
         self.assertEqual(self.window.layout_shown.get(K.NOTES).size, Size.WIDE)
 
@@ -284,26 +284,21 @@ class TavernTests(unittest.TestCase):
         self.window.set_unlocked(True)
         daily = present(self.window.panels).boards[0]
         self.assertTrue(daily._filters.isVisibleTo(daily), "Square: search shown")
-        self.window.tavern_layout.arranger.choose_size(K.DAILY, Size.WIDE)
+        self.window.square_layout.arranger.choose_size(K.DAILY, Size.WIDE)
         self.assertFalse(daily._filters.isVisibleTo(daily), "one row: no search")
-        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.SMALL)
-        strip = present(self.window.panels).strip
-        self.assertFalse(strip._skill_box.isVisibleTo(strip), "one column: no skills")
-        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.BANNER)
-        self.assertTrue(strip._skill_box.isVisibleTo(strip))
-        self.window.tavern_layout.arranger.choose_size(K.NOTES, Size.SMALL)
+        self.window.square_layout.arranger.choose_size(K.NOTES, Size.SMALL)
         notes = present(self.window.panels).notes
         self.assertFalse(notes._side.isVisibleTo(notes), "one column: no saved list")
 
     def test_reset_puts_the_default_back(self) -> None:
         self.window.set_unlocked(True)
-        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.WIDE)
+        self.window.square_layout.arranger.choose_size(K.STATS, Size.WIDE)
         self.window.title_bar.reset.click()
         self.assertEqual(self.window.layout_shown, DEFAULT)
 
     def test_switching_theme_or_to_mini_view_locks_and_keeps_the_layout(self) -> None:
         self.window.set_unlocked(True)
-        self.window.tavern_layout.arranger.choose_size(K.STATS, Size.WIDE)
+        self.window.square_layout.arranger.choose_size(K.STATS, Size.WIDE)
         self.window.toggle_theme()
         self.app.processEvents()
         self.assertFalse(self.window.unlocked)

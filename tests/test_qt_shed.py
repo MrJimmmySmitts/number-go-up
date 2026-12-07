@@ -81,7 +81,7 @@ class ShedPageTests(unittest.TestCase):
         self.assertIn("Click a supply to pick it up", self.page.controls.text())
         self.assertTrue(self.page.looking, "it keeps looking while open")
         QTest.keyClick(self.page, Qt.Key.Key_Escape)
-        self.assertTrue(self.window.taproom_open)
+        self.assertTrue(present(self.window.panels).grid.isVisible(), "back to the panels")
         self.assertFalse(self.page.looking, "and stops once it's gone")
 
     def test_supplies_are_picked_up_and_put_down(self) -> None:
@@ -125,7 +125,7 @@ class ShedPageTests(unittest.TestCase):
         self.assertIn("Harvested a lettuce", self.status())
         self.assertEqual(self.book.shed.state().total_harvested, 1)
         self.window.close_game()
-        cards = present(self.window.pages).taproom.cards
+        cards = present(self.window.panels).quests.cards
         card = next(card for card in cards if card.cabinet is Cabinet.SHED)
         self.assertEqual(card.note.text(), "1 harvested  ·  0 growing")
 

@@ -1,4 +1,8 @@
-"""Progress: skill levels, the character level, records, and what a change earned."""
+"""Progress: the character level, records, and what a change earned.
+
+Tasks still record the stats they once trained (see :mod:`numbergoup.domain.skills`),
+but only their total counts now: it makes the one character level.
+"""
 
 from __future__ import annotations
 
@@ -7,16 +11,17 @@ from datetime import date
 from numbergoup.domain.categories import Category
 from numbergoup.domain.progress import CHARACTER_XP_SCALE, Outcome, Progress, Records, progress_for
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.skills import Skill
 from numbergoup.domain.streaks import current_streak, longest_streak
 from numbergoup.domain.tasks import Task, TaskKind
+from numbergoup.games.coin import task_coin
 from numbergoup.service.hub import Hub
 from numbergoup.storage.journal import JournalStore
+from numbergoup.storage.ledger import LedgerStore
 from numbergoup.storage.logs import LogStore
 from numbergoup.storage.tasks import TaskStore
 
-Snapshot = tuple[dict[Skill, Progress], Progress, Records]
-"""Skill progress, character progress and records at one moment, to compare against later."""
+Snapshot = tuple[int, Progress, Records]
+"""Coin earned from tasks, character progress and records at one moment, to compare later."""
 
 
 class ProgressService:
@@ -28,10 +33,7 @@ class ProgressService:
         self._journal_store = JournalStore(hub.database)
         self._task_store = TaskStore(hub.database)
         self._log_store = LogStore(hub.database)
-
-    def skills(self) -> dict[Skill, Progress]:
-        """Return each skill's level and progress."""
-        return {skill: progress_for(xp) for skill, xp in self._log_store.skill_xp().items()}
+        self._ledger = LedgerStore(hub.database)
 
     def character(self) -> Progress:
         """Return the overall character level, from all XP earned."""
@@ -96,27 +98,23 @@ class ProgressService:
 
     def snapshot(self) -> Snapshot:
         """Return progress and records now, to pass to :meth:`outcome` after a change."""
-        return self.skills(), self.character(), self.records()
+        return task_coin(self._ledger.tasks_done()), self.character(), self.records()
 
     def outcome(
         self,
         before: Snapshot,
-        awards: dict[Skill, int],
+        xp: int,
         bonus: int,
         rarity: Rarity | None,
         task: Task,
     ) -> Outcome:
         """Describe what a change earned, compared with ``before``."""
-        skills_before, character_before, records_before = before
-        skills_after, character_after, records_after = self.snapshot()
+        coin_before, character_before, records_before = before
+        coin_after, character_after, records_after = self.snapshot()
         return Outcome(
-            awards=awards,
+            xp=xp,
+            coin=coin_after - coin_before,
             bonus_percent=bonus,
-            skill_level_ups=[
-                (skill, skills_after[skill].level)
-                for skill in Skill
-                if skills_after[skill].level > skills_before[skill].level
-            ],
             character_level_up=(
                 character_after.level if character_after.level > character_before.level else None
             ),

@@ -2,7 +2,7 @@
 
 Apples, bread crusts and golden apples only add length and points. The rest
 give a short effect, timed (:mod:`numbergoup.games.snake_levels.effects`), never
-one for the whole run, so Hearth stays the only lasting strength:
+one for the whole run, so the level stays the only lasting strength:
 
 * a **chilli**: bumps cost no length, and the snake's Bite is twice as hard;
 * a **thimble**: the next few bites or bumps cost no length;

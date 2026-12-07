@@ -1,4 +1,4 @@
-"""Tests for the Taproom's panel and page in the Qt main window, run offscreen."""
+"""Tests for the Side Quests panel and the coin in the Qt main window, run offscreen."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
@@ -28,7 +28,7 @@ from numbergoup.domain.skills import Skill
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.tavern import PanelKind
+from numbergoup.square import PanelKind
 
 CHEAP = ScryptCost(n=2**10)
 PASSWORD = "correct horse"
@@ -36,7 +36,7 @@ START = datetime(2026, 12, 3, 8, 0, tzinfo=UTC)
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
-class TaproomWindowTests(unittest.TestCase):
+class SideQuestsWindowTests(unittest.TestCase):
     app: QApplication
 
     @classmethod
@@ -62,73 +62,64 @@ class TaproomWindowTests(unittest.TestCase):
         task = self.book.tasks.add(title, Rarity.LEGENDARY, (Skill.MIGHT,))
         self.window.call(self.book.tasks.log, task.id)
 
-    def test_the_panel_is_in_the_tavern(self) -> None:
-        panel = present(self.window.panels).taproom
-        self.assertIs(present(self.window.panels).grid.slots[PanelKind.TAPROOM].panel, panel)
+    def test_the_panel_shows_every_game(self) -> None:
+        panel = present(self.window.panels).quests
+        self.assertIs(present(self.window.panels).grid.slots[PanelKind.QUESTS].panel, panel)
         self.assertTrue(panel.isVisible())
-        self.assertIn("0", panel.coin.text())
-        self.earn("Swim across the bay")
-        self.assertIn("40", panel.coin.text(), "finishing a task pays coin at once")
-
-    def test_collecting_takings_from_the_panel(self) -> None:
-        panel = present(self.window.panels).taproom
-        self.assertFalse(panel.takings.collect.isEnabled(), "nothing waiting yet")
-        self.now += timedelta(hours=4)
-        panel.refresh()
-        self.assertTrue(panel.takings.collect.isEnabled())
-        self.assertIn("8", panel.takings.collect.text())
-        panel.takings.collect.click()
-        self.assertIn("8", panel.coin.text())
-        self.assertFalse(panel.takings.collect.isEnabled())
-        self.assertIn("Collected", present(self.window._status).text())
-
-    def test_the_page_opens_and_shows_every_game(self) -> None:
-        present(self.window.panels).taproom.open.click()
-        page = present(self.window.pages).taproom
-        self.assertTrue(self.window.taproom_open)
-        self.assertTrue(page.isVisible())
-        self.assertFalse(
-            present(self.window.panels).grid.isVisible(), "the page takes the panels' place"
-        )
-        self.assertEqual([card.cabinet for card in page.cards], list(Cabinet))
+        self.assertEqual([card.cabinet for card in panel.cards], list(Cabinet))
         notes = dict.fromkeys(Cabinet, "Not played yet")
         notes[Cabinet.SHED] = "Nothing planted yet"
-        for card in page.cards:
+        for card in panel.cards:
             self.assertTrue(card.play.isEnabled(), "every game is built")
             self.assertEqual(card.note.text(), notes[card.cabinet])
-        self.assertIn("Upgrades raise it", page.rate.text())
+        self.assertGreater(panel.gallery.pages, 1, "a page of games at a time")
+
+    def test_the_coin_is_in_the_title_bar(self) -> None:
+        coin = present(self.window.title_bar).coin
+        self.assertIn("0", coin.text())
+        self.earn("Swim across the bay")
+        self.assertIn("40", coin.text(), "finishing a task pays coin at once")
+
+    def test_play_opens_a_game_and_back_returns_to_the_panels(self) -> None:
+        card = present(self.window.panels).quests.cards[0]
+        card.play.click()
+        self.assertTrue(self.window.game_open)
+        self.assertFalse(
+            present(self.window.panels).grid.isVisible(), "the game takes the panels' place"
+        )
+        present(self.window.pages).game.back.click()
+        self.assertFalse(self.window.game_open)
+        self.assertTrue(present(self.window.panels).grid.isVisible())
 
     def test_a_game_not_built_yet_says_so(self) -> None:
         from numbergoup.ui_qt.arcade import shelf
 
-        self.window.open_taproom()
         with mock.patch.dict(shelf.SHELF):  # (every game is built now: take one off the shelf)
             del shelf.SHELF[Cabinet.STORE]
             self.window.open_game(Cabinet.STORE)
-        self.assertTrue(self.window.taproom_open, "stays on the Taproom")
+        self.assertFalse(self.window.game_open, "stays on the panels")
         self.assertIn("coming soon", present(self.window._status).text())
 
-    def test_back_unlock_mode_and_a_new_theme_return_to_the_panels(self) -> None:
-        self.window.open_taproom()
-        present(self.window.pages).taproom.back.click()
-        self.assertFalse(self.window.taproom_open)
-        self.assertTrue(present(self.window.panels).grid.isVisible())
-        self.window.open_taproom()
+    def test_unlock_mode_and_a_new_theme_return_to_the_panels(self) -> None:
+        self.window.open_game(Cabinet.MINES)
         self.window.set_unlocked(True)
-        self.assertFalse(self.window.taproom_open, "Unlock Mode arranges the panels")
+        self.assertFalse(self.window.game_open, "Unlock Mode arranges the panels")
         self.window.set_unlocked(False)
-        self.window.open_taproom()
+        self.window.open_game(Cabinet.MINES)
         self.window.toggle_theme()
         self.app.processEvents()
-        self.assertFalse(self.window.taproom_open)
+        self.assertFalse(self.window.game_open)
         self.assertIsNotNone(self.window.panels)
 
     def test_old_pages_stop_ticking_on_a_new_theme_and_on_closing(self) -> None:
         from PySide6.QtCore import QTimer
 
+        self.window.open_game(Cabinet.SHED)  # the shed looks again every second
         old = present(self.window.centralWidget())
+        self.assertTrue(any(timer.isActive() for timer in old.findChildren(QTimer)))
         self.window.toggle_theme()
         self.assertFalse(any(timer.isActive() for timer in old.findChildren(QTimer)))
+        self.window.open_game(Cabinet.SHED)
         current = present(self.window.centralWidget())
         self.assertTrue(any(timer.isActive() for timer in current.findChildren(QTimer)))
         self.window.close()

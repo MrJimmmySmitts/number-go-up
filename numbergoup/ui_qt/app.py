@@ -1,14 +1,14 @@
-"""The main window, The Tavern: title bar, the panels, status line. Opens maximised.
+"""The main window, The Town Square: title bar, the panels, status line. Opens maximised.
 
-The title bar (:mod:`~numbergoup.ui_qt.tavern.title_bar`) has Records, Unlock
-Mode, Settings (sound, volume, theme, linking a phone) and Mini view. The panels
-(the character strip, the Taproom, Add tasks, daily tasks, weekly duties,
+The title bar (:mod:`~numbergoup.ui_qt.square.title_bar`) has Records, Unlock
+Mode, Settings (sound, volume, theme, linking a phone) and Mini view, and the coin. The panels
+(the character strip, Side Quests, Add tasks, daily tasks, weekly duties,
 challenges, the bullet journal and notes) sit in a grid laid out by the profile's saved
-:class:`~numbergoup.tavern.Layout`; Unlock Mode moves and resizes them. The task
+:class:`~numbergoup.square.Layout`; Unlock Mode moves and resizes them. The task
 panels use press-and-hold to complete, with rewards and a task menu. It also
-opens the Records window, the new-task dialog and Mini view. The Taproom's
-full page takes the panels' place until Back or Esc, and so does the routine
-survey (a new profile opens on it).
+opens the Records window, the new-task dialog and Mini view. A game's page takes
+the panels' place until Back or Esc, and so does the routine survey (a new
+profile opens on it).
 
 Each concern lives in its own module under :mod:`numbergoup.ui_qt.main_window`.
 What other components may call on the window (``ui_qt.host``) comes from its
@@ -39,10 +39,10 @@ from numbergoup.sound import MAX_VOLUME, SoundPlayer
 from numbergoup.ui_qt.hold import HoldController
 from numbergoup.ui_qt.main_window.days import DayWatch, JournalTierWatch
 from numbergoup.ui_qt.main_window.frame import keep_maximised, retire, styled_page
-from numbergoup.ui_qt.main_window.layout import TavernLayout
+from numbergoup.ui_qt.main_window.layout import SquareLayout
 from numbergoup.ui_qt.main_window.navigation import PageNavigation
-from numbergoup.ui_qt.main_window.pages import TavernPages
-from numbergoup.ui_qt.main_window.panels import TavernPanels
+from numbergoup.ui_qt.main_window.pages import SquarePages
+from numbergoup.ui_qt.main_window.panels import SquarePanels
 from numbergoup.ui_qt.main_window.phones import Phones
 from numbergoup.ui_qt.main_window.refreshing import Refreshing
 from numbergoup.ui_qt.main_window.side_windows import SideWindows
@@ -51,7 +51,7 @@ from numbergoup.ui_qt.main_window.task_actions import TaskActions
 from numbergoup.ui_qt.main_window.unlocking import Unlocking
 from numbergoup.ui_qt.main_window.window_slot import WindowSlot
 from numbergoup.ui_qt.phone_link import PhoneLink
-from numbergoup.ui_qt.tavern.title_bar import TitleBar
+from numbergoup.ui_qt.square.title_bar import TitleBar
 from numbergoup.ui_qt.windows.mini import MiniWindow
 from numbergoup.ui_qt.windows.records import RecordsWindow
 
@@ -80,10 +80,10 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
             book.setting("sound.volume", MAX_VOLUME),
         )
         self.day_watch = DayWatch(self, book, self._new_day)
-        self.panels: TavernPanels | None = None
-        self.pages: TavernPages | None = None
+        self.panels: SquarePanels | None = None
+        self.pages: SquarePages | None = None
         self.title_bar: TitleBar | None = None
-        self.tavern_layout = TavernLayout(book, self)
+        self.square_layout = SquareLayout(book, self)
         self._records: WindowSlot[RecordsWindow] = WindowSlot(lambda: RecordsWindow(self))
         self._mini: WindowSlot[MiniWindow] = WindowSlot(lambda: MiniWindow(self))
         self.phones = Phones(link(self) if link is not None else None, self)
@@ -92,7 +92,7 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         self._status: StatusLine | None = None
         self._holds = HoldController(self, self.sounds, self.say, self._complete)
 
-        self.setWindowTitle(f"{APP_NAME} · The Tavern")
+        self.setWindowTitle(f"{APP_NAME} · The Town Square")
         book.subscribe(self._on_change)
         self._build()
         QShortcut(QKeySequence.StandardKey.Save, self, self._save_note)
@@ -151,11 +151,11 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         page, column = styled_page(palette)
         self.title_bar = TitleBar(self)
         column.addWidget(self.title_bar)
-        self.panels = TavernPanels.build(
-            self, self._journal_day, self.tavern_layout.size_choices, palette
+        self.panels = SquarePanels.build(
+            self, self._journal_day, self.square_layout.size_choices, palette
         )
-        self.tavern_layout.arrange(self.panels.grid)
-        self.pages = TavernPages(self, self.panels.grid)
+        self.square_layout.arrange(self.panels.grid)
+        self.pages = SquarePages(self, self.panels.grid)
         column.addWidget(self.pages, 1)
         self._status = StatusLine()
         column.addWidget(self._status)
@@ -164,6 +164,7 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         if old is not None:
             retire(old)
         self._render_summary()
+        self._refresh_quests()
 
     # ----- the theme -----
 
@@ -203,7 +204,7 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         if page is not None:
             retire(page)
         self.panels, self.pages, self.title_bar = None, None, None
-        self.tavern_layout.forget()
+        self.square_layout.forget()
         self.sounds.stop()
         self._book.close()
         super().closeEvent(event)

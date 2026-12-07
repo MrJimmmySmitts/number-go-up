@@ -1,0 +1,62 @@
+# The Town Square: design
+
+Status (2026-12-07): phase 1 is built (the Town Square, coin, Side Quests); phases 2 to 6
+are next. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
+differ; the games' own rules there still hold.
+
+## 1. Decisions (2026-12-07)
+
+- **The home page is the Town Square.** Its panels sit on the same grid as before.
+- **Stats are legacy.** Tasks keep their stats in the database and in sync, so older phones
+  keep working and the stats can come back in another form. Nothing on screen shows them, and
+  completing a task no longer trains one. The routine survey's default tasks keep theirs,
+  unseen.
+- **Coin is the reward.** Every task pays coin by its rarity, as before. Tasks still give
+  XP to the one character level, which stays for progression.
+- **The Taproom becomes Side Quests**: a panel of the games as cards, turned a page at a
+  time like the task boards. The Taproom's takings, upgrades and tiers are legacy: hidden,
+  with their ledger entries kept so nothing paid is lost. Coin shows in the title bar and
+  waits for something new to buy.
+- **The games take the character level** in place of a stat's: Snake's open world and the
+  Forge grow stronger with it, as they did with Hearth and Might.
+- **XP once per completion.** A task gives its rarity's XP once, not once for each of its
+  old stats (it's stored under its first stat, so the data keeps its shape).
+- **Adventurer's Board.** Daily tasks, weekly duties and challenges share one panel, with a
+  toggle between the three views. Any panel can be placed more than once, so the three can
+  still be kept apart.
+- **Calendar**: tasks due and done, journal days, and events of your own (a new synced
+  table).
+- **Budget**: a monthly budget, with income and spending by category and what's left, kept
+  in the encrypted profile and synced.
+- **The phone comes later.** It keeps working as it is while the desktop changes; it gets
+  the Town Square in a phase of its own.
+
+## 2. The games
+
+| Was | Becomes | What changes |
+|---|---|---|
+| Garden Shed | **Greenhouse** | The name |
+| Brick Breaker | **The Forge** | The name (the Forge is already its main mode) |
+| Minesweeper | **Magical Locks** | Look and words: dissipate the arcane energies without triggering the trap |
+| Snake | **Expeditions** | A party of adventurers in single file is the snake; the open world is the wilderness |
+| Pinball | **Dungeon Delve** | New rules: complete quests and hit combos to go deeper and score more |
+| Storefront | **Arcane Supplies** | A new game: keep a magic shop stocked, and balance reputation with factions (the mage guild, the townsfolk, the town guard) against illicit magical goods |
+
+Dungeon Delve and Arcane Supplies get a design of their own, agreed before they're built.
+
+## 3. Phases (each one is a commit, with tests)
+
+1. **The Town Square and coin (built).** The home page renamed (its layout is still saved
+   as `tavern.layout`, and Side Quests as `taproom`, so saved layouts keep working); stats
+   off every screen and marked legacy; coin shown on each card, for each completion and in
+   the title bar; the Taproom panel became Side Quests, its page with the takings,
+   upgrades and tiers gone; games take the character level. The phone is unchanged but for
+   the stat labels.
+2. **Adventurer's Board, and panels placed more than once.** Each placed panel gets its own
+   id (layout format 3). Saved layouts convert: the three task panels become three boards,
+   each on its old view. The default layout has one board.
+3. **Calendar.** A new `events` table, synced; a fixture of the old schema keeps opening.
+4. **Budget.** Its own tables, synced, with the same care.
+5. **The games**, one at a time: the renames, then Magical Locks, Expeditions, Dungeon
+   Delve and Arcane Supplies.
+6. **The phone.** The Town Square, the board, the calendar and the budget on Android.

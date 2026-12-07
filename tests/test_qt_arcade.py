@@ -25,7 +25,7 @@ except ImportError:  # the Qt UI is optional
 from checks import present
 
 if TYPE_CHECKING:
-    from numbergoup.ui_qt.games.taproom.game_card import GameCard
+    from numbergoup.ui_qt.quests.card import QuestCard
 
 from arcadekit.collide import Ball, Post, Solid, Wall, move
 from arcadekit.core import STEP, ArcadeGame, Control, Phase
@@ -126,12 +126,11 @@ class ArcadeTests(unittest.TestCase):
         self.addCleanup(lambda: self.window.close() if self.window.isVisible() else None)
         self.app.processEvents()
 
-    def snake_card(self) -> GameCard:
-        cards = present(self.window.pages).taproom.cards
+    def snake_card(self) -> QuestCard:
+        cards = present(self.window.panels).quests.cards
         return next(card for card in cards if card.cabinet is Cabinet.SNAKE)
 
     def open(self) -> None:
-        self.window.open_taproom()
         card = self.snake_card()
         self.assertTrue(card.play.isEnabled())
         self.assertEqual(card.note.text(), "Not played yet")
@@ -152,7 +151,6 @@ class ArcadeTests(unittest.TestCase):
         self.open()
         self.assertTrue(self.window.game_open)
         self.assertIn("Snake", self.page.title.text())
-        self.assertEqual(self.page.stat.text(), "Hearth game")
         self.assertIn("Left and right steer", self.page.controls.text())
         self.assertEqual(self.view.note(), "Press a key to start")
         self.run_for(1.0)
@@ -196,7 +194,7 @@ class ArcadeTests(unittest.TestCase):
         self.assertFalse(self.view.paused)
         self.window.close_game()
         self.assertTrue(self.view.paused, "leaving pauses it")
-        self.assertTrue(self.window.taproom_open)
+        self.assertTrue(present(self.window.panels).grid.isVisible(), "back to the panels")
 
     def test_clicks_reach_the_game_in_its_units(self) -> None:
         self.open()
@@ -233,7 +231,7 @@ class ArcadeTests(unittest.TestCase):
         self.page.bar.again.click()
         self.assertIs(self.game().phase, Phase.READY)
         QTest.keyPress(self.page, Qt.Key.Key_Escape)
-        self.assertTrue(self.window.taproom_open)
+        self.assertTrue(present(self.window.panels).grid.isVisible(), "back to the panels")
         card = self.snake_card()
         self.assertEqual(card.note.text(), f"Best {score:,}  ·  1 played")
 
@@ -248,25 +246,25 @@ class ArcadeTests(unittest.TestCase):
         self.window.open_game(Cabinet.SNAKE)
         self.assertTrue(present(self.window.pages).game.isVisible())
 
-    def test_the_open_world_takes_the_snake_from_hearth(self) -> None:
+    def test_the_open_world_takes_the_snake_from_the_level(self) -> None:
         from numbergoup.games.snake_levels.modes import EXPLORE
         from numbergoup.games.snake_levels.roam import Roam
         from numbergoup.service.arcade import variant_setting
         from numbergoup.ui_qt.arcade import snake
 
         self.book.set_setting(variant_setting(Cabinet.SNAKE), EXPLORE)
-        level = mock.patch.object(self.book.arcade, "stat_level", return_value=4)
+        level = mock.patch.object(self.book.arcade, "level", return_value=4)
         with mock.patch.dict(shelf_of(), {Cabinet.SNAKE: snake.SPEC}), level as asked:
             self.open()
             game = self.view.game
             assert isinstance(game, Roam)
-            self.assertEqual(game.stats.hearth, 4)
+            self.assertEqual(game.stats.level, 4)
             asked.return_value = 5
             self.page.new_game()
             again = self.view.game
             assert isinstance(again, Roam)
-            self.assertEqual(again.stats.hearth, 5, "read again for each new game")
-        asked.assert_called_with(Cabinet.SNAKE)
+            self.assertEqual(again.stats.level, 5, "read again for each new game")
+        asked.assert_called_with()
 
     def test_a_box_for_each_prize_the_game_earns(self) -> None:
         from dataclasses import replace

@@ -1,10 +1,10 @@
-"""The Taproom: the Tavern's slow idle core (no toolkit).
+"""The Taproom: the Town Square's slow idle core (no toolkit).
 
 The Taproom earns **takings** over real time: a few coin an hour, piling up to
 :data:`CAP_HOURS` hours' worth and waiting there to be collected. Nothing is
 ever lost: past the cap it simply stops filling.
 
-* **Character level** sets the Tavern's :class:`Tier`, which multiplies the takings.
+* **Character level** sets the Town Square's :class:`Tier`, which multiplies the takings.
 
 Its state is worked out from ledger entries (:mod:`numbergoup.games.ledger`):
 
@@ -40,7 +40,7 @@ BASE_RATE = 2.0  # coin an hour from the Taproom itself
 
 
 class Tier(Enum):
-    """How grand the Tavern is: (name, character level needed, takings multiplier)."""
+    """How grand the Town Square is: (name, character level needed, takings multiplier)."""
 
     SHACK = ("Roadside shack", 1, 1.0)
     INN = ("Inn", 5, 1.5)
@@ -61,7 +61,7 @@ class Tier(Enum):
 
 
 def tier_for(character_level: int) -> Tier:
-    """Return the Tavern's tier at ``character_level``."""
+    """Return the Town Square's tier at ``character_level``."""
     return max((tier for tier in Tier if character_level >= tier.level), key=lambda t: t.level)
 
 

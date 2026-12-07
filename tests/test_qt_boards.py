@@ -33,7 +33,6 @@ from sealbox.keys import ScryptCost
 from numbergoup.catalogue import CATALOGUE
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.skills import Skill
 from numbergoup.palette import LIGHT
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
@@ -337,7 +336,7 @@ class QtBoardTests(unittest.TestCase):
         self.assertEqual(
             labels,
             ["Pin to Daily tasks" if not state.task.starred else "Unpin from Daily tasks",
-             "Schedule", "Rarity", "Category", "Skills", "Rename…", "Delete from catalogue"],
+             "Schedule", "Rarity", "Category", "Rename…", "Delete from catalogue"],
         )  # fmt: skip
         next(a for a in menu.actions() if "Daily tasks" in a.text()).trigger()
         self.assertNotEqual(
@@ -416,17 +415,15 @@ class CelebrationTextTests(unittest.TestCase):
     def test_what_the_toast_says(self) -> None:
         from numbergoup.ui_qt.rewards import celebration
 
-        plain = Outcome(awards={Skill.MIGHT: 10}, bonus_percent=0, skill_level_ups=[],
-                        character_level_up=None, new_records=[], rarity=Rarity.COMMON,
-                        task=None)  # fmt: skip
+        plain = Outcome(xp=10, coin=1, bonus_percent=0, character_level_up=None,
+                        new_records=[], rarity=Rarity.COMMON, task=None)  # fmt: skip
         self.assertIsNone(celebration(plain, LIGHT))
-        levelled = Outcome(awards={Skill.MIGHT: 10}, bonus_percent=0,
-                           skill_level_ups=[(Skill.MIGHT, 2)], character_level_up=3,
+        levelled = Outcome(xp=10, coin=1, bonus_percent=0, character_level_up=3,
                            new_records=["Best day yet"], rarity=Rarity.COMMON,
                            task=None)  # fmt: skip
         headings, lines, fill = present(celebration(levelled, LIGHT))
         self.assertEqual(headings, ["LEVEL UP", "NEW RECORD"])
-        self.assertEqual(lines[1:], ["Might reached level 2", "Best day yet"])
+        self.assertEqual(lines[1:], ["Best day yet"])
         self.assertEqual(fill, LIGHT.primary)
 
 

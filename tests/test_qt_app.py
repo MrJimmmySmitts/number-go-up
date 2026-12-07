@@ -73,7 +73,7 @@ class QtMainWindowTests(unittest.TestCase):
 
     def test_logging_a_task_updates_the_strip_and_summary(self) -> None:
         self.assertTrue(any(t.endswith("Nothing done yet today") for t in self.labels()))
-        self.assertIn("The Tavern", self.labels())
+        self.assertIn("The Town Square", self.labels())
         task = self.book.tasks.add("Run a marathon", Rarity.LEGENDARY, [Skill.MIGHT])
         self.book.tasks.log(task.id)
         self.app.processEvents()
@@ -88,7 +88,7 @@ class QtMainWindowTests(unittest.TestCase):
     def test_about_shows_the_version_and_the_window_has_the_icon(self) -> None:
         from numbergoup.domain.about import VERSION
 
-        with mock.patch("numbergoup.ui_qt.tavern.settings_menu.QMessageBox.about") as about:
+        with mock.patch("numbergoup.ui_qt.square.settings_menu.QMessageBox.about") as about:
             self.settings().about_action.trigger()
         self.assertIn(VERSION, about.call_args.args[2])
         self.assertIn("MIT", about.call_args.args[2])
@@ -131,7 +131,7 @@ class QtMainWindowTests(unittest.TestCase):
     def test_the_title_bar_has_the_main_buttons(self) -> None:
         for text in ("Records", "Unlock Mode", "Settings  ▾", "Mini view"):
             self.assertIsNotNone(self.button(text), text)
-        self.assertIn("The Tavern", self.window.windowTitle())
+        self.assertIn("The Town Square", self.window.windowTitle())
 
     def test_call_reports_problems_in_the_status_line(self) -> None:
         def fails() -> None:

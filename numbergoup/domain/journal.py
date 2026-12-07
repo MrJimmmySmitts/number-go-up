@@ -47,7 +47,7 @@ class JournalState:
 
     @property
     def reward(self) -> int:
-        """Return the XP the day's journal is worth to each journal skill."""
+        """Return the XP the day's journal is worth."""
         return 0 if self.tier is None else with_bonus(self.tier.xp, self.bonus_percent)
 
 

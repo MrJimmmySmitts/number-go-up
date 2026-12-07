@@ -23,7 +23,7 @@ MODES = ((EXPLORE, "Explore"), (CLASSIC, "Classic"))
 def make(seed: int, variant: str, player: Player | None = None) -> Snake | Roam:
     """Return a new game of ``variant`` (the open world for anything but the classic's key).
 
-    ``player`` brings Hearth's level, which gives the snake its stats in the open
+    ``player`` brings the character's level, which gives the snake its stats in the open
     world (the classic has none), and the cosmetics it's drawn in, in either.
     """
     player = player or Player()

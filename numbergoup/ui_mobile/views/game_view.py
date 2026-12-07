@@ -33,7 +33,6 @@ import flet as ft
 from arcadekit.core import Control
 
 from numbergoup.games.prizes.catalogue import has_prizes
-from numbergoup.palette import skill_colour
 from numbergoup.ui_mobile.arcade.board import Board
 from numbergoup.ui_mobile.arcade.play import PhonePlay
 from numbergoup.ui_mobile.arcade.shelf import PhoneSpec
@@ -112,7 +111,6 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
                 ft.Text(
                     f"{GAME_ICONS[cabinet]} {cabinet.label}", size=20, weight=ft.FontWeight.W_700
                 ),
-                ft.Text(f"{cabinet.stat.label} game", color=skill_colour(cabinet.stat, colours)),
             ],
             vertical_alignment=ft.CrossAxisAlignment.END,
         )

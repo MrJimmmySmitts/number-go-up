@@ -4,13 +4,13 @@ Layers, lowest first (a module may import from any lower layer, never a higher o
 
 0. ``domain``                     records and rules, no other numbergoup imports
 1. ``catalogue``, ``vault``,      built-in tasks; encryption;
-   ``palette``, ``tavern``,       colours shared by every UI; the Tavern's layout;
-   ``games``                      the Tavern's games' rules
+   ``palette``, ``square``,       colours shared by every UI; the Town Square's layout;
+   ``games``                      the games' rules
 2. ``storage``                    the database
 3. ``sync``                       merging two copies of a profile
 4. ``profiles``, ``service``,     profiles over storage; the operations the UI calls;
    ``sound``                      sound effects
-5. ``wording``                    the Tavern's words and icons, shared by both UIs
+5. ``wording``                    the Town Square's words and icons, shared by both UIs
 6. ``drawing``                    the games drawn (through a sketch each UI gives), shared
 7. ``ui_qt``, ``ui_mobile``       the Qt (PySide6) UI; the Android (Flet) UI
 8. ``smoke``                      ``--smoke-test``: checks an installed copy works
@@ -39,7 +39,7 @@ LAYERS = {
     "catalogue": 1,
     "sealing": 1,
     "palette": 1,
-    "tavern": 1,
+    "square": 1,
     "games": 1,
     "storage": 2,
     "sync": 3,

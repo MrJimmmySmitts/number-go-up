@@ -21,7 +21,7 @@ class Rarity(str, Enum):
 
     @property
     def xp(self) -> int:
-        """Return the XP each linked skill gets, before any streak bonus."""
+        """Return the XP a task of this rarity gives, before any streak bonus."""
         return _RARITY_XP[self]
 
     @property

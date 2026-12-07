@@ -38,11 +38,11 @@ FASTEST_PACE = 14
 TOP = 1
 """The rows above the view, for the ring and the length (the view starts there)."""
 BOTTOM = 1
-"""The rows under the view, for what Hearth gives the snake."""
+"""The rows under the view, for what the level gives the snake."""
 
 
 class Roam(Crawler):
-    """One run in the open world, played with the snake's ``stats`` (from Hearth level)."""
+    """One run in the open world, played with the snake's ``stats`` (from the level)."""
 
     width = float(COLUMNS)
     height = float(TOP + ROWS + BOTTOM)

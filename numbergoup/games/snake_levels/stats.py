@@ -1,9 +1,9 @@
-"""The snake's stats, which come from Hearth level only (no toolkit).
+"""The snake's stats, which come from the character's level only (no toolkit).
 
-Hearth level 1 gives the plain snake, which can clear every level. Each level
+Level 1 gives the plain snake, which can clear every level. Each level
 above it raises one stat, in turn (Bite, Hide, Reflex, Appetite, Nerve, then
 Bite again), skipping a stat that is already at its most. Nothing is bought,
-picked within a run or used up, so the same Hearth level always plays the same.
+picked within a run or used up, so the same level always plays the same.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from arcadekit.core import STEPS_A_SECOND
 from numbergoup.games.arcade.growth import raise_in_turn
 
 ORDER = ("bite", "hide", "reflex", "appetite", "nerve")
-"""The stats in the order Hearth levels raise them."""
+"""The stats in the order character levels raise them."""
 MOST = {"bite": 3, "hide": 2, "reflex": 3, "appetite": 1, "nerve": 3}
 """How far each stat can be raised above the plain snake's."""
 WINDOW = STEPS_A_SECOND * 3 // 10  # the grace window after a bump: 0.3 s
@@ -33,17 +33,17 @@ class SnakeStats:
     reflex: int = 0
     appetite: int = 0
     nerve: int = 0
-    hearth: int = 1  # the Hearth level they come from
+    level: int = 1  # the character level they come from
 
     @property
     def summary(self) -> str:
-        """Return what Hearth gives the snake, in words, for showing under the board."""
+        """Return what the level gives the snake, in words, for showing under the board."""
         raised = [
             f"{name.capitalize()} +{getattr(self, name)}" for name in ORDER if getattr(self, name)
         ]
         if not raised:
-            return f"Hearth {self.hearth}: the plain snake. Hearth tasks make it stronger"
-        return f"Hearth {self.hearth}: " + " · ".join(raised)
+            return f"Level {self.level}: the plain snake. Tasks make it stronger"
+        return f"Level {self.level}: " + " · ".join(raised)
 
     @property
     def damage(self) -> int:
@@ -72,5 +72,5 @@ class SnakeStats:
 
 
 def for_level(level: int) -> SnakeStats:
-    """Return the stats Hearth ``level`` gives (level 1 or below: the plain snake)."""
-    return SnakeStats(**raise_in_turn(level, ORDER, MOST), hearth=max(level, 1))
+    """Return the stats character ``level`` gives (level 1 or below: the plain snake)."""
+    return SnakeStats(**raise_in_turn(level, ORDER, MOST), level=max(level, 1))

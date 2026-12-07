@@ -1,6 +1,6 @@
-"""The Tavern's saved layout, and Unlock Mode moving its panels.
+"""The Town Square's saved layout, and Unlock Mode moving its panels.
 
-See :mod:`numbergoup.ui_qt.tavern`.
+See :mod:`numbergoup.ui_qt.square`.
 """
 
 from __future__ import annotations
@@ -10,21 +10,21 @@ from typing import TYPE_CHECKING
 from PySide6.QtWidgets import QApplication
 
 from numbergoup.service.book import Book
-from numbergoup.tavern import Layout, PanelKind, Size, parse
-from numbergoup.ui_qt.tavern.arranger import Arranger
+from numbergoup.square import Layout, PanelKind, Size, parse
+from numbergoup.ui_qt.square.arranger import Arranger
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import Feedback
-    from numbergoup.ui_qt.tavern.grid import TavernGrid
+    from numbergoup.ui_qt.square.grid import SquareGrid
 
-LAYOUT_SETTING = "tavern.layout"
+LAYOUT_SETTING = "tavern.layout"  # its name from when the home page was the Tavern
 UNLOCK_HINT = (
     "Unlock Mode: drag a panel to move it (onto another to swap them; anything in the way"
     " moves down); drag its corner or pick a size to resize it. Lock the layout when done."
 )
 
 
-class TavernLayout:
+class SquareLayout:
     """Keeps the profile's layout and the :class:`Arranger` for the grid now showing."""
 
     def __init__(self, book: Book, feedback: Feedback) -> None:
@@ -35,7 +35,7 @@ class TavernLayout:
         self.arranger: Arranger | None = None
         """Moves the panels of the grid now showing (``None`` before one's built)."""
 
-    def arrange(self, grid: TavernGrid) -> None:
+    def arrange(self, grid: SquareGrid) -> None:
         """Lay out a newly built ``grid`` as the layout was last shown."""
         self._layout = self.shown
         self.arranger = Arranger(grid, self._layout, save=self._save, refuse=self._refuse)

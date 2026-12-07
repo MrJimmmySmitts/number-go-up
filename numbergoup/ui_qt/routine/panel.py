@@ -1,4 +1,4 @@
-"""The Tavern's Add tasks panel: the routine survey (whole or one question) and your own task."""
+"""The Add tasks panel: the routine survey (whole or one question) and your own task."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ BLURB = (
 
 
 class RoutinePanel(QFrame):
-    """The compact way into the routine survey, for the Tavern's grid."""
+    """The compact way into the routine survey, for the Town Square's grid."""
 
     def __init__(self, host: RoutineHost, parent: QWidget | None = None) -> None:
         """Build the panel."""

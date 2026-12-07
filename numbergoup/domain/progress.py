@@ -7,7 +7,6 @@ from datetime import date
 
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.skills import Skill
 from numbergoup.domain.tasks import Task
 
 
@@ -102,11 +101,11 @@ class Records:
 
 @dataclass(frozen=True)
 class Outcome:
-    """What a change to XP earned: awards, level-ups and records."""
+    """What a change earned: XP, coin, a level-up and records."""
 
-    awards: dict[Skill, int]
+    xp: int
+    coin: int
     bonus_percent: int
-    skill_level_ups: list[tuple[Skill, int]]
     character_level_up: int | None
     new_records: list[str]
     rarity: Rarity | None = None
@@ -116,8 +115,7 @@ class Outcome:
     def celebrated(self) -> bool:
         """Return whether this deserves the big fanfare."""
         return bool(
-            self.skill_level_ups
-            or self.character_level_up
+            self.character_level_up
             or self.new_records
             or self.rarity in (Rarity.EPIC, Rarity.LEGENDARY)
         )

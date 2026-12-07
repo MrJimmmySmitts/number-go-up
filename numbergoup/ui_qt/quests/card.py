@@ -1,4 +1,4 @@
-"""A game in the Taproom: its icon, stat and best score, and the way in.
+"""A side quest's card: a game's icon, what it's about, its record, and the way in.
 
 A game that hasn't been built yet says it's coming, with no way in.
 """
@@ -11,7 +11,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.palette import skill_colour
 from numbergoup.ui_qt.arcade.shelf import COMING, OWN_PAGES, built
 from numbergoup.ui_qt.style import rgba, set_kind
 from numbergoup.wording.arcade import record_note
@@ -19,15 +18,15 @@ from numbergoup.wording.taproom import GAME_ICONS
 
 if TYPE_CHECKING:
     from numbergoup.games.arcade.scores import Scores
-    from numbergoup.ui_qt.host import TaproomHost
+    from numbergoup.ui_qt.host import QuestsHost
 
 ICON_SIZE = 56
 
 
-class GameCard(QFrame):
+class QuestCard(QFrame):
     """One game: what it's about, its best score, and Play."""
 
-    def __init__(self, host: TaproomHost, cabinet: Cabinet, parent: QWidget | None = None) -> None:
+    def __init__(self, host: QuestsHost, cabinet: Cabinet, parent: QWidget | None = None) -> None:
         """Show ``cabinet``."""
         super().__init__(parent)
         self.host = host
@@ -35,7 +34,7 @@ class GameCard(QFrame):
         self.setObjectName("roomCard")
         ready = built(cabinet)
         set_kind(self, built=ready)
-        colour = skill_colour(cabinet.stat, host.colours)
+        colour = host.colours.primary
         box = QVBoxLayout(self)
         box.setContentsMargins(16, 14, 16, 14)
         box.setSpacing(8)
@@ -48,15 +47,10 @@ class GameCard(QFrame):
         icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         icon.setStyleSheet(f"background: {rgba(colour, 0.16)};")
         top.addWidget(icon)
-        names = QVBoxLayout()
-        names.setSpacing(2)
         name = QLabel(cabinet.label)
         name.setObjectName("heading")
-        names.addWidget(name)
-        stat = QLabel(f"{cabinet.stat.label} game")
-        stat.setStyleSheet(f"color: {colour}; font-weight: 600;")
-        names.addWidget(stat)
-        top.addLayout(names, 1)
+        name.setWordWrap(True)
+        top.addWidget(name, 1)
         box.addLayout(top)
 
         blurb = QLabel(cabinet.blurb)

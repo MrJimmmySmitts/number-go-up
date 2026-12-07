@@ -1,10 +1,10 @@
 """The routine survey's page: one question at a time, each answer becoming a task.
 
-A new profile opens on it. It can be run again from the Tavern's Add tasks
+A new profile opens on it. It can be run again from the Town Square's Add tasks
 panel, whole or one question at a time. Answers are typed in, or picked from
 the ideas (default tasks you don't have yet). Next adds the answers as tasks and
 goes on; the last question's Finish (or Add, for a single question) goes back
-to the Tavern. Skip, fixed at the bottom in the middle, keeps what's on the
+to the Town Square. Skip, fixed at the bottom in the middle, keeps what's on the
 page and leaves the rest for later. Esc goes back, except on a new profile.
 """
 
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 IDEA_COLUMNS = 3
 WELCOME = (
     "A few questions to help you recall your routine. Each answer becomes a task, so the"
-    " Tavern starts out with things you actually do."
+    " Town Square starts out with things you actually do."
 )
 
 
@@ -49,7 +49,7 @@ def named(widget: QLabel, name: str) -> QLabel:
 
 
 class SurveyPage(QWidget):
-    """The routine survey, full size, in place of the Tavern's panels."""
+    """The routine survey, full size, in place of the Town Square's panels."""
 
     def __init__(self, host: RoutineHost, parent: QWidget | None = None) -> None:
         """Build the page; :meth:`start` picks the questions."""
@@ -67,11 +67,11 @@ class SurveyPage(QWidget):
         outer.setSpacing(12)
         top = QHBoxLayout()
         top.setSpacing(14)
-        self.back_to_tavern = QPushButton("‹ The Tavern")
-        set_kind(self.back_to_tavern, kind="secondary")
-        self.back_to_tavern.setToolTip("Back to the Tavern (Esc)")
-        self.back_to_tavern.clicked.connect(lambda _checked=False: host.close_survey())
-        top.addWidget(self.back_to_tavern)
+        self.back_to_square = QPushButton("‹ The Town Square")
+        set_kind(self.back_to_square, kind="secondary")
+        self.back_to_square.setToolTip("Back to the Town Square (Esc)")
+        self.back_to_square.clicked.connect(lambda _checked=False: host.close_survey())
+        top.addWidget(self.back_to_square)
         self.title = named(QLabel("Your routine"), "pageTitle")
         top.addWidget(self.title)
         top.addStretch(1)
@@ -177,7 +177,7 @@ class SurveyPage(QWidget):
         self.first_run = first_run
         self._index = 0
         self._added = Added()
-        self.back_to_tavern.setVisible(not first_run)
+        self.back_to_square.setVisible(not first_run)
         self.welcome.setVisible(first_run)
         self.skip.setVisible(self._whole)
         self._show_question()

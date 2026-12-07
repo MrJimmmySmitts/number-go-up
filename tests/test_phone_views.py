@@ -179,14 +179,13 @@ class TodayScreenTests(PhoneTestCase):
         self.assertEqual(self.host.toasts[-1], f"Undone: {DISHES}")
         self.host.sounds.play.assert_called_with("undo")
 
-    def test_a_skill_level_up_and_a_failed_completion(self) -> None:
+    def test_a_plain_completion_and_a_failed_one(self) -> None:
         from numbergoup.domain.progress import Outcome
-        from numbergoup.domain.skills import Skill
         from numbergoup.ui_mobile.views.today_view import outcome_text
 
         item = TodayTask(1, "Run", Rarity.RARE, 40, 0, False)
-        levelled = Outcome({Skill.MIGHT: 40}, 0, [(Skill.MIGHT, 3)], None, [])
-        self.assertEqual(outcome_text(item, levelled), "Run: +40 XP  ·  Might 3!")
+        plain = Outcome(40, 4, 0, None, [])
+        self.assertEqual(outcome_text(item, plain), "Run: +40 XP", "no stats to level up")
         with mock.patch.object(self.companion, "complete", side_effect=UserError("Gone.")):
             self.today._complete(item)
         self.assertEqual(self.host.toasts[-1], "Gone.")

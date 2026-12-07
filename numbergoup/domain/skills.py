@@ -1,9 +1,13 @@
-"""The six stats tasks train, and guessing them from a title.
+"""Legacy: the six stats tasks once trained, and guessing them from a title.
+
+The stats are no longer shown or used: a task pays coin and XP by its rarity
+alone (see ``docs/town-square.md``). They're kept because every task still
+stores them, in the database and in what syncs, so older copies of the app keep
+working and the stats can come back in another form. New tasks still get them
+guessed from their titles, so nothing made now is left without.
 
 Each stat covers one area of daily life. They were once the six D&D
-attributes; the values stored in the database (and sent between synced
-devices) are still those first names, so saved data needs no rewriting and
-older copies of the app keep working with newer ones.
+attributes; the values stored are still those first names.
 """
 
 from __future__ import annotations

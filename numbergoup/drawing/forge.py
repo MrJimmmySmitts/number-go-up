@@ -3,7 +3,7 @@
 Two lines above the wall: the commission and the last blade's grade, the spare
 balls; then the blade's quality as a bar in its grade's rarity colour, the
 grade, the ball's heat and the quenches left. A line under the paddle says what
-Might gives the smith. Each block is a plain box in a colour, with a letter for
+the level gives the smith. Each block is a plain box in a colour, with a letter for
 anything but plain iron, and dots for carbon's health still to take (the letter
 moves left to make room); where Eye sees a crack or rust spreading next is
 outlined. The ball's colour is its heat. :func:`draw_bricks` draws either of Brick Breaker's
@@ -101,7 +101,7 @@ def heat_colour(heat: int, colours: Palette, cold: str | None = None) -> str:
 
 
 def draw(sketch: Sketch, game: Forge) -> None:
-    """Draw the lines above the wall, the wall, the paddle, the ball and Might's line."""
+    """Draw the lines above the wall, the wall, the paddle, the ball and the level's line."""
     colours = sketch.colours
     look = look_of(game.worn, colours)
     sketch.frame(0, 0, WIDTH, HEIGHT)

@@ -6,8 +6,8 @@ from datetime import timedelta
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.service.taproom import TaproomState
+from numbergoup.wording.coin import coin_text
 
-COIN = "\N{COIN}"
 GAME_ICONS = {
     Cabinet.SNAKE: "🐍",
     Cabinet.MINES: "💣",
@@ -17,11 +17,6 @@ GAME_ICONS = {
     Cabinet.STORE: "🏪",
 }
 TAVERN_ICON = "\N{BEER MUG}"
-
-
-def coin_text(amount: int) -> str:
-    """Return an amount of coin, such as ``🪙 1,250``."""
-    return f"{COIN} {amount:,}"
 
 
 def duration_text(span: timedelta) -> str:
@@ -44,7 +39,7 @@ def takings_text(state: TaproomState) -> str:
 
 
 def tier_text(state: TaproomState) -> str:
-    """Return the Tavern's tier and what the next one needs."""
+    """Return the Taproom's tier and what the next one needs."""
     upcoming = state.tier.next
     now = f"{state.tier.label} (takings ×{state.tier.multiplier:g})"
     if upcoming is None:

@@ -1,4 +1,4 @@
-"""Tests for the Tavern's layout model (numbergoup.tavern)."""
+"""Tests for the Town Square's layout model (numbergoup.square)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from unittest import mock
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.tavern import (
+from numbergoup.square import (
     COLUMNS,
     DEFAULT,
     MAX_ROWS,
@@ -45,7 +45,7 @@ class LayoutTests(unittest.TestCase):
         cells = [cell for p in DEFAULT for cell in p.cells()]
         self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS, "every cell used once")
         self.assertEqual(where(DEFAULT, K.STATS), (0, 0, Size.WIDE))
-        self.assertEqual(where(DEFAULT, K.TAPROOM), (2, 0, Size.SMALL))
+        self.assertEqual(where(DEFAULT, K.QUESTS), (2, 0, Size.SMALL))
         self.assertEqual(where(DEFAULT, K.ROUTINE), (3, 0, Size.SMALL))
 
     def test_the_sizes_and_their_names(self) -> None:
@@ -97,12 +97,18 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual({p.kind for p in layout}, set(PanelKind))
         self.assertEqual(where(layout, K.JOURNAL), (0, 0, Size.LONG), "kept where it was")
         self.assertEqual(where(layout, K.STATS), (1, 0, Size.WIDE), "first free space")
-        saved = [p for p in DEFAULT if p.kind not in (K.TAPROOM, K.ROUTINE)]  # from before them
+        saved = [p for p in DEFAULT if p.kind not in (K.QUESTS, K.ROUTINE)]  # from before them
         older = parse(json.dumps({"format": 2, "panels": [
             {"panel": p.kind.key, "column": p.column, "row": p.row, "size": p.size.key}
             for p in saved]}))  # fmt: skip
-        self.assertEqual(where(older, K.TAPROOM), (2, 0, Size.WIDE), "its space was free")
+        self.assertEqual(where(older, K.QUESTS), (2, 0, Size.WIDE), "its space was free")
         self.assertEqual(where(older, K.ROUTINE), (0, 4, Size.WIDE), "no room: below the rest")
+
+    def test_the_taproom_saved_before_is_side_quests_now(self) -> None:
+        layout = parse(json.dumps({"format": 2, "panels": [
+            {"panel": "taproom", "column": 1, "row": 2, "size": "square"}]}))  # fmt: skip
+        self.assertEqual(where(layout, K.QUESTS), (1, 2, Size.SQUARE))
+        self.assertEqual(K.QUESTS.label, "Side Quests")
 
 
 class MoveTests(unittest.TestCase):
@@ -123,7 +129,7 @@ class MoveTests(unittest.TestCase):
         self.assertEqual(where(moved, K.DAILY), (2, 1, Size.SQUARE))
         self.assertEqual(where(moved, K.NOTES)[:2], (2, 3))
         self.assertEqual(where(moved, K.CHALLENGES)[:2], (2, 4))
-        self.assertGreater(moved.rows, 4, "the Tavern now scrolls")
+        self.assertGreater(moved.rows, 4, "the Town Square now scrolls")
         cells = [cell for p in moved for cell in p.cells()]
         self.assertEqual(len(cells), len(set(cells)), "nothing overlaps")
 
@@ -176,7 +182,7 @@ class ResizeTests(unittest.TestCase):
         )
 
     def test_no_room_left(self) -> None:
-        with mock.patch("numbergoup.tavern.MAX_ROWS", VISIBLE_ROWS):  # a grid that can't grow
+        with mock.patch("numbergoup.square.MAX_ROWS", VISIBLE_ROWS):  # a grid that can't grow
             with self.assertRaisesRegex(LayoutError, "no room left"):
                 resize(DEFAULT, K.NOTES, Size.BANNER)
             self.assertNotIn(Size.BANNER, sizes_that_fit(DEFAULT, K.NOTES))

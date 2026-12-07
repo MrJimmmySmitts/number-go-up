@@ -1,8 +1,8 @@
-"""The Tavern's layout: which panels show, where, and how big (no toolkit).
+"""The Town Square's layout: which panels show, where, and how big (no toolkit).
 
-The Tavern is the full-screen home page. Below its title bar is a grid
+The Town Square is the full-screen home page. Below its title bar is a grid
 :data:`COLUMNS` cells wide; :data:`VISIBLE_ROWS` rows fill the screen and the
-grid can grow downwards (the Tavern then scrolls) up to :data:`MAX_ROWS`. Each
+grid can grow downwards (the Town Square then scrolls) up to :data:`MAX_ROWS`. Each
 panel covers a block of cells given by its :class:`Size`; every panel can take
 every size, and panels never overlap. Empty cells are allowed.
 
@@ -10,7 +10,7 @@ Moving a panel puts it where it's dropped, keeping its size. The panel it was
 dropped on (if any) goes to where the moved one was, and anything still in the
 way is pushed down until it fits. Resizing pushes things down the same way.
 Once panels reach below the screen, rows left wholly empty are closed up, so
-the Tavern never scrolls past nothing.
+the Town Square never scrolls past nothing.
 
 A :class:`Layout` is a value: :func:`move` and :func:`resize` return a new one,
 or raise :class:`LayoutError` saying why it can't be done. Layouts are stored
@@ -71,7 +71,7 @@ class Size(Enum):
 
 
 class PanelKind(Enum):
-    """A kind of panel the Tavern can show."""
+    """A kind of panel the Town Square can show."""
 
     STATS = ("stats", "Character")
     DAILY = ("daily", "Daily tasks")
@@ -79,7 +79,7 @@ class PanelKind(Enum):
     CHALLENGES = ("challenges", "Challenges")
     JOURNAL = ("journal", "Bullet journal")
     NOTES = ("notes", "Notes")
-    TAPROOM = ("taproom", "Taproom")
+    QUESTS = ("taproom", "Side Quests")  # stored by its name from when it was the Taproom
     ROUTINE = ("routine", "Add tasks")
 
     def __init__(self, key: str, label: str) -> None:
@@ -193,7 +193,7 @@ def make(placements: Iterable[Placement]) -> Layout:
 DEFAULT = make(
     (
         Placement(PanelKind.STATS, 0, 0, Size.WIDE),
-        Placement(PanelKind.TAPROOM, 2, 0, Size.SMALL),
+        Placement(PanelKind.QUESTS, 2, 0, Size.SMALL),
         Placement(PanelKind.ROUTINE, 3, 0, Size.SMALL),
         Placement(PanelKind.DAILY, 0, 1, Size.SQUARE),
         Placement(PanelKind.JOURNAL, 2, 1, Size.WIDE),
@@ -261,7 +261,7 @@ def parse(text: object) -> Layout:
 def _placed(layout: Layout, kind: PanelKind) -> Placement:
     placement = layout.get(kind)
     if placement is None:
-        raise LayoutError(f"{kind.label} isn't in the Tavern.")
+        raise LayoutError(f"{kind.label} isn't in the Town Square.")
     return placement
 
 
@@ -281,7 +281,7 @@ def _settle(fixed: list[Placement], rest: Iterable[Placement]) -> Layout:
         while any(current.overlaps(other) for other in placed):
             current = replace(current, row=current.row + 1)
         if not current.fits_grid:
-            raise LayoutError(f"There's no room left in the Tavern for {placement.kind.label}.")
+            raise LayoutError(f"There's no room left in the square for {placement.kind.label}.")
         placed.append(current)
     return make(_close_gaps(placed))
 

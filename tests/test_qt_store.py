@@ -117,7 +117,7 @@ class StorePageTests(unittest.TestCase):
         self.assertEqual(self.view.note(), "", "the field shows its own summary")
         self.assertIn("New best: 37", self.status())
         self.window.close_game()
-        cards = present(self.window.pages).taproom.cards
+        cards = present(self.window.panels).quests.cards
         card = next(card for card in cards if card.cabinet is Cabinet.STORE)
         self.assertEqual(card.note.text(), "Best 37  ·  1 played")
 

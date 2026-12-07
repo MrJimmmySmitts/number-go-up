@@ -433,7 +433,7 @@ class GameScreenTests(PhoneTestCase):
             screen = GameScreen(self.host, SNAKE, seed=1)
             game = screen.play.game
             assert isinstance(game, Roam)
-            self.assertEqual(game.stats.hearth, 3)
+            self.assertEqual(game.stats.level, 3)
             screen.new_game()
             self.assertIsInstance(screen.play.game, Roam, "still the open world")
 

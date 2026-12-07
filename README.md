@@ -26,13 +26,14 @@ Double-click `NumberGoUp.pyw`, or `pythonw NumberGoUp.pyw`, or `python -m number
 The launcher only imports the `numbergoup` package beside it, so keep the two together.
 If a package is missing, the app says which and how to install it.
 
-## The Tavern
-After you log in, the app opens maximised on **The Tavern**, its home page; **Mini view**
-swaps to a small always-on-top window and back. The title bar has Records, Unlock Mode,
-Settings (sound, volume, light or dark, Link a phone) and Mini view.
+## The Town Square
+After you log in, the app opens maximised on **The Town Square**, its home page; **Mini
+view** swaps to a small always-on-top window and back. The title bar shows your coin and
+has Records, Unlock Mode, Settings (sound, volume, light or dark, Link a phone) and Mini
+view. (The plan for the Town Square is in [docs/town-square.md](docs/town-square.md).)
 
-The panels (Character, Taproom, Add tasks, Daily tasks, Weekly duties, Challenges, Bullet
-journal and Notes) sit on a grid 4 columns wide; 4 rows fill the screen, and the Tavern scrolls when panels reach
+The panels (Character, Side Quests, Add tasks, Daily tasks, Weekly duties, Challenges, Bullet
+journal and Notes) sit on a grid 4 columns wide; 4 rows fill the screen, and the square scrolls when panels reach
 further down. Daily tasks, Weekly duties and Challenges show their cards a page at a time:
 the page in focus sits in the middle with faded glimpses of the pages either side, and the
 round arrows, the dots underneath, a click on a faded glimpse or the mouse wheel turn the
@@ -70,8 +71,8 @@ that help you recall your routine, asked one at a time.
 
 Type an answer (Enter adds it), or pick from the **ideas**: about 60 default tasks
 (`numbergoup/data/catalogue.txt`) covering the things most routines share. A default task
-keeps its own rarity, stats and category; anything typed gets the question's rarity, with
-its stats and category guessed from the words. **Next** adds the page's answers as tasks.
+keeps its own rarity and category; anything typed gets the question's rarity, with its
+category guessed from the words. **Next** adds the page's answers as tasks.
 **Skip for now**, at the bottom in the middle, keeps what's on the page and leaves the rest;
 a profile with no tasks at all is then given a handful of starters, so there's something to
 do.
@@ -83,18 +84,19 @@ default task you once deleted comes back with its history. The panel also has **
 task** (the full new-task window). A profile made on the phone gets the starters, since the
 phone has no survey yet.
 
-## The Taproom and coin
-The Taproom is the Tavern's slow idle game. Games never give XP: only real tasks do (the
-plan is in [docs/tavern-games.md](docs/tavern-games.md)).
+## Coin and Side Quests
+Tasks are the work; coin and the games are the reward. Games never give XP or coin: only
+real tasks do.
 
-- **Coin.** Every finished task pays coin: its rarity's XP divided by ten, rounded up (1 for
-  Common up to 40 for Legendary). Undoing a task takes it back.
-- **Takings.** The Taproom earns a few coin an hour by itself, up to 8 hours' worth, which
-  then waits to be collected (nothing is lost). Its panel shows the coin, what's waiting and
-  a Collect button; **Open** shows the full Taproom page (Esc goes back).
-- **Games.** One for each stat: Snake (Hearth), Minesweeper (Wits), Brick Breaker (Might),
-  Pinball (Spirit), the Garden Shed (Vigour) and a Storefront (Kinship). All six
-  are built.
+- **Coin.** Every finished task pays coin by its rarity: its XP divided by ten, rounded up
+  (1 for Common up to 40 for Legendary), shown on each card and in the title bar. Undoing a
+  task takes it back. Tasks still give XP too, for your one character level.
+- **Side Quests.** The games, as a panel of cards a page at a time (like the task boards),
+  each with its record and **Play**: Snake, Minesweeper, Brick Breaker, Pinball, the Garden
+  Shed and the Storefront. They're being re-themed for the Town Square in turn
+  (Expeditions, Magical Locks, The Forge, Dungeon Delve, the Greenhouse and Arcane
+  Supplies). Your character level makes the games that grow (Snake's open world and the
+  forge) stronger.
   **Snake** is ready. **Explore**, its main mode, is a roguelike with no borders: the world
   goes on in every way and gets harder each ring further out from the den where a run
   starts. Length is health, so running into something costs a cell (turn away, or keep
@@ -117,7 +119,7 @@ plan is in [docs/tavern-games.md](docs/tavern-games.md)).
   with three balls (that's its **Classic** mode; **Forge** is its main game). The forge
   makes each wall a blade: break ore and carbon to raise its quality and keep off slag,
   cracks and rust; the ball heats up away from the paddle, making every block count more,
-  and ↓ or S quenches it. Might's level makes the smith stronger, and each blade of Fine
+  and ↓ or S quenches it. Your level makes the smith stronger, and each blade of Fine
   or better earns a prize box for Brick Breaker. **Pinball** too: ← and → (or Z and /)
   flip, hold ↓ or Enter to pull the plunger and let go to launch, and ↑ nudges (too often and it tilts). The **Garden Shed**
   opens full size and grows in real time: pick up seeds, water, feed or pest control from
@@ -127,19 +129,20 @@ plan is in [docs/tavern-games.md](docs/tavern-games.md)).
   for more (too much and they leave), order crates before the shelves run out, and don't
   keep anyone waiting too long.
   **Play** opens a game in place of the panels: Space pauses (so does switching away), Enter
-  starts again once it's over, and Esc goes back. Best scores and times are kept and sync. For now the
-  games are just for fun: they'll be linked to the Taproom and the stats later.
-- **Upgrades.** Coin fits out the Taproom: oak barrels, brass taps and iron lanterns raise
-  the takings an hour, and a deep cellar lets them pile up for 4 more hours.
-- **Tiers.** Character level makes the Tavern grander: a roadside shack, an inn at level 5
-  and a great hall at level 12, multiplying the takings.
+  starts again once it's over, and Esc goes back. Best scores and times are kept and sync.
+- **Legacy: the Taproom.** The Taproom's takings, upgrades and tiers are hidden on the
+  computer. What they earned and cost still counts in your coin, and the phone shows them
+  until it gets the Town Square.
 
 Coin is never stored as a total: it's worked out from the logs and the games' **ledger**
 (entries are only ever added), so a phone and computer always agree once synced. A sync
 between this version and an older phone app is refused until the phone is updated.
 
-## Stats
-Every task trains one or more of six stats, each covering an area of daily life:
+## Stats (legacy)
+The stats are hidden and no longer earn anything: a task pays XP and coin by its rarity
+alone. They may come back in another form, so every task keeps the stats it had (and a new
+one gets them guessed from its title), in the database and in sync, and older phones keep
+working. Each covered an area of daily life:
 
 | Stat | Covers |
 |---|---|
@@ -210,20 +213,20 @@ another module's private names.
 
 | Layer | Package / module | What's in it |
 | --- | --- | --- |
-| 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills`, `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `routine` (the routine survey's questions), `progress`, `notes`, `corner`, `clock` (change stamps for sync), `settings` (which settings sync), `about` (the version and what About says; must match `pyproject.toml`) |
+| 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills` (the legacy stats), `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `routine` (the routine survey's questions), `progress`, `notes`, `corner`, `clock` (change stamps for sync), `settings` (which settings sync), `about` (the version and what About says; must match `pyproject.toml`) |
 | 1 | `catalogue` | Loads the default tasks (the routine survey's ideas) from `data/catalogue.txt` (edit tasks there, not in code) |
-| 1 | `palette` | Light and dark palettes (sketchkit's `Palette`), rarity and skill colours, shared by the UI and tools |
-| 1 | `tavern` | The Tavern's layout: grid, panel sizes, moving, resizing, saving (no toolkit) |
-| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (takings, tiers), `upgrades`, `cabinets` (the six games and their stats), `snake`, `snake_levels/` (Snake's open world: `stats` (from Hearth level), `things` (the cast), `enemies`, `pickups` (what the snake eats, and what each gives), `effects` (the timed effects on the snake), `crawl` (the snake's own rules), `maps` (chunk maps and the den), `landmarks` (the handmade chunks with a chest), `chunks` (chunks made by ring), `world` (the chunks a run has found, as it left them), `view` (what's on screen), `roam` (the open world's rules), `modes` (Explore and Classic, Snake's variants, and the boxes earned)), `mines`, `brick_court` (the field, paddle and ball Brick Breaker's variants share), `bricks`, `forge/` (Brick Breaker's next version: `stats` (from Might level), `blocks` (the cast), `blade` (quality, grades, heat), `commissions` (the handmade walls), `generate` (the endless ones), `game` (the rules), `modes` (Forge and Classic, Brick Breaker's variants, and the boxes earned)), `pinball`, `store` (and `store_layout`: the computer's and the phone's layouts), `shed/` (`crops`, `pot`, `shed`: the Garden Shed worked out from its entries), `arcade/` (`scores`: finished games, best scores; `variants`: the classic's key; `player`: what a player brings to a game, their stat's level and what's worn; `growth`: how a game's stats rise with its stat's level), `prizes/` (`catalogue`: the cosmetics, odds and shards; `collection`: boxes, cosmetics, shards and what's worn, worked out from the ledger); the games are built on the `arcadekit` library |
+| 1 | `palette` | Light and dark palettes (sketchkit's `Palette`) and rarity colours, shared by the UI and tools |
+| 1 | `square` | The Town Square's layout: grid, panel sizes, moving, resizing, saving (no toolkit) |
+| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (the legacy takings and tiers), `upgrades`, `cabinets` (the six games), `snake`, `snake_levels/` (Snake's open world: `stats` (from the character's level), `things` (the cast), `enemies`, `pickups` (what the snake eats, and what each gives), `effects` (the timed effects on the snake), `crawl` (the snake's own rules), `maps` (chunk maps and the den), `landmarks` (the handmade chunks with a chest), `chunks` (chunks made by ring), `world` (the chunks a run has found, as it left them), `view` (what's on screen), `roam` (the open world's rules), `modes` (Explore and Classic, Snake's variants, and the boxes earned)), `mines`, `brick_court` (the field, paddle and ball Brick Breaker's variants share), `bricks`, `forge/` (Brick Breaker's next version: `stats` (from the character's level), `blocks` (the cast), `blade` (quality, grades, heat), `commissions` (the handmade walls), `generate` (the endless ones), `game` (the rules), `modes` (Forge and Classic, Brick Breaker's variants, and the boxes earned)), `pinball`, `store` (and `store_layout`: the computer's and the phone's layouts), `shed/` (`crops`, `pot`, `shed`: the Garden Shed worked out from its entries), `arcade/` (`scores`: finished games, best scores; `variants`: the classic's key; `player`: what a player brings to a game, their level and what's worn; `growth`: how a game's stats rise with the level), `prizes/` (`catalogue`: the cosmetics, odds and shards; `collection`: boxes, cosmetics, shards and what's worn, worked out from the ledger); the games are built on the `arcadekit` library |
 | 1 | `sealing` | The app's sealed format (magic bytes, recovery-key label) for the `sealbox` library, which does the encryption |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v9 and migrations), `retag` (moving built-in tasks onto the new stats), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `settings`, `ledger` (the games) |
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `receiver` (the computer taking a profile made on a phone), `discovery` (UDP) |
 | 4 | `profiles` | `ProfileStore`: create, unlock, recover, change password, delete, import, locking |
-| 4 | `service/` | One service per area: `journal`, `tasks`, `routine` (the routine survey), `challenges`, `notes`, `progress`, `taproom` (coin, takings, upgrades), `arcade` (finished games, best scores, the level of each game's stat), `shed` (the Garden Shed), `prizes` (earning, opening, buying and wearing cosmetics), sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
+| 4 | `service/` | One service per area: `journal`, `tasks`, `routine` (the routine survey), `challenges`, `notes`, `progress` (the character level, records, what a change earned), `taproom` (coin; the legacy takings and upgrades), `arcade` (finished games, best scores, the level games are made with), `shed` (the Garden Shed), `prizes` (earning, opening, buying and wearing cosmetics), sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
-| 5 | `wording/` | The Tavern's words and icons, shared by both UIs (no toolkit): `taproom` (coin, takings, the games' icons), `arcade` (times, finished games, records), `shed`, `prizes` (the Prizes window's words and rows) |
+| 5 | `wording/` | Words and icons shared by both UIs (no toolkit): `coin`, `taproom` (takings, the games' icons), `arcade` (times, finished games, records), `shed`, `prizes` (the Prizes window's words and rows) |
 | 6 | `drawing/` | The games drawn, shared by both UIs (no toolkit), against sketchkit's `Sketch` interface: `snake`, `snake_levels` (the open world in view, and either of Snake's variants), `snake_look` (Snake's colours, from the theme and what's worn), `brick_look` (Brick Breaker's), `forge` (and either of Brick Breaker's variants), `mines`, `bricks`, `pinball`, `store`, `shed/` (`layout`: the computer's and the phone's layouts, `draw`) |
-| 7 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `routine/` (`answers`, `survey` (the page), `panel` (Add tasks)), `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `smoke` (the window part of the smoke test), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `games/` (`taproom/` (`takings`, `panel`, `game_card`, `upgrade_card`, `page`)), `arcade/` (`spec` (a game as the UI shows it), `shelf` (the built games), `snake`, `mines`, `bricks`, `pinball` and `store` (drawing each game), `view` (runs a game), `score_bar`, `prizes` (a game's Prizes window), `page`), `shed/` (`view`, `page`: the Garden Shed), `tavern/` (`title_bar`, `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `main_window/` (the main window's parts: what it holds (`panels`, `pages`, `layout`, `phones`, `status`, `days`, `completion`, `frame`, `window_slot`) and what it is made of (`refreshing`, `unlocking`, `navigation`, `task_actions`, `side_windows`)), `app` (the main window, The Tavern, put together from them), `main` (start-up) |
+| 7 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`), `editors/`, `routine/` (`answers`, `survey` (the page), `panel` (Add tasks)), `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `smoke` (the window part of the smoke test), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `quests/` (`card`, `panel`: Side Quests), `arcade/` (`spec` (a game as the UI shows it), `shelf` (the built games), `snake`, `mines`, `bricks`, `pinball` and `store` (drawing each game), `view` (runs a game), `score_bar`, `prizes` (a game's Prizes window), `page`), `shed/` (`view`, `page`: the Garden Shed), `square/` (`title_bar` (with the coin), `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `main_window/` (the main window's parts: what it holds (`panels`, `pages`, `layout`, `phones`, `status`, `days`, `completion`, `frame`, `window_slot`) and what it is made of (`refreshing`, `unlocking`, `navigation`, `task_actions`, `side_windows`)), `app` (the main window, The Town Square, put together from them), `main` (start-up) |
 | 7 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing, syncing, the Tavern's actions and the games' records, no Flet; joined from `companion_parts/`: `open_profile`, `linking`, `everyday`, `games`), `autosync` (syncing by itself, no Flet), `today` and `tavern` (what the screens show, no Flet), `paths`, `arcade/` (`shelf` (the games built for the phone and their touch controls, no Flet), `play` (a game's clock, pausing, taps and the slide strip, no Flet), `board` (the play area's canvases, drawn with sketchkit's Flet back end)), and `views/` (the Flet screens: `app` (joined from `app_parts/`: `core`, `screens`, `syncing`, `sound`), `host`, `login_view`, `create_view`, `link_view`, `give_view`, `today_view`, `tavern_view`, `game_view` (joined from `game_parts/`: `state`, `clock`, `records`, `touches`, `controls`), `help` (the help button's pop-up), `prizes_view` (a game's Prizes pop-up), `shed_view`, `records_view`, `hold`, `sound_output`) |
 | 8 | `smoke` | `--smoke-test`: checks an installed copy works (a throwaway profile, the main window off screen; its Qt part is `ui_qt/smoke`) |
 | 9 | `main` | Start-up: check the packages are installed, then open the Qt UI (or run the smoke test) |

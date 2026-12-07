@@ -56,10 +56,8 @@ class RuleTests(unittest.TestCase):
         self.assertIs(Tier.SHACK.next, Tier.INN)
         self.assertIsNone(Tier.HALL.next)
 
-    def test_every_game_has_its_own_stat(self) -> None:
-        self.assertEqual(len({cabinet.stat for cabinet in Cabinet}), len(Cabinet))
+    def test_games_are_found_by_their_key(self) -> None:
         self.assertIs(Cabinet.from_key("snake"), Cabinet.SNAKE)
-        self.assertIs(Cabinet.SHED.stat, Skill.VIGOUR)
         self.assertIsNone(Cabinet.from_key("garden"))
 
     def test_takings_fill_at_the_rate_up_to_the_cap(self) -> None:

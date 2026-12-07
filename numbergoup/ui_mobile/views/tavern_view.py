@@ -10,17 +10,16 @@ from __future__ import annotations
 import flet as ft
 
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.palette import skill_colour
 from numbergoup.service.taproom import TaproomState
 from numbergoup.ui_mobile.arcade.shelf import on_phone
 from numbergoup.ui_mobile.tavern import Tavern
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.wording.arcade import record_note
+from numbergoup.wording.coin import coin_text
 from numbergoup.wording.shed import shed_note
 from numbergoup.wording.taproom import (
     GAME_ICONS,
     TAVERN_ICON,
-    coin_text,
     rate_text,
     takings_text,
     tier_text,
@@ -81,11 +80,6 @@ class TavernScreen:
             [
                 ft.Text(
                     f"{GAME_ICONS[cabinet]} {cabinet.label}", size=15, weight=ft.FontWeight.W_600
-                ),
-                ft.Text(
-                    f"{cabinet.stat.label} game",
-                    size=11,
-                    color=skill_colour(cabinet.stat, colours),
                 ),
                 ft.Text(note, size=11, color=colours.muted),
             ],

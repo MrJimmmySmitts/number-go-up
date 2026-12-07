@@ -163,7 +163,7 @@ class SettingsHost(HasBook, Coloured, Feedback, Protocol):
 
 
 class TitleHost(SettingsHost, Protocol):
-    """What the Tavern's title bar uses."""
+    """What the Town Square's title bar uses."""
 
     @property
     def unlocked(self) -> bool:
@@ -183,28 +183,22 @@ class TitleHost(SettingsHost, Protocol):
         """Swap to the small always-on-top window."""
 
 
-class TaproomVisits(Protocol):
-    """Going into the Taproom and its games, and back out."""
-
-    def open_taproom(self) -> None:
-        """Show the full Taproom page in place of the Tavern's panels."""
-
-    def close_taproom(self) -> None:
-        """Go back from the Taproom page to the Tavern's panels."""
+class QuestVisits(Protocol):
+    """Going into a game from Side Quests."""
 
     def open_game(self, cabinet: Cabinet) -> None:
-        """Show ``cabinet``'s game in place of the Tavern's panels (if it's been built)."""
+        """Show ``cabinet``'s game in place of the Town Square's panels (if it's been built)."""
 
 
-class TaproomHost(HasBook, Coloured, Feedback, TaproomVisits, Protocol):
-    """What the Taproom's panel and page use."""
+class QuestsHost(HasBook, Coloured, Feedback, QuestVisits, Protocol):
+    """What the Side Quests panel uses."""
 
 
 class ArcadeHost(HasBook, Coloured, Feedback, Protocol):
     """What a game's page uses."""
 
     def close_game(self) -> None:
-        """Go back from a game to the Taproom."""
+        """Go back from a game to the Town Square's panels."""
 
 
 class SurveyVisits(Protocol):
@@ -214,7 +208,7 @@ class SurveyVisits(Protocol):
         """Show the routine survey (all of it, or just question ``key``)."""
 
     def close_survey(self) -> None:
-        """Go back from the routine survey to the Tavern's panels."""
+        """Go back from the routine survey to the Town Square's panels."""
 
 
 class RoutineHost(HasBook, Coloured, Feedback, NewTasks, SurveyVisits, Protocol):
@@ -222,12 +216,12 @@ class RoutineHost(HasBook, Coloured, Feedback, NewTasks, SurveyVisits, Protocol)
 
 
 class PanelsHost(
-    HasBook, Coloured, Feedback, TaskMenus, Holds, NewTasks, TaproomVisits, SurveyVisits, Protocol
+    HasBook, Coloured, Feedback, TaskMenus, Holds, NewTasks, QuestVisits, SurveyVisits, Protocol
 ):
-    """What The Tavern's panels use between them (each takes its own part of this)."""
+    """What The Town Square's panels use between them (each takes its own part of this)."""
 
 
-class PagesHost(TaproomHost, ArcadeHost, RoutineHost, Protocol):
+class PagesHost(ArcadeHost, RoutineHost, Protocol):
     """What the pages shown in the panels' place use between them."""
 
 

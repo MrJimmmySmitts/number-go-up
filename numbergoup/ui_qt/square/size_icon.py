@@ -5,7 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 
-from numbergoup.tavern import COLUMNS, VISIBLE_ROWS, Size
+from numbergoup.square import COLUMNS, VISIBLE_ROWS, Size
 
 CELL = 6
 GAP = 2

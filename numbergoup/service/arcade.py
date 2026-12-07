@@ -1,8 +1,8 @@
-"""The Tavern's games: noting each finished game, the best scores, and each game's stat.
+"""The Town Square's games: noting each finished game, the best scores, and the level.
 
-A game is made with the level of its stat (:meth:`ArcadeService.stat_level`):
-Snake's levels take the snake's stats from Hearth's. Games don't pay into the
-Taproom (see ``docs/tavern-games.md``). The scores are kept in the ledger
+A game is made with the character's level (:meth:`ArcadeService.level`): Snake's
+open world takes the snake's stats from it, and the Forge its smith's strength.
+Games don't pay coin (see ``docs/town-square.md``). The scores are kept in the ledger
 (:mod:`numbergoup.games.arcade.scores`), so they sync.
 """
 
@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from numbergoup.domain.progress import progress_for
+from numbergoup.domain.progress import CHARACTER_XP_SCALE, progress_for
 from numbergoup.games.arcade.scores import GAME, PLAYED, Scores, build, played_data
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import utc_now
@@ -58,9 +58,9 @@ class ArcadeService:
         self._store = LedgerStore(hub.database)
         self._logs = LogStore(hub.database)
 
-    def stat_level(self, cabinet: Cabinet) -> int:
-        """Return the level of ``cabinet``'s stat (Hearth's, for Snake), from the XP earned."""
-        return progress_for(self._logs.skill_xp()[cabinet.stat]).level
+    def level(self) -> int:
+        """Return the character's level, from the XP earned, that every game is made with."""
+        return progress_for(sum(self._logs.skill_xp().values()), CHARACTER_XP_SCALE).level
 
     def scores(self) -> Scores:
         """Return every finished game."""

@@ -1,4 +1,4 @@
-"""The Tavern's title bar: its name, today's summary, and the main buttons."""
+"""The Town Square's title bar: its name, today's summary, the coin, and the main buttons."""
 
 from __future__ import annotations
 
@@ -9,13 +9,14 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.domain.constants import APP_NAME
+from numbergoup.ui_qt.square.settings_menu import SettingsButton
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.tavern.settings_menu import SettingsButton
+from numbergoup.wording.coin import coin_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TitleHost
 
-TITLE = "The Tavern"
+TITLE = "The Town Square"
 UNLOCK_TEXT = "🔓  Unlock Mode"
 LOCK_TEXT = "🔒  Lock layout"
 
@@ -27,7 +28,7 @@ def _label(text: str, name: str) -> QLabel:
 
 
 class TitleBar(QFrame):
-    """The Tavern's title, the app's name and today's summary; Records, Unlock, Settings, Mini."""
+    """The Town Square's title and today's summary; Records, Unlock, Settings, Mini view."""
 
     def __init__(self, host: TitleHost, parent: QWidget | None = None) -> None:
         """Build the bar for ``host``."""
@@ -43,12 +44,16 @@ class TitleBar(QFrame):
         names.addWidget(_label(" ".join(APP_NAME.upper()), "kicker"))
         title_row = QHBoxLayout()
         title_row.setSpacing(18)
-        title_row.addWidget(_label(TITLE, "tavernTitle"))
+        title_row.addWidget(_label(TITLE, "squareTitle"))
         self.info = _label("", "titleInfo")
         title_row.addWidget(self.info, alignment=Qt.AlignmentFlag.AlignBottom)
         title_row.addStretch(1)
         names.addLayout(title_row)
         row.addLayout(names, 1)
+        self.coin = _label("", "titleCoin")
+        self.coin.setToolTip("Coin: every finished task earns it")
+        row.addWidget(self.coin, alignment=Qt.AlignmentFlag.AlignVCenter)
+        row.addSpacing(12)
 
         self.records = self._button("◆  Records", host.open_records)
         self.reset = self._button("↺  Reset layout", self._reset)
@@ -74,13 +79,17 @@ class TitleBar(QFrame):
         """Show ``text`` (the date and today's summary) beside the title."""
         self.info.setText(text)
 
+    def set_coin(self, amount: int) -> None:
+        """Show the coin there is to spend."""
+        self.coin.setText(coin_text(amount))
+
     def show_unlocked(self, on: bool) -> None:
         """Show whether Unlock Mode is on."""
         self.unlock.setText(LOCK_TEXT if on else UNLOCK_TEXT)
         self.unlock.setToolTip(
             "Save the layout and use the panels again"
             if on
-            else "Move and resize the Tavern's panels"
+            else "Move and resize the Town Square's panels"
         )
         set_kind(self.unlock, on=on)
         self.reset.setVisible(on)
