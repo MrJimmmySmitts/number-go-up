@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "cryptography>=42", "PySide6-Essentials>=6.8", "qrcode>=7.4",
+    "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
     "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=arcadekit",
     "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=sketchkit",
