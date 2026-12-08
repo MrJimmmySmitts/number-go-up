@@ -1,6 +1,6 @@
 [project]
 name = "number-go-up"
-version = "0.4.0"
+version = "0.5.0"
 description = "RPG-style life task tracker, bullet journal and note taker"
 requires-python = ">=3.11"
 license = "MIT"
