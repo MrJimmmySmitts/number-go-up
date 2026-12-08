@@ -64,6 +64,13 @@ tasks:
     cmds:
       - "{{.PYTHON}} -m pip install --no-deps -e {{.EXPEDITIONS}}"
 
+  setup:delve:
+    desc: Install Dungeon Delve editable from dungeon-delve beside this repository, to change both
+    vars:
+      DELVE: '{{.DELVE | default "../../DungeonDelve/dungeon-delve"}}'
+    cmds:
+      - "{{.PYTHON}} -m pip install --no-deps -e {{.DELVE}}"
+
   # ----- the everyday loop -----
 
   fix:

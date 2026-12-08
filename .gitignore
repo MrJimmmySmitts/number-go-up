@@ -24,6 +24,7 @@ mobile/src/savekit/
 mobile/src/greenhouse/
 mobile/src/magicallocks/
 mobile/src/expeditions/
+mobile/src/dungeondelve/
 # Android signing keys: never commit
 *.jks
 *.keystore

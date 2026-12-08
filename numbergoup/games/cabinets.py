@@ -1,11 +1,12 @@
 """The Town Square's six games, its Side Quests (no toolkit).
 
 They were built one at a time, simplest first: Snake (now Expeditions),
-Minesweeper (now Magical Locks), Brick Breaker, Pinball, the Greenhouse, then the
-Storefront.
+Minesweeper (now Magical Locks), Brick Breaker, Pinball (now Dungeon Delve), the
+Greenhouse, then the Storefront.
 Each game's rules live in its own module of :mod:`numbergoup.games`, most built
 on the shared arcade core (:mod:`numbergoup.games.arcade`), or in a game of its
-own that the app imports (The Forge, the Greenhouse, Magical Locks, Expeditions). See
+own that the app imports (The Forge, the Greenhouse, Magical Locks, Expeditions,
+Dungeon Delve). See
 ``docs/tavern-games.md``.
 """
 
@@ -33,7 +34,11 @@ class Cabinet(Enum):
         True,
     )
     BRICKS = ("bricks", "Brick Breaker", "Bounce the ball to break every brick.")
-    PINBALL = ("pinball", "Pinball", "Keep the ball in play with the flippers.")
+    PINBALL = (
+        "pinball",
+        "Dungeon Delve",
+        "Take a party down a dungeon, floor by floor, on the pinball table.",
+    )
     SHED = (
         "shed",
         "Greenhouse",

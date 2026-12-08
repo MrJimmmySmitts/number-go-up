@@ -36,6 +36,7 @@ from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa:
 from expeditions.wild.expedition import Expedition  # noqa: E402
 from numbergoup.palette import DARK  # noqa: E402
 from arcadeshell.flet.screen import MARGIN, GameScreen  # noqa: E402
+from arcadekit.core import Control  # noqa: E402
 from arcadeshell.play import Play  # noqa: E402
 from numbergoup.games.arcade.player import Player  # noqa: E402
 from numbergoup.games.cabinets import Cabinet  # noqa: E402
@@ -104,6 +105,16 @@ def serve(screen: GameScreen, frame: int) -> None:
     """Serve the ball, so it's in play."""
     if frame == 0:
         screen.play.tap(10, 10)
+
+
+def launch(screen: GameScreen, frame: int) -> None:
+    """Pull the plunger a moment, then launch the ball, so it's in play."""
+    game = screen.play.game
+    if frame == 0:
+        game.press(Control.ACTION)
+    elif frame == 1:
+        game.pull = 1.0  # (a full pull, without waiting a second for it)
+        game.release(Control.ACTION)
 
 
 ARCANIST = Player(level=8)
@@ -175,7 +186,9 @@ CASES = [
         25,
         0.1,
     ),
-    Case("pinball", PHONE_SHELF[Cabinet.PINBALL], "", (360, 560), idle, 25, 0.1),
+    Case("delve idle", PHONE_SHELF[Cabinet.PINBALL], "", (360, 560), idle, 25, 0.1),
+    Case("delve in play", PHONE_SHELF[Cabinet.PINBALL], "", (360, 560), launch, 25, 0.5),
+    Case("pinball classic", PHONE_SHELF[Cabinet.PINBALL], "classic", (360, 560), idle, 25, 0.1),
     Case("bricks", PHONE_SHELF[Cabinet.BRICKS], "", (360, 560), idle, 25, 0.1),
     Case("forge", PHONE_SHELF[Cabinet.BRICKS], "forge", (360, 560), serve, 25, 0.5),
 ]

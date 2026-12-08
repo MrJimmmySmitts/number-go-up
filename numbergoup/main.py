@@ -20,7 +20,7 @@ PACKAGES = {"cryptography": "cryptography", "PySide6": "PySide6-Essentials"}
 # not on PyPI, so pip installs them from the app's requirements file, which pins each release.
 LIBRARY_NAMES = (
     "arcadekit", "sketchkit", "sealbox", "arcadeshell", "theforge", "greenhouse", "magicallocks",
-    "expeditions",
+    "expeditions", "dungeondelve",
 )  # fmt: skip
 LIBRARIES = {name: name for name in LIBRARY_NAMES}
 REQUIREMENTS = "requirements/app.txt"

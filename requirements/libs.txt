@@ -15,3 +15,6 @@ greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.1.0
 magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.1.0
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
 expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.1.0
+# Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball: by commit until its
+# first tag.
+dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@5b38a32578609acc80f284e346090b2a880fa4d1

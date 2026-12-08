@@ -523,6 +523,12 @@ Still open:
 
 ### Pinball (built)
 
+Now **Dungeon Delve**, a game of its own in
+[dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve): this table as a dungeon
+gone down floor by floor, with the classic beside it; the app imports it, with the
+character's level as the delver's ([town-square.md](town-square.md), phase 5e). What
+follows is how the table was built here.
+
 One table of our own, 20 by 36 units, inspired by the space pinball of the Minesweeper era
 but not a copy (no names, layout or art from it):
 

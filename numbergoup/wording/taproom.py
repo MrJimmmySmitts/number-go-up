@@ -12,7 +12,7 @@ GAME_ICONS = {
     Cabinet.SNAKE: "🧭",
     Cabinet.MINES: "🔐",
     Cabinet.BRICKS: "🧱",
-    Cabinet.PINBALL: "🪐",
+    Cabinet.PINBALL: "⚔️",
     Cabinet.SHED: "🪴",
     Cabinet.STORE: "🏪",
 }

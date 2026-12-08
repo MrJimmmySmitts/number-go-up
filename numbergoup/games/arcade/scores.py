@@ -21,7 +21,7 @@ from numbergoup.games.ledger import Entry
 
 GAME = "arcade"
 PLAYED = "played"
-FIRST_VARIANT = {Cabinet.SNAKE: CLASSIC, Cabinet.BRICKS: CLASSIC}
+FIRST_VARIANT = {Cabinet.SNAKE: CLASSIC, Cabinet.BRICKS: CLASSIC, Cabinet.PINBALL: CLASSIC}
 """For a game given variants after it was first played: the variant its earlier games
 (noted with none) count as."""
 

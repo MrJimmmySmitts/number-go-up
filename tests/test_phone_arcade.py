@@ -26,6 +26,9 @@ from arcadekit.core import Control, Phase
 from arcadeshell.play import EDGE, PHONE, Play, along
 from arcadeshell.records import clock_text
 from arcadeshell.spec import GameSpec
+from dungeondelve.classic import Pinball
+from dungeondelve.delve.game import Delve
+from dungeondelve.table import Table
 from expeditions.classic import Snake
 from expeditions.wild.expedition import Expedition
 from magicallocks.lock import Lock, Size
@@ -38,7 +41,6 @@ from theforge.court import BrickCourt
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.pinball import Pinball
 from numbergoup.games.store import Store
 from numbergoup.games.store_layout import TALL
 from numbergoup.palette import DARK, LIGHT
@@ -320,20 +322,21 @@ class CompanionGameTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class CanvasSketchTests(unittest.TestCase):
     def test_every_game_draws_on_the_phone(self) -> None:
+        from dungeondelve.drawing.game import draw_game as delve
         from expeditions.drawing import classic as snake
         from magicallocks.drawing import lock
         from sketchkit.flet.canvas import CanvasSketch
         from sketchkit.flet.shapes import make_all
         from theforge.drawing import classic as bricks
 
-        from numbergoup.drawing import pinball, store
-        from numbergoup.games.pinball import Pinball
+        from numbergoup.drawing import store
 
         games = [
             (snake.draw, Snake(1)),
             (lock.draw, Lock(1)),
             (bricks.draw, Bricks(1)),
-            (pinball.draw, Pinball(1)),
+            (delve, Pinball(1)),
+            (delve, Delve(1)),
             (store.draw, Store(1)),
             (store.draw, Store(1, TALL)),
         ]
@@ -615,8 +618,8 @@ class PinballScreenTests(PhoneTestCase):
         self.screen = game_screen(self.host, PINBALL, seed=1)
         self.screen.play.width, self.screen.play.height = 360.0, 560.0
         game = self.screen.play.game
-        assert isinstance(game, Pinball)
-        self.game = game
+        assert isinstance(game, Delve), "Delve first"
+        self.game: Table = game
 
     def button(self, label: str) -> Any:
         for node in _all(self.screen.game_buttons):

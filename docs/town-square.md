@@ -150,6 +150,30 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      - Built: [expeditions](https://github.com/MrJimmmySmitts/expeditions) (0.1.0),
        pinned by its release tag (v0.1.0). The app's own Snake rules and drawing are gone;
        `shelf/snake` makes its games.
-   - **5e. Dungeon Delve** (Pinball); needs a design first.
+   - **5e. Dungeon Delve** (Pinball), done. Decided 2026-12-08:
+     - Its own repository, `dungeon-delve`: the same table, now a dungeon. The bumpers
+       are monsters, the targets runes, the slingshots spiked walls, and a new piece at
+       the top middle is the stairs: a door until the floor's quest is done, then a hole
+       that takes the party a floor deeper (1,000 × the floor left).
+     - **Floors on one table.** Each floor draws a quest, seeded: slay (8 strikes, 2 more
+       a floor, up to 20), runes (light all three; twice from floor 4, three times from
+       floor 7), clear the lair (every monster twice, once more every third floor) or,
+       from floor 3, show your skill (a given combo). Every hit scores × the floor, which
+       replaces the rune multiplier; the floor carries over between balls; 3 balls.
+     - **Named combos**, each shot within 3 s of the last (a spiked wall never breaks
+       one), × the floor: Ambush (three different monsters, 3,000), Smite (one monster
+       three times, 1,500), Warding (the three runes, 5,000), Charge (a spiked wall then a
+       monster within 1 s, 1,000), Descent (a rune then the stairs, twice the floor's
+       bonus).
+     - **Levels help, never score more**: a ball saver (2 s a level past the first, up to
+       10), quests a little easier every second level, a fourth ball at level 8. On its
+       own, 1 XP a floor gone down.
+     - **Classic** is the old table, unchanged, with its old best. No prizes yet.
+     - In the app the character's level is the delver's. The cabinet is called **Dungeon
+       Delve** now, with crossed swords; its key stays `pinball`, and its earlier games
+       count as Classic's.
+     - Built: [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve), pinned
+       by commit until its first tag. The app's own Pinball rules and drawing are gone;
+       `shelf/pinball` makes its games.
    - **5f. Arcane Supplies** (the Storefront); needs a design first.
 6. **The phone.** The Town Square, the board, the calendar and the budget on Android.
