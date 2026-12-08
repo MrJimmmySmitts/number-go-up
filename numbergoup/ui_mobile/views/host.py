@@ -65,7 +65,10 @@ class ScreenHost(Protocol):
         """Go to adding the open profile to a computer."""
 
     def show_main(self, tab: int = 0) -> None:
-        """Go to the open profile's screens, on tab ``tab`` (Today, Tavern, Records)."""
+        """Go to the open profile's screens, on tab ``tab`` (Today, Side Quests, Records)."""
 
     def show_game(self, cabinet: Cabinet) -> None:
-        """Open ``cabinet``'s game, full screen (the Tavern tab's Play)."""
+        """Open ``cabinet``'s game, full screen (Side Quests' Play)."""
+
+    def show_coin(self) -> None:
+        """Show the coin there is to spend in the top bar (a task was done or undone)."""

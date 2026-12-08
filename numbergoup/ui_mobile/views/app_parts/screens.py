@@ -2,8 +2,9 @@
 
 :class:`Screens` is the part of the app that swaps what's on the page, with its
 top and bottom bars: the profile screens have none, the open profile's three
-tabs (Today, Tavern, Records) have both, and a game has a back arrow to the
-Tavern. Leaving a game stops its clock.
+tabs (Today, Side Quests, Records) have both, and a game has a back arrow to
+Side Quests. Leaving a game stops its clock. The top bar shows the coin there
+is to spend, as the desktop's title bar does.
 """
 
 from __future__ import annotations
@@ -21,12 +22,15 @@ from numbergoup.ui_mobile.views.game_view import game_screen
 from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
+from numbergoup.ui_mobile.views.quests_view import TITLE as SIDE_QUESTS
+from numbergoup.ui_mobile.views.quests_view import SideQuestsScreen
 from numbergoup.ui_mobile.views.records_view import RecordsScreen
 from numbergoup.ui_mobile.views.shed_view import shed_screen
-from numbergoup.ui_mobile.views.tavern_view import TavernScreen
 from numbergoup.ui_mobile.views.today_view import TodayScreen
+from numbergoup.wording.coin import coin_text
 
-TAVERN = 1  # the Tavern's tab
+QUESTS = 1  # the Side Quests tab
+COIN_TIP = "Coin: every finished task earns it"  # as on the desktop
 
 
 class Screens(AppCore):
@@ -76,6 +80,7 @@ class Screens(AppCore):
     def show_login(self, message: str = "", profile_id: str = "") -> None:
         """Show the login screen with ``message``, ``profile_id`` chosen."""
         self._screens = []
+        self._coin = None
         self._show_bare(login_screen(self, message, profile_id))
 
     def show_link(self) -> None:
@@ -95,10 +100,12 @@ class Screens(AppCore):
         profile = self._companion.profile
         self._start_sounds()
         self._start_syncing()
-        self._screens = [TodayScreen(self), TavernScreen(self), RecordsScreen(self)]
+        self._screens = [TodayScreen(self), SideQuestsScreen(self), RecordsScreen(self)]
+        self._coin = ft.Text("", tooltip=COIN_TIP, weight=ft.FontWeight.W_600)
         self._page.appbar = ft.AppBar(
             title=ft.Text(profile.name if profile else APP_NAME),
             actions=[
+                self._coin,
                 self._sound_button(),
                 ft.IconButton(ft.Icons.SYNC, tooltip="Sync", on_click=lambda _e: self.sync()),
                 ft.IconButton(ft.Icons.LOCK, tooltip="Lock", on_click=lambda _e: self.lock()),
@@ -120,7 +127,7 @@ class Screens(AppCore):
         self._page.navigation_bar = ft.NavigationBar(
             destinations=[
                 ft.NavigationBarDestination(icon=ft.Icons.TODAY, label="Today"),
-                ft.NavigationBarDestination(icon=ft.Icons.SPORTS_BAR, label="Tavern"),
+                ft.NavigationBarDestination(icon=ft.Icons.SPORTS_ESPORTS, label="Side Quests"),
                 ft.NavigationBarDestination(icon=ft.Icons.EMOJI_EVENTS, label="Records"),
             ],
             selected_index=tab,
@@ -129,17 +136,17 @@ class Screens(AppCore):
         self._tab(tab)
 
     def show_game(self, cabinet: Cabinet) -> None:
-        """Open ``cabinet``'s game full screen; the back arrow returns to the Tavern tab."""
+        """Open ``cabinet``'s game full screen; the back arrow returns to Side Quests."""
         if not built(cabinet):
             return
         self._page.navigation_bar = None
         self._page.appbar = ft.AppBar(
             leading=ft.IconButton(
                 ft.Icons.ARROW_BACK,
-                tooltip="The Tavern",
-                on_click=lambda _e: self.show_main(TAVERN),
+                tooltip=SIDE_QUESTS,
+                on_click=lambda _e: self.show_main(QUESTS),
             ),
-            title=ft.Text("The Tavern"),
+            title=ft.Text(SIDE_QUESTS),
         )
         spec = phone_spec_for(cabinet)
         screen = game_screen(self, spec) if spec is not None else shed_screen(self)
@@ -152,7 +159,14 @@ class Screens(AppCore):
             return
         screen = self._screens[index]
         self._show(screen.control)
+        self.show_coin()
         screen.refresh()
+
+    def show_coin(self) -> None:
+        """Show the coin there is to spend in the top bar (a task was done, or one came in)."""
+        if self._coin is not None:
+            self._coin.value = coin_text(self._companion.coin())
+            self._page.update()
 
     def _redraw(self) -> None:
         """Redraw the tab that's showing (something came in)."""

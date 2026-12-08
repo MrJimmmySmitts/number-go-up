@@ -145,6 +145,7 @@ class TodayScreen:
         if self.host.attempt(lambda: outcome.append(self.host.companion.complete(item.task_id))):
             self.host.sounds.play("level_up" if outcome[0].celebrated else "complete")
             self.host.toast(outcome_text(item, outcome[0]))
+            self.host.show_coin()
         else:
             self.host.sounds.stop()
         self.refresh()
@@ -156,6 +157,7 @@ class TodayScreen:
         if self.host.attempt(lambda: self.host.companion.undo(item.task_id)):
             self.host.sounds.play("undo")
             self.host.toast(f"Undone: {item.title}")
+            self.host.show_coin()
         self.refresh()
 
     def _quick_add(self, _event: object = None) -> None:

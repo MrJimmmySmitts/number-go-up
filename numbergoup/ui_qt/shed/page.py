@@ -21,7 +21,7 @@ from sketchkit.palette import Palette
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.wording.taproom import GAME_ICONS
+from numbergoup.wording.arcade import GAME_ICONS
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import ArcadeHost

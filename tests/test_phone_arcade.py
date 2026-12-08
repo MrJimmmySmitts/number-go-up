@@ -1,4 +1,4 @@
-"""Tests for the phone's games: their touches, arcadeshell's screen on the profile, the Tavern.
+"""Tests for the phone's games: their touches, arcadeshell's screen on the profile, Side Quests.
 
 The page is a stand-in (see ``phone_fakes``); nothing here needs a phone.
 """
@@ -315,7 +315,7 @@ class CompanionGameTests(PhoneTestCase):
         self.assertTrue(done.new_best)
         self.assertEqual(self.companion.scores().best(Cabinet.SNAKE), 12)
         self.assertEqual(self.changes, 1, "it asks for a sync")
-        self.assertEqual(self.companion.tavern().scores.plays(Cabinet.SNAKE), 1)
+        self.assertEqual(self.companion.side_quests().scores.plays(Cabinet.SNAKE), 1)
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
@@ -595,7 +595,7 @@ def _tap(x: float, y: float) -> Any:
 class EveryScreenTests(PhoneTestCase):
     def test_every_phone_game_opens_and_flet_accepts_its_screen(self) -> None:
         from numbergoup.ui_mobile.views.game_view import game_screen
-        from numbergoup.ui_mobile.views.tavern_view import TavernScreen
+        from numbergoup.ui_mobile.views.quests_view import SideQuestsScreen
 
         host = FakeHost(self.companion)
         for cabinet, spec in PHONE_SHELF.items():
@@ -604,9 +604,9 @@ class EveryScreenTests(PhoneTestCase):
             screen.frame(1 / 60)
             check(screen.control)  # (Flet refused an empty difficulty picker on Snake)
             self.assertEqual(screen.variants is not None, bool(spec.variants), cabinet)
-        tavern = TavernScreen(host)
-        tavern.refresh()
-        check(tavern.control)
+        quests = SideQuestsScreen(host)
+        quests.refresh()
+        check(quests.control)
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
@@ -800,13 +800,13 @@ class LocksScreenTests(PhoneTestCase):
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
-class TavernGamesTests(PhoneTestCase):
+class SideQuestsGamesTests(PhoneTestCase):
     def test_the_games_are_listed_and_snake_plays(self) -> None:
-        from numbergoup.ui_mobile.views.tavern_view import TavernScreen
+        from numbergoup.ui_mobile.views.quests_view import SideQuestsScreen
 
         host = FakeHost(self.companion)
         self.companion.finish_game(Cabinet.SNAKE, 7, "", 10.0, won=False)
-        screen = TavernScreen(host)
+        screen = SideQuestsScreen(host)
         screen.refresh()
         shown = texts(screen.control)
         for cabinet in Cabinet:

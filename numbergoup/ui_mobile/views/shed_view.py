@@ -20,7 +20,7 @@ from sketchkit.palette import Palette
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.ui_mobile.views.host import ScreenHost
-from numbergoup.wording.taproom import GAME_ICONS
+from numbergoup.wording.arcade import GAME_ICONS
 
 T = TypeVar("T")
 GARDENER = "Your character's level is the gardener's: levels open more stands and new seeds."

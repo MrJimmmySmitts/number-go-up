@@ -26,9 +26,9 @@ if TYPE_CHECKING:
     from greenhouse.phone.screen import GreenhouseScreen
 
     from numbergoup.ui_mobile.autosync import AutoSync
+    from numbergoup.ui_mobile.views.quests_view import SideQuestsScreen
     from numbergoup.ui_mobile.views.records_view import RecordsScreen
     from numbergoup.ui_mobile.views.sound_output import FletOutput
-    from numbergoup.ui_mobile.views.tavern_view import TavernScreen
     from numbergoup.ui_mobile.views.today_view import TodayScreen
 
 PROBLEMS = (UserError, OSError, sqlite3.Error)
@@ -47,7 +47,8 @@ class AppCore:
     _sounds: SoundPlayer
     _output: FletOutput
     _body: ft.Container
-    _screens: list[TodayScreen | TavernScreen | RecordsScreen]  # by tab
+    _screens: list[TodayScreen | SideQuestsScreen | RecordsScreen]  # by tab
+    _coin: ft.Text | None  # the coin in the top bar, while a profile's tabs show
     _auto: AutoSync | None
     _game: GameScreen | GreenhouseScreen | None  # the game on screen, if one is
 

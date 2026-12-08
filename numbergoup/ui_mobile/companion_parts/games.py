@@ -1,8 +1,9 @@
-"""The Tavern on the phone: the Taproom's takings, the games' records and prizes, the Greenhouse.
+"""The games on the phone: coin, Side Quests, the games' records and prizes, the Greenhouse.
 
-:class:`Games` is the part of the companion the Tavern, game and Greenhouse
-screens use. A finished game and the Greenhouse's work are changes, so they sync like
-everything else; the variant last picked for a game stays on this phone.
+:class:`Games` is the part of the companion the Side Quests, game and Greenhouse
+screens (and the coin in the top bar) use. A finished game and the Greenhouse's work are
+changes, so they sync like everything else; the variant last picked for a game stays on
+this phone.
 """
 
 from __future__ import annotations
@@ -17,19 +18,19 @@ from numbergoup.games.prizes.collection import Collection
 from numbergoup.service.arcade import Finished, variant_setting
 from numbergoup.service.prizes import Opened
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
-from numbergoup.ui_mobile.tavern import Tavern, tavern_of
+from numbergoup.ui_mobile.quests import SideQuests, quests_of
 
 
 class Games(OpenProfile):
-    """The companion's Tavern and games (a part of it)."""
+    """The companion's coin, Side Quests and games (a part of it)."""
 
-    def tavern(self) -> Tavern:
-        """Return what the Tavern screen shows."""
-        return self._with_book(tavern_of)
+    def side_quests(self) -> SideQuests:
+        """Return what the Side Quests screen shows."""
+        return self._with_book(quests_of)
 
-    def collect(self) -> int:
-        """Collect the Taproom's takings; return the coin."""
-        return self._change(lambda book: book.taproom.collect())
+    def coin(self) -> int:
+        """Return the coin there is to spend (from every device that's synced)."""
+        return self._with_book(lambda book: book.taproom.coin())
 
     def scores(self) -> Scores:
         """Return the games' records (from every device that's synced)."""

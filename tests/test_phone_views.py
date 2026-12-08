@@ -174,10 +174,12 @@ class TodayScreenTests(PhoneTestCase):
         self.assertIn("Juggle three balls", texts(self.today.control))
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         self.today._complete(dishes)
+        self.assertEqual(self.host.shown, [("coin",)], "the top bar's coin changes")
         undo = find(self.today.control, ft.TextButton)
         undo.on_click(None)
         self.assertEqual(self.host.toasts[-1], f"Undone: {DISHES}")
         self.host.sounds.play.assert_called_with("undo")
+        self.assertEqual(self.host.shown, [("coin",)] * 2, "and back")
 
     def test_a_plain_completion_and_a_failed_one(self) -> None:
         from numbergoup.domain.progress import Outcome
@@ -190,6 +192,7 @@ class TodayScreenTests(PhoneTestCase):
             self.today._complete(item)
         self.assertEqual(self.host.toasts[-1], "Gone.")
         self.host.sounds.stop.assert_called()
+        self.assertEqual(self.host.shown, [], "no coin changed")
         self.today._too_soon()
         self.assertIn("Keep holding", self.host.toasts[-1])
 
@@ -239,7 +242,8 @@ class PhoneAppTests(PhoneTestCase):
         self.shown = lambda: texts(self.app._body.content)
 
     def test_starts_at_login_then_main_then_locks(self) -> None:
-        from numbergoup.ui_mobile.views.tavern_view import ON_THE_COMPUTER
+        from numbergoup.ui_mobile.views.quests_view import SUBTITLE
+        from numbergoup.wording.coin import coin_text
 
         profile_id = self.make_profile()
         self.app.start()
@@ -249,8 +253,13 @@ class PhoneAppTests(PhoneTestCase):
         self.assertIsNotNone(self.page.appbar)
         self.assertTrue(any(t.startswith("Level 1") for t in self.shown()))
         self.auto_sync.return_value.now.assert_called_once_with()
+        coin = self.page.appbar.actions[0]
+        self.assertEqual(coin.value, coin_text(0), "the coin in the top bar")
+        dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
+        self.companion.complete(dishes.task_id)
         self.app._tab(1)
-        self.assertIn(ON_THE_COMPUTER, self.shown())
+        self.assertIn(SUBTITLE, self.shown())
+        self.assertNotEqual(coin.value, coin_text(0), "redrawn with each tab")
         self.app._tab(2)
         self.assertIn("Tasks logged", self.shown())
         self.app._tab(9)  # no such tab: it stays on Records
@@ -262,6 +271,7 @@ class PhoneAppTests(PhoneTestCase):
         self.app.lock()
         self.assertIsNone(self.companion.profile)
         self.assertIsNone(self.page.appbar)
+        self.app.show_coin()  # no profile, no coin: nothing to show
         self.auto_sync.return_value.stop.assert_called_once()
         self.app.show_link()
         self.assertIn("Link to a computer", self.shown())
@@ -314,7 +324,7 @@ class PhoneAppTests(PhoneTestCase):
     def test_the_sound_button(self) -> None:
         self.companion.unlock(self.make_profile(), PASSWORD)
         self.app.show_main()
-        button = self.page.appbar.actions[0]
+        button = self.page.appbar.actions[1]  # after the coin
         self.assertEqual(button.tooltip, "Sound on")
         button.on_click(SimpleNamespace(control=button))
         self.assertEqual(

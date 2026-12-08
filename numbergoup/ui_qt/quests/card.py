@@ -20,8 +20,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLay
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf import COMING, OWN_PAGES, built
 from numbergoup.ui_qt.style import rgba, set_kind
-from numbergoup.wording.arcade import record_note
-from numbergoup.wording.taproom import GAME_ICONS
+from numbergoup.wording.arcade import GAME_ICONS, record_note
 
 if TYPE_CHECKING:
     from numbergoup.games.arcade.scores import Scores

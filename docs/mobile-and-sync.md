@@ -148,14 +148,15 @@ later, on the same Wi-Fi:
 - **Screens (`ui_mobile/views/`):** `login_view` (a welcome screen with no profiles, else
   the password), `link_view` (type the code; the computer's address if it can't be found),
   `today_view` (level and XP, today's journal with a line to add to it, quick add, duties and
-  daily tasks to press and hold, and what's done today with Undo), `tavern_view` (coin and
-  takings with Collect; the games are on the computer), `records_view`, and `app` (the shell: Sync
-  and Lock in the top bar, Today, Tavern and Records along the bottom). `hold` is the
+  daily tasks to press and hold, and what's done today with Undo), `quests_view` (Side
+  Quests: the games as cards, each with its record and Play), `records_view`, and `app` (the
+  shell: the coin, Sync and Lock in the top bar, Today, Side Quests and Records along the
+  bottom). `hold` is the
   press-and-hold row; its ring fills over the same time as on the desktop. Screens take a
   small `views.host.ScreenHost`, as on the desktop.
 - **No toolkit below the screens:** `ui_mobile/companion.py` holds the profiles, the open one,
   pairing and syncing, and runs every use of the open profile under one lock (a sync runs on
-  its own thread). `ui_mobile/today.py` and `ui_mobile/tavern.py` turn a `Book` into what the screens show. Both are
+  its own thread). `ui_mobile/today.py` and `ui_mobile/quests.py` turn a `Book` into what the screens show. Both are
   tested without Flet.
 - **Finding the computer to sync:** a broadcast first, then the last address that worked (kept
   in the device-only setting `sync.computer`, first set from pairing).

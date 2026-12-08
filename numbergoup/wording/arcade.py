@@ -1,4 +1,4 @@
-"""What the arcade games say: how a finished game went, and a game's record (both UIs)."""
+"""What the arcade games say: their icons, how a game went, and its record (both UIs)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,15 @@ from arcadeshell.records import clock_text
 from numbergoup.games.arcade.scores import Scores
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.service.arcade import Finished
+
+GAME_ICONS = {
+    Cabinet.SNAKE: "🧭",
+    Cabinet.MINES: "🔐",
+    Cabinet.BRICKS: "🧱",
+    Cabinet.PINBALL: "⚔️",
+    Cabinet.SHED: "🪴",
+    Cabinet.STORE: "🔮",
+}
 
 
 def finished_text(done: Finished) -> str:

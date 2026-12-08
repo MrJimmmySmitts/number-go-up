@@ -1,4 +1,4 @@
-"""The phone app (Flet): login, making or linking a profile, then Today, Tavern and Records.
+"""The phone app (Flet): login, making or linking a profile, then Today, Side Quests and Records.
 
 :class:`PhoneApp` is the :class:`~numbergoup.ui_mobile.views.host.ScreenHost`
 the screens use. Everything about profiles, pairing and syncing is in
@@ -42,6 +42,7 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self._page = page
         self._companion = companion
         self._screens = []
+        self._coin = None
         self._auto = None
         self._game = None
         # Full-volume files; FletOutput sets the volume. Made here, while Flet is

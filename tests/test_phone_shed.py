@@ -71,7 +71,7 @@ class CompanionShedTests(ShedTestCase):
         self.companion.tend(Act(PLANT, 2, crop=Crop.CARROT))
         self.assertEqual(self.companion.shed().pots[2].crop, Crop.CARROT)
         self.assertEqual(self.changes, 1)
-        self.assertEqual(self.companion.tavern().shed.growing, 1)
+        self.assertEqual(self.companion.side_quests().shed.growing, 1)
 
     def test_a_refusal_says_why(self) -> None:
         water = tool_for("water")
@@ -177,13 +177,13 @@ class ShedScreenTests(ShedTestCase):
         self.assertIn("Harvested a lettuce, and two of its seeds.", self.host.toasts)
         self.assertEqual(self.companion.shed().total_harvested, 1)
 
-    def test_the_tavern_plays_the_shed(self) -> None:
-        from numbergoup.ui_mobile.views.tavern_view import TavernScreen
+    def test_side_quests_shows_the_greenhouse(self) -> None:
+        from numbergoup.ui_mobile.views.quests_view import SideQuestsScreen
 
-        tavern = TavernScreen(self.host)
-        tavern.refresh()
-        self.assertIn("Nothing planted yet", texts(tavern.control))
-        check(tavern.control)
+        quests = SideQuestsScreen(self.host)
+        quests.refresh()
+        self.assertIn("Nothing planted yet", texts(quests.control))
+        check(quests.control)
 
 
 if __name__ == "__main__":

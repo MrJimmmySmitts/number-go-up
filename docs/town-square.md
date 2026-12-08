@@ -1,8 +1,8 @@
 # The Town Square: design
 
-Status (2026-12-08): phases 1 to 4 are built (the Town Square, coin, Side Quests; the
-Adventurer's Board and panels placed more than once; the Calendar; the Budget); phases 5
-and 6 are next. The Calendar and the Budget are set aside for now (2026-12-08): they need
+Status (2026-12-08): phases 1 to 5 are built (the Town Square, coin, Side Quests; the
+Adventurer's Board and panels placed more than once; the Calendar; the Budget; the games,
+each its own product); phase 6, the phone, is being designed. The Calendar and the Budget are set aside for now (2026-12-08): they need
 more work and aren't essential, so their panels aren't placed (`SET_ASIDE`), while their
 data keeps and syncs. The default layout is phase 2's again. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
 differ; the games' own rules there still hold.
@@ -202,4 +202,28 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      - Built: [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies) (0.1.0),
        pinned by its release tag (v0.1.0). The app's own Storefront rules and drawing
        (and so the app's `drawing` layer) are gone; `shelf/store` makes its games.
-6. **The phone.** The Town Square, the board, the calendar and the budget on Android.
+6. **The phone** (being designed): the Town Square, the Adventurer's Board and Side
+   Quests on Android. The Calendar and the Budget stay off the phone while they're set
+   aside on the desktop; their data keeps syncing. Decided 2026-12-08:
+   - **Three tabs: Town Square, Side Quests, Records** (they were Today, Tavern and
+     Records).
+   - **Town Square**: the character's level, today's journal and quick add, as the Today
+     tab had, above the Adventurer's Board. Coin shows in the top bar, as in the desktop's
+     title bar.
+   - **The Adventurer's Board**: a Daily / Weekly / Challenges switch, as on the desktop.
+     - *Daily*: today's daily tasks, held to complete, as now.
+     - *Weekly*: the week's duties not yet done, each marked Today, its day, or Missed. Only
+       today's can be held, as on the desktop.
+     - *Challenges*: today's challenges, held to complete, with a button that deals a new
+       set (the same set as the desktop's, from the same day and reroll).
+     - Done today stays at the foot, with Undo.
+     - The phone remembers its view on its own, so the desktop's boards keep theirs.
+   - **Coin on the phone**: each task shows the coin it pays, and completing one says so
+     (`+40 XP · +20c`).
+   - **Side Quests**: the games as cards, each with its record and Play, as the Tavern's
+     games were. The Taproom's takings, tiers and Collect leave the phone, as they left the
+     desktop in phase 1; their ledger entries keep.
+   - Steps, each a commit with tests: (6a) Side Quests and coin in the top bar (built:
+     the Tavern tab is Side Quests, the Taproom's words are gone from the app, and the
+     games' icons are with the arcade's words); (6b) coin on tasks and completions; (6c)
+     the Town Square tab and the board's three views.

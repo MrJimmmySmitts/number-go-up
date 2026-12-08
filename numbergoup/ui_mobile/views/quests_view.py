@@ -1,0 +1,67 @@
+"""The Side Quests tab: the games as cards, as the desktop's Side Quests panel has them.
+
+Each card shows the game's icon, name, what it's about and its record (the
+Greenhouse, what's growing), and has Play. The words come from
+:mod:`numbergoup.wording`, as on the desktop.
+"""
+
+from __future__ import annotations
+
+import flet as ft
+from greenhouse.words import note as greenhouse_note
+
+from numbergoup.games.cabinets import Cabinet
+from numbergoup.shelf import built
+from numbergoup.ui_mobile.quests import SideQuests
+from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.wording.arcade import GAME_ICONS, record_note
+
+TITLE = "Side Quests"
+SUBTITLE = "Games, for fun between tasks."
+
+
+class SideQuestsScreen:
+    """The Side Quests tab; :meth:`refresh` redraws it from the open profile."""
+
+    def __init__(self, host: ScreenHost) -> None:
+        """Build the (empty) screen; call :meth:`refresh` to fill it."""
+        self.host = host
+        self.control = ft.ListView(expand=True, spacing=10, padding=16)
+
+    def refresh(self) -> None:
+        """Redraw everything from the open profile."""
+        quests = self.host.companion.side_quests()
+        self.control.controls = [
+            ft.Text(TITLE, size=20, weight=ft.FontWeight.W_700),
+            ft.Text(SUBTITLE, size=12, color=self.host.colours.muted),
+            *(self._game(cabinet, quests) for cabinet in Cabinet),
+        ]
+        self.host.page.update()
+
+    def _game(self, cabinet: Cabinet, quests: SideQuests) -> ft.Control:
+        colours = self.host.colours
+        shed = cabinet is Cabinet.SHED
+        note = greenhouse_note(quests.shed) if shed else record_note(quests.scores, cabinet)
+        words = ft.Column(
+            [
+                ft.Text(
+                    f"{GAME_ICONS[cabinet]} {cabinet.label}", size=15, weight=ft.FontWeight.W_600
+                ),
+                ft.Text(cabinet.blurb, size=12, color=colours.muted),
+                ft.Text(note, size=11, color=colours.faint),
+            ],
+            spacing=2,
+            expand=True,
+        )
+        play = ft.FilledButton(
+            "Play",
+            disabled=not built(cabinet),
+            on_click=lambda _e, chosen=cabinet: self.host.show_game(chosen),
+        )
+        return ft.Container(
+            content=ft.Row([words, play], vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            padding=14,
+            border_radius=14,
+            bgcolor=colours.surface,
+            border=ft.Border.all(1, colours.border),
+        )

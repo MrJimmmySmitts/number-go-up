@@ -22,7 +22,7 @@ from numbergoup.shelf import (
     phone_spec_for,
     spec_for,
 )
-from numbergoup.wording.taproom import GAME_ICONS
+from numbergoup.wording.arcade import GAME_ICONS
 
 
 class ShelfTests(unittest.TestCase):

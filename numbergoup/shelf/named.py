@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypedDict
 
-from numbergoup.wording.taproom import GAME_ICONS
+from numbergoup.wording.arcade import GAME_ICONS
 
 if TYPE_CHECKING:
     from numbergoup.games.cabinets import Cabinet

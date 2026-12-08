@@ -77,6 +77,9 @@ class FakeHost:
     def show_game(self, cabinet: Cabinet) -> None:
         self.shown.append(("game", cabinet.key))
 
+    def show_coin(self) -> None:
+        self.shown.append(("coin",))
+
 
 def children(node: object) -> list[object]:
     """Return a control's child controls."""

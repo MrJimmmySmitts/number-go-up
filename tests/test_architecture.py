@@ -117,7 +117,7 @@ FLET_FREE = {
     "numbergoup.ui_mobile.companion_parts.linking",
     "numbergoup.ui_mobile.companion_parts.open_profile",
     "numbergoup.ui_mobile.paths",
-    "numbergoup.ui_mobile.tavern",
+    "numbergoup.ui_mobile.quests",
     "numbergoup.ui_mobile.today",
 }
 

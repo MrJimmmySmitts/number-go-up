@@ -4,6 +4,6 @@ Each is mixed into :class:`~numbergoup.ui_mobile.companion.Companion` and says a
 its top what it uses from the rest of it, so mypy checks they fit:
 ``open_profile`` (the profiles and the open one, behind one lock), ``linking``
 (pairing, giving a profile to a computer, syncing), ``everyday`` (Today,
-Records, the journal and sound) and ``games`` (the Tavern, its games and the
-Greenhouse).
+Records, the journal and sound) and ``games`` (coin, Side Quests, the games and
+the Greenhouse).
 """
