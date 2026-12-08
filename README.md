@@ -293,7 +293,7 @@ feature of the app is meant to become a product of its own in the same way (the 
 | Expeditions (`expeditions`) | [expeditions](https://github.com/MrJimmmySmitts/expeditions): Snake's open world as a party of adventurers in the wilderness, and the classic, with party levels, its own save and builds for Windows, Linux and Android | `shelf/snake`: in Snake's cabinet (its key and records), with the character's level as the party's, the cosmetics worn as its outfit, and a prize box for each new ring and chest |
 
 Each is pinned like the libraries (`requirements/libs.txt` and `pyproject.toml`), by
-release tag (Expeditions by commit until its first tag), and the Android build copies it too, less its desktop windows. `task setup:forge`, `task setup:greenhouse`,
+release tag, and the Android build copies it too, less its desktop windows. `task setup:forge`, `task setup:greenhouse`,
 `task setup:locks` and `task setup:expeditions` install them editable from beside this repository, to change both.
 
 ## Adding a feature

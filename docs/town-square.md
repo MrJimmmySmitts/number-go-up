@@ -147,8 +147,8 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
        and each new ring and chest still earns a prize box. The cabinet is called
        **Expeditions** now, with a compass; its key stays `snake`, and Explore keeps the
        levels' key, so the best scores carry on.
-     - Built: [expeditions](https://github.com/MrJimmmySmitts/expeditions), pinned by
-       commit until its first tag. The app's own Snake rules and drawing are gone;
+     - Built: [expeditions](https://github.com/MrJimmmySmitts/expeditions) (0.1.0),
+       pinned by its release tag (v0.1.0). The app's own Snake rules and drawing are gone;
        `shelf/snake` makes its games.
    - **5e. Dungeon Delve** (Pinball); needs a design first.
    - **5f. Arcane Supplies** (the Storefront); needs a design first.

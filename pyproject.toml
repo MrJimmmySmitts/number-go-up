@@ -17,8 +17,8 @@ dependencies = [
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.1.1",
     "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.1.0",
     "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.1.0",
-    # Expeditions (Snake), by commit until its first tag.
-    "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@2f37def568cf267a68ac0c6ce3e2ecaafe22861f",
+    # Expeditions (Snake), by release tag.
+    "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.1.0",
 ]
 
 [project.optional-dependencies]
