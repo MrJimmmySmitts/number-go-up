@@ -9,6 +9,7 @@ from numbergoup.domain.progress import character_title
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.tasks import TaskState
 from numbergoup.domain.text import short_date
+from numbergoup.games.coin import coin_for
 from numbergoup.service.book import Book
 
 
@@ -22,6 +23,11 @@ class TodayTask:
     reward: int
     streak: int
     done: bool
+
+    @property
+    def coin(self) -> int:
+        """Return the coin it pays each time it's done (by its rarity, as on the desktop)."""
+        return coin_for(self.rarity)
 
     @property
     def hold_ms(self) -> int:

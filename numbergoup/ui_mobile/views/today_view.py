@@ -9,11 +9,14 @@ from numbergoup.palette import rarity_colour
 from numbergoup.ui_mobile.today import Today, TodayTask
 from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.wording.coin import coin_text
 
 
 def outcome_text(item: TodayTask, outcome: Outcome) -> str:
-    """Return the message after completing a task, such as ``+40 XP · Level 8!``."""
+    """Return the message after completing a task, such as ``Run: +40 XP · +🪙 4``."""
     message = f"{item.title}: +{outcome.xp} XP"
+    if outcome.coin:
+        message += f"  ·  +{coin_text(outcome.coin)}"
     if outcome.character_level_up:
         message += f"  ·  Level {outcome.character_level_up}!"
     return message

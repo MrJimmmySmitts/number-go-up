@@ -225,5 +225,5 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      desktop in phase 1; their ledger entries keep.
    - Steps, each a commit with tests: (6a) Side Quests and coin in the top bar (built:
      the Tavern tab is Side Quests, the Taproom's words are gone from the app, and the
-     games' icons are with the arcade's words); (6b) coin on tasks and completions; (6c)
+     games' icons are with the arcade's words); (6b) coin on tasks and completions (built); (6c)
      the Town Square tab and the board's three views.

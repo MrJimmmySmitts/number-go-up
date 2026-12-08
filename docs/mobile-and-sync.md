@@ -148,7 +148,7 @@ later, on the same Wi-Fi:
 - **Screens (`ui_mobile/views/`):** `login_view` (a welcome screen with no profiles, else
   the password), `link_view` (type the code; the computer's address if it can't be found),
   `today_view` (level and XP, today's journal with a line to add to it, quick add, duties and
-  daily tasks to press and hold, and what's done today with Undo), `quests_view` (Side
+  daily tasks to press and hold, each with its XP and coin, and what's done today with Undo), `quests_view` (Side
   Quests: the games as cards, each with its record and Play), `records_view`, and `app` (the
   shell: the coin, Sync and Lock in the top bar, Today, Side Quests and Records along the
   bottom). `hold` is the

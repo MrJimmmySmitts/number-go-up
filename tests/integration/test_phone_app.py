@@ -325,9 +325,9 @@ class ScreenTests(unittest.TestCase):
         from numbergoup.ui_mobile.views.today_view import outcome_text
 
         item = TodayTask(1, "Run", Rarity.RARE, 40, 3, False)
-        self.assertEqual(subtitle(item), "Rare  ·  +40 XP  ·  ▲ 3")
+        self.assertEqual(subtitle(item), "Rare  ·  +40 XP  ·  🪙 6  ·  ▲ 3")
         outcome = Outcome(40, 4, 0, 8, [])
-        self.assertEqual(outcome_text(item, outcome), "Run: +40 XP  ·  Level 8!")
+        self.assertEqual(outcome_text(item, outcome), "Run: +40 XP  ·  +🪙 4  ·  Level 8!")
         self.assertEqual(
             sync_text(SyncResult("x", "Desk", 0, 0, 0)), "Synced with Desk: nothing new."
         )

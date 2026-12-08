@@ -11,14 +11,15 @@ from sketchkit.palette import Palette
 
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_mobile.today import TodayTask
+from numbergoup.wording.coin import coin_text
 
 FRAME_SECONDS = 0.016
 RING_SIZE = 34
 
 
 def subtitle(item: TodayTask) -> str:
-    """Return a task row's second line, such as ``Rare · +40 XP · ▲ 3``."""
-    parts = [item.rarity.label, f"+{item.reward} XP"]
+    """Return a task row's second line, such as ``Rare · +40 XP · 🪙 4 · ▲ 3``."""
+    parts = [item.rarity.label, f"+{item.reward} XP", coin_text(item.coin)]
     if item.streak:
         parts.append(f"▲ {item.streak}")
     return "  ·  ".join(parts)

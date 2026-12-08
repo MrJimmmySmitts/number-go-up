@@ -344,8 +344,8 @@ building it: [docs/install-android.md](docs/install-android.md). The design:
 - To give a computer a profile made on the phone: on the desktop's list of profiles, **Add a
   profile from a phone** shows a code; on the phone, **⋮**, **Add to a computer** and type
   it. Unlock it on the computer with the phone's password; then they sync.
-- The phone has coin in its top bar; Today (press and hold to complete), quick add, a journal
-  line, level and XP; Side Quests (the games as cards: Expeditions (Explore or Classic, with Prizes; arrow
+- The phone has coin in its top bar; Today (press and hold to complete; each task shows its
+  XP and coin, and says what it paid), quick add, a journal line, level and XP; Side Quests (the games as cards: Expeditions (Explore or Classic, with Prizes; arrow
   buttons), Magical Locks (tap to seal, press and hold to dissipate, drag and pinch to move
   and zoom), Brick Breaker (Forge or Classic, with Prizes; slide along the strip to move, tap to serve, Quench), Dungeon Delve (Delve or Classic; hold either
   half of the table to flip, hold Launch, tap Nudge), the Greenhouse (tap a supply,

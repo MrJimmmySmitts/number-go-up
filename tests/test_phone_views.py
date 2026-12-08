@@ -172,6 +172,10 @@ class TodayScreenTests(PhoneTestCase):
         self.today._quick_add()
         self.assertEqual(self.host.toasts[-1], "Added.")
         self.assertIn("Juggle three balls", texts(self.today.control))
+        from numbergoup.ui_mobile.views.hold import subtitle
+
+        juggle = next(i for i in self.companion.today().daily if i.title == "Juggle three balls")
+        self.assertIn(subtitle(juggle), texts(self.today.control), "each row shows its coin")
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         self.today._complete(dishes)
         self.assertEqual(self.host.shown, [("coin",)], "the top bar's coin changes")
@@ -187,7 +191,10 @@ class TodayScreenTests(PhoneTestCase):
 
         item = TodayTask(1, "Run", Rarity.RARE, 40, 0, False)
         plain = Outcome(40, 4, 0, None, [])
-        self.assertEqual(outcome_text(item, plain), "Run: +40 XP", "no stats to level up")
+        self.assertEqual(outcome_text(item, plain), "Run: +40 XP  ·  +🪙 4", "XP and coin")
+        unpaid = Outcome(40, 0, 0, None, [])
+        self.assertEqual(outcome_text(item, unpaid), "Run: +40 XP", "no coin, no mention")
+        self.assertEqual(item.coin, 6, "a rare task's coin, as on the desktop")
         with mock.patch.object(self.companion, "complete", side_effect=UserError("Gone.")):
             self.today._complete(item)
         self.assertEqual(self.host.toasts[-1], "Gone.")
