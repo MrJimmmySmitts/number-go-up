@@ -2,7 +2,7 @@
 
 :class:`Screens` is the part of the app that swaps what's on the page, with its
 top and bottom bars: the profile screens have none, the open profile's three
-tabs (Today, Side Quests, Records) have both, and a game has a back arrow to
+tabs (Town Square, Side Quests, Records) have both, and a game has a back arrow to
 Side Quests. Leaving a game stops its clock. The top bar shows the coin there
 is to spend, as the desktop's title bar does.
 """
@@ -26,7 +26,8 @@ from numbergoup.ui_mobile.views.quests_view import TITLE as SIDE_QUESTS
 from numbergoup.ui_mobile.views.quests_view import SideQuestsScreen
 from numbergoup.ui_mobile.views.records_view import RecordsScreen
 from numbergoup.ui_mobile.views.shed_view import shed_screen
-from numbergoup.ui_mobile.views.today_view import TodayScreen
+from numbergoup.ui_mobile.views.square_view import TITLE as TOWN_SQUARE
+from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 from numbergoup.wording.coin import coin_text
 
 QUESTS = 1  # the Side Quests tab
@@ -100,7 +101,7 @@ class Screens(AppCore):
         profile = self._companion.profile
         self._start_sounds()
         self._start_syncing()
-        self._screens = [TodayScreen(self), SideQuestsScreen(self), RecordsScreen(self)]
+        self._screens = [TownSquareScreen(self), SideQuestsScreen(self), RecordsScreen(self)]
         self._coin = ft.Text("", tooltip=COIN_TIP, weight=ft.FontWeight.W_600)
         self._page.appbar = ft.AppBar(
             title=ft.Text(profile.name if profile else APP_NAME),
@@ -126,8 +127,8 @@ class Screens(AppCore):
         )
         self._page.navigation_bar = ft.NavigationBar(
             destinations=[
-                ft.NavigationBarDestination(icon=ft.Icons.TODAY, label="Today"),
-                ft.NavigationBarDestination(icon=ft.Icons.SPORTS_ESPORTS, label="Side Quests"),
+                ft.NavigationBarDestination(icon=ft.Icons.HOLIDAY_VILLAGE, label=TOWN_SQUARE),
+                ft.NavigationBarDestination(icon=ft.Icons.SPORTS_ESPORTS, label=SIDE_QUESTS),
                 ft.NavigationBarDestination(icon=ft.Icons.EMOJI_EVENTS, label="Records"),
             ],
             selected_index=tab,

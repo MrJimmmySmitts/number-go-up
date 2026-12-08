@@ -1,4 +1,10 @@
-"""The Today screen: level and XP, today's journal, quick add, and tasks to hold."""
+"""The Town Square tab: level and XP, today's journal, quick add, and the Adventurer's Board.
+
+The board has the desktop's Daily / Weekly / Challenges switch, and the phone
+remembers its view on its own. Tasks that can be done now are held to complete;
+a weekly duty due another day is shown with its badge, as on the desktop. Done
+today stays at the foot, with Undo.
+"""
 
 from __future__ import annotations
 
@@ -6,10 +12,24 @@ import flet as ft
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.palette import rarity_colour
+from numbergoup.ui_mobile.board import DAILY, WEEKLY, WeekDuty
 from numbergoup.ui_mobile.today import Today, TodayTask
+from numbergoup.ui_mobile.views.board_view import (
+    ALL_DONE_DUTIES,
+    NO_CHALLENGES,
+    NO_DUTIES,
+    badge,
+    badge_colour,
+    new_set_button,
+    view_switch,
+    waiting_row,
+)
 from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.wording.coin import coin_text
+
+TITLE = "Town Square"
+ALL_DONE_DAILY = "Everything's done for today."
 
 
 def outcome_text(item: TodayTask, outcome: Outcome) -> str:
@@ -32,8 +52,8 @@ def summary_text(today: Today) -> str:
     return "  ·  ".join(parts)
 
 
-class TodayScreen:
-    """The Today tab; :meth:`refresh` redraws it from the open profile."""
+class TownSquareScreen:
+    """The Town Square tab; :meth:`refresh` redraws it from the open profile."""
 
     def __init__(self, host: ScreenHost) -> None:
         """Build the (empty) screen; call :meth:`refresh` to fill it."""
@@ -51,33 +71,71 @@ class TodayScreen:
 
     def refresh(self) -> None:
         """Redraw everything from the open profile."""
-        today = self.host.companion.today()
-        colours = self.host.colours
-        controls: list[ft.Control] = [self._character(today)]
-        controls.append(self._journal(today))
-        controls.append(self.add_field)
-        for heading, items in (("Duties today", today.duties), ("Daily", today.daily)):
-            if items:
-                controls.append(_heading(heading, colours.muted))
-                controls += [
-                    hold_row(
-                        self.host.page,
-                        item,
-                        colours,
-                        self._complete,
-                        self._too_soon,
-                        on_press=self._charge,
-                        on_let_go=self.host.sounds.stop,
-                    )
-                    for item in items
-                ]
-        if not today.duties and not today.daily:
-            controls.append(ft.Text("Everything's done for today.", color=colours.muted))
+        companion = self.host.companion
+        today = companion.today()
+        view = companion.board_view()
+        controls: list[ft.Control] = [
+            self._character(today),
+            self._journal(today),
+            self.add_field,
+            view_switch(view, self._choose),
+        ]
+        if view == DAILY:
+            controls += self._daily(today)
+        elif view == WEEKLY:
+            controls += self._weekly()
+        else:
+            controls += self._challenges()
         if today.done:
-            controls.append(_heading("Done today", colours.muted))
+            controls.append(_heading("Done today", self.host.colours.muted))
             controls += [self._done_row(item) for item in today.done]
         self.list.controls = controls
         self.host.page.update()
+
+    # ----- the board's views -----
+
+    def _daily(self, today: Today) -> list[ft.Control]:
+        if not today.duties and not today.daily:
+            return [self._note(ALL_DONE_DAILY)]
+        controls: list[ft.Control] = []
+        for heading, items in (("Duties today", today.duties), ("Daily", today.daily)):
+            if items:
+                controls.append(_heading(heading, self.host.colours.muted))
+                controls += [self._held(item) for item in items]
+        return controls
+
+    def _weekly(self) -> list[ft.Control]:
+        board = self.host.companion.board()
+        if not board.week:
+            return [self._note(ALL_DONE_DUTIES if board.any_duties else NO_DUTIES)]
+        return [self._duty(duty) for duty in board.week]
+
+    def _challenges(self) -> list[ft.Control]:
+        board = self.host.companion.board()
+        rows = [self._held(item) for item in board.challenges]
+        return [*(rows or [self._note(NO_CHALLENGES)]), new_set_button(self._new_set)]
+
+    def _duty(self, duty: WeekDuty) -> ft.Control:
+        colours = self.host.colours
+        if duty.due:
+            return waiting_row(duty, colours, self._not_yet)
+        return ft.Column(
+            [badge(duty.badge, badge_colour(duty, colours)), self._held(duty.task)], spacing=4
+        )
+
+    def _held(self, item: TodayTask) -> ft.Control:
+        return hold_row(
+            self.host.page,
+            item,
+            self.host.colours,
+            self._complete,
+            self._too_soon,
+            on_press=self._charge,
+            on_let_go=self.host.sounds.stop,
+        )
+
+    def _note(self, text: str) -> ft.Control:
+        return ft.Text(text, color=self.host.colours.muted)
 
     # ----- parts -----
 
@@ -152,6 +210,18 @@ class TodayScreen:
         else:
             self.host.sounds.stop()
         self.refresh()
+
+    def _choose(self, view: str) -> None:
+        self.host.companion.set_board_view(view)
+        self.refresh()
+
+    def _new_set(self) -> None:
+        if self.host.attempt(self.host.companion.new_challenges):
+            self.host.toast("A new set of challenges.")
+        self.refresh()
+
+    def _not_yet(self, duty: WeekDuty) -> None:
+        self.host.toast(f"{duty.task.title} {duty.due}.")
 
     def _too_soon(self) -> None:
         self.host.toast("Keep holding until the ring fills.")

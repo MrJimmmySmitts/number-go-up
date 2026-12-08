@@ -267,7 +267,7 @@ class ScreenTests(unittest.TestCase):
         from numbergoup.ui_mobile.views.link_view import link_screen
         from numbergoup.ui_mobile.views.login_view import login_screen
         from numbergoup.ui_mobile.views.records_view import RecordsScreen
-        from numbergoup.ui_mobile.views.today_view import TodayScreen
+        from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 
         welcome = texts(login_screen(self.host))
         self.assertTrue(any("Make a profile here" in t for t in welcome), welcome)
@@ -293,7 +293,7 @@ class ScreenTests(unittest.TestCase):
         allo = next(p.id for p in self.companion.profiles() if p.name == "Allo")
         self.companion.unlock(allo, PASSWORD)
 
-        today = TodayScreen(self.host)
+        today = TownSquareScreen(self.host)
         today.refresh()
         shown = texts(today.control)
         self.assertTrue(any(t.startswith("Level 1") for t in shown), shown)
@@ -322,7 +322,7 @@ class ScreenTests(unittest.TestCase):
         from numbergoup.sync.session import SyncResult
         from numbergoup.ui_mobile.views.app_parts.syncing import sync_text
         from numbergoup.ui_mobile.views.hold import hold_row, subtitle
-        from numbergoup.ui_mobile.views.today_view import outcome_text
+        from numbergoup.ui_mobile.views.square_view import outcome_text
 
         item = TodayTask(1, "Run", Rarity.RARE, 40, 3, False)
         self.assertEqual(subtitle(item), "Rare  ·  +40 XP  ·  🪙 6  ·  ▲ 3")

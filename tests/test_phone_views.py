@@ -154,13 +154,13 @@ class HoldRowTests(PhoneTestCase):
         self.assertEqual(self.ring.value, 0)
 
 
-class TodayScreenTests(PhoneTestCase):
+class TownSquareScreenTests(PhoneTestCase):
     def setUp(self) -> None:
         super().setUp()
-        from numbergoup.ui_mobile.views.today_view import TodayScreen
+        from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 
         self.companion.unlock(self.make_profile(), PASSWORD)
-        self.today = TodayScreen(self.host)
+        self.today = TownSquareScreen(self.host)
         self.today.refresh()
 
     def test_journal_quick_add_and_undo(self) -> None:
@@ -187,7 +187,7 @@ class TodayScreenTests(PhoneTestCase):
 
     def test_a_plain_completion_and_a_failed_one(self) -> None:
         from numbergoup.domain.progress import Outcome
-        from numbergoup.ui_mobile.views.today_view import outcome_text
+        from numbergoup.ui_mobile.views.square_view import outcome_text
 
         item = TodayTask(1, "Run", Rarity.RARE, 40, 0, False)
         plain = Outcome(40, 4, 0, None, [])

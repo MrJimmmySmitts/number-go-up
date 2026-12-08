@@ -1,8 +1,9 @@
-"""The everyday screens' actions: Today, Records, the journal, and sound.
+"""The everyday screens' actions: the Town Square and its board, Records, the journal, sound.
 
-:class:`Everyday` is the part of the companion the Today and Records screens
-and the top bar's sound button use: what they show, completing and undoing
-tasks, adding one or a journal bullet, and the open profile's sound setting.
+:class:`Everyday` is the part of the companion the Town Square and Records screens
+and the top bar's sound button use: what they show, the board's view and a new set
+of challenges, completing and undoing tasks, adding one or a journal bullet, and the
+open profile's sound setting.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
 from numbergoup.service.book import Book
 from numbergoup.sound import MAX_VOLUME, clamp_volume
+from numbergoup.ui_mobile.board import VIEW_SETTING, Board, board_of, view_or_daily
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
 from numbergoup.ui_mobile.today import Today, records_of, today_of
 
@@ -42,8 +44,24 @@ class Everyday(OpenProfile):
         self._change(lambda book: book.set_setting(SOUND_SETTING, on))
 
     def today(self) -> Today:
-        """Return what the Today screen shows."""
+        """Return what the Town Square shows above its board, and the board's Daily view."""
         return self._with_book(today_of)
+
+    def board(self) -> Board:
+        """Return the board's Weekly and Challenges views."""
+        return self._with_book(board_of)
+
+    def board_view(self) -> str:
+        """Return the board's view on this phone (one of ``BOARD_VIEWS``), at first Daily."""
+        return self._with_book(lambda book: view_or_daily(book.setting(VIEW_SETTING, None)))
+
+    def set_board_view(self, view: str) -> None:
+        """Remember ``view`` as the board's view on this phone (anything else reads as Daily)."""
+        self._with_book(lambda book: book.set_setting(VIEW_SETTING, view_or_daily(view)))
+
+    def new_challenges(self) -> None:
+        """Deal a new set of today's challenges (the computer deals the same set)."""
+        self._change(lambda book: book.challenges.reroll())
 
     def records(self) -> list[tuple[str, str]]:
         """Return what the Records screen shows."""

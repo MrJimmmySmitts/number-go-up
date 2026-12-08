@@ -147,10 +147,15 @@ later, on the same Wi-Fi:
 ### The companion app (phase 6)
 - **Screens (`ui_mobile/views/`):** `login_view` (a welcome screen with no profiles, else
   the password), `link_view` (type the code; the computer's address if it can't be found),
-  `today_view` (level and XP, today's journal with a line to add to it, quick add, duties and
-  daily tasks to press and hold, each with its XP and coin, and what's done today with Undo), `quests_view` (Side
+  `square_view` (the Town Square: level and XP, today's journal with a line to add to it,
+  quick add, and the Adventurer's Board with the desktop's Daily / Weekly / Challenges
+  switch: today's duties and daily tasks, the week's duties marked Today, their day or
+  Missed, or today's challenges with New set; tasks that can be done now are pressed and
+  held, each with its XP and coin; what's done today stays at the foot with Undo; the
+  phone keeps its own view), `board_view` (the switch, badges and a duty due another
+  day), `quests_view` (Side
   Quests: the games as cards, each with its record and Play), `records_view`, and `app` (the
-  shell: the coin, Sync and Lock in the top bar, Today, Side Quests and Records along the
+  shell: the coin, Sync and Lock in the top bar, the Town Square, Side Quests and Records along the
   bottom). `hold` is the
   press-and-hold row; its ring fills over the same time as on the desktop. Screens take a
   small `views.host.ScreenHost`, as on the desktop.

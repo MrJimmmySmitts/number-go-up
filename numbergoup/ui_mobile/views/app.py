@@ -1,4 +1,6 @@
-"""The phone app (Flet): login, making or linking a profile, then Today, Side Quests and Records.
+"""The phone app (Flet): login, making or linking a profile, then three tabs.
+
+The tabs are the Town Square, Side Quests and Records.
 
 :class:`PhoneApp` is the :class:`~numbergoup.ui_mobile.views.host.ScreenHost`
 the screens use. Everything about profiles, pairing and syncing is in

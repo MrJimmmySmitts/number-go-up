@@ -1,4 +1,7 @@
-"""What the phone's screens show, as plain data (no toolkit), read from a :class:`Book`."""
+"""What the phone's screens show, as plain data (no toolkit), read from a :class:`Book`.
+
+Done today lists the duties, daily tasks and challenges done today, each once.
+"""
 
 from __future__ import annotations
 
@@ -54,7 +57,8 @@ class Today:
     done: list[TodayTask]
 
 
-def _item(state: TaskState, done: bool) -> TodayTask:
+def item_of(state: TaskState, done: bool) -> TodayTask:
+    """Return ``state`` as a task on the phone's screens."""
     task = state.task
     return TodayTask(task.id, task.title, task.rarity, state.reward, state.streak, done)
 
@@ -72,11 +76,15 @@ def today_of(book: Book) -> Today:
     for duty in duties:
         if duty.done and duty.task.id not in seen:
             seen.add(duty.task.id)
-            done.append(_item(duty.state, True))
+            done.append(item_of(duty.state, True))
     for state in daily:
         if state.done_today and state.task.id not in seen:
             seen.add(state.task.id)
-            done.append(_item(state, True))
+            done.append(item_of(state, True))
+    for state in book.challenges.today():
+        if state.done_today and state.task.id not in seen:
+            seen.add(state.task.id)
+            done.append(item_of(state, True))
     return Today(
         level=character.level,
         title=character_title(character.level),
@@ -88,8 +96,8 @@ def today_of(book: Book) -> Today:
         xp_today=xp,
         journal=[entry.text for entry in book.journal.entries_on(today)],
         journal_tier=journal.tier,
-        duties=[_item(d.state, False) for d in duties if not d.done],
-        daily=[_item(s, False) for s in daily if not s.done_today],
+        duties=[item_of(d.state, False) for d in duties if not d.done],
+        daily=[item_of(s, False) for s in daily if not s.done_today],
         done=done,
     )
 
