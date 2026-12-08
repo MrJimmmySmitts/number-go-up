@@ -9,7 +9,7 @@ from numbergoup.service.taproom import TaproomState
 from numbergoup.wording.coin import coin_text
 
 GAME_ICONS = {
-    Cabinet.SNAKE: "🐍",
+    Cabinet.SNAKE: "🧭",
     Cabinet.MINES: "🔐",
     Cabinet.BRICKS: "🧱",
     Cabinet.PINBALL: "🪐",

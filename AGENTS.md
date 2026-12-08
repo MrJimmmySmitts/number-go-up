@@ -33,8 +33,12 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
   and phone screen are the app's pages) and
   [magical-locks](https://github.com/MrJimmmySmitts/magical-locks) (`magicallocks`, once
   Minesweeper: `numbergoup/shelf/mines` gives it the character's level as the
-  arcanist's and the sizes won before). `task setup:forge`, `task setup:greenhouse` and
-  `task setup:locks` install them editable from beside this repository, to change both.
+  arcanist's and the sizes won before) and
+  [expeditions](https://github.com/MrJimmmySmitts/expeditions) (`expeditions`, once
+  Snake: `numbergoup/shelf/snake` gives it the character's level, what's worn and the
+  prize boxes). `task setup:forge`, `task setup:greenhouse`, `task setup:locks` and
+  `task setup:expeditions` install them editable from beside this repository, to change
+  both.
 - `tests/`: the app's tests; `tests/integration/`: phone and computer together. The
   libraries' tests are in alloworld-kits.
 - `tools/`: builds, previews, the benchmark, and `tools/audit/`.

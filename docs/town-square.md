@@ -129,7 +129,27 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      - Built: [magical-locks](https://github.com/MrJimmmySmitts/magical-locks) (0.1.0),
        pinned by its release tag (v0.1.0). The app's own Minesweeper rules and drawing
        are gone; `shelf/mines` makes its locks.
-   - **5d. Expeditions** (Snake).
+   - **5d. Expeditions** (Snake), done. Decided 2026-12-08:
+     - Its own repository, `expeditions`: Snake's open world as a party of adventurers
+       in single file, each cell an adventurer (the leader in front; a ration recruits
+       one, a bump or a bite loses the last). The whole cast is the wilderness's: supply
+       caches, boulders, brambles, locked gates and vines; wolf pups, giant beetles,
+       crows, goblin thieves and the troll; rations, berries, feasts, battle tonics,
+       shields and trinkets; the camp, and the standing stones, the abandoned camp, the
+       goblin warren and the troll's lair. The rules are unchanged. The stats are Might,
+       Armour, Reflex, Renown and Stealth.
+     - **Classic** stays beside Explore, with its own best.
+     - **Party levels** of its own: each expedition earns a point for each ring reached
+       and 2 for each chest (the classic earns none), up to level 13, every stat at its
+       most.
+     - In the app the character's level is the party's, the cosmetics worn are its
+       outfit (Snake's slots are named Party, Leader, Rations, Ground, Trail and Fall),
+       and each new ring and chest still earns a prize box. The cabinet is called
+       **Expeditions** now, with a compass; its key stays `snake`, and Explore keeps the
+       levels' key, so the best scores carry on.
+     - Built: [expeditions](https://github.com/MrJimmmySmitts/expeditions), pinned by
+       commit until its first tag. The app's own Snake rules and drawing are gone;
+       `shelf/snake` makes its games.
    - **5e. Dungeon Delve** (Pinball); needs a design first.
    - **5f. Arcane Supplies** (the Storefront); needs a design first.
 6. **The phone.** The Town Square, the board, the calendar and the budget on Android.

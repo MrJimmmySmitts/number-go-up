@@ -312,7 +312,7 @@ class WordingTests(unittest.TestCase):
     def test_what_a_box_held(self) -> None:
         from numbergoup.service.prizes import Opened
 
-        self.assertEqual(opened_text(Opened(GOLD, 0)), "You got Gold (Legendary body)!")
+        self.assertEqual(opened_text(Opened(GOLD, 0)), "You got Gold (Legendary party)!")
         self.assertEqual(opened_text(Opened(MOSS, 1)), "Moss again: +1 shard.")
 
 

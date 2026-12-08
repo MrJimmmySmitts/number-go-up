@@ -34,7 +34,7 @@ LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
 # phone screens come: the Greenhouse's is the app's.)
 LIBRARIES = (
     "arcadekit", "sketchkit", "sealbox", "savekit", "arcadeshell", "theforge", "greenhouse",
-    "magicallocks",
+    "magicallocks", "expeditions",
 )  # fmt: skip
 LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt", "desktop")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}

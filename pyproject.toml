@@ -17,6 +17,8 @@ dependencies = [
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.1.1",
     "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.1.0",
     "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.1.0",
+    # Expeditions (Snake), by commit until its first tag.
+    "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@2f37def568cf267a68ac0c6ce3e2ecaafe22861f",
 ]
 
 [project.optional-dependencies]
@@ -31,7 +33,7 @@ extend-include = ["*.pyw"]
 extend-exclude = [
     "tests/fixtures", "mobile/build", "mobile/src/numbergoup", "mobile/src/arcadekit",
     "mobile/src/sketchkit", "mobile/src/sealbox", "mobile/src/arcadeshell", "mobile/src/theforge",
-    "mobile/src/savekit", "mobile/src/greenhouse", "mobile/src/magicallocks",
+    "mobile/src/savekit", "mobile/src/greenhouse", "mobile/src/magicallocks", "mobile/src/expeditions",
 ]
 
 [tool.ruff.lint]
@@ -63,7 +65,7 @@ explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true
 check_untyped_defs = true
-exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell|theforge|savekit|greenhouse|magicallocks)/"]
+exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell|theforge|savekit|greenhouse|magicallocks|expeditions)/"]
 
 # The unsafe-pattern scan (task audit:bandit). Ruff's S rules are bandit's, run on every
 # lint; bandit itself runs too, for its own report and the checks ruff hasn't taken on.

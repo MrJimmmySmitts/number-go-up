@@ -152,7 +152,7 @@ class ArcadeTests(unittest.TestCase):
     def test_a_game_opens_from_its_card_and_waits_for_the_first_move(self) -> None:
         self.open()
         self.assertTrue(self.window.game_open)
-        self.assertIn("Snake", self.page.title.text())
+        self.assertIn("Expeditions", self.page.title.text())
         self.assertIn("Left and right steer", self.page.controls.text())
         self.assertEqual(self.view.note(), "Press a key to start")
         self.run_for(1.0)
@@ -248,23 +248,24 @@ class ArcadeTests(unittest.TestCase):
         self.window.open_game(Cabinet.SNAKE)
         self.assertTrue(present(self.window.pages).game.isVisible())
 
-    def test_the_open_world_takes_the_snake_from_the_level(self) -> None:
-        from numbergoup.games.snake_levels.modes import EXPLORE
-        from numbergoup.games.snake_levels.roam import Roam
+    def test_the_open_world_takes_the_party_from_the_level(self) -> None:
+        from expeditions.wild.expedition import Expedition
+
         from numbergoup.service.arcade import variant_setting
         from numbergoup.shelf import snake
+        from numbergoup.shelf.snake import EXPLORE
 
         self.book.set_setting(variant_setting(Cabinet.SNAKE), EXPLORE)
         level = mock.patch.object(self.book.arcade, "level", return_value=4)
         with mock.patch.dict(shelf_of(), {Cabinet.SNAKE: snake.SPEC}), level as asked:
             self.open()
             game = self.view.game
-            assert isinstance(game, Roam)
+            assert isinstance(game, Expedition)
             self.assertEqual(game.stats.level, 4)
             asked.return_value = 5
             self.page.new_game()
             again = self.view.game
-            assert isinstance(again, Roam)
+            assert isinstance(again, Expedition)
             self.assertEqual(again.stats.level, 5, "read again for each new game")
         asked.assert_called_with()
 
@@ -320,8 +321,9 @@ class ArcadeTests(unittest.TestCase):
         self.assertFalse(dialog.buttons["snake.gold"].isEnabled(), "too dear")
 
     def test_snake_is_on_the_shelf_and_plays(self) -> None:
+        from expeditions.classic import Snake
+
         from numbergoup.games.arcade.variants import CLASSIC
-        from numbergoup.games.snake import Snake
         from numbergoup.service.arcade import variant_setting
         from numbergoup.shelf import snake
 

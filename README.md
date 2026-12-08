@@ -120,26 +120,28 @@ real tasks do.
   task takes it back. Tasks still give XP too, for your one character level.
 - **Side Quests.** The games, as a panel of cards a page at a time (like the task boards),
   each with its record; the whole card is the button (a pointing hand, a › by the name, and
-  a highlight on hover), and it fits the panel's height: Snake, Magical Locks (once Minesweeper), Brick Breaker,
+  a highlight on hover), and it fits the panel's height: Expeditions (once Snake), Magical Locks (once Minesweeper), Brick Breaker,
   Pinball, the Greenhouse (once the Garden Shed) and the Storefront. They're being re-themed for the Town Square in turn
   (Expeditions, Magical Locks, The Forge, Dungeon Delve, the Greenhouse and Arcane
-  Supplies). Your character level makes the games that grow (Snake's open world and the
-  forge) stronger.
-  **Snake** is ready. **Explore**, its main mode, is a roguelike with no borders: the world
-  goes on in every way and gets harder each ring further out from the den where a run
-  starts. Length is health, so running into something costs a cell (turn away, or keep
-  going to bash it), enemies bite the tail, and apples don't grow back, so keep moving.
-  Besides apples there are bread crusts and golden apples, and pickups that help for a
-  few seconds, their time shown under the view: a chilli (bumps are free and the bite
-  twice as hard), a thimble (the next three bites or bumps are blocked) and cheese (mice
-  and moths keep off). Further out, now and then a chunk is a handmade **landmark** (the
-  stone garden, the pantry, the mouse hole, the robot vacuum's lair) with a chest behind
-  locked doors and the keys to reach it; a lock costs nothing to run into.
-  **Classic** is the old game: steer with the arrow keys or WASD, eat apples to grow, and
-  don't hit the walls or yourself.
-  Each new ring reached and each chest opened earns a **prize box**: **Prizes** opens it into a cosmetic for Snake
-  (placeholder colours for now), shows the odds, and lets you wear what you own or buy
-  one with the shards a duplicate turns into.
+  Supplies). Your character level makes the games that grow (Expeditions and the forge) stronger.
+  **Expeditions** (once Snake) is ready: lead a party of adventurers in single file out
+  into the wilderness. **Explore**, its main mode, is a roguelike with no borders: the
+  world goes on in every way and gets harder each ring further out from the camp where a
+  run starts. The party is your health, so running into something costs the adventurer at
+  the back (turn away, or keep going to bash it), wolves, crows and goblin thieves take
+  stragglers, and rations don't grow back, so keep moving. Besides rations there are
+  berries and feasts, and pickups that help for a few seconds, their time shown under the
+  view: a battle tonic (bumps are free and the party hits twice as hard), a shield (the
+  next three blows or bumps are blocked) and a trinket (goblins and crows keep off).
+  Further out, now and then a chunk is a handmade **landmark** (the standing stones, the
+  abandoned camp, the goblin warren, the troll's lair) with a chest behind locked gates
+  and the keys to reach it; a gate costs nothing to run into. **Classic** is the old
+  snake game: steer with the arrow keys or WASD, pick up rations to grow, and don't hit
+  the walls or yourselves. Each new ring reached and each chest opened earns a **prize
+  box**: **Prizes** opens it into a cosmetic for the party (placeholder colours for now),
+  shows the odds, and lets you wear what you own or buy one with the shards a duplicate
+  turns into. It's a game of its own too, in
+  [expeditions](https://github.com/MrJimmmySmitts/expeditions).
   **Magical Locks** (once Minesweeper) is ready too: click a rune stone to dissipate it,
   right-click to seal a trap, click a number to clear round it; pick the padlock, chest,
   door or vault, and beat your best time. Your level opens the bigger locks (a size you've
@@ -248,7 +250,7 @@ another module's private names.
 | 1 | `catalogue` | Loads the default tasks (the routine survey's ideas) from `data/catalogue.txt` (edit tasks there, not in code) |
 | 1 | `palette` | Light and dark palettes (sketchkit's `Palette`) and rarity colours, shared by the UI and tools |
 | 1 | `square/` | The Town Square's layout (no toolkit): `layout` (the grid, sizes, kinds of panel, named placements, the default), `arrange` (moving, resizing, adding and removing copies), `stored` (saving it, and reading older formats) |
-| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (the legacy takings and tiers), `upgrades`, `cabinets` (the six games), `snake`, `snake_levels/` (Snake's open world: `stats` (from the character's level), `things` (the cast), `enemies`, `pickups` (what the snake eats, and what each gives), `effects` (the timed effects on the snake), `crawl` (the snake's own rules), `maps` (chunk maps and the den), `landmarks` (the handmade chunks with a chest), `chunks` (chunks made by ring), `world` (the chunks a run has found, as it left them), `view` (what's on screen), `roam` (the open world's rules), `modes` (Explore and Classic, Snake's variants, and the boxes earned)), `pinball`, `store` (and `store_layout`: the computer's and the phone's layouts), `arcade/` (`scores`: finished games, best scores; `variants`: the classic's key; `player`: what a player brings to a game, their level, what's worn and the variants won), `prizes/` (`catalogue`: the cosmetics, odds and shards; `collection`: boxes, cosmetics, shards and what's worn, worked out from the ledger); the games are built on the `arcadekit` library (Snake's stats rise with its `growth`), Brick Breaker is The Forge's own game (`theforge`), the Greenhouse is its own (`greenhouse`), and so is Magical Locks (`magicallocks`, once Minesweeper) |
+| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (the legacy takings and tiers), `upgrades`, `cabinets` (the six games), `pinball`, `store` (and `store_layout`: the computer's and the phone's layouts), `arcade/` (`scores`: finished games, best scores; `variants`: the classic's key; `player`: what a player brings to a game, their level, what's worn and the variants won), `prizes/` (`catalogue`: the cosmetics, odds and shards; `collection`: boxes, cosmetics, shards and what's worn, worked out from the ledger); the games are built on the `arcadekit` library, Snake is Expeditions' own game (`expeditions`), Brick Breaker is The Forge's own game (`theforge`), the Greenhouse is its own (`greenhouse`), and so is Magical Locks (`magicallocks`, once Minesweeper) |
 | 1 | `sealing` | The app's sealed format (magic bytes, recovery-key label) for the `sealbox` library, which does the encryption |
 | 2 | `storage/` | `database` (the core: plain or encrypted, `connection`, `transaction()`, backups), `schema` (schema v11 and migrations), `retag` (moving built-in tasks onto the new stats), `stamps` (uids, change stamps and tombstones, for sync), `legacy` (Daybook import), `files`, and one store per area: `journal`, `tasks`, `logs`, `notes`, `events` (the calendar's), `budget` (its categories and entries), `settings`, `ledger` (the games) |
 | 3 | `sync/` | Merging two copies of a profile: `changes` (rows as plain data, read since a stamp), `merge` (newest stamp wins, tombstones), `peers` (linked devices and how far each has synced); over Wi-Fi: `channel` (sealed messages), `handshake`, `session`, `pairing` (one-time codes, invites), `server` (the desktop), `client` (the phone), `receiver` (the computer taking a profile made on a phone), `discovery` (UDP) |
@@ -256,8 +258,8 @@ another module's private names.
 | 4 | `service/` | One service per area: `journal`, `tasks`, `routine` (the routine survey), `challenges`, `notes`, `calendar` (each day's events, duties due, tasks done and journal; adding events), `budget` (the plan, money in and out, a month), `progress` (the character level, records, what a change earned), `taproom` (coin; the legacy takings and upgrades), `arcade` (finished games, best scores, the level games are made with), `shed` (the Greenhouse, over its own `greenhouse` package: its entries in the ledger, the character's level as the gardener's), `prizes` (earning, opening, buying and wearing cosmetics), sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync |
 | 4 | `sound` | Generated effect WAVs, volume, `SoundPlayer`, and `DesktopOutput` (the phone plugs in its own output) |
 | 5 | `wording/` | Words and icons shared by both UIs (no toolkit): `coin`, `taproom` (takings, the games' icons), `arcade` (finished games, records; times are arcadeshell's `clock_text`), `prizes` (the Prizes window's words and rows) |
-| 6 | `drawing/` | The games drawn, shared by both UIs (no toolkit), against sketchkit's `Sketch` interface: `snake`, `snake_levels` (the open world in view, and either of Snake's variants), `snake_look` (Snake's colours, from the theme and what's worn), `pinball`, `store` |
-| 7 | `shelf/` | The built games, for both UIs (no toolkit): one arcadeshell `GameSpec` per game (`snake`, `mines` (Magical Locks' spec in Minesweeper's cabinet, with the character's level as the arcanist's and the sizes won staying open), `bricks` (The Forge's spec in Brick Breaker's cabinet, with the character's level, what's worn and the prize boxes), `pinball`, `store`, with the keys and the phone's touches and help), `named` (a spec's key, name, icon and clock, from its cabinet); `SHELF` (the desktop's), `PHONE_SHELF` (the shop upright), `OWN_PAGES` (the Greenhouse), `cabinet_of` |
+| 6 | `drawing/` | The games drawn, shared by both UIs (no toolkit), against sketchkit's `Sketch` interface: `pinball`, `store` |
+| 7 | `shelf/` | The built games, for both UIs (no toolkit): one arcadeshell `GameSpec` per game (`snake` (Expeditions' spec in Snake's cabinet, with the character's level, what's worn as the outfit and the prize boxes; Explore keeps the levels' key), `mines` (Magical Locks' spec in Minesweeper's cabinet, with the character's level as the arcanist's and the sizes won staying open), `bricks` (The Forge's spec in Brick Breaker's cabinet, with the character's level, what's worn and the prize boxes), `pinball`, `store`, with the keys and the phone's touches and help), `named` (a spec's key, name, icon and clock, from its cabinet); `SHELF` (the desktop's), `PHONE_SHELF` (the shop upright), `OWN_PAGES` (the Greenhouse), `cabinet_of` |
 | 8 | `ui_qt/` | The Qt (PySide6) UI: `style`, `app_icon` (the window and taskbar icon), `host` (the small interfaces components get instead of `MainWindow`), `widgets/` (one widget per module), `character`, `gallery/` (`task_card`, `paging`, `dots`, `carousel`, `board`, `challenges`, `adventurers` (the Adventurer's Board: the views and their switch)), `editors/`, `routine/` (`answers`, `survey` (the page), `panel` (Add tasks)), `hold`, `rewards`, `task_menu`, `phone_link` (the sync listener and pairing codes), `profile_taker` (taking a profile made on a phone), `runner` (database work on the UI thread), `smoke` (the window part of the smoke test), `windows/` (`login`, `records`, `mini`, `link_window` ("Link a phone"), `new_task_dialog`), `quests/` (`card`, `panel`: Side Quests), `calendar/` (`month` (the grid of days and their marks), `agenda` (the picked day, adding events), `panel`), `budget/` (`rows` (a category's line, an entry, a planned category), `month`, `entries`, `plan`, `panel`), `arcade/` (`keeper` (arcadeshell's game host over the book: variants, records, finished games, prize boxes), `page` (arcadeshell's game page, with the way back and Prizes), `prizes` (a game's Prizes window)), `shed/` (`page`: the Greenhouse's own panel, with the way back), `square/` (`title_bar` (with the coin and Add panel), `settings_menu`, `grid` (placing and scrolling the panels), `slot`, `size_icon` and `arranger` for Unlock Mode), `main_window/` (the main window's parts: what it holds (`panels`, `pages`, `layout`, `phones`, `status`, `days`, `completion`, `frame`, `window_slot`) and what it is made of (`refreshing`, `unlocking`, `navigation`, `task_actions`, `side_windows`)), `app` (the main window, The Town Square, put together from them), `main` (start-up) |
 | 8 | `ui_mobile/` | The Android (Flet) UI: `companion` (profiles, pairing, syncing, the Tavern's actions and the games' records, no Flet; joined from `companion_parts/`: `open_profile`, `linking`, `everyday`, `games`), `autosync` (syncing by itself, no Flet), `today` and `tavern` (what the screens show, no Flet), `paths`, and `views/` (the Flet screens: `app` (joined from `app_parts/`: `core`, `screens`, `syncing`, `sound`), `host`, `login_view`, `create_view`, `link_view`, `give_view`, `today_view`, `tavern_view`, `game_view` (arcadeshell's game screen, with a `PhoneKeeper`: the companion as its host, and Prizes), `prizes_view` (a game's Prizes pop-up), `shed_view` (the Greenhouse's own screen, over the companion), `records_view`, `hold`, `sound_output`) |
 | 9 | `smoke` | `--smoke-test`: checks an installed copy works (a throwaway profile, the main window off screen; its Qt part is `ui_qt/smoke`) |
@@ -288,10 +290,11 @@ feature of the app is meant to become a product of its own in the same way (the 
 | The Forge (`theforge`) | [the-forge](https://github.com/MrJimmmySmitts/the-forge): Brick Breaker's forge and classic, with its own smith levels, saves and builds for Windows, Linux and Android | `shelf/bricks`: in Brick Breaker's cabinet, with the character's level as the smith's, the cosmetics worn as its trim, and a prize box for each blade Fine or better |
 | The Greenhouse (`greenhouse`) | [greenhouse](https://github.com/MrJimmmySmitts/greenhouse): the Garden Shed's rules, with gardener levels, new crops, its own save and builds for Windows, Linux and Android | `service/shed`, `ui_qt/shed/page`, `ui_mobile/views/shed_view`: over the ledger's `shed` entries (synced), with the character's level as the gardener's |
 | Magical Locks (`magicallocks`) | [magical-locks](https://github.com/MrJimmmySmitts/magical-locks): Minesweeper as magical locks (rune stones, seals and traps), four sizes with arcanist levels, its own save and builds for Windows, Linux and Android | `shelf/mines`: in Minesweeper's cabinet (its key and records), with the character's level as the arcanist's, and the sizes won before staying open |
+| Expeditions (`expeditions`) | [expeditions](https://github.com/MrJimmmySmitts/expeditions): Snake's open world as a party of adventurers in the wilderness, and the classic, with party levels, its own save and builds for Windows, Linux and Android | `shelf/snake`: in Snake's cabinet (its key and records), with the character's level as the party's, the cosmetics worn as its outfit, and a prize box for each new ring and chest |
 
 Each is pinned like the libraries (`requirements/libs.txt` and `pyproject.toml`), by
-release tag, and the Android build copies it too, less its desktop windows. `task setup:forge`, `task setup:greenhouse` and
-`task setup:locks` install them editable from beside this repository, to change both.
+release tag (Expeditions by commit until its first tag), and the Android build copies it too, less its desktop windows. `task setup:forge`, `task setup:greenhouse`,
+`task setup:locks` and `task setup:expeditions` install them editable from beside this repository, to change both.
 
 ## Adding a feature
 - Put it in its own module (or package) in the right layer, and connect it at one place.
@@ -326,7 +329,7 @@ building it: [docs/install-android.md](docs/install-android.md). The design:
   profile from a phone** shows a code; on the phone, **⋮**, **Add to a computer** and type
   it. Unlock it on the computer with the phone's password; then they sync.
 - The phone has Today (press and hold to complete), quick add, a journal line, level and XP;
-  the Tavern (coin and takings with Collect, and the games: Snake (Explore or Classic, with Prizes; arrow
+  the Tavern (coin and takings with Collect, and the games: Expeditions (Explore or Classic, with Prizes; arrow
   buttons), Magical Locks (tap to seal, press and hold to dissipate, drag and pinch to move
   and zoom), Brick Breaker (Forge or Classic, with Prizes; slide along the strip to move, tap to serve, Quench), Pinball (hold either
   half of the table to flip, hold Launch, tap Nudge), the Greenhouse (tap a supply,

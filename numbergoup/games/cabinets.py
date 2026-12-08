@@ -1,10 +1,11 @@
 """The Town Square's six games, its Side Quests (no toolkit).
 
-They were built one at a time, simplest first: Snake, Minesweeper (now
-Magical Locks), Brick Breaker, Pinball, the Greenhouse, then the Storefront.
+They were built one at a time, simplest first: Snake (now Expeditions),
+Minesweeper (now Magical Locks), Brick Breaker, Pinball, the Greenhouse, then the
+Storefront.
 Each game's rules live in its own module of :mod:`numbergoup.games`, most built
 on the shared arcade core (:mod:`numbergoup.games.arcade`), or in a game of its
-own that the app imports (The Forge, the Greenhouse, Magical Locks). See
+own that the app imports (The Forge, the Greenhouse, Magical Locks, Expeditions). See
 ``docs/tavern-games.md``.
 """
 
@@ -20,7 +21,11 @@ class Cabinet(Enum):
     its fastest win; any other game's record is its highest score.
     """
 
-    SNAKE = ("snake", "Snake", "Eat, grow longer, and don't run into yourself.")
+    SNAKE = (
+        "snake",
+        "Expeditions",
+        "Lead a party of adventurers out into the wilderness, as far as you can.",
+    )
     MINES = (
         "mines",
         "Magical Locks",

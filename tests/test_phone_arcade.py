@@ -26,6 +26,8 @@ from arcadekit.core import Control, Phase
 from arcadeshell.play import EDGE, PHONE, Play, along
 from arcadeshell.records import clock_text
 from arcadeshell.spec import GameSpec
+from expeditions.classic import Snake
+from expeditions.wild.expedition import Expedition
 from magicallocks.lock import Lock, Size
 from sealbox.keys import ScryptCost
 from sketchkit.camera import TAPPABLE
@@ -37,8 +39,6 @@ from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.pinball import Pinball
-from numbergoup.games.snake import Snake
-from numbergoup.games.snake_levels.roam import Roam
 from numbergoup.games.store import Store
 from numbergoup.games.store_layout import TALL
 from numbergoup.palette import DARK, LIGHT
@@ -83,7 +83,7 @@ class PlayTests(unittest.TestCase):
         self.assertEqual(play.note(), "")
         play.tap_control(Control.DOWN)
         game = play.game
-        assert isinstance(game, Roam), "the open world first"
+        assert isinstance(game, Expedition), "the open world first"
         self.assertEqual(len(game.turns), 1)
         self.assertTrue(play.tick(0.5), "it moved")
         other = snake_play()
@@ -320,12 +320,13 @@ class CompanionGameTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class CanvasSketchTests(unittest.TestCase):
     def test_every_game_draws_on_the_phone(self) -> None:
+        from expeditions.drawing import classic as snake
         from magicallocks.drawing import lock
         from sketchkit.flet.canvas import CanvasSketch
         from sketchkit.flet.shapes import make_all
         from theforge.drawing import classic as bricks
 
-        from numbergoup.drawing import pinball, snake, store
+        from numbergoup.drawing import pinball, store
         from numbergoup.games.pinball import Pinball
 
         games = [
@@ -416,10 +417,10 @@ class GameScreenTests(PhoneTestCase):
         self.host.page.pop_dialog.assert_called_once()
         self.screen.stop()
 
-    def test_the_open_world_takes_the_snake_from_hearth(self) -> None:
+    def test_the_open_world_takes_the_party_from_the_level(self) -> None:
         from unittest import mock
 
-        from numbergoup.games.snake_levels.modes import EXPLORE
+        from numbergoup.shelf.snake import EXPLORE
         from numbergoup.ui_mobile.views.game_view import game_screen
 
         self.assertEqual(self.companion.player(Cabinet.SNAKE), Player(1, {}))
@@ -427,10 +428,10 @@ class GameScreenTests(PhoneTestCase):
         with mock.patch.object(self.companion, "player", return_value=Player(3)):
             screen = game_screen(self.host, SNAKE, seed=1)
             game = screen.play.game
-            assert isinstance(game, Roam)
+            assert isinstance(game, Expedition)
             self.assertEqual(game.stats.level, 3)
             screen.new_game()
-            self.assertIsInstance(screen.play.game, Roam, "still the open world")
+            self.assertIsInstance(screen.play.game, Expedition, "still the open world")
 
     def test_a_box_for_each_prize_the_game_earns(self) -> None:
         from dataclasses import replace
@@ -473,7 +474,7 @@ class GameScreenTests(PhoneTestCase):
         self.assertIn("+1 shard", popup.held.value)
         self.assertTrue(popup.open_button.disabled, "all opened")
         popup.open_box()
-        self.assertIn("no Snake box", self.host.toasts[-1], "none left to open")
+        self.assertIn("no Expeditions box", self.host.toasts[-1], "none left to open")
         fire(popup.buttons[sand.key].on_click)
         fire(popup.buttons[sand.key].on_click)
         self.assertEqual(self.companion.prizes().worn_in(Cabinet.SNAKE), {sand.slot: sand})

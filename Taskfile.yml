@@ -57,6 +57,13 @@ tasks:
     cmds:
       - "{{.PYTHON}} -m pip install --no-deps -e {{.LOCKS}}"
 
+  setup:expeditions:
+    desc: Install Expeditions editable from expeditions beside this repository, to change both
+    vars:
+      EXPEDITIONS: '{{.EXPEDITIONS | default "../../Expeditions/expeditions"}}'
+    cmds:
+      - "{{.PYTHON}} -m pip install --no-deps -e {{.EXPEDITIONS}}"
+
   # ----- the everyday loop -----
 
   fix:

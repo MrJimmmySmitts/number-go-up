@@ -123,6 +123,12 @@ the mechanics perfected first, theming later.
 
 ### Snake (built)
 
+Now **Expeditions**, a game of its own in
+[expeditions](https://github.com/MrJimmmySmitts/expeditions): the open world below as a
+party of adventurers in the wilderness, with the classic beside it and party levels; the
+app imports it, with the character's level as the party's
+([town-square.md](town-square.md), phase 5d). What follows is how it was built here.
+
 A 24 by 16 grid with walls. The snake starts three cells long in the middle and waits for
 the first arrow key, which sets it off that way (any way but straight back). An apple
 scores a point and grows it a cell; a new apple appears on a free cell. It moves 8 cells a

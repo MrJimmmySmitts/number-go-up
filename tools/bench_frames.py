@@ -33,7 +33,7 @@ from flet.controls.base_control import BaseControl  # noqa: E402
 from flet.controls.object_patch import ObjectPatch  # noqa: E402
 from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa: E402
 
-from numbergoup.games.snake_levels.roam import Roam  # noqa: E402
+from expeditions.wild.expedition import Expedition  # noqa: E402
 from numbergoup.palette import DARK  # noqa: E402
 from arcadeshell.flet.screen import MARGIN, GameScreen  # noqa: E402
 from arcadeshell.play import Play  # noqa: E402
@@ -84,7 +84,7 @@ def idle(screen: GameScreen, frame: int) -> None:
 
 
 def snake_go(screen: GameScreen, frame: int) -> None:
-    """Start the snake moving."""
+    """Set the party off."""
     if frame == 0:
         screen.play.tap(10, 10)
 
@@ -96,7 +96,7 @@ def snake_slide(screen: GameScreen, frame: int) -> None:
     """
     snake_go(screen, frame)
     game = screen.play.game
-    if frame and isinstance(game, Roam):
+    if frame and isinstance(game, Expedition):
         game.view = (game.view[0] + 1, game.view[1])
 
 

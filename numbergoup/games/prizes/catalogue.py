@@ -21,12 +21,12 @@ from numbergoup.games.cabinets import Cabinet
 class Slot(Enum):
     """What a cosmetic dresses: (key, name). Each game has its own (:data:`SLOTS`)."""
 
-    BODY = ("body", "Body")
-    HEAD = ("head", "Head")
-    APPLE = ("apple", "Apple")
-    BOARD = ("board", "Board")
+    BODY = ("body", "Party")
+    HEAD = ("head", "Leader")
+    APPLE = ("apple", "Rations")
+    BOARD = ("board", "Ground")
     TRAIL = ("trail", "Trail")
-    CRASH = ("crash", "Crash")
+    CRASH = ("crash", "Fall")
     BALL = ("ball", "Ball")
     PADDLE = ("paddle", "Hammer")
     BLOCKS = ("blocks", "Metal finish")
