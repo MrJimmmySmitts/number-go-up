@@ -46,7 +46,6 @@ LAYERS = {
     "service": 4,
     "sound": 4,
     "wording": 5,
-    "drawing": 6,
     "shelf": 7,
     "ui_qt": 8,
     "ui_mobile": 8,

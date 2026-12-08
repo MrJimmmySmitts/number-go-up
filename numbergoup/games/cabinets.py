@@ -2,11 +2,11 @@
 
 They were built one at a time, simplest first: Snake (now Expeditions),
 Minesweeper (now Magical Locks), Brick Breaker, Pinball (now Dungeon Delve), the
-Greenhouse, then the Storefront.
+Greenhouse, then the Storefront (now Arcane Supplies).
 Each game's rules live in its own module of :mod:`numbergoup.games`, most built
 on the shared arcade core (:mod:`numbergoup.games.arcade`), or in a game of its
 own that the app imports (The Forge, the Greenhouse, Magical Locks, Expeditions,
-Dungeon Delve). See
+Dungeon Delve, Arcane Supplies). See
 ``docs/tavern-games.md``.
 """
 
@@ -44,7 +44,11 @@ class Cabinet(Enum):
         "Greenhouse",
         "Pot, water and feed your plants; keep the weeds and bugs down.",
     )
-    STORE = ("store", "Storefront", "Serve the customers who visit your shop.")
+    STORE = (
+        "store",
+        "Arcane Supplies",
+        "Keep a magic shop for a week, between the guild, the townsfolk and the guard.",
+    )
 
     def __init__(self, key: str, label: str, blurb: str, timed: bool = False) -> None:
         """Unpack the member's value into named attributes."""

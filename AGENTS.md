@@ -36,11 +36,14 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
   arcanist's and the sizes won before),
   [expeditions](https://github.com/MrJimmmySmitts/expeditions) (`expeditions`, once
   Snake: `numbergoup/shelf/snake` gives it the character's level, what's worn and the
-  prize boxes) and [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve)
+  prize boxes), [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve)
   (`dungeondelve`, once Pinball: `numbergoup/shelf/pinball` gives it the character's
-  level). `task setup:forge`, `task setup:greenhouse`, `task setup:locks`,
-  `task setup:expeditions` and `task setup:delve` install them editable from beside this
-  repository, to change both.
+  level) and [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies)
+  (`arcanesupplies`, once the Storefront: `numbergoup/shelf/store` gives it the
+  character's level, wide on the desktop and upright on the phone).
+  `task setup:forge`, `task setup:greenhouse`, `task setup:locks`,
+  `task setup:expeditions`, `task setup:delve` and `task setup:supplies` install them
+  editable from beside this repository, to change both.
 - `tests/`: the app's tests; `tests/integration/`: phone and computer together. The
   libraries' tests are in alloworld-kits.
 - `tools/`: builds, previews, the benchmark, and `tools/audit/`.

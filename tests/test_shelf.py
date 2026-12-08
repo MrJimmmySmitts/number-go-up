@@ -13,7 +13,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.store_layout import TALL, WIDE
 from numbergoup.shelf import (
     OWN_PAGES,
     PHONE_SHELF,
@@ -49,9 +48,9 @@ class ShelfTests(unittest.TestCase):
             self.assertIs(PHONE_SHELF[cabinet], SHELF[cabinet])
         wide = SHELF[Cabinet.STORE].make(1, "", Player())
         upright = PHONE_SHELF[Cabinet.STORE].make(1, "", Player())
-        self.assertIs(wide.layout, WIDE)
-        self.assertIs(upright.layout, TALL)
-        self.assertEqual(PHONE_SHELF[Cabinet.STORE].banner_at, TALL.banner_at)
+        self.assertLess(wide.height, wide.width)
+        self.assertGreater(upright.height, upright.width)
+        self.assertNotEqual(PHONE_SHELF[Cabinet.STORE].banner_at, SHELF[Cabinet.STORE].banner_at)
 
     def test_every_key_is_one_the_keyboard_has(self) -> None:
         named = {"Left", "Right", "Up", "Down", "Return", "Enter", "Slash"}

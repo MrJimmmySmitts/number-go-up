@@ -153,12 +153,12 @@ class SpecTests(unittest.TestCase):
                 played("bricks", 300, ""),
                 played("bricks", 200, CLASSIC),
                 played("bricks", 90, FORGE),
-                played("store", 5, ""),
+                played("mines", 5, ""),
             ]
         )
         self.assertEqual(scores.best(Cabinet.BRICKS, CLASSIC), 300)
         self.assertEqual(scores.best(Cabinet.BRICKS, FORGE), 90)
-        self.assertEqual(scores.best(Cabinet.STORE, ""), 5, "a game without variants keeps none")
+        self.assertEqual(scores.best(Cabinet.MINES, ""), 5, "one with none to begin keeps none")
 
 
 if __name__ == "__main__":

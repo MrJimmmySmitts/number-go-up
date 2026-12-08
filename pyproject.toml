@@ -21,6 +21,8 @@ dependencies = [
     "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.1.0",
     # Dungeon Delve (Pinball), by release tag.
     "dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.1.0",
+    # Arcane Supplies (the Storefront), by commit until its first tag.
+    "arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@943c2b23d798c4f48c63e0d6403c6b7712cde885",
 ]
 
 [project.optional-dependencies]
@@ -36,7 +38,7 @@ extend-exclude = [
     "tests/fixtures", "mobile/build", "mobile/src/numbergoup", "mobile/src/arcadekit",
     "mobile/src/sketchkit", "mobile/src/sealbox", "mobile/src/arcadeshell", "mobile/src/theforge",
     "mobile/src/savekit", "mobile/src/greenhouse", "mobile/src/magicallocks", "mobile/src/expeditions",
-    "mobile/src/dungeondelve",
+    "mobile/src/dungeondelve", "mobile/src/arcanesupplies",
 ]
 
 [tool.ruff.lint]
@@ -68,7 +70,7 @@ explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true
 check_untyped_defs = true
-exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell|theforge|savekit|greenhouse|magicallocks|expeditions|dungeondelve)/"]
+exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell|theforge|savekit|greenhouse|magicallocks|expeditions|dungeondelve|arcanesupplies)/"]
 
 # The unsafe-pattern scan (task audit:bandit). Ruff's S rules are bandit's, run on every
 # lint; bandit itself runs too, for its own report and the checks ruff hasn't taken on.
@@ -88,6 +90,9 @@ flet-audio = "flet_audio"
 
 [tool.deptry.per_rule_ignores]
 DEP003 = ["shiboken6"]  # PySide6's own binding layer, installed and versioned with it
+# The games and arcadeshell use arcadekit, and the tests do; the app pins it with the other
+# kits, at one tag, but no longer imports it itself.
+DEP002 = ["arcadekit"]
 
 [tool.coverage.run]
 branch = true

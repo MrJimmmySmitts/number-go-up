@@ -33,6 +33,8 @@ from flet.controls.base_control import BaseControl  # noqa: E402
 from flet.controls.object_patch import ObjectPatch  # noqa: E402
 from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa: E402
 
+from arcanesupplies.week.day import DAY  # noqa: E402
+from arcanesupplies.week.game import Week  # noqa: E402
 from expeditions.wild.expedition import Expedition  # noqa: E402
 from numbergoup.palette import DARK  # noqa: E402
 from arcadeshell.flet.screen import MARGIN, GameScreen  # noqa: E402
@@ -117,6 +119,24 @@ def launch(screen: GameScreen, frame: int) -> None:
         game.release(Control.ACTION)
 
 
+KEEPER = Player(level=7)
+"""Every shelf open: the most the shop draws."""
+
+
+def open_shop(screen: GameScreen, frame: int) -> None:
+    """Open the shop, so customers come in and wait (each one's patience shrinking)."""
+    if frame == 0:
+        screen.play.tap(10, 10)
+
+
+def evening(screen: GameScreen, frame: int) -> None:
+    """Open the shop and close the day at once, so the evening shows (and nothing moves)."""
+    game = screen.play.game
+    if frame == 0 and isinstance(game, Week):
+        game.start()
+        game.day.seconds = DAY
+
+
 ARCANIST = Player(level=8)
 """Every lock open (a new character can open only the padlock)."""
 
@@ -191,6 +211,9 @@ CASES = [
     Case("pinball classic", PHONE_SHELF[Cabinet.PINBALL], "classic", (360, 560), idle, 25, 0.1),
     Case("bricks", PHONE_SHELF[Cabinet.BRICKS], "", (360, 560), idle, 25, 0.1),
     Case("forge", PHONE_SHELF[Cabinet.BRICKS], "forge", (360, 560), serve, 25, 0.5),
+    Case("shop day", PHONE_SHELF[Cabinet.STORE], "", (360, 640), open_shop, 25, 0.5, KEEPER),
+    Case("shop evening", PHONE_SHELF[Cabinet.STORE], "", (360, 640), evening, 25, 0.1, KEEPER),
+    Case("shop classic", PHONE_SHELF[Cabinet.STORE], "classic", (360, 640), open_shop, 25, 0.5),
 ]
 
 

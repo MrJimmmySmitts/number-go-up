@@ -593,6 +593,12 @@ placeholders, no art:
 
 ### Storefront (built)
 
+Now **Arcane Supplies**, a game of its own in
+[arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies): a magic shop kept
+for a week, with this single day as its Classic; the app imports it, with the
+character's level as the shopkeeper's ([town-square.md](town-square.md), phase 5f). What
+follows is how the day was built here.
+
 A day behind a shop counter, our own design inspired by the general loop of shopkeeping
 games (no names, layout or art from any). Only frames and placeholders:
 

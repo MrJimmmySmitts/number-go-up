@@ -26,6 +26,7 @@ from arcadekit.core import Control, Phase
 from arcadeshell.play import EDGE, PHONE, Play, along
 from arcadeshell.records import clock_text
 from arcadeshell.spec import GameSpec
+from arcanesupplies.week.game import Week
 from dungeondelve.classic import Pinball
 from dungeondelve.delve.game import Delve
 from dungeondelve.table import Table
@@ -41,8 +42,6 @@ from theforge.court import BrickCourt
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.store import Store
-from numbergoup.games.store_layout import TALL
 from numbergoup.palette import DARK, LIGHT
 from numbergoup.shelf import BRICKS, MINES, PHONE_SHELF, PINBALL, SNAKE, phone_spec_for
 from numbergoup.ui_mobile.companion import Companion
@@ -322,6 +321,9 @@ class CompanionGameTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class CanvasSketchTests(unittest.TestCase):
     def test_every_game_draws_on_the_phone(self) -> None:
+        from arcanesupplies.classic.layout import TALL
+        from arcanesupplies.classic.store import Store
+        from arcanesupplies.drawing.game import draw_game as shop
         from dungeondelve.drawing.game import draw_game as delve
         from expeditions.drawing import classic as snake
         from magicallocks.drawing import lock
@@ -329,16 +331,15 @@ class CanvasSketchTests(unittest.TestCase):
         from sketchkit.flet.shapes import make_all
         from theforge.drawing import classic as bricks
 
-        from numbergoup.drawing import store
-
         games = [
             (snake.draw, Snake(1)),
             (lock.draw, Lock(1)),
             (bricks.draw, Bricks(1)),
             (delve, Pinball(1)),
             (delve, Delve(1)),
-            (store.draw, Store(1)),
-            (store.draw, Store(1, TALL)),
+            (shop, Store(1, TALL)),
+            (shop, Week(1, tall=True)),
+            (shop, Week(1, 7, tall=True)),
         ]
         for colours in (LIGHT, DARK):
             for draw, game in games:
@@ -700,21 +701,22 @@ class StoreScreenTests(PhoneTestCase):
         screen = game_screen(host, STORE, seed=3)
         screen.play.width, screen.play.height = 360.0, 480.0
         game = screen.play.game
-        assert isinstance(game, Store)
-        self.assertIs(game.layout, TALL)
+        assert isinstance(game, Week)
+        layout = game.layout
+        self.assertTrue(layout.touch)
+        self.assertGreater(game.height, game.width, "upright")
         fit = screen.play.fit()
 
         def tap(spot: tuple[float, float]) -> None:
             screen.play.tap(*fit.to_screen(*spot))
 
-        tap(TALL.shelves[0].middle)
+        tap(layout.shelves[0].middle)
         self.assertIs(game.phase, Phase.PLAYING, "a tap opens the shop")
-        tap(TALL.orders[3].middle)
-        self.assertEqual(game.picked, 3, "a tap on Order picks that shelf")
+        tap(layout.orders[2].middle)
+        self.assertEqual(game.picked, 2, "a tap on Rush picks that shelf")
         screen.frame(1 / 60)
         check(screen.control)
-        self.assertEqual(screen.score.value, "0")
-        game.coin += 9
+        game.shop.coin += 9
         game.end()
         screen.frame(1 / 60)
         self.assertTrue(any("Made" in toast or "best" in toast for toast in host.toasts))

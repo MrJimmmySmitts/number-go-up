@@ -71,6 +71,13 @@ tasks:
     cmds:
       - "{{.PYTHON}} -m pip install --no-deps -e {{.DELVE}}"
 
+  setup:supplies:
+    desc: Install Arcane Supplies editable from arcane-supplies beside this repository, to change both
+    vars:
+      SUPPLIES: '{{.SUPPLIES | default "../../ArcaneSupplies/arcane-supplies"}}'
+    cmds:
+      - "{{.PYTHON}} -m pip install --no-deps -e {{.SUPPLIES}}"
+
   # ----- the everyday loop -----
 
   fix:

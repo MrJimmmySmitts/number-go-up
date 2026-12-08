@@ -14,7 +14,7 @@ GAME_ICONS = {
     Cabinet.BRICKS: "🧱",
     Cabinet.PINBALL: "⚔️",
     Cabinet.SHED: "🪴",
-    Cabinet.STORE: "🏪",
+    Cabinet.STORE: "🔮",
 }
 TAVERN_ICON = "\N{BEER MUG}"
 

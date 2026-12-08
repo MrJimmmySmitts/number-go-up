@@ -175,5 +175,31 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      - Built: [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve) (0.1.0),
        pinned by its release tag (v0.1.0). The app's own Pinball rules and drawing are gone;
        `shelf/pinball` makes its games.
-   - **5f. Arcane Supplies** (the Storefront); needs a design first.
+   - **5f. Arcane Supplies** (the Storefront), done. Decided 2026-12-08:
+     - Its own repository, `arcane-supplies`: a magic shop kept for **a week** of seven
+       90-second days, with an untimed evening between each. The week is one game; the
+       score is the coin made over it.
+     - **By day**, sell from the shelves, haggle, rush a crate (×1.5, here in 3 s) or turn
+       a customer away. **In the evening**, change the shelves' wares, order crates for
+       the morning, see the standings and the heat, and buy from the smuggler if they call.
+     - **Wares**: eight lawful ones (6c to 35c) open by level, the phoenix feather also
+       needing the guild's trust; two illicit ones (shadow dust, cursed relics) only from
+       the smuggler. **Shelves**: 3, and one more at levels 3, 5 and 7.
+     - **Three standings and the heat**: the guild, the townsfolk and the guard, 0 to 100
+       from 50 (a sale +3, a walkout −6, a huff −2, turned away −1), set how often each
+       comes and what they'll pay. Each illicit sale adds 10 heat (it cools 10
+       overnight); a guard at the counter with the heat at 50 (30 if the guard thinks
+       little of you) inspects: contraband is taken, the shop fined 25 a ware, guard
+       standing −20. Guard standing at 0 shuts the shop and ends the week.
+     - **Levels**: 1 XP a day traded and 1 for each faction at 75 or more at the end, up
+       to level 7. Tuned with a bot: honest play rises with the level, and smuggling
+       pays a little more on average for a much wider spread
+       ([its design](https://github.com/MrJimmmySmitts/arcane-supplies/blob/main/docs/design.md)).
+     - **Classic** is the old Storefront, unchanged, with its old best. No prizes yet.
+     - In the app the character's level is the shopkeeper's. The cabinet is called
+       **Arcane Supplies** now, with a crystal ball; its key stays `store`, and its
+       earlier games count as Classic's.
+     - Built: [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies),
+       pinned by commit until its first tag. The app's own Storefront rules and drawing
+       (and so the app's `drawing` layer) are gone; `shelf/store` makes its games.
 6. **The phone.** The Town Square, the board, the calendar and the budget on Android.
