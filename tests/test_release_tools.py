@@ -202,6 +202,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("--draft", self.commands(release))
         self.assertEqual(flow["permissions"], {"contents": "read"}, "only the release writes")
 
+    def test_the_artifact_actions_run_on_node_24(self) -> None:
+        # Older versions run on Node 20, which GitHub is retiring; download v8 also fails a
+        # run whose files don't match their checksums, instead of only warning.
+        oldest = {"actions/upload-artifact": 7, "actions/download-artifact": 8}
+        text = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+        for action, version in re.findall(r"uses: (actions/\w+-artifact)@v(\d+)", text):
+            with self.subTest(action):
+                self.assertGreaterEqual(int(version), oldest[action])
+
     def test_secrets_only_reach_the_android_job(self) -> None:
         for name in ("checks.yml", "release.yml"):
             text = (WORKFLOWS / name).read_text(encoding="utf-8")
