@@ -1,4 +1,6 @@
 # Building the Android app (tools/build_android.py); the versions match mobile/pyproject.toml.
+# The build copies the kits and the games from where they're installed, so it needs them too.
+-r libs.txt
 cryptography>=42
 flet[all]==1.1.4
 flet-audio==1.1.4

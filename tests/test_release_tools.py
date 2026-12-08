@@ -119,6 +119,13 @@ class RequirementsTests(unittest.TestCase):
                     version = pins[package].split("==")[1]
                     self.assertTrue(listed[package].endswith(f"=={version}"), listed[package])
 
+    def test_the_android_build_installs_every_library_it_copies(self) -> None:
+        listed = requirement_names(ROOT / "requirements" / "build-android.txt")
+        # savekit isn't pinned itself: the games bring it, from their kits tag.
+        for name in set(build_android.LIBRARIES) - {"savekit"}:
+            with self.subTest(name):
+                self.assertIn(name, listed, "the release's Android job installs only this file")
+
     def test_the_build_and_check_tools_are_pinned(self) -> None:
         desktop = requirement_names(ROOT / "requirements" / "build-desktop.txt")
         self.assertIn("==", desktop["pyinstaller"])
