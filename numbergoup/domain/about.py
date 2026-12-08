@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from numbergoup.domain.constants import APP_NAME
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 MAKER = "AlloWorld Inc"
 YEAR = 2026
 LICENCE = "MIT"
