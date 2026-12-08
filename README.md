@@ -303,7 +303,7 @@ feature of the app is meant to become a product of its own in the same way (the 
 | Dungeon Delve (`dungeondelve`) | [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve): Pinball's table as a dungeon gone down floor by floor (quests, the stairs, named combos), and the classic table, with delver levels that only help, its own save and builds for Windows, Linux and Android | `shelf/pinball`: in Pinball's cabinet (its key and records; its old games are Classic's), with the character's level as the delver's |
 
 Each is pinned like the libraries (`requirements/libs.txt` and `pyproject.toml`), by
-release tag (Dungeon Delve by commit until its first tag), and the Android build copies it too, less its desktop windows. `task setup:forge`, `task setup:greenhouse`,
+release tag, and the Android build copies it too, less its desktop windows. `task setup:forge`, `task setup:greenhouse`,
 `task setup:locks`, `task setup:expeditions` and `task setup:delve` install them editable from beside this repository, to change both.
 
 ## Adding a feature

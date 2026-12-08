@@ -172,8 +172,8 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      - In the app the character's level is the delver's. The cabinet is called **Dungeon
        Delve** now, with crossed swords; its key stays `pinball`, and its earlier games
        count as Classic's.
-     - Built: [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve), pinned
-       by commit until its first tag. The app's own Pinball rules and drawing are gone;
+     - Built: [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve) (0.1.0),
+       pinned by its release tag (v0.1.0). The app's own Pinball rules and drawing are gone;
        `shelf/pinball` makes its games.
    - **5f. Arcane Supplies** (the Storefront); needs a design first.
 6. **The phone.** The Town Square, the board, the calendar and the budget on Android.

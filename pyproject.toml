@@ -19,8 +19,8 @@ dependencies = [
     "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.1.0",
     # Expeditions (Snake), by release tag.
     "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.1.0",
-    # Dungeon Delve (Pinball), by commit until its first tag.
-    "dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@5b38a32578609acc80f284e346090b2a880fa4d1",
+    # Dungeon Delve (Pinball), by release tag.
+    "dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.1.0",
 ]
 
 [project.optional-dependencies]
