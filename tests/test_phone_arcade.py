@@ -26,15 +26,16 @@ from arcadekit.core import Control, Phase
 from arcadeshell.play import EDGE, PHONE, Play, along
 from arcadeshell.records import clock_text
 from arcadeshell.spec import GameSpec
+from magicallocks.lock import Lock, Size
 from sealbox.keys import ScryptCost
 from sketchkit.camera import TAPPABLE
 from sketchkit.fit import Fit
 from theforge.classic import Bricks
 from theforge.court import BrickCourt
 
+from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.mines import Level, Mines
 from numbergoup.games.pinball import Pinball
 from numbergoup.games.snake import Snake
 from numbergoup.games.snake_levels.roam import Roam
@@ -52,9 +53,11 @@ PAUSED, OVER, OVER_TAP, ZOOM_IN = PHONE.paused, PHONE.over, PHONE.over_tap, PHON
 MARGIN = 8.0  # (the phone screen's, round an unzoomed game)
 
 
-def touch_play(spec: GameSpec[Any], seed: int | None = None, variant: str = "") -> Play:
-    """Return a game of ``spec`` played as the phone plays it."""
-    return Play(spec, seed, variant or spec.first_variant(), touch=True, margin=MARGIN)
+def touch_play(
+    spec: GameSpec[Any], seed: int | None = None, variant: str = "", player: Any = None
+) -> Play:
+    """Return a game of ``spec`` played as the phone plays it (for ``player``)."""
+    return Play(spec, seed, variant or spec.first_variant(), player, touch=True, margin=MARGIN)
 
 
 def snake_play() -> Play:
@@ -204,9 +207,9 @@ class BricksPlayTests(unittest.TestCase):
         self.assertEqual(snake.game.inputs, [], "Snake has no strip")
 
 
-class MinesPlayTests(unittest.TestCase):
-    def play(self, level: Level) -> Play:
-        play = touch_play(MINES, seed=3, variant=level.key)
+class LocksPlayTests(unittest.TestCase):
+    def play(self, size: Size) -> Play:
+        play = touch_play(MINES, seed=3, variant=size.key, player=Player(level=8))
         play.width, play.height = 360.0, 600.0
         return play
 
@@ -214,65 +217,65 @@ class MinesPlayTests(unittest.TestCase):
         x, y = cell
         return play.fit().to_screen(x + 0.5, y + 0.5)
 
-    def mines(self, play: Play) -> Mines:
+    def lock(self, play: Play) -> Lock:
         game = play.game
-        assert isinstance(game, Mines)
+        assert isinstance(game, Lock)
         return game
 
-    def test_a_tap_flags_and_unflags_and_a_hold_uncovers(self) -> None:
-        play = self.play(Level.BEGINNER)
-        game = self.mines(play)
+    def test_a_tap_seals_and_unseals_and_a_hold_dissipates(self) -> None:
+        play = self.play(Size.PADLOCK)
+        game = self.lock(play)
         play.tap(*self.at(play, (2, 2)))
-        self.assertEqual(game.flags, {(2, 2)})
+        self.assertEqual(game.seals, {(2, 2)})
         play.tap(*self.at(play, (2, 2)))
-        self.assertEqual(game.flags, set(), "a second tap takes it off")
-        self.assertFalse(game.uncovered)
+        self.assertEqual(game.seals, set(), "a second tap takes it off")
+        self.assertFalse(game.dissipated)
         play.hold(*self.at(play, (4, 4)))
-        self.assertIn((4, 4), game.uncovered)
+        self.assertIn((4, 4), game.dissipated)
         snake = snake_play()
         snake.hold(100, 100)
         self.assertEqual(snake.game.inputs, [], "only a game whose taps flag takes a hold")
 
     def test_a_tap_on_a_number_clears_round_it(self) -> None:
-        play = self.play(Level.BEGINNER)
-        game = self.mines(play)
+        play = self.play(Size.PADLOCK)
+        game = self.lock(play)
         play.hold(*self.at(play, (4, 4)))
-        number = next(c for c in sorted(game.uncovered) if game.count(c))
-        for mine in (n for n in game.neighbours(number) if n in game.mines):
-            play.tap(*self.at(play, mine))
+        number = next(c for c in sorted(game.dissipated) if game.energy(c))
+        for trap in (n for n in game.neighbours(number) if n in game.traps):
+            play.tap(*self.at(play, trap))
         play.tap(*self.at(play, number))
-        around = [n for n in game.neighbours(number) if n not in game.mines]
-        self.assertTrue(all(n in game.uncovered for n in around))
+        around = [n for n in game.neighbours(number) if n not in game.traps]
+        self.assertTrue(all(n in game.dissipated for n in around))
 
-    def test_beginner_fits_and_bigger_fields_open_zoomed_in(self) -> None:
-        beginner = self.play(Level.BEGINNER)
+    def test_the_padlock_fits_and_bigger_locks_open_zoomed_in(self) -> None:
+        beginner = self.play(Size.PADLOCK)
         self.assertIsNotNone(beginner.camera)
         beginner.fit()
         assert beginner.camera is not None
         self.assertTrue(beginner.camera.whole and beginner.camera.tappable)
-        for level in (Level.INTERMEDIATE, Level.EXPERT):
-            play = self.play(level)
+        for size in (Size.CHEST, Size.DOOR, Size.VAULT):
+            play = self.play(size)
             fit = play.fit()
-            self.assertEqual(fit.scale, TAPPABLE, level)
+            self.assertEqual(fit.scale, TAPPABLE, size)
             assert play.camera is not None
             self.assertFalse(play.camera.whole)
 
     def test_too_small_to_tap_waits(self) -> None:
-        play = self.play(Level.EXPERT)
-        game = self.mines(play)
+        play = self.play(Size.DOOR)
+        game = self.lock(play)
         play.zoom(0.1, 180, 300)  # all the way out: the whole field, squares about 11 px
         assert play.camera is not None
         self.assertTrue(play.camera.whole)
         self.assertEqual(play.note(), ZOOM_IN)
         play.hold(*self.at(play, (15, 8)))
-        self.assertFalse(game.uncovered, "too small to tap")
+        self.assertFalse(game.dissipated, "too small to tap")
         play.zoom(10.0, 180, 300)
         self.assertEqual(play.note(), "")
         play.hold(*self.at(play, (15, 8)))
-        self.assertIn((15, 8), game.uncovered)
+        self.assertIn((15, 8), game.dissipated)
 
     def test_dragging_moves_round_the_field(self) -> None:
-        play = self.play(Level.EXPERT)
+        play = self.play(Size.DOOR)
         before = play.fit().to_game(180, 300)
         play.pan(-100, 0)
         after = play.fit().to_game(180, 300)
@@ -317,17 +320,17 @@ class CompanionGameTests(PhoneTestCase):
 @unittest.skipIf(ft is None, "Flet isn't installed")
 class CanvasSketchTests(unittest.TestCase):
     def test_every_game_draws_on_the_phone(self) -> None:
+        from magicallocks.drawing import lock
         from sketchkit.flet.canvas import CanvasSketch
         from sketchkit.flet.shapes import make_all
         from theforge.drawing import classic as bricks
 
-        from numbergoup.drawing import mines, pinball, snake, store
-        from numbergoup.games.mines import Mines
+        from numbergoup.drawing import pinball, snake, store
         from numbergoup.games.pinball import Pinball
 
         games = [
             (snake.draw, Snake(1)),
-            (mines.draw, Mines(1)),
+            (lock.draw, Lock(1)),
             (bricks.draw, Bricks(1)),
             (pinball.draw, Pinball(1)),
             (store.draw, Store(1)),
@@ -341,32 +344,30 @@ class CanvasSketchTests(unittest.TestCase):
                 self.assertGreater(len(make_all(sketch.marks)), 5, type(game).__name__)
 
     def test_the_map_draws_a_box_a_run_of_squares(self) -> None:
+        from magicallocks.drawing import lock
         from sketchkit.flet.canvas import CanvasSketch
         from sketchkit.flet.marks import RECT
 
-        from numbergoup.drawing import mines
-
-        game = Mines(1, Level.EXPERT)
-        game.flags = {(3, 0), (4, 0)}
+        game = Lock(1, Size.DOOR)
+        game.seals = {(3, 0), (4, 0)}
         sketch = CanvasSketch(Fit(4.0, 0.0, 0.0), LIGHT)
-        mines.overview(sketch, game, (0.0, 0.0, 9.0, 14.0))
+        lock.overview(sketch, game, (0.0, 0.0, 9.0, 14.0))
         boxes = [mark for mark in sketch.marks if mark[0] == RECT and mark[7] is None]
-        # The border, then row 0: covered (0-2), flagged (3-4), covered (5-29); then a box a row.
+        # The border, then row 0: charged (0-2), sealed (3-4), charged (5-29); then a box a row.
         self.assertEqual(len(boxes), 1 + 3 + 15)
-        flagged = boxes[2]
-        self.assertEqual(flagged[6], LIGHT.red)
-        self.assertAlmostEqual(float(flagged[3] or 0), (2 - 2 * mines.GAP) * 4, places=1)
+        sealed = boxes[2]
+        self.assertEqual(sealed[6], LIGHT.amber)
+        self.assertAlmostEqual(float(sealed[3] or 0), (2 - 2 * lock.GAP) * 4, places=1)
 
     def test_what_is_out_of_sight_is_left_out(self) -> None:
+        from magicallocks.drawing import lock
         from sketchkit.flet.canvas import CanvasSketch
 
-        from numbergoup.drawing import mines
-
-        game = Mines(1, Level.EXPERT)
+        game = Lock(1, Size.DOOR)
         whole = CanvasSketch(Fit(40.0, 0.0, 0.0), LIGHT)
-        mines.draw(whole, game)
+        lock.draw(whole, game)
         seen = CanvasSketch(Fit(40.0, 0.0, 0.0), LIGHT, (0.0, 0.0, 360.0, 560.0))
-        mines.draw(seen, game)
+        lock.draw(seen, game)
         self.assertLess(len(seen.marks), len(whole.marks) / 2, "a 9 by 14 corner of 30 by 16")
 
 
@@ -418,7 +419,6 @@ class GameScreenTests(PhoneTestCase):
     def test_the_open_world_takes_the_snake_from_hearth(self) -> None:
         from unittest import mock
 
-        from numbergoup.games.arcade.player import Player
         from numbergoup.games.snake_levels.modes import EXPLORE
         from numbergoup.ui_mobile.views.game_view import game_screen
 
@@ -718,7 +718,7 @@ class StoreScreenTests(PhoneTestCase):
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
-class MinesScreenTests(PhoneTestCase):
+class LocksScreenTests(PhoneTestCase):
     def screen(self) -> Any:
         from numbergoup.ui_mobile.views.game_view import game_screen
 
@@ -730,17 +730,26 @@ class MinesScreenTests(PhoneTestCase):
         super().setUp()
         self.host = FakeHost(self.companion)
 
-    def test_a_difficulty_is_picked_and_remembered(self) -> None:
+    def test_a_size_is_picked_and_remembered(self) -> None:
         screen = self.screen()
         self.assertEqual(screen.play.variant, "beginner")
         self.assertIsNotNone(screen.variants)
+        screen.pick("intermediate")
+        game = screen.play.game
+        assert isinstance(game, Lock)
+        self.assertEqual(game.closed_until, 3, "a new character can't open the chest yet")
+        self.companion.finish_game(Cabinet.MINES, 381, "expert", 300.0, won=True)
         screen.pick("expert")
+        game = screen.play.game
+        assert isinstance(game, Lock)
+        self.assertIsNone(game.closed_until, "a size won before stays open")
         self.assertEqual(screen.play.variant, "expert")
         self.assertIsNotNone(screen.play.camera)
         self.assertEqual(screen.play.width, 360.0)
         self.assertEqual(self.screen().play.variant, "expert", "a new screen starts there")
 
     def test_the_map_pinching_and_the_best_time(self) -> None:
+        self.companion.finish_game(Cabinet.MINES, 381, "expert", 300.0, won=True)
         screen = self.screen()
         screen.pick("expert")
         screen.frame(1 / 60)
@@ -771,11 +780,11 @@ class MinesScreenTests(PhoneTestCase):
         screen.pick("beginner")
         self.assertEqual(screen.record_text(), "–", "no best time yet")
         game = screen.play.game
-        assert isinstance(game, Mines)
-        game.uncover((0, 0))
+        assert isinstance(game, Lock)
+        game.dissipate((0, 0))
         for cell in game.cells():
-            if cell not in game.mines:
-                game.uncover(cell)
+            if cell not in game.traps:
+                game.dissipate(cell)
         screen.frame(1.0)
         self.assertTrue(game.won)
         self.assertIn("Cleared in", self.host.toasts[-1])

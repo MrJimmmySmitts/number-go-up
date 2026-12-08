@@ -50,6 +50,13 @@ tasks:
     cmds:
       - "{{.PYTHON}} -m pip install --no-deps -e {{.GREENHOUSE}}"
 
+  setup:locks:
+    desc: Install Magical Locks editable from magical-locks beside this repository, to change both
+    vars:
+      LOCKS: '{{.LOCKS | default "../../MagicalLocks/magical-locks"}}'
+    cmds:
+      - "{{.PYTHON}} -m pip install --no-deps -e {{.LOCKS}}"
+
   # ----- the everyday loop -----
 
   fix:
@@ -179,7 +186,7 @@ tasks:
     cmds: ["{{.PYTHON}} tools/audit/run.py structure"]
 
   profile:
-    desc: "Where a phone frame's time goes: task profile -- mines expert panning"
+    desc: "Where a phone frame's time goes: task profile -- locks door panning"
     cmds: ["{{.PYTHON}} tools/bench_frames.py --profile {{.CLI_ARGS}}"]
 
   # ----- trying the app -----

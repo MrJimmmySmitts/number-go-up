@@ -37,6 +37,7 @@ from numbergoup.games.snake_levels.roam import Roam  # noqa: E402
 from numbergoup.palette import DARK  # noqa: E402
 from arcadeshell.flet.screen import MARGIN, GameScreen  # noqa: E402
 from arcadeshell.play import Play  # noqa: E402
+from numbergoup.games.arcade.player import Player  # noqa: E402
 from numbergoup.games.cabinets import Cabinet  # noqa: E402
 from numbergoup.shelf import PHONE_SHELF  # noqa: E402
 from numbergoup.ui_mobile.views.game_view import game_screen  # noqa: E402
@@ -75,6 +76,7 @@ class Case:
     act: Act
     most_ms: float  # loose: catches a frame many times slower
     most_kb: float  # tight: what a frame sends is exact
+    player: Player | None = None  # who plays (None: a new character)
 
 
 def idle(screen: GameScreen, frame: int) -> None:
@@ -104,15 +106,19 @@ def serve(screen: GameScreen, frame: int) -> None:
         screen.play.tap(10, 10)
 
 
+ARCANIST = Player(level=8)
+"""Every lock open (a new character can open only the padlock)."""
+
+
 def mines_start(screen: GameScreen, frame: int) -> None:
-    """Open a square in the middle, which starts the game."""
+    """Dissipate a stone in the middle, which starts the lock."""
     if frame == 0:
         x, y = screen.play.fit().to_screen(15.5, 8.5)
         screen.play.hold(x, y)
 
 
 def mines_pan(screen: GameScreen, frame: int) -> None:
-    """Start, then drag the board sideways every frame."""
+    """Start, then drag the lock sideways every frame."""
     mines_start(screen, frame)
     if frame:
         screen.play.pan(3, 0)
@@ -131,19 +137,37 @@ CASES = [
         4.0,
     ),
     Case(
-        "mines expert idle", PHONE_SHELF[Cabinet.MINES], "expert", (360, 560), mines_start, 30, 0.1
+        "locks door idle",
+        PHONE_SHELF[Cabinet.MINES],
+        "expert",
+        (360, 560),
+        mines_start,
+        30,
+        0.1,
+        ARCANIST,
     ),
     Case(
-        "mines expert panning",
+        "locks door panning",
         PHONE_SHELF[Cabinet.MINES],
         "expert",
         (360, 560),
         mines_pan,
         40,
         2.0,
+        ARCANIST,
     ),
     Case(
-        "mines beginner idle",
+        "locks vault panning",
+        PHONE_SHELF[Cabinet.MINES],
+        "vault",
+        (360, 560),
+        mines_pan,
+        40,
+        2.0,
+        ARCANIST,
+    ),
+    Case(
+        "locks padlock idle",
         PHONE_SHELF[Cabinet.MINES],
         "beginner",
         (360, 560),
@@ -166,7 +190,7 @@ def measure(case: Case) -> tuple[float, float]:
     """Return (milliseconds, kilobytes) a frame of ``case`` takes, on average."""
     screen = game_screen(Host(), case.spec, seed=1)  # type: ignore[arg-type] - enough of a host
     if case.variant:
-        screen.play = Play(case.spec, 1, case.variant, touch=True, margin=MARGIN)
+        screen.play = Play(case.spec, 1, case.variant, case.player, touch=True, margin=MARGIN)
     screen.play.width, screen.play.height = case.size
     case.act(screen, 0)
     screen.frame(FRAME)

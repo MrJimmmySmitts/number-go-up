@@ -22,6 +22,7 @@ mobile/src/arcadeshell/
 mobile/src/theforge/
 mobile/src/savekit/
 mobile/src/greenhouse/
+mobile/src/magicallocks/
 # Android signing keys: never commit
 *.jks
 *.keystore

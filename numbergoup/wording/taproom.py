@@ -10,7 +10,7 @@ from numbergoup.wording.coin import coin_text
 
 GAME_ICONS = {
     Cabinet.SNAKE: "🐍",
-    Cabinet.MINES: "💣",
+    Cabinet.MINES: "🔐",
     Cabinet.BRICKS: "🧱",
     Cabinet.PINBALL: "🪐",
     Cabinet.SHED: "🪴",

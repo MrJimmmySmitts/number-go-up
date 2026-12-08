@@ -96,6 +96,10 @@ class Scores:
         """Return the fastest win on ``cabinet`` (at ``variant``, if given), or ``None``."""
         return min((p.seconds for p in self.of(cabinet, variant) if p.won), default=None)
 
+    def won_variants(self, cabinet: Cabinet) -> frozenset[str]:
+        """Return the variants of ``cabinet`` that have been won at least once."""
+        return frozenset(p.variant for p in self.of(cabinet) if p.won)
+
     def wins(self, cabinet: Cabinet) -> int:
         """Return how many games on ``cabinet`` were won."""
         return sum(1 for p in self.of(cabinet) if p.won)

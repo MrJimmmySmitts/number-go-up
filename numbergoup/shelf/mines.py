@@ -1,41 +1,45 @@
-"""Minesweeper's spec, at each difficulty (rules and drawing from the app's own)."""
+"""Magical Locks' spec: its own game, imported, in Minesweeper's cabinet (no toolkit).
+
+The rules, the drawing, the clicks and the taps are Magical Locks'
+(:data:`magicallocks.spec.SPEC`); the app keeps Minesweeper's cabinet (its key,
+so the fastest times noted before stay its; its name is Magical Locks now), and
+brings its own arcanist: the character's level, and the sizes won before,
+which stay open whatever the level.
+"""
 
 from __future__ import annotations
 
-from arcadeshell.spec import GameSpec
+from dataclasses import replace
 
-from numbergoup.drawing.mines import draw, mines_left, overview
+from arcadeshell.spec import GameSpec
+from magicallocks.arcanist import Arcanist
+from magicallocks.levels import make_lock
+from magicallocks.lock import Lock
+from magicallocks.spec import SPEC as LOCKS_SPEC
+
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.mines import Level, Mines
 from numbergoup.shelf.named import named
 
 
-def make(seed: int, variant: str, player: Player) -> Mines:
-    """Return a new game at the difficulty ``variant`` (``player`` isn't used yet)."""
-    del player
-    return Mines(seed, Level.from_key(variant))
+def arcanist_of(player: Player) -> Arcanist:
+    """Return the arcanist: the character's level, and the sizes they've won."""
+    return Arcanist(player.level, player.won)
 
 
-SPEC = GameSpec(
-    **named(Cabinet.MINES),
-    make=make,
-    draw=draw,
-    ready="",
-    variants=tuple((level.key, level.label) for level in Level),
-    counter="MINES LEFT",
-    shown=mines_left,
-    over_banner=False,
-    controls="Click to uncover  ·  right-click to flag  ·  click a number to clear round it",
-    touch_help=(
-        "Tap a covered square to flag it; tap it again to take the flag off.",
-        "Press and hold a covered square to uncover it.",
-        "Tap a number to uncover the squares round it, once at least that many are flagged.",
-        "Drag to move round the board, and pinch to zoom; the map shows where you are.",
-        "Squares can be tapped once they're big enough: zoom in if it says so.",
-    ),
-    taps=True,
-    tap_flags=True,
-    zooms=True,
-    overview=overview,
+def make(seed: int, variant: str, player: Player | None = None) -> Lock:
+    """Return a new lock of the size ``variant`` for ``player`` (closed if not yet open)."""
+    return make_lock(seed, variant, arcanist_of(player or Player()))
+
+
+TOUCH_HELP = (
+    *LOCKS_SPEC.touch_help[:-1],
+    "Your character's level is the arcanist's: it opens bigger locks. A size you've opened"
+    " stays open.",
 )
+"""How to play, on the phone: Magical Locks', with the character's level."""
+
+SPEC: GameSpec[Lock] = replace(
+    LOCKS_SPEC, **named(Cabinet.MINES), make=make, touch_help=TOUCH_HELP
+)
+"""Magical Locks, in Minesweeper's cabinet."""

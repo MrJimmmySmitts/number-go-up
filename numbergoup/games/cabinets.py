@@ -1,9 +1,11 @@
 """The Town Square's six games, its Side Quests (no toolkit).
 
-They were built one at a time, simplest first: Snake, Minesweeper, Brick
-Breaker, Pinball, the Greenhouse, then the Storefront. Each game's rules live
-in its own module of :mod:`numbergoup.games`, most built on the shared arcade
-core (:mod:`numbergoup.games.arcade`). See ``docs/tavern-games.md``.
+They were built one at a time, simplest first: Snake, Minesweeper (now
+Magical Locks), Brick Breaker, Pinball, the Greenhouse, then the Storefront.
+Each game's rules live in its own module of :mod:`numbergoup.games`, most built
+on the shared arcade core (:mod:`numbergoup.games.arcade`), or in a game of its
+own that the app imports (The Forge, the Greenhouse, Magical Locks). See
+``docs/tavern-games.md``.
 """
 
 from __future__ import annotations
@@ -21,8 +23,8 @@ class Cabinet(Enum):
     SNAKE = ("snake", "Snake", "Eat, grow longer, and don't run into yourself.")
     MINES = (
         "mines",
-        "Minesweeper",
-        "Clear the field without setting off a mine.",
+        "Magical Locks",
+        "Dissipate a lock's arcane energies without setting off a trap.",
         True,
     )
     BRICKS = ("bricks", "Brick Breaker", "Bounce the ball to break every brick.")

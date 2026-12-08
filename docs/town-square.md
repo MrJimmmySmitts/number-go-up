@@ -114,7 +114,21 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
        app's own shed code is gone: its service, page and phone screen use the
        Greenhouse's tracker, panel and screen. The Forge (v0.1.1) and the
        Greenhouse (v0.1.0) are pinned by their release tags.
-   - **5c. Magical Locks** (Minesweeper).
+   - **5c. Magical Locks** (Minesweeper), done. Decided 2026-12-08:
+     - Its own repository, `magical-locks`, with Minesweeper's rules as a magical lock:
+       rune stones to dissipate, the energy round each, seals for traps. Placeholder
+       shapes in violet, until there's art.
+     - **Arcanist levels** of its own: each lock opened earns experience by its size,
+       and levels open the bigger sizes: the padlock from the start, the chest at 3, the
+       door at 6, and a new size, the vault (30 by 24, 150 traps), at 8. A size not yet
+       open is closed, saying when it opens; one opened before stays open.
+     - In the app the character's level is the arcanist's, and a size won before (from
+       the synced records) stays open. The cabinet is called **Magical Locks** now; its
+       key stays `mines` and the first three sizes keep the difficulties' keys, so the
+       best times carry on. It earns nothing in the app yet.
+     - Built: [magical-locks](https://github.com/MrJimmmySmitts/magical-locks) (0.1.0),
+       pinned by commit until its first tag. The app's own Minesweeper rules and drawing
+       are gone; `shelf/mines` makes its locks.
    - **5d. Expeditions** (Snake).
    - **5e. Dungeon Delve** (Pinball); needs a design first.
    - **5f. Arcane Supplies** (the Storefront); needs a design first.

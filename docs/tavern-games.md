@@ -349,6 +349,13 @@ Being built, in phases:
 
 ### Minesweeper (built)
 
+Now **Magical Locks**, a game of its own in
+[magical-locks](https://github.com/MrJimmmySmitts/magical-locks): the same rules as a
+magical lock (rune stones to dissipate, seals, traps), a fourth size (the vault) and
+arcanist levels that open the bigger sizes; the app imports it, with the character's level
+as the arcanist's ([town-square.md](town-square.md), phase 5c). What follows is how it was
+built here.
+
 Three difficulties, as in the original: Beginner (9 by 9, 10 mines), Intermediate (16 by
 16, 40) and Expert (30 by 16, 99), picked above the field; the last one picked is
 remembered. Click a square to uncover it, right-click to flag it. A number says how many of

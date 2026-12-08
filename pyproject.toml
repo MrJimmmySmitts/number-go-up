@@ -12,10 +12,12 @@ dependencies = [
     "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sketchkit",
     "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sealbox",
     "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadeshell",
-    # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker) and the
-    # Greenhouse, by release tag.
+    # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
+    # Greenhouse and Magical Locks (Minesweeper), by release tag (Magical Locks by commit
+    # until its first).
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.1.1",
     "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.1.0",
+    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@bf4072a9bcdaf1b9d02ae51c3f35501a19bc5ccd",
 ]
 
 [project.optional-dependencies]
@@ -30,7 +32,7 @@ extend-include = ["*.pyw"]
 extend-exclude = [
     "tests/fixtures", "mobile/build", "mobile/src/numbergoup", "mobile/src/arcadekit",
     "mobile/src/sketchkit", "mobile/src/sealbox", "mobile/src/arcadeshell", "mobile/src/theforge",
-    "mobile/src/savekit", "mobile/src/greenhouse",
+    "mobile/src/savekit", "mobile/src/greenhouse", "mobile/src/magicallocks",
 ]
 
 [tool.ruff.lint]
@@ -62,7 +64,7 @@ explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true
 check_untyped_defs = true
-exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell|theforge|savekit|greenhouse)/"]
+exclude = ["^mobile/build/", "^mobile/src/(numbergoup|arcadekit|sketchkit|sealbox|arcadeshell|theforge|savekit|greenhouse|magicallocks)/"]
 
 # The unsafe-pattern scan (task audit:bandit). Ruff's S rules are bandit's, run on every
 # lint; bandit itself runs too, for its own report and the checks ruff hasn't taken on.

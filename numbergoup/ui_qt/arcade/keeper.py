@@ -43,12 +43,14 @@ class BookKeeper:
         return self.host.colours
 
     def player(self, spec: GameSpec[Any]) -> Player:
-        """Return the character's level and what's worn in the game now (plain, if unreadable)."""
-        book = self.host.book
+        """Return the character's level, what's worn and what's won in the game (if readable)."""
+        book, cabinet = self.host.book, cabinet_of(spec)
         level = self.host.call(book.arcade.level) or 1
         collection = self.host.call(book.prizes.collection)
-        worn = collection.worn_in(cabinet_of(spec)) if collection is not None else {}
-        return Player(level, worn)
+        worn = collection.worn_in(cabinet) if collection is not None else {}
+        scores = self.host.call(book.arcade.scores)
+        won = scores.won_variants(cabinet) if scores is not None else frozenset()
+        return Player(level, worn, won)
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the variant last picked for the game (``""``: none yet)."""

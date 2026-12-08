@@ -1,4 +1,4 @@
-"""Tests for Minesweeper's page: clicks, flags, difficulties and the best time, run offscreen."""
+"""Tests for Magical Locks' page: clicks, seals, sizes, levels and the best time, offscreen."""
 
 from __future__ import annotations
 
@@ -22,10 +22,10 @@ except ImportError:  # the Qt UI is optional
 
 from arcadekit.core import Phase
 from checks import present
+from magicallocks.lock import Lock, Size
 from sealbox.keys import ScryptCost
 
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.mines import Level, Mines
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 
@@ -33,7 +33,7 @@ CHEAP = ScryptCost(n=2**10)
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
-class MinesPageTests(unittest.TestCase):
+class LocksPageTests(unittest.TestCase):
     app: QApplication
 
     @classmethod
@@ -57,9 +57,9 @@ class MinesPageTests(unittest.TestCase):
         self.page = present(self.window.pages).game
         self.view = self.page.view
 
-    def game(self) -> Mines:
+    def game(self) -> Lock:
         game = self.view.game
-        assert isinstance(game, Mines)
+        assert isinstance(game, Lock)
         return game
 
     def click(self, cell: tuple[int, int], *, right: bool = False) -> None:
@@ -70,66 +70,72 @@ class MinesPageTests(unittest.TestCase):
     def status(self) -> str:
         return present(self.window._status).text()
 
-    def test_it_opens_at_beginner_with_the_mines_counter(self) -> None:
-        self.assertEqual((self.game().level, self.view.variant), (Level.BEGINNER, "beginner"))
-        self.assertEqual(self.page.bar.score_caption.text(), "MINES LEFT")
+    def test_it_opens_at_the_padlock_with_the_traps_counter(self) -> None:
+        self.assertEqual((self.game().size, self.view.variant), (Size.PADLOCK, "beginner"))
+        self.assertIn("Magical Locks", self.page.title.text())
+        self.assertEqual(self.page.bar.score_caption.text(), "TRAPS LEFT")
         self.assertEqual(self.page.bar.score.text(), "10")
         self.assertEqual(self.page.bar.best_caption.text(), "BEST TIME")
         self.assertEqual(self.page.bar.best.text(), "–")
-        self.assertEqual(list(self.page.bar.variant_buttons), [lv.key for lv in Level])
+        self.assertEqual(list(self.page.bar.variant_buttons), [size.key for size in Size])
         self.assertTrue(self.page.bar.variant_buttons["beginner"].isChecked())
         self.assertEqual(self.view.note(), "", "no banner over the field")
-        self.assertIn("right-click to flag", self.page.controls.text())
+        self.assertIn("right-click to seal", self.page.controls.text())
 
-    def test_clicking_uncovers_and_right_clicking_flags(self) -> None:
+    def test_clicking_dissipates_and_right_clicking_seals(self) -> None:
         self.click((0, 8), right=True)
-        self.assertEqual(self.game().flags, {(0, 8)})
+        self.assertEqual(self.game().seals, {(0, 8)})
         self.view.tick(0.1)
         self.assertEqual(self.page.bar.score.text(), "9")
-        self.assertIs(self.game().phase, Phase.READY, "a flag doesn't start the clock")
+        self.assertIs(self.game().phase, Phase.READY, "a seal doesn't start the clock")
         self.click((4, 4))
         self.assertIs(self.game().phase, Phase.PLAYING)
-        self.assertIn((4, 4), self.game().uncovered)
-        self.assertNotIn((4, 4), self.game().mines)
+        self.assertIn((4, 4), self.game().dissipated)
+        self.assertNotIn((4, 4), self.game().traps)
         self.assertFalse(self.view.grab().isNull())
 
-    def test_a_mine_ends_it_and_shows_the_field(self) -> None:
+    def test_a_trap_ends_it_and_shows_the_lock(self) -> None:
         self.click((4, 4))
-        mine = min(self.game().mines)
-        self.click(mine)
+        trap = min(self.game().traps)
+        self.click(trap)
         self.view.tick(0.02)
         self.assertTrue(self.game().over)
         self.assertEqual(self.status(), "Game over. Better luck next time.")
         self.assertEqual(self.page.bar.best.text(), "–", "a loss sets no time")
         self.assertEqual(self.view.note(), "", "no banner hides the field")
-        self.assertFalse(self.view.grab().isNull(), "the mines and wrong flags draw")
+        self.assertFalse(self.view.grab().isNull(), "the traps and wrong seals draw")
         self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 1)
 
-    def test_clearing_the_field_sets_a_best_time(self) -> None:
+    def test_opening_the_lock_sets_a_best_time(self) -> None:
         self.click((4, 4))
         self.view.tick(0.25)
         self.view.tick(0.25)
         game = self.game()
         for cell in game.cells():
-            if cell not in game.mines and cell not in game.uncovered:
-                game.uncover(cell)
+            if cell not in game.traps and cell not in game.dissipated:
+                game.dissipate(cell)
         self.view.tick(0.01)
         self.assertTrue(game.won)
         self.assertIn("a new best time", self.status())
         self.assertEqual(self.page.bar.best.text(), "0:00")
         self.assertAlmostEqual(self.book.arcade.fastest(Cabinet.MINES, "beginner") or 0, 0.5)
-        self.assertEqual(self.page.bar.score.text(), "0", "every mine flagged")
+        self.assertEqual(self.page.bar.score.text(), "0", "every trap sealed")
 
-    def test_picking_a_difficulty_starts_one_and_is_remembered(self) -> None:
+    def test_a_size_not_yet_open_is_closed_and_one_won_before_stays_open(self) -> None:
+        self.page.bar.variant_buttons["intermediate"].click()
+        self.assertEqual((self.game().size, self.game().closed_until), (Size.CHEST, 3))
+        self.click((4, 4))
+        self.assertFalse(self.game().armed, "a closed lock takes no touches")
+        self.book.arcade.finish(Cabinet.MINES, 381, "expert", 300.0, won=True)
         self.page.bar.variant_buttons["expert"].click()
-        self.assertEqual(self.game().level, Level.EXPERT)
+        self.assertEqual((self.game().size, self.game().closed_until), (Size.DOOR, None))
         self.assertEqual(self.page.bar.score.text(), "99")
         self.assertTrue(self.page.bar.variant_buttons["expert"].isChecked())
         self.page.bar.again.click()
-        self.assertEqual(self.game().level, Level.EXPERT, "New game keeps the difficulty")
+        self.assertEqual(self.game().size, Size.DOOR, "New game keeps the size")
         self.window.close_game()
         self.window.open_game(Cabinet.MINES)
-        self.assertEqual(self.game().level, Level.EXPERT, "remembered")
+        self.assertEqual(self.game().size, Size.DOOR, "remembered")
         self.assertEqual(self.book.setting("arcade.mines.variant", ""), "expert")
 
     def test_a_pause_hides_the_field(self) -> None:
@@ -142,7 +148,7 @@ class MinesPageTests(unittest.TestCase):
 
     def test_the_card_counts_wins(self) -> None:
         self.click((4, 4))
-        self.click(min(self.game().mines))
+        self.click(min(self.game().traps))
         self.view.tick(0.02)
         self.window.close_game()
         cards = present(self.window.panels).quests[0].cards
