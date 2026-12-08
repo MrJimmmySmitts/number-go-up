@@ -91,7 +91,7 @@ class QtMainWindowTests(unittest.TestCase):
         with mock.patch("numbergoup.ui_qt.square.settings_menu.QMessageBox.about") as about:
             self.settings().about_action.trigger()
         self.assertIn(VERSION, about.call_args.args[2])
-        self.assertIn("MIT", about.call_args.args[2])
+        self.assertIn("All rights reserved", about.call_args.args[2])
         from numbergoup.ui_qt.app_icon import app_icon, use_app_icon
 
         self.assertFalse(app_icon().isNull())

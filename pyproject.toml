@@ -3,7 +3,7 @@ name = "number-go-up"
 version = "0.6.0"
 description = "RPG-style life task tracker, bullet journal and note taker"
 requires-python = ">=3.11"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 dependencies = [
     "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox

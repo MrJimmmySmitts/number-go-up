@@ -3,14 +3,14 @@ name = "numbergoup"
 version = "0.6.0"
 description = "Number Go Up: a loot table of life tasks that levels you up."
 requires-python = ">=3.12"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 dependencies = ["flet==1.1.4", "flet-audio==1.1.4", "cryptography>=42"]
 
 [tool.flet]
 org = "com.alloworld"
 product = "Number Go Up"
-company = "AlloWorld Inc"
-copyright = "Copyright (C) 2026 AlloWorld Inc"
+company = "AlloWorld"
+copyright = "Copyright (C) 2026 AlloWorld"
 
 [tool.flet.android]
 adaptive_icon_background = "#4361EE"  # behind assets/icon.png (tools/make_icons.py)

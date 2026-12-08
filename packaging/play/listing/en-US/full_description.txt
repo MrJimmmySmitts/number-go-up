@@ -19,5 +19,3 @@ EVEN MORE ON A COMPUTER (OPTIONAL)
 Number Go Up is also free for Windows and Linux, with more: task boards, notes, challenges and more Tavern games. Link your phone to it over your own Wi-Fi and the two keep each other up to date, directly, with no cloud in between. Profiles can move either way: start on the phone and add it to the computer later, or the other way round.
 
 The phone app doesn't have boards, notes, challenges or the computer's other Tavern games yet.
-
-Free and open source (MIT licence).

@@ -319,7 +319,7 @@ class PhoneAppTests(PhoneTestCase):
         self.page.appbar.actions[-1].items[1].on_click(None)
         dialog = self.page.show_dialog.call_args.args[0]
         self.assertEqual(dialog.title.value, f"Number Go Up {VERSION}")
-        self.assertTrue(any("MIT" in text for text in texts(dialog.content)))
+        self.assertTrue(any("All rights reserved" in text for text in texts(dialog.content)))
         dialog.actions[0].on_click(None)
         self.page.pop_dialog.assert_called_once()
         self.page.appbar.actions[-1].items[0].on_click(None)  # Add to a computer

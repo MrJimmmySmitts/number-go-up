@@ -26,7 +26,7 @@ Sign up at the Play Console ($25, once). Choose the account type carefully:
 | Type | Needs | Testing rule before going public |
 | --- | --- | --- |
 | **Personal** | Your ID | A closed test with **at least 12 testers opted in for 14 days in a row**, then an application for production access |
-| **Organisation** | A D-U-N-S number for AlloWorld Inc (free from Dun & Bradstreet; can take a few weeks), and a website | None |
+| **Organisation** | A D-U-N-S number for the business (free from Dun & Bradstreet; can take a few weeks), and a website | None |
 
 The developer name shown on the listing is your choice either way (for example "AlloWorld
 Inc"). The account also needs a public contact email.

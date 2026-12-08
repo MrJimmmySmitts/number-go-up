@@ -69,7 +69,7 @@ class ListingTests(unittest.TestCase):
         text = (LISTING / "full_description.txt").read_text(encoding="utf-8")
         self.assertIn("doesn't have boards, notes, challenges", text)
         self.assertIn("collects nothing", text)
-        self.assertIn("open source", text)
+        self.assertNotIn("open source", text)
 
     def test_the_feature_graphic_is_the_size_play_wants(self) -> None:
         data = (PLAY / "feature-graphic.png").read_bytes()

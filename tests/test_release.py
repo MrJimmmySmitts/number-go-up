@@ -28,7 +28,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(project_version(ROOT / "mobile" / "pyproject.toml"), about.VERSION)
 
     def test_the_licence_and_icons_are_there(self) -> None:
-        self.assertIn("MIT License", (ROOT / "LICENSE").read_text(encoding="utf-8"))
+        self.assertIn("End-User Licence", (ROOT / "LICENSE").read_text(encoding="utf-8"))
         self.assertIn(about.MAKER, (ROOT / "LICENSE").read_text(encoding="utf-8"))
         icon = resources.files("numbergoup").joinpath("data", "icon.png").read_bytes()
         self.assertTrue(icon.startswith(b"\x89PNG"))
@@ -39,7 +39,7 @@ class ReleaseTests(unittest.TestCase):
     def test_what_about_says(self) -> None:
         self.assertEqual(about.title_text(), f"Number Go Up {about.VERSION}")
         lines = about.about_lines()
-        self.assertTrue(any("MIT" in line for line in lines))
+        self.assertTrue(any("All rights reserved" in line for line in lines))
         self.assertTrue(any(about.PRIVACY_URL in line for line in lines))
         self.assertTrue((ROOT / "docs" / "privacy.md").is_file())
 

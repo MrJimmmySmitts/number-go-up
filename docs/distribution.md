@@ -36,7 +36,9 @@ Each phase is its own release, built, tested and committed on its own.
 
 ### Phase D1: Groundwork (done)
 
-- **Licence:** MIT (`LICENSE`, decided 2026-12-04), declared in both `pyproject.toml` files.
+- **Licence:** proprietary from 2026-12-09: an end-user licence (`LICENSE`), declared as
+  `LicenseRef-Proprietary` in both `pyproject.toml` files. (MIT from 2026-12-04 until then;
+  copies of those versions stay MIT.)
 - **Icons:** one source image, made into every size: Windows `.ico`, Linux
   `.png`, the Android adaptive icon (foreground and background) and the Play Store's 512 px
   icon. `tools/make_icons.py` generates them so they never drift apart. The desktop
@@ -142,7 +144,7 @@ The step-by-step checklist, with the answer to each Play Console form:
 - **Still to do, by hand:**
   - The developer account ($25 once). A **personal** account must run a closed test with
     at least 12 testers for 14 days before going public; an **organisation** account
-    (needs a D-U-N-S number for AlloWorld Inc) skips that.
+    (needs a D-U-N-S number for the business) skips that.
   - Phone screenshots, from a demo profile.
   - The forms: content rating, Data safety (no data collected or shared), target
     audience (18+), ads (none), app access (no restrictions).

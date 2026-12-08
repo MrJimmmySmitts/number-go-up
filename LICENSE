@@ -1,21 +1,40 @@
-MIT License
+Number Go Up: End-User Licence
 
-Copyright (c) 2026 AlloWorld Inc
+Copyright (c) 2026 AlloWorld. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Number Go Up (the "Software") is proprietary. AlloWorld owns it, including its source
+code, artwork, sounds and the libraries it is built on, and licenses it to you;
+it is not sold to you.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. What you may do. You may install and use the Software on devices you own or
+   control, for your own personal use.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. What you may not do. Except as this licence allows or the law permits
+   regardless, you may not copy, modify, adapt, translate, reverse engineer,
+   decompile or disassemble the Software; distribute, sell, rent, lend,
+   sublicense or publish it, in whole or in part; or use its source code, or any
+   part of it, in other software. Any other use needs AlloWorld's written
+   permission.
+
+3. Earlier versions. Versions of the Software released, and source code
+   published, before 9 December 2026 were licensed under the MIT licence. Copies
+   obtained under that licence remain under its terms. This licence applies to
+   every later version.
+
+4. Other people's software. The Software includes components made by others
+   (such as Qt for Python, under the GNU LGPL version 3, and Flet, under the
+   Apache License 2.0). Each remains under its own licence, which is included
+   with it, and nothing in this licence limits your rights under those licences.
+
+5. Your rights under the law. The Software is provided as is, to the extent
+   the law allows. Nothing in this licence excludes, restricts or modifies any
+   guarantee, right or remedy you have under the Australian Consumer Law or any
+   other law that cannot be excluded. Where the law allows AlloWorld's
+   liability to be limited, it is limited to supplying the Software again or
+   paying the cost of having it supplied again.
+
+6. Ending. This licence ends automatically if you break it. When it ends you
+   must stop using the Software and delete your copies.
+
+7. The law that applies. This licence is governed by the laws of Victoria,
+   Australia.

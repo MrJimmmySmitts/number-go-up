@@ -1,7 +1,7 @@
 # Number Go Up: privacy policy
 
 *Effective 4 December 2026. Applies to the Number Go Up desktop app (Windows, Linux)
-and the Android app, made by AlloWorld Inc.*
+and the Android app, made by AlloWorld.*
 
 ## The short version
 
@@ -13,7 +13,7 @@ tracking. Everything you put in it stays on your own devices, encrypted.
 - Your **profiles** (tasks, journal, notes, calendar events, your budget, progress and the Town Square) are kept only on the
   device you use, in the app's own folder. Each profile is encrypted with a key that only
   your password (or your recovery code) can unlock. Its backups are encrypted the same way.
-- AlloWorld Inc never receives any of it, and can't read it or recover it for you. If you
+- AlloWorld never receives any of it, and can't read it or recover it for you. If you
   lose both your password and your recovery code, the profile can't be opened.
 - Some **settings** (such as light or dark mode and sound) are kept on the device with the
   profile.
