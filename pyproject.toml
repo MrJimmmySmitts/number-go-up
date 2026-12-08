@@ -21,8 +21,8 @@ dependencies = [
     "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.1.0",
     # Dungeon Delve (Pinball), by release tag.
     "dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.1.0",
-    # Arcane Supplies (the Storefront), by commit until its first tag.
-    "arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@943c2b23d798c4f48c63e0d6403c6b7712cde885",
+    # Arcane Supplies (the Storefront), by release tag.
+    "arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.1.0",
 ]
 
 [project.optional-dependencies]

@@ -17,6 +17,5 @@ magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.1.0
 expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.1.0
 # Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball.
 dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.1.0
-# Arcane Supplies (github.com/MrJimmmySmitts/arcane-supplies), the Storefront: by commit
-# until its first tag.
-arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@943c2b23d798c4f48c63e0d6403c6b7712cde885
+# Arcane Supplies (github.com/MrJimmmySmitts/arcane-supplies), the Storefront.
+arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.1.0

@@ -199,7 +199,7 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      - In the app the character's level is the shopkeeper's. The cabinet is called
        **Arcane Supplies** now, with a crystal ball; its key stays `store`, and its
        earlier games count as Classic's.
-     - Built: [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies),
-       pinned by commit until its first tag. The app's own Storefront rules and drawing
+     - Built: [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies) (0.1.0),
+       pinned by its release tag (v0.1.0). The app's own Storefront rules and drawing
        (and so the app's `drawing` layer) are gone; `shelf/store` makes its games.
 6. **The phone.** The Town Square, the board, the calendar and the budget on Android.
