@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 from checks import present
 
@@ -16,15 +17,18 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QLabel
-    from qt_fakes import qt_app
+    from PySide6.QtWidgets import QApplication, QInputDialog, QLabel
+    from qt_fakes import choosing, qt_app
 
+    from numbergoup.ui_qt.budget import entries as entries_module
+    from numbergoup.ui_qt.budget import plan as plan_module
     from numbergoup.ui_qt.budget.entries import NO_ENTRIES
     from numbergoup.ui_qt.budget.month import NO_PLAN
     from numbergoup.ui_qt.budget.panel import BudgetPanel
     from numbergoup.ui_qt.budget.rows import LineRow
+    from numbergoup.ui_qt.widgets.date_picker import DatePicker
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -140,6 +144,64 @@ class BudgetPanelTests(unittest.TestCase):
         self.assertEqual(entries.entry_rows(), [])
         self.assertEqual([r.text() for r in entries.list.rows()], [NO_ENTRIES])  # type: ignore[attr-defined]
         self.assertIn("Deleted 3,100.00 of Wages", self.status())
+
+    def test_the_entries_menu_asks_and_changes_each_part(self) -> None:
+        self.panel.switches["entries"].click()
+        entries = self.panel.entries
+
+        def entry() -> object:
+            return entries.entry_rows()[0].entry
+
+        def menu(item: str) -> None:
+            with choosing(entries_module, item):
+                entries.entry_menu(QPoint(0, 0), entry())  # type: ignore[arg-type]
+
+        answers = [("2,900", True), ("a raise", True), ("ignored", False)]
+        with mock.patch.object(QInputDialog, "getText", side_effect=answers):
+            menu("Change the amount…")
+            menu("Change the note…")
+            menu("Change the note…")  # (cancelled: nothing changes)
+        self.assertEqual(entries.entry_rows()[0].text(), "Tue 1 Dec   +2,900.00   Wages · a raise")
+        with mock.patch.object(DatePicker, "ask", side_effect=[date(2026, 12, 3), None]):
+            menu("Move to another day…")
+            menu("Move to another day…")  # (closed without a day)
+        self.assertEqual(entries.entry_rows()[0].text()[:9], "Thu 3 Dec")
+        with mock.patch.object(QInputDialog, "getItem", return_value=("Groceries", True)) as ask:
+            menu("Move to another category…")
+        self.assertEqual(ask.call_args.args[3], ["Wages", "Groceries"])
+        self.assertIn("Groceries", entries.entry_rows()[0].text())
+        menu("Delete")
+        self.assertEqual(entries.entry_rows(), [])
+
+    def test_moving_an_entry_with_no_plan_asks_nothing(self) -> None:
+        self.panel.switches["entries"].click()
+        entries = self.panel.entries
+        (row,) = entries.entry_rows()
+        for category in self.book.budget.categories():
+            self.book.budget.delete_category(category.id)
+        with mock.patch.object(QInputDialog, "getItem") as ask:
+            entries.ask_category(row.entry)
+        ask.assert_not_called()
+
+    def test_the_plan_menu_renames_replans_switches_and_deletes(self) -> None:
+        self.panel.switches["plan"].click()
+        plan = self.panel.plan
+
+        def menu(name: str, item: str) -> None:
+            category = next(r.category for r in plan.category_rows() if r.category.name == name)
+            with choosing(plan_module, item):
+                plan.category_menu(QPoint(0, 0), category)
+
+        answers = [("Food", True), ("450", True)]
+        with mock.patch.object(QInputDialog, "getText", side_effect=answers):
+            menu("Groceries", "Rename…")
+            menu("Food", "Change the amount…")
+        menu("Food", "Make it income")
+        texts = [row.text() for row in plan.list.rows()]  # type: ignore[attr-defined]
+        self.assertIn("Food · 450.00 a month", texts)
+        self.assertEqual(texts[0], "INCOME · 3,450.00 A MONTH")
+        menu("Food", "Delete")
+        self.assertIn("its entries stay", self.status())
 
     def test_the_plan_view_adds_changes_and_deletes_categories(self) -> None:
         self.panel.switches["plan"].click()

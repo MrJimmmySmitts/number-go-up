@@ -141,7 +141,13 @@ body ends the game; filling every cell wins it.
 - **The tail moves first**: the head may move into the cell the tail is leaving, unless
   the snake is growing.
 
-### Snake's next version (being designed)
+### Snake's next version (built)
+
+Built here, then moved with Snake into
+[expeditions](https://github.com/MrJimmmySmitts/expeditions) (phase 5d of the Town
+Square), where it grew into the open world: the modules named below
+(`numbergoup/games/snake_levels/` and the rest) are gone from the app. The app's side is
+`numbergoup/shelf/snake`. What follows is the design as it was decided.
 
 Levels bring in **enemies and obstacles**, and the snake gets **stats and abilities** that
 change how it meets them. The classic game stays as a mode of its own.

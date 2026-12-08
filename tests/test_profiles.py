@@ -31,13 +31,13 @@ from numbergoup.profiles import (
     PROFILES_FOLDER,
     REGISTRY_NAME,
     SEALED_DATABASE_NAME,
-    ProfileLock,
     ProfileStore,
     find_unencrypted_data,
 )
 from numbergoup.sealing import FORMAT
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
+from numbergoup.storage.lock import ProfileLock
 
 CHEAP = ScryptCost(n=2**10)
 TODAY = date(2026, 12, 2)
