@@ -127,7 +127,7 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
        key stays `mines` and the first three sizes keep the difficulties' keys, so the
        best times carry on. It earns nothing in the app yet.
      - Built: [magical-locks](https://github.com/MrJimmmySmitts/magical-locks) (0.1.0),
-       pinned by commit until its first tag. The app's own Minesweeper rules and drawing
+       pinned by its release tag (v0.1.0). The app's own Minesweeper rules and drawing
        are gone; `shelf/mines` makes its locks.
    - **5d. Expeditions** (Snake).
    - **5e. Dungeon Delve** (Pinball); needs a design first.

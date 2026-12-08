@@ -290,8 +290,7 @@ feature of the app is meant to become a product of its own in the same way (the 
 | Magical Locks (`magicallocks`) | [magical-locks](https://github.com/MrJimmmySmitts/magical-locks): Minesweeper as magical locks (rune stones, seals and traps), four sizes with arcanist levels, its own save and builds for Windows, Linux and Android | `shelf/mines`: in Minesweeper's cabinet (its key and records), with the character's level as the arcanist's, and the sizes won before staying open |
 
 Each is pinned like the libraries (`requirements/libs.txt` and `pyproject.toml`), by
-release tag (Magical Locks by commit until its first), and the Android build copies it
-too, less its desktop windows. `task setup:forge`, `task setup:greenhouse` and
+release tag, and the Android build copies it too, less its desktop windows. `task setup:forge`, `task setup:greenhouse` and
 `task setup:locks` install them editable from beside this repository, to change both.
 
 ## Adding a feature
