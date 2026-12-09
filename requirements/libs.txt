@@ -1,21 +1,21 @@
 # The libraries from alloworld-kits (github.com/MrJimmmySmitts/alloworld-kits), pinned by
 # tag (the same as pyproject.toml's dependencies). To change a library and the app together,
 # `task setup:kits` installs them editable from a copy beside this repository instead.
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadekit
-sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sketchkit
-sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sealbox
-arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadeshell
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=arcadekit
+sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=sketchkit
+sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=sealbox
+arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=arcadeshell
 # The games of their own, pinned by release tag:
 # The Forge (github.com/MrJimmmySmitts/the-forge), Brick Breaker; the Greenhouse
 # (github.com/MrJimmmySmitts/greenhouse); and Magical Locks
 # (github.com/MrJimmmySmitts/magical-locks), Minesweeper. Each brings savekit, from the
 # same kits tag.
-theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.1.1
-greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.1.0
-magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.1.0
+theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.2.0
+greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.0
+magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.2.0
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
-expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.1.0
+expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.2.0
 # Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball.
-dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.1.0
+dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.2.0
 # Arcane Supplies (github.com/MrJimmmySmitts/arcane-supplies), the Storefront.
-arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.1.0
+arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.2.0
