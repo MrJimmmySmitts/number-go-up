@@ -133,6 +133,7 @@ def stylesheet(palette: Palette) -> str:
     {square_stylesheet(p)}
     {games_stylesheet(p)}
     {calendar_stylesheet(p)}
+    {budget_stylesheet(p)}
     """
 
 
@@ -140,6 +141,31 @@ def rgba(colour: str, alpha: float) -> str:
     """Return ``#RRGGBB`` as a stylesheet ``rgba()`` with ``alpha`` (0 to 1)."""
     red, green, blue = (int(colour[index : index + 2], 16) for index in (1, 3, 5))
     return f"rgba({red}, {green}, {blue}, {round(alpha * 255)})"
+
+
+def budget_stylesheet(p: Palette) -> str:
+    """Return the styles for the budget: goal cards, the month's growth, the plan's bars."""
+    return f"""
+    QProgressBar#budget {{
+        background: {p.track}; border: none; border-radius: 3px; max-height: 6px;
+    }}
+    QProgressBar#budget::chunk {{ background: {p.primary}; border-radius: 3px; }}
+    QProgressBar#budget[flow="income"]::chunk {{ background: {p.green}; }}
+    QProgressBar#budget[over="true"]::chunk {{ background: {p.red}; }}
+    QLabel#budgetLeft {{ color: {p.text}; font-size: 15pt; font-weight: 700; }}
+    QLabel#budgetLeft[over="true"] {{ color: {p.red}; }}
+    QFrame#goalCard, QFrame#growthStrip {{
+        background: {p.raised}; border: 1px solid {p.border}; border-radius: 12px;
+    }}
+    QFrame#goalCard[reached="true"] {{ border: 1px solid {p.green}; }}
+    QLabel#goalName {{ font-size: 11pt; font-weight: 600; }}
+    QLabel#goalShare {{ color: {p.primary}; font-weight: 700; }}
+    QProgressBar#goal {{
+        background: {p.track}; border: none; border-radius: 4px; max-height: 8px;
+    }}
+    QProgressBar#goal::chunk {{ background: {p.primary}; border-radius: 4px; }}
+    QProgressBar#goal[reached="true"]::chunk {{ background: {p.green}; }}
+    """
 
 
 def calendar_stylesheet(p: Palette) -> str:
@@ -194,13 +220,6 @@ def games_stylesheet(p: Palette) -> str:
         background: {p.track}; border: none; border-radius: 4px; max-height: 8px;
     }}
     QProgressBar#growth::chunk {{ background: {p.green}; border-radius: 4px; }}
-    QProgressBar#budget {{
-        background: {p.track}; border: none; border-radius: 3px; max-height: 6px;
-    }}
-    QProgressBar#budget::chunk {{ background: {p.primary}; border-radius: 3px; }}
-    QProgressBar#budget[flow="income"]::chunk {{ background: {p.green}; }}
-    QProgressBar#budget[over="true"]::chunk {{ background: {p.red}; }}
-    QLabel#budgetLeft {{ color: {p.text}; font-size: 15pt; font-weight: 700; }}
     QFrame#plotCard {{
         background: {p.raised}; border: 1px solid {p.border}; border-radius: 14px;
     }}

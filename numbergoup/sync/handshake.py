@@ -22,7 +22,7 @@ from typing import Any
 
 from numbergoup.sync.channel import Channel, ProtocolError
 
-PROTOCOL_VERSION = 5  # 2: the games' ledger; 3: calendar events; 4: the budget; 5: day notes
+PROTOCOL_VERSION = 6  # 2: ledger; 3: calendar events; 4: budget; 5: day notes; 6: goals
 SYNC = "sync"
 PAIR = "pair"  # the phone takes a copy of the computer's profile
 GIVE = "give"  # the phone gives the computer a copy of its own profile

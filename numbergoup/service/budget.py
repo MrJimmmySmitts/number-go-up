@@ -109,6 +109,25 @@ class BudgetService:
         self._hub.notify(TOPIC_BUDGET)
         return entry
 
+    def record(self, day: date, flow: Flow, category: str, amount: str, note: str = "") -> Entry:
+        """Put money in or out quickly: under ``category``, planned (at nothing) if it's new.
+
+        Raises:
+            UserError: If ``category`` is planned the other way (income, not spending).
+        """
+        wanted = clean_name(category)
+        found = next(
+            (c for c in self._store.categories() if c.name.casefold() == wanted.casefold()), None
+        )
+        if found is not None and found.flow is not flow:
+            raise UserError(f"“{found.name}” is planned as {found.flow.label.lower()}.")
+        cents, cleaned_note = parse_amount(amount), clean_note(note)  # checked before planning
+        if found is None:
+            found = self._store.insert_category(wanted, flow, 0)
+        entry = self._store.insert_entry(day, found, cents, cleaned_note)
+        self._hub.notify(TOPIC_BUDGET)
+        return entry
+
     def change_entry(
         self, entry_id: int, *, day: date, category: str, amount: str, note: str
     ) -> Entry:

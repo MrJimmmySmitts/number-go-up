@@ -7,6 +7,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -56,14 +57,15 @@ def format_3(panels: list[dict[str, object]]) -> str:
 
 
 class LayoutTests(unittest.TestCase):
-    def test_the_default_fills_one_screen_with_the_calendar_below(self) -> None:
+    def test_the_default_fills_one_screen_with_the_calendar_and_budget_below(self) -> None:
         self.assertEqual([p.kind for p in DEFAULT].count(K.BOARD), 1)
         self.assertEqual({p.kind for p in DEFAULT}, set(PanelKind) - SET_ASIDE)
-        self.assertEqual(DEFAULT.rows, VISIBLE_ROWS + 1, "the Calendar a scroll away")
+        self.assertEqual(DEFAULT.rows, VISIBLE_ROWS + 1, "Calendar and Budget a scroll away")
         cells = [cell for p in DEFAULT for cell in p.cells()]
-        self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS + 2, "every cell used once")
+        self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS + 4, "every cell used once")
         self.assertEqual(len(set(cells)), len(cells))
         self.assertEqual(where(DEFAULT, "calendar"), (0, VISIBLE_ROWS, Size.WIDE))
+        self.assertEqual(where(DEFAULT, "budget"), (2, VISIBLE_ROWS, Size.WIDE))
         self.assertEqual(where(DEFAULT, "stats"), (0, 0, Size.WIDE))
         self.assertEqual(where(DEFAULT, "board"), (0, 1, Size.SQUARE))
         self.assertEqual(where(DEFAULT, "taproom"), (2, 3, Size.WIDE))
@@ -142,7 +144,7 @@ class StoredTests(unittest.TestCase):
         self.assertEqual(where(layout, "challenges"), (2, 3, Size.WIDE))
         self.assertEqual(where(layout, "taproom"), (2, 0, Size.SMALL))
         self.assertEqual(layout.get("taproom").kind, K.QUESTS)  # type: ignore[union-attr]
-        self.assertEqual(len(list(layout)), len(OLD_DEFAULT) + 1, "only the Calendar added")
+        self.assertEqual(len(list(layout)), len(OLD_DEFAULT) + 2, "Calendar and Budget added")
 
     def test_panels_added_since_a_layout_was_saved_are_put_in(self) -> None:
         layout = parse(format_2([("journal", 0, 0, "long")]))
@@ -151,18 +153,22 @@ class StoredTests(unittest.TestCase):
         self.assertEqual(where(layout, "stats"), (1, 0, Size.WIDE), "first free space")
         self.assertEqual(where(layout, "board"), (1, 1, Size.WIDE))
 
+    def test_nothing_is_set_aside_now(self) -> None:
+        self.assertEqual(SET_ASIDE, frozenset())
+        layout = parse(to_text(make([Placement(K.BUDGET, 2, 0, Size.SMALL)])))
+        self.assertEqual(where(layout, "budget"), (2, 0, Size.SMALL), "kept where it was")
+
+    @mock.patch("numbergoup.square.arrange.SET_ASIDE", frozenset({K.BUDGET}))
     def test_panels_set_aside_are_taken_out_and_never_added(self) -> None:
-        self.assertEqual(SET_ASIDE, {K.BUDGET})
         saved = to_text(make([Placement(K.CALENDAR, 0, 0, Size.SQUARE),
                               Placement(K.BUDGET, 2, 0, Size.SMALL),
                               Placement(K.JOURNAL, 3, 0, Size.SMALL)]))  # fmt: skip
         layout = parse(saved)
-        self.assertFalse(SET_ASIDE & {p.kind for p in layout})
+        self.assertEqual(layout.of_kind(K.BUDGET), [])
         self.assertEqual(where(layout, "journal"), (3, 0, Size.SMALL), "the rest stay put")
         self.assertEqual(where(layout, "calendar"), (0, 0, Size.SQUARE), "back on the square")
-        for kind in SET_ASIDE:
-            with self.assertRaisesRegex(LayoutError, "set aside"):
-                add(DEFAULT, kind)
+        with self.assertRaisesRegex(LayoutError, "set aside"):
+            add(DEFAULT, K.BUDGET)
 
     def test_a_missing_kind_gets_a_name_still_free(self) -> None:
         board = {"panel": "board", "name": "taproom", "column": 0, "row": 0, "size": "small"}

@@ -4,9 +4,9 @@ Status (2026-12-09): phases 1 to 6 are built (the Town Square, coin, Side Quests
 Adventurer's Board and panels placed more than once; the Calendar; the Budget; the games,
 each its own product; the phone's Town Square, board and Side Quests). The Calendar and the Budget were set aside (2026-12-08): they needed
 more work and aren't essential, so their panels weren't placed (`SET_ASIDE`), while their
-data kept and synced. The Calendar is back, redesigned (2026-12-10, below); the Budget
-stays aside until its redesign around savings goals. The default layout is phase 2's, with
-the Calendar wide in a fifth row. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
+data kept and synced. Both are back, redesigned (2026-12-10, below): the Calendar around
+what's coming up, the Budget around savings goals. The default layout is phase 2's, with
+the Calendar and the Budget wide in a fifth row. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
 differ; the games' own rules there still hold.
 
 ## 1. Decisions (2026-12-07)
@@ -96,6 +96,20 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    keep opening. The panel has three views (Month, Entries, Plan) and turns the months; the
    default layout puts it small in the top right, beside a small Add tasks, and a saved
    layout gets it in the first free space.
+
+   **Redesigned around growth (2026-12-10).** The panel opens on **savings goals**: a card
+   each (a bar, saved of the target, what's left and, with a day, how much a month reaches
+   it), **+ Add** to put money towards one, and **New goal**. Under them is the month's
+   growth: income less spending less what went to goals is **free to grow**, with **Send to
+   goal** and quick **+ Income** / **+ Expense** (a category and an amount; a new category
+   is planned at nothing). The old Month, Entries and Plan views sit behind **Money ›**.
+   Two new tables (schema 13): `budget_goals` (a name, a target in cents, an optional day)
+   and `budget_contributions` (money put towards a goal on a day, naming the goal as
+   entries name their category, so renaming a goal takes its money along and deleting it
+   frees that money). Both sync, as `budget_goal` and `budget_contribution` changes
+   (protocol 6), and the database refuses any other shape. `tests/fixtures/schema_v12.sql`
+   is a profile from before, which must keep opening. The panel comes back from
+   `SET_ASIDE`, and the default puts it wide beside the Calendar.
 5. **The games**, one at a time, each also a product of its own (decided 2026-12-08): a
    standalone game in its own public repository, with its own progression, for the
    desktop and Android, which this app imports and supplies with the character's level,

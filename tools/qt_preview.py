@@ -5,7 +5,7 @@ Usage:
 
 By default it uses a new temporary data folder, so your real profiles are never
 touched. ``--seed`` puts an old unencrypted database there first (a journal
-bullet, a few finished tasks, some events, a day note and a budget), to show the first-run
+bullet, a few finished tasks, some events, a day note, a budget and goals), to show the first-run
 import and some XP.
 ``--data`` uses (and keeps) a folder of your choosing. ``--shots`` walks through
 the login screens and the main window in light and dark, saves a PNG of each,
@@ -74,6 +74,9 @@ if args.seed and not (folder / DATABASE_NAME).exists():
         ("Eating out", "138.50", "birthday dinner"),
     ):
         old.budget.add_entry(old.today(), name, amount, note)
+    holiday = old.goals.add_goal("Holiday", "3,000", old.today() + timedelta(days=200))
+    old.goals.put_towards(holiday.id, "1,240")
+    old.goals.add_goal("New laptop", "1,500")
     today_bit = 1 << old.today().weekday()
     for title, days in (("Sweep the floor", today_bit), ("Take out the bins", today_bit << 1 | 1)):
         old.tasks.set_schedule(old.tasks.find(title)[0].task.id, days & 0b1111111 or 1)

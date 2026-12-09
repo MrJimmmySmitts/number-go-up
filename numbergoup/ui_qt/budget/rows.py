@@ -9,7 +9,15 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QFrame, QLabel, QProgressBar, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QLabel,
+    QLayout,
+    QProgressBar,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from numbergoup.domain.budget import BudgetLine, Category, Entry, Flow
 from numbergoup.domain.money import format_amount
@@ -110,10 +118,12 @@ class RowList(QScrollArea):
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
         holder = QWidget()
+        holder.setObjectName("cardPage")
         self._box = QVBoxLayout(holder)
         self._box.setContentsMargins(0, 0, 0, 0)
         self._box.setSpacing(6)
         self._box.addStretch(1)
+        self._box.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)  # scroll, never squeeze
         self.setWidget(holder)
 
     def show_rows(self, rows: list[QWidget]) -> None:
@@ -122,6 +132,7 @@ class RowList(QScrollArea):
             item = self._box.takeAt(0)
             widget = item.widget() if item is not None else None
             if widget is not None:
+                widget.setParent(None)  # gone at once, not at the next event loop
                 widget.deleteLater()
         for index, row in enumerate(rows):
             self._box.insertWidget(index, row)

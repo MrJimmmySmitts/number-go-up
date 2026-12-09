@@ -1,19 +1,18 @@
-"""The Budget panel (Qt): a month of money in and out against the plan.
+"""The Budget panel (Qt): savings goals first, and money in and out a click away.
 
-Arrows in the heading turn the months. A switch picks the view: the month
-(what's left, each category's line, and adding money), its entries, or the
-plan. Only the view showing is redrawn; the others catch up when picked.
-Small, the panel leaves out the month's totals and the notes.
+It opens on the goals (:mod:`~numbergoup.ui_qt.budget.goals`): a card for each,
+and under them what this month leaves free to grow. **New goal** sets another.
+**Money** turns to the money in and out against the monthly plan
+(:mod:`~numbergoup.ui_qt.budget.money`), and **Goals** back. Only the view
+showing is redrawn.
 """
 
 from __future__ import annotations
 
-import functools
 from datetime import date
 from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import (
-    QButtonGroup,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -23,28 +22,21 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from numbergoup.domain.calendar import month_start, shift_month
-from numbergoup.ui_qt.budget.entries import EntriesView
-from numbergoup.ui_qt.budget.month import MonthView
-from numbergoup.ui_qt.budget.plan import PlanView
+from numbergoup.ui_qt.budget.goals import GoalsView
+from numbergoup.ui_qt.budget.money import MoneyView
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BudgetHost
 
-VIEWS = {"month": "Month", "entries": "Entries", "plan": "Plan"}
-"""Each view's key, and the name its switch shows."""
-
 
 class BudgetPanel(QFrame):
-    """The budget: a month against the plan, its entries, and the plan."""
+    """The budget: goals to grow towards, and the money in and out behind them."""
 
     def __init__(self, host: BudgetHost, parent: QWidget | None = None) -> None:
-        """Build the panel on this month."""
+        """Build the panel on the goals."""
         super().__init__(parent)
         self.host = host
-        self.first = month_start(host.book.today())
-        self.view = "month"
         self.setObjectName("card")
         box = QVBoxLayout(self)
         box.setContentsMargins(18, 12, 18, 12)
@@ -54,104 +46,84 @@ class BudgetPanel(QFrame):
         top.setSpacing(6)
         self.heading = QLabel("Budget")
         self.heading.setObjectName("heading")
+        self.subtitle = QLabel("")
+        self.subtitle.setObjectName("small")
         top.addWidget(self.heading)
+        top.addWidget(self.subtitle)
         top.addStretch(1)
-        self.back = self._button("‹", lambda: self.step(-1), "arrow")
-        self.title = QLabel("")
-        self.title.setObjectName("small")
-        self.forward = self._button("›", lambda: self.step(1), "arrow")
-        self.this_month = self._button("This month", self.go_this_month, "secondary")
-        set_kind(self.this_month, size="small")
-        for widget in (self.back, self.title, self.forward, self.this_month):
-            top.addWidget(widget)
+        self.goals = GoalsView(host)
+        self.money = MoneyView(host)
+        self.new_goal_button = self._button("New goal", "primary")
+        self.new_goal_button.clicked.connect(lambda _checked=False: self.goals.new_goal())
+        self.switch_button = self._button("", "secondary")
+        self.switch_button.clicked.connect(lambda _checked=False: self.toggle())
+        top.addWidget(self.new_goal_button)
+        top.addWidget(self.switch_button)
         box.addLayout(top)
 
-        switch = QHBoxLayout()
-        switch.setSpacing(4)
-        group = QButtonGroup(self)
-        self.switches: dict[str, QPushButton] = {}
-        for key, label in VIEWS.items():
-            button = QPushButton(label)
-            button.setCheckable(True)
-            set_kind(button, kind="choice", size="small")
-            button.clicked.connect(functools.partial(self._switched, key))
-            group.addButton(button)
-            switch.addWidget(button)
-            self.switches[key] = button
-        switch.addStretch(1)
-        box.addLayout(switch)
-
-        self.month = MonthView(host)
-        self.entries = EntriesView(host)
-        self.plan = PlanView(host)
-        self._views: dict[str, QWidget] = {
-            "month": self.month,
-            "entries": self.entries,
-            "plan": self.plan,
-        }
         self.stack = QStackedWidget()
-        for view in self._views.values():
-            self.stack.addWidget(view)
+        self.stack.addWidget(self.goals)
+        self.stack.addWidget(self.money)
         box.addWidget(self.stack, 1)
-        self.show_view("month")
+        self.show_goals()
 
     @staticmethod
-    def _button(text: str, command: object, kind: str) -> QPushButton:
+    def _button(text: str, kind: str) -> QPushButton:
         button = QPushButton(text)
-        set_kind(button, kind=kind)
-        button.clicked.connect(lambda _checked=False: command())  # type: ignore[operator]
+        set_kind(button, kind=kind, size="small")
         return button
 
-    def _switched(self, key: str, _checked: bool = False) -> None:
-        self.show_view(key)
-
     def fit_to(self, *, short: bool, narrow: bool) -> None:
-        """Leave out the totals, notes and the This month button when small."""
+        """Leave out the month's figures, totals and notes when small; the heading when narrow."""
         compact = short or narrow
-        self.month.set_compact(compact)
-        self.this_month.setVisible(not compact)
+        self.goals.strip.set_compact(compact, narrow=narrow)
+        self.money.set_compact(compact)
         self.heading.setVisible(not narrow)
+        self.subtitle.setVisible(not compact)
 
     # ----- moving about -----
 
-    def show_view(self, key: str) -> None:
-        """Show the view ``key`` (``month``, ``entries`` or ``plan``)."""
-        self.view = key
-        self.switches[key].setChecked(True)
-        self.stack.setCurrentWidget(self._views[key])
+    @property
+    def showing_money(self) -> bool:
+        """Return whether the money in and out is showing (rather than the goals)."""
+        return self.stack.currentWidget() is self.money
+
+    def show_goals(self) -> None:
+        """Show the goals."""
+        self.stack.setCurrentWidget(self.goals)
+        self.switch_button.setText("Money ›")
+        self.switch_button.setToolTip("Money in and out, and the monthly plan")
+        self.subtitle.setText("Goals")
+        self.new_goal_button.setVisible(True)
         self.refresh()
 
-    def step(self, by: int) -> None:
-        """Go ``by`` months on."""
-        self.first = shift_month(self.first, by)
+    def show_money(self) -> None:
+        """Show the money in and out."""
+        self.stack.setCurrentWidget(self.money)
+        self.switch_button.setText("‹ Goals")
+        self.switch_button.setToolTip("Back to the goals")
+        self.subtitle.setText("Money")
+        self.new_goal_button.setVisible(False)
         self.refresh()
 
-    def go_this_month(self) -> None:
-        """Show this month."""
-        self.first = month_start(self.host.book.today())
-        self.refresh()
+    def toggle(self) -> None:
+        """Turn between the goals and the money."""
+        if self.showing_money:
+            self.show_goals()
+        else:
+            self.show_money()
 
     def follow_today(self, previous: date) -> None:
-        """Turn to this month if the panel was showing ``previous``'s (a new day began)."""
-        if self.first == month_start(previous):
-            self.go_this_month()
+        """Move on with the day: the money to this month if it showed ``previous``'s."""
+        self.money.follow_today(previous)
+        self.refresh()
 
     # ----- drawing -----
 
-    def new_money_day(self) -> date:
-        """Return the day new money goes on: today in this month, else the month's first."""
-        today = self.host.book.today()
-        return today if month_start(today) == self.first else self.first
-
     def refresh(self) -> None:
         """Redraw the view showing from the profile."""
-        budget = self.host.book.budget
-        self.title.setText(f"{self.first:%B %Y}")
-        if self.view == "plan":
-            self.plan.show_plan(budget.categories())
+        if self.showing_money:
+            self.money.refresh()
             return
-        month = budget.month(self.first)
-        if self.view == "entries":
-            self.entries.show_month(month)
-        else:
-            self.month.show_month(month, budget.categories(), self.new_money_day())
+        goals = self.host.book.goals
+        self.goals.show_goals(goals.progress(), goals.growth())

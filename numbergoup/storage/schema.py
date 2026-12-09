@@ -21,7 +21,7 @@ from numbergoup.domain.text import now_text
 from numbergoup.storage.retag import retag_catalogue
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 12  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: day notes
+SCHEMA_VERSION = 13  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes; 13: goals
 
 
 SCHEMA = """
@@ -135,6 +135,31 @@ CREATE TABLE IF NOT EXISTS budget_entries (
     updated_at  TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS budget_entries_by_day ON budget_entries (day);
+
+CREATE TABLE IF NOT EXISTS budget_goals (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL CHECK (length(trim(name)) > 0 AND length(name) <= 40),
+    target      INTEGER NOT NULL                                    -- cents
+                        CHECK (typeof(target) = 'integer'
+                               AND target BETWEEN 1 AND 100000000000),
+    due         TEXT    NOT NULL DEFAULT ''                         -- '' or an ISO date
+                        CHECK (due = '' OR date(due) IS due),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS budget_contributions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day         TEXT    NOT NULL CHECK (date(day) IS day),          -- ISO date
+    goal        TEXT    NOT NULL                                    -- its goal's name
+                        CHECK (length(trim(goal)) > 0 AND length(goal) <= 40),
+    amount      INTEGER NOT NULL                                    -- cents
+                        CHECK (typeof(amount) = 'integer'
+                               AND amount BETWEEN 1 AND 100000000000),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS budget_contributions_by_day ON budget_contributions (day);
 
 CREATE TABLE IF NOT EXISTS settings (
     key         TEXT    PRIMARY KEY,

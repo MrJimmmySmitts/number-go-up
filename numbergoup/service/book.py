@@ -13,6 +13,7 @@ from numbergoup.service.arcade import ArcadeService
 from numbergoup.service.budget import BudgetService
 from numbergoup.service.calendar import CalendarService
 from numbergoup.service.challenges import ChallengeService
+from numbergoup.service.goals import GoalService
 from numbergoup.service.hub import (
     TOPIC_ARCADE,
     TOPIC_BUDGET,
@@ -67,6 +68,7 @@ class Book:
         self.notes = NoteService(self._hub)
         self.calendar = CalendarService(self._hub)
         self.budget = BudgetService(self._hub)
+        self.goals = GoalService(self._hub)
         self.taproom = TaproomService(self._hub, self.progress, now)
         self.arcade = ArcadeService(self._hub, now)
         self.shed = ShedService(self._hub, self.arcade.level, now)
