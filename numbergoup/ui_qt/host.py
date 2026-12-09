@@ -106,8 +106,22 @@ class JournalDays(Protocol):
         """Open the bullet journal on ``day``."""
 
 
-class CalendarHost(HasBook, Coloured, Feedback, JournalDays, Protocol):
+class CalendarVisits(Protocol):
+    """Opening the full calendar, and going back from it."""
+
+    def open_calendar(self, day: date | None = None) -> None:
+        """Show the full calendar in the panels' place, on ``day`` (today if not given)."""
+
+    def close_calendar(self) -> None:
+        """Go back from the full calendar to the Town Square's panels."""
+
+
+class CalendarHost(HasBook, Coloured, Feedback, CalendarVisits, Protocol):
     """What the Calendar panel uses."""
+
+
+class CalendarPageHost(HasBook, Coloured, Feedback, JournalDays, CalendarVisits, Protocol):
+    """What the full calendar's page uses."""
 
 
 class BudgetHost(HasBook, Coloured, Feedback, Protocol):
@@ -246,12 +260,13 @@ class PanelsHost(
     QuestVisits,
     SurveyVisits,
     JournalDays,
+    CalendarVisits,
     Protocol,
 ):
     """What The Town Square's panels use between them (each takes its own part of this)."""
 
 
-class PagesHost(ArcadeHost, RoutineHost, Protocol):
+class PagesHost(ArcadeHost, RoutineHost, CalendarPageHost, Protocol):
     """What the pages shown in the panels' place use between them."""
 
 

@@ -84,9 +84,11 @@ class SquareTests(unittest.TestCase):
         stats, routine = self.slot("stats").geometry(), self.slot("routine").geometry()
         self.assertEqual((stats.top(), stats.left()), (0, 0), "the character, top left")
         self.assertEqual((routine.top(), routine.right()), (0, grid.width() - 1), "Add tasks")
-        quests = self.slot("taproom").geometry()
-        self.assertEqual((quests.right(), quests.bottom()), (grid.width() - 1, grid.height() - 1))
-        self.assertEqual(grid.rows, 4)
+        quests, calendar = self.slot("taproom").geometry(), self.slot("calendar").geometry()
+        self.assertEqual(quests.right(), grid.width() - 1)
+        self.assertLess(quests.bottom(), calendar.top(), "the Calendar below the rest")
+        self.assertEqual((calendar.left(), calendar.bottom()), (0, grid.height() - 1))
+        self.assertEqual(grid.rows, 5)
 
     def test_every_panel_sits_in_its_cells(self) -> None:
         grid = present(self.window.panels).grid
@@ -98,17 +100,16 @@ class SquareTests(unittest.TestCase):
     def test_rows_are_a_quarter_of_the_screen_and_the_grid_grows_to_scroll(self) -> None:
         grid = present(self.window.panels).grid
         view = grid.parentWidget().parentWidget()  # viewport, then the scroll area
-        self.assertAlmostEqual(grid.height(), view.viewport().height(), delta=4, msg="fills it")
+        screen = view.viewport().height()
+        self.assertAlmostEqual(grid.height(), screen * 5 / 4, delta=6, msg="four rows a screen")
         self.window.set_unlocked(True)
-        self.window.square_layout.arranger.choose_size("board", Size.BANNER)  # pushes others down
+        self.window.square_layout.arranger.choose_size("calendar", Size.LONG)  # a row taller
         self.app.processEvents()
-        self.assertEqual(grid.rows, 5)
-        self.assertGreater(grid.height(), view.viewport().height(), "taller: it scrolls")
-        self.window.square_layout.arranger.choose_size("board", Size.SQUARE)  # others stay down
-        self.assertEqual(grid.rows, 5)
-        self.drag("taproom", onto_cell=(2, 1))  # into the gap the journal left
-        self.assertEqual(grid.rows, 4, "the emptied row goes")
-        self.assertAlmostEqual(grid.height(), view.viewport().height(), delta=4)
+        self.assertEqual(grid.rows, 6)
+        self.assertAlmostEqual(grid.height(), screen * 6 / 4, delta=6, msg="taller: it scrolls")
+        self.window.square_layout.arranger.choose_size("calendar", Size.WIDE)
+        self.assertEqual(grid.rows, 5, "the emptied row goes")
+        self.assertAlmostEqual(grid.height(), screen * 5 / 4, delta=6)
 
     def test_unlock_mode_covers_the_panels_and_locking_saves(self) -> None:
         self.window.title_bar.unlock.click()
@@ -117,7 +118,7 @@ class SquareTests(unittest.TestCase):
         self.assertIn("Lock layout", self.window.title_bar.unlock.text())
         self.assertTrue(self.window.title_bar.reset.isVisible())
         self.assertEqual(
-            present(self.window.panels).grid.rows, 4, "no spare row until a panel is dragged"
+            present(self.window.panels).grid.rows, 5, "no spare row until a panel is dragged"
         )
 
         self.window.square_layout.arranger.choose_size("stats", Size.SMALL)
@@ -174,13 +175,13 @@ class SquareTests(unittest.TestCase):
         grid, cover = present(self.window.panels).grid, self.slot("notes").cover
         notes = self.window.layout_shown.get("notes")
         cover.drag_started.emit(grid.mapToGlobal(grid.area(notes).center()))
-        self.assertEqual(grid.rows, 5, "a spare row to drop into")
-        cover.drag_moved.emit(grid.mapToGlobal(grid.cell_rect(0, 4).center()))
+        self.assertEqual(grid.rows, 6, "a spare row to drop into")
+        cover.drag_moved.emit(grid.mapToGlobal(grid.cell_rect(0, 5).center()))
         self.assertTrue(grid._mark.isVisible() and grid._mark.fits)
-        self.assertEqual(grid._mark.geometry(), grid.cell_rect(0, 4, 2, 1))
-        cover.drag_ended.emit(grid.mapToGlobal(grid.cell_rect(0, 4).center()))
-        self.assertEqual(self.window.layout_shown.get("notes").row, 4)
-        self.assertEqual(grid.rows, 5, "its row stays; the spare one goes")
+        self.assertEqual(grid._mark.geometry(), grid.cell_rect(0, 5, 2, 1))
+        cover.drag_ended.emit(grid.mapToGlobal(grid.cell_rect(0, 5).center()))
+        self.assertEqual(self.window.layout_shown.get("notes").row, 5)
+        self.assertEqual(grid.rows, 6, "its row stays; the spare one goes")
 
     def test_dragging_the_corner_snaps_to_a_size(self) -> None:
         self.window.set_unlocked(True)
@@ -208,14 +209,14 @@ class SquareTests(unittest.TestCase):
         QTest.mouseClick(cover, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         QTest.mouseClick(cover, Qt.MouseButton.RightButton, pos=QPoint(20, 20))
         self.assertEqual(self.window.layout_shown.get("notes"), before, "a click isn't a drag")
-        drop = cover.mapFromGlobal(grid.mapToGlobal(grid.cell_rect(0, 4).center()))
+        drop = cover.mapFromGlobal(grid.mapToGlobal(grid.cell_rect(0, 5).center()))
         QTest.mousePress(cover, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         QTest.mouseMove(cover, QPoint(22, 21))  # under the threshold: not yet a drag
-        self.assertEqual(grid.rows, 4)
+        self.assertEqual(grid.rows, 5)
         QTest.mouseMove(cover, drop)
-        self.assertEqual(grid.rows, 5, "dragging: a spare row to drop into")
+        self.assertEqual(grid.rows, 6, "dragging: a spare row to drop into")
         QTest.mouseRelease(cover, Qt.MouseButton.LeftButton, pos=drop)
-        self.assertEqual(self.window.layout_shown.get("notes").row, 4)
+        self.assertEqual(self.window.layout_shown.get("notes").row, 5)
 
     def test_a_real_mouse_drag_on_the_corner_resizes(self) -> None:
         from PySide6.QtCore import QPoint, Qt

@@ -9,20 +9,23 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from numbergoup.domain.day_notes import DayNote
 from numbergoup.domain.events import Event
+from numbergoup.domain.text import short_date
 
 WEEKS_SHOWN = 6
 
 
 @dataclass(frozen=True)
 class CalendarDay:
-    """What's on one day: your events, the duties still due, the tasks done, the journal.
+    """What's on one day: your events and notes, duties still due, tasks done, the journal.
 
     ``due`` is only filled for today and later: an earlier day shows what was done.
     """
 
     day: date
     events: tuple[Event, ...] = ()
+    notes: tuple[DayNote, ...] = ()
     due: tuple[str, ...] = ()
     done: tuple[str, ...] = ()
     bullets: int = 0
@@ -30,7 +33,12 @@ class CalendarDay:
     @property
     def empty(self) -> bool:
         """Return whether nothing is on the day."""
-        return not (self.events or self.due or self.done or self.bullets)
+        return not (self.events or self.notes or self.due or self.done or self.bullets)
+
+    @property
+    def planned(self) -> bool:
+        """Return whether the day has anything of your own on it: an event or a note."""
+        return bool(self.events or self.notes)
 
 
 def month_start(day: date) -> date:
@@ -49,3 +57,12 @@ def month_dates(first: date) -> list[date]:
     start = month_start(first)
     start -= timedelta(days=start.weekday())
     return [start + timedelta(days=offset) for offset in range(WEEKS_SHOWN * 7)]
+
+
+def day_label(day: date, today: date) -> str:
+    """Return how a list of days names ``day``: Today, Tomorrow, or such as Mon 14 Dec."""
+    if day == today:
+        return "Today"
+    if day == today + timedelta(days=1):
+        return "Tomorrow"
+    return short_date(day)

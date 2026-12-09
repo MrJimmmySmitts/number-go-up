@@ -56,12 +56,14 @@ def format_3(panels: list[dict[str, object]]) -> str:
 
 
 class LayoutTests(unittest.TestCase):
-    def test_the_default_fills_one_screen_with_one_of_each_panel(self) -> None:
+    def test_the_default_fills_one_screen_with_the_calendar_below(self) -> None:
         self.assertEqual([p.kind for p in DEFAULT].count(K.BOARD), 1)
         self.assertEqual({p.kind for p in DEFAULT}, set(PanelKind) - SET_ASIDE)
-        self.assertEqual(DEFAULT.rows, VISIBLE_ROWS, "no scrolling to start with")
+        self.assertEqual(DEFAULT.rows, VISIBLE_ROWS + 1, "the Calendar a scroll away")
         cells = [cell for p in DEFAULT for cell in p.cells()]
-        self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS, "every cell used once")
+        self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS + 2, "every cell used once")
+        self.assertEqual(len(set(cells)), len(cells))
+        self.assertEqual(where(DEFAULT, "calendar"), (0, VISIBLE_ROWS, Size.WIDE))
         self.assertEqual(where(DEFAULT, "stats"), (0, 0, Size.WIDE))
         self.assertEqual(where(DEFAULT, "board"), (0, 1, Size.SQUARE))
         self.assertEqual(where(DEFAULT, "taproom"), (2, 3, Size.WIDE))
@@ -140,7 +142,7 @@ class StoredTests(unittest.TestCase):
         self.assertEqual(where(layout, "challenges"), (2, 3, Size.WIDE))
         self.assertEqual(where(layout, "taproom"), (2, 0, Size.SMALL))
         self.assertEqual(layout.get("taproom").kind, K.QUESTS)  # type: ignore[union-attr]
-        self.assertEqual(len(list(layout)), len(OLD_DEFAULT), "nothing added or lost")
+        self.assertEqual(len(list(layout)), len(OLD_DEFAULT) + 1, "only the Calendar added")
 
     def test_panels_added_since_a_layout_was_saved_are_put_in(self) -> None:
         layout = parse(format_2([("journal", 0, 0, "long")]))
@@ -150,13 +152,14 @@ class StoredTests(unittest.TestCase):
         self.assertEqual(where(layout, "board"), (1, 1, Size.WIDE))
 
     def test_panels_set_aside_are_taken_out_and_never_added(self) -> None:
-        self.assertEqual(SET_ASIDE, {K.CALENDAR, K.BUDGET})
+        self.assertEqual(SET_ASIDE, {K.BUDGET})
         saved = to_text(make([Placement(K.CALENDAR, 0, 0, Size.SQUARE),
                               Placement(K.BUDGET, 2, 0, Size.SMALL),
                               Placement(K.JOURNAL, 3, 0, Size.SMALL)]))  # fmt: skip
         layout = parse(saved)
         self.assertFalse(SET_ASIDE & {p.kind for p in layout})
         self.assertEqual(where(layout, "journal"), (3, 0, Size.SMALL), "the rest stay put")
+        self.assertEqual(where(layout, "calendar"), (0, 0, Size.SQUARE), "back on the square")
         for kind in SET_ASIDE:
             with self.assertRaisesRegex(LayoutError, "set aside"):
                 add(DEFAULT, kind)

@@ -165,8 +165,8 @@ later, on the same Wi-Fi:
   tested without Flet.
 - **Finding the computer to sync:** a broadcast first, then the last address that worked (kept
   in the device-only setting `sync.computer`, first set from pairing).
-- **Not yet:** notes, boards, challenges, the calendar and the budget (calendar events and
-  the budget sync, and keep, but the phone doesn't show them yet).
+- **Not yet:** notes, boards, challenges, the calendar and the budget (calendar events, day
+  notes and the budget sync, and keep, but the phone doesn't show them yet).
 - **Tried on the emulator (2026-12-03):** pairing by typing the code (with the address, as an
   emulator can't hear the computer's broadcasts), unlocking, press and hold, a journal line,
   and a sync both ways with a desktop on the same computer.

@@ -92,8 +92,8 @@ class Refreshing:
             self._journal_changed()
         elif topic == TOPIC_NOTES and self.panels is not None:
             self.panels.notes.refresh_list()
-        elif topic == TOPIC_EVENTS and self.panels is not None:
-            self.panels.calendar.refresh()
+        elif topic == TOPIC_EVENTS:
+            self._refresh_calendar()
         elif topic == TOPIC_BUDGET and self.panels is not None:
             self.panels.budget.refresh()
 
@@ -104,6 +104,8 @@ class Refreshing:
         self._render_summary()
         if self.pages is not None and self.pages.survey_open:
             self.pages.survey.refresh()
+        if self.pages is not None and self.pages.calendar_open:
+            self.pages.calendar.refresh()  # the duties due and tasks done
         self._refresh_quests()
         self._refresh_windows()
 
@@ -115,7 +117,8 @@ class Refreshing:
         self._refresh_quests()  # the journal earns coin too
         if self.panels is not None:
             self.panels.journal.update_count()
-            self.panels.calendar.refresh()  # the day's journal mark
+        if self.pages is not None and self.pages.calendar_open:
+            self.pages.calendar.refresh()  # the day's journal mark
         self._refresh_windows()
         rose = self._journal_tier.rose()
         if rose is None:
@@ -128,6 +131,13 @@ class Refreshing:
             reward(page, origin, outcome, self.colours, self.sounds)
         if state.tier is not None:
             self.say(f"Journal reached {state.tier.label} today.")
+
+    def _refresh_calendar(self) -> None:
+        """Redraw the Calendar panel, and the full calendar if it's showing."""
+        if self.panels is not None:
+            self.panels.calendar.refresh()
+        if self.pages is not None and self.pages.calendar_open:
+            self.pages.calendar.refresh()
 
     def _refresh_quests(self) -> None:
         """Show the latest coin (tasks earn it) and the games' records."""
@@ -172,8 +182,9 @@ class Refreshing:
         """Roll over at midnight."""
         if self.panels is not None and self.panels.journal.day == previous:
             self.panels.journal.show_day(today)
-        if self.panels is not None and self.panels.calendar.picked == previous:
-            self.panels.calendar.pick(today)
+        if self.pages is not None and self.pages.calendar.picked == previous:
+            self.pages.calendar.pick(today)
+        self._refresh_calendar()  # what's coming up starts from the new day
         if self.panels is not None:
             self.panels.budget.follow_today(previous)
         self._journal_tier.reset()

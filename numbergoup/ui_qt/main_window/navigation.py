@@ -1,4 +1,4 @@
-"""Showing a page in the panels' place: a game, or the routine survey.
+"""Showing a page in the panels' place: a game, the routine survey, or the full calendar.
 
 :class:`PageNavigation` is the part of the main window that switches between the
 Town Square's panels and its pages (:class:`~numbergoup.ui_qt.main_window.pages.SquarePages`
@@ -7,6 +7,7 @@ holds them). Leaving the panels saves what's typed and locks the layout first.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import TYPE_CHECKING
 
 from numbergoup.games.cabinets import Cabinet
@@ -90,4 +91,21 @@ class PageNavigation:
     def close_survey(self) -> None:
         """Go back from the routine survey to the Town Square's panels."""
         if self.survey_open:
+            self.close_page()
+
+    @property
+    def calendar_open(self) -> bool:
+        """Return whether the full calendar's page is showing."""
+        return self.pages is not None and self.pages.calendar_open
+
+    def open_calendar(self, day: date | None = None) -> None:
+        """Show the full calendar in place of the panels, on ``day`` (today if not given)."""
+        if self.pages is None:
+            return
+        self.pages.calendar.pick_or_today(day)
+        self._open_page(self.pages.calendar)
+
+    def close_calendar(self) -> None:
+        """Go back from the full calendar to the Town Square's panels."""
+        if self.calendar_open:
             self.close_page()

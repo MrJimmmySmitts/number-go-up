@@ -1,112 +1,98 @@
-"""The Calendar panel (Qt): a month beside the picked day's agenda.
+"""The Calendar panel (Qt): what's coming up, a quick way to add an event, and the full calendar.
 
-The month marks each day with your events (◆), the duties still due (○), the
-tasks done (✓) and journal bullets (✎). One row tall or one column wide, the
-panel shows only the agenda, and its arrows step a day at a time.
+The panel lists the next two weeks' events and day notes, day by day. **+ Event**
+opens a small window to add one; **Full calendar** (or clicking a line) opens the
+calendar's page in the panels' place, a month of days to plan in. The list
+scrolls; one cell small, the panel shows only the first few lines.
 """
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from numbergoup.domain.calendar import month_start, shift_month
-from numbergoup.domain.text import short_date
-from numbergoup.ui_qt.calendar.agenda import DayAgenda
-from numbergoup.ui_qt.calendar.month import MonthGrid
+from numbergoup.ui_qt.calendar.event_dialog import EventDialog
+from numbergoup.ui_qt.calendar.upcoming import UpcomingList
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CalendarHost
 
+SMALL_LINES = 4
+"""How many lines a small panel shows."""
+
 
 class CalendarPanel(QFrame):
-    """The calendar: a month of marked days and what's on the one picked."""
+    """The calendar in the Town Square: what's coming up, with buttons to add and to see more."""
 
     def __init__(self, host: CalendarHost, parent: QWidget | None = None) -> None:
-        """Build the panel on today."""
+        """Build the panel."""
         super().__init__(parent)
         self.host = host
-        self.picked = host.book.today()
         self.compact = False
         self.setObjectName("card")
-        box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        box = QVBoxLayout(self)
         box.setContentsMargins(18, 12, 18, 12)
         box.setSpacing(8)
 
         top = QHBoxLayout()
         top.setSpacing(6)
-        heading = QLabel("Calendar")
-        heading.setObjectName("heading")
-        top.addWidget(heading)
+        self.heading = QLabel("Calendar")
+        self.heading.setObjectName("heading")
+        top.addWidget(self.heading)
+        self.subtitle = QLabel("Coming up")
+        self.subtitle.setObjectName("small")
+        top.addWidget(self.subtitle)
         top.addStretch(1)
-        self.back = self._button("‹", lambda: self.step(-1), "arrow")
-        self.title = QLabel("")
-        self.title.setObjectName("small")
-        self.forward = self._button("›", lambda: self.step(1), "arrow")
-        self.today_button = self._button("Today", self.go_today, "secondary")
-        set_kind(self.today_button, size="small")
-        for widget in (self.back, self.title, self.forward, self.today_button):
-            top.addWidget(widget)
+        self.add_button = self._button("+ Event", self.add_event, "primary")
+        self.add_button.setToolTip("Add an event")
+        self.full_button = self._button("Full calendar", self.open_full, "secondary")
+        self.full_button.setToolTip("Open the month, to plan days and write notes on them")
+        top.addWidget(self.add_button)
+        top.addWidget(self.full_button)
         box.addLayout(top)
 
-        self._body = QBoxLayout(QBoxLayout.Direction.LeftToRight)
-        self._body.setSpacing(14)
-        self.month = MonthGrid()
-        self.month.picked.connect(self.pick)
-        self.agenda = DayAgenda(host)
-        self._body.addWidget(self.month, 3)
-        self._body.addWidget(self.agenda, 2)
-        box.addLayout(self._body, 1)
+        self.upcoming = UpcomingList()
+        self.upcoming.opened.connect(self.open_day)
+        box.addWidget(self.upcoming, 1)
         self.refresh()
 
     @staticmethod
     def _button(text: str, command: object, kind: str) -> QPushButton:
         button = QPushButton(text)
-        set_kind(button, kind=kind)
+        set_kind(button, kind=kind, size="small")
         button.clicked.connect(lambda _checked=False: command())  # type: ignore[operator]
         return button
 
     def fit_to(self, *, short: bool, narrow: bool) -> None:
-        """Show only the picked day's agenda when the panel is one row tall or one column wide."""
-        self.compact = short or narrow
-        self.month.setVisible(not self.compact)
+        """Show only the first lines when the panel is small, and shorter words when narrow."""
+        self.compact = short and narrow
+        self.heading.setVisible(not narrow)
+        self.subtitle.setVisible(not (short or narrow))
+        self.full_button.setText("Month" if narrow else "Full calendar")
         self.refresh()
 
-    # ----- moving about -----
+    # ----- going places -----
 
-    def pick(self, day: date) -> None:
-        """Show what's on ``day`` (turning the month to it if need be)."""
-        self.picked = day
-        self.refresh()
+    def add_event(self) -> None:
+        """Open the small window for adding an event, on today."""
+        EventDialog(self.host, self.host.book.today()).exec()
 
-    def step(self, by: int) -> None:
-        """Go ``by`` months on (a day at a time when compact)."""
-        if self.compact:
-            self.pick(self.picked + timedelta(days=by))
-            return
-        first = shift_month(month_start(self.picked), by)
-        today = self.host.book.today()
-        self.pick(today if month_start(today) == first else first)
+    def open_full(self) -> None:
+        """Open the full calendar on today."""
+        self.host.open_calendar()
 
-    def go_today(self) -> None:
-        """Show today."""
-        self.pick(self.host.book.today())
+    def open_day(self, day: date) -> None:
+        """Open the full calendar on ``day``."""
+        self.host.open_calendar(day)
 
     # ----- drawing -----
 
     def refresh(self) -> None:
-        """Redraw the month and the picked day from the profile."""
+        """Redraw what's coming up from the profile."""
         calendar = self.host.book.calendar
-        today = self.host.book.today()
-        if self.compact:
-            self.title.setText(short_date(self.picked))
-            self.agenda.show_day(calendar.on(self.picked))
-            return
-        first = month_start(self.picked)
-        self.title.setText(f"{first:%B %Y}")
-        days = calendar.month(first)
-        self.month.show_month(days, first.month, today, self.picked)
-        self.agenda.show_day(next(day for day in days if day.day == self.picked))
+        self.upcoming.show_days(
+            calendar.upcoming(), self.host.book.today(), most=SMALL_LINES if self.compact else 0
+        )

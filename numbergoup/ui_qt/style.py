@@ -107,14 +107,6 @@ def stylesheet(palette: Palette) -> str:
         font-weight: 400; padding: 2px 12px;
     }}
     QPushButton[kind="date"]:hover {{ background: {p.hover}; }}
-    QPushButton[kind="day"] {{
-        background: transparent; color: {p.text}; border: 1px solid transparent;
-        border-radius: 6px; padding: 1px; font-size: 9pt;
-    }}
-    QPushButton[kind="day"]:hover {{ background: {p.hover}; }}
-    QPushButton[kind="day"][other="true"] {{ color: {p.faint}; }}
-    QPushButton[kind="day"][today="true"] {{ border: 1px solid {p.primary}; font-weight: 700; }}
-    QPushButton[kind="day"]:checked {{ background: {p.primary_soft}; color: {p.primary}; }}
     QPushButton[kind="secondary"]:disabled {{ background: {p.track}; color: {p.faint}; }}
     QCalendarWidget QWidget {{ alternate-background-color: {p.field}; }}
     QCalendarWidget QAbstractItemView {{
@@ -140,6 +132,7 @@ def stylesheet(palette: Palette) -> str:
     QSlider[muted="true"]::handle:horizontal {{ border: 2px solid {p.faint}; }}
     {square_stylesheet(p)}
     {games_stylesheet(p)}
+    {calendar_stylesheet(p)}
     """
 
 
@@ -147,6 +140,40 @@ def rgba(colour: str, alpha: float) -> str:
     """Return ``#RRGGBB`` as a stylesheet ``rgba()`` with ``alpha`` (0 to 1)."""
     red, green, blue = (int(colour[index : index + 2], 16) for index in (1, 3, 5))
     return f"rgba({red}, {green}, {blue}, {round(alpha * 255)})"
+
+
+def calendar_stylesheet(p: Palette) -> str:
+    """Return the styles for the calendar: Coming up, the month's day cells, the day's side."""
+    return f"""
+    QLabel#upcomingDay {{
+        color: {p.muted}; font-size: 8pt; font-weight: 700;
+        padding: 6px 0 0 2px;
+    }}
+    QLabel#upcomingDay[today="true"] {{ color: {p.primary}; }}
+    QFrame#upcomingLine, QFrame#eventRow {{
+        background: {p.raised}; border: 1px solid {p.border}; border-radius: 10px;
+    }}
+    QFrame#upcomingLine:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
+    QLabel#upcomingMark {{ color: {p.primary}; font-size: 9pt; font-weight: 700; }}
+    QFrame#upcomingLine[note="true"] QLabel#upcomingMark {{ color: {p.faint}; }}
+    QFrame#upcomingLine[note="true"] QLabel#upcomingText {{ color: {p.muted}; }}
+    QFrame#dayCell {{
+        background: {p.raised}; border: 1px solid {p.border}; border-radius: 10px;
+    }}
+    QFrame#dayCell:hover {{ border: 1px solid {p.primary}; }}
+    QFrame#dayCell[other="true"] {{ background: transparent; }}
+    QFrame#dayCell[other="true"] QLabel#dayNumber {{ color: {p.faint}; }}
+    QFrame#dayCell[picked="true"] {{
+        background: {p.primary_soft}; border: 2px solid {p.primary};
+    }}
+    QLabel#dayNumber {{ font-size: 10pt; font-weight: 600; padding: 0 2px; }}
+    QLabel#dayNumber[today="true"] {{
+        background: {p.primary}; color: {p.on_primary}; border-radius: 9px; padding: 0 6px;
+    }}
+    QLabel#cellEvent {{ color: {p.text}; font-size: 8pt; }}
+    QLabel#cellNote {{ color: {p.muted}; font-size: 8pt; }}
+    QLabel#noteRow {{ color: {p.text}; padding: 2px 4px; }}
+    """
 
 
 def games_stylesheet(p: Palette) -> str:

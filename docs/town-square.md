@@ -2,9 +2,11 @@
 
 Status (2026-12-09): phases 1 to 6 are built (the Town Square, coin, Side Quests; the
 Adventurer's Board and panels placed more than once; the Calendar; the Budget; the games,
-each its own product; the phone's Town Square, board and Side Quests). The Calendar and the Budget are set aside for now (2026-12-08): they need
-more work and aren't essential, so their panels aren't placed (`SET_ASIDE`), while their
-data keeps and syncs. The default layout is phase 2's again. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
+each its own product; the phone's Town Square, board and Side Quests). The Calendar and the Budget were set aside (2026-12-08): they needed
+more work and aren't essential, so their panels weren't placed (`SET_ASIDE`), while their
+data kept and synced. The Calendar is back, redesigned (2026-12-10, below); the Budget
+stays aside until its redesign around savings goals. The default layout is phase 2's, with
+the Calendar wide in a fifth row. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
 differ; the games' own rules there still hold.
 
 ## 1. Decisions (2026-12-07)
@@ -71,6 +73,17 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    bullets, linking to the journal. The default layout puts it beside the board, with the
    journal wide below, and Notes and Side Quests small; a saved layout gets it in the first
    free space.
+   **Redesigned (2026-12-10).** The panel had a cramped month beside the day; now it
+   lists what's coming up (the next two weeks' events and day notes, by day) with **+ Event**
+   (a small window: title, day, time) and **Full calendar**, a page in the panels' place
+   like the Greenhouse's: a big month whose days show their events and notes, and the
+   picked day at the side, to add, change and delete them. **Day notes** are new: bullets on
+   a calendar day, kept apart from the journal (which records what happened), so they can
+   be written ahead. A new `day_notes` table (schema 12: a day, a position, the text, at
+   most 200 characters), synced as `day_note` changes (protocol 5); the database refuses a
+   note of any other shape. `tests/fixtures/schema_v11.sql` is a profile from before, which
+   must keep opening. The panel comes back from `SET_ASIDE`, and the default puts it wide
+   in a fifth row.
 4. **Budget (built).** Two new tables (schema 11): `budget_categories` (the plan: a name,
    income or spending, and an amount a month) and `budget_entries` (money in or out on a
    day, under its category's name, with a note). Both sync, as `budget_category` and

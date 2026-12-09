@@ -37,6 +37,7 @@ SYNCED_TABLES = {
     "events": "event",
     "budget_categories": "budget_category",
     "budget_entries": "budget_entry",
+    "day_notes": "day_note",
 }
 
 SYNC_SCHEMA = """
@@ -196,7 +197,14 @@ def assign_ids(connection: sqlite3.Connection) -> None:
         uid = fixed if fixed is not None and fixed not in taken else new_uid()
         taken.add(uid)
         connection.execute("UPDATE tasks SET uid = ? WHERE id = ?", (uid, task_id))
-    for table in ("journal_entries", "notes", "events", "budget_categories", "budget_entries"):
+    for table in (
+        "journal_entries",
+        "notes",
+        "events",
+        "budget_categories",
+        "budget_entries",
+        "day_notes",
+    ):
         connection.execute(f"UPDATE {table} SET uid = ngu_uid() WHERE uid = ''")  # noqa: S608 - table names from SYNCED_TABLES, never input  # nosec B608
     connection.execute(
         "UPDATE logs SET uid = (SELECT t.uid FROM tasks t WHERE t.id = logs.task_id) || '@' || day"

@@ -21,7 +21,7 @@ from numbergoup.domain.text import now_text
 from numbergoup.storage.retag import retag_catalogue
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 11  # 7: sync; 8: new stats; 9: ledger; 10: events; 11: the budget
+SCHEMA_VERSION = 12  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: day notes
 
 
 SCHEMA = """
@@ -98,6 +98,17 @@ CREATE TABLE IF NOT EXISTS events (
     updated_at  TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_by_day ON events (day, time);
+
+CREATE TABLE IF NOT EXISTS day_notes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day         TEXT    NOT NULL CHECK (date(day) IS day),          -- ISO date
+    position    REAL    NOT NULL                                    -- order within the day
+                        CHECK (typeof(position) IN ('real', 'integer')),
+    text        TEXT    NOT NULL CHECK (length(trim(text)) > 0 AND length(text) <= 200),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS day_notes_by_day ON day_notes (day, position);
 
 CREATE TABLE IF NOT EXISTS budget_categories (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,

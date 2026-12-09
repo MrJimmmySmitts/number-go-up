@@ -1,7 +1,9 @@
-"""What's on the picked day (Qt): your events, the duties due, the tasks done, the journal.
+"""The picked day in the full calendar (Qt): its events, its notes, and the routine.
 
-Events can be added at the bottom (a time, if any, and a title) and changed or
-deleted from their right-click menu. A day with journal bullets links to them.
+Events are added under their heading (a time, if any, and a title) and changed
+or deleted from their right-click menu; notes are written below them
+(:mod:`~numbergoup.ui_qt.calendar.notes`). Then come the duties due and the tasks
+done that day, and a link to the day in the journal.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QInputDialog,
     QLabel,
+    QLayout,
     QLineEdit,
     QMenu,
     QPushButton,
@@ -25,60 +28,76 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from numbergoup.domain.calendar import CalendarDay
+from numbergoup.domain.calendar import CalendarDay, day_label
 from numbergoup.domain.constants import MAX_TITLE_LENGTH
 from numbergoup.domain.events import Event
 from numbergoup.domain.text import long_date
+from numbergoup.ui_qt.calendar.notes import DayNotes
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
 
 if TYPE_CHECKING:
-    from numbergoup.ui_qt.host import CalendarHost
+    from numbergoup.ui_qt.host import CalendarPageHost
 
-NOTHING_ON = "Nothing on this day yet."
+NO_EVENTS = "No events."
 
 
-class EventRow(QLabel):
+class EventRow(QFrame):
     """One event: its time and title, with a menu to change or delete it."""
 
     def __init__(self, event: Event, menu: Callable[[QPoint, Event], None]) -> None:
         """Show ``event``; a right-click calls ``menu`` with the point and the event."""
-        super().__init__(f"◆  {event.time or 'All day'}   {event.title}")
+        super().__init__()
         self.entry = event
-        self.setWordWrap(True)
+        self.setObjectName("eventRow")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(10, 6, 10, 6)
+        row.setSpacing(10)
+        self.time = QLabel(event.time or "All day")
+        self.time.setObjectName("upcomingMark")
+        self.time.setFixedWidth(52)
+        self.title = QLabel(event.title)
+        self.title.setWordWrap(True)
+        row.addWidget(self.time, 0, Qt.AlignmentFlag.AlignTop)
+        row.addWidget(self.title, 1)
         self.setToolTip("Right-click to change or delete")
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(
             lambda point: menu(self.mapToGlobal(point), self.entry)
         )
 
+    def text(self) -> str:
+        """Return the event as read: its time, then its title."""
+        return f"{self.time.text()}  {self.title.text()}"
 
-class DayAgenda(QWidget):
-    """The picked day: a heading, what's on it, and a row to add an event."""
 
-    def __init__(self, host: CalendarHost, parent: QWidget | None = None) -> None:
+class DayAgenda(QScrollArea):
+    """The picked day: its date, its events, its notes, and what the routine had for it."""
+
+    def __init__(self, host: CalendarPageHost, parent: QWidget | None = None) -> None:
         """Build the agenda; :meth:`show_day` fills it."""
         super().__init__(parent)
         self.host = host
         self.day: CalendarDay | None = None
-        box = QVBoxLayout(self)
-        box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(6)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        holder = QWidget()
+        holder.setObjectName("cardPage")
+        box = QVBoxLayout(holder)
+        box.setContentsMargins(0, 0, 6, 0)
+        box.setSpacing(8)
+        self.when = QLabel("")
+        self.when.setObjectName("tiny")
         self.heading = QLabel("")
-        self.heading.setObjectName("small")
+        self.heading.setObjectName("heading")
+        self.heading.setWordWrap(True)
+        box.addWidget(self.when)
         box.addWidget(self.heading)
 
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        holder = QWidget()
-        self._rows = QVBoxLayout(holder)
-        self._rows.setContentsMargins(0, 0, 0, 0)
-        self._rows.setSpacing(4)
-        self._rows.addStretch(1)
-        scroll.setWidget(holder)
-        box.addWidget(scroll, 1)
-
+        box.addWidget(self._section("EVENTS"))
+        self._events = QVBoxLayout()
+        self._events.setSpacing(4)
+        box.addLayout(self._events)
         adding = QHBoxLayout()
         adding.setSpacing(6)
         self.time_field = QLineEdit()
@@ -95,28 +114,58 @@ class DayAgenda(QWidget):
         adding.addWidget(self.title_field, 1)
         box.addLayout(adding)
 
+        box.addWidget(self._section("NOTES"))
+        self.notes = DayNotes(host)
+        box.addWidget(self.notes)
+
+        self.routine_heading = self._section("ROUTINE")
+        box.addWidget(self.routine_heading)
+        self._routine = QVBoxLayout()
+        self._routine.setSpacing(4)
+        box.addLayout(self._routine)
+        box.addStretch(1)
+        box.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)  # scroll, never squeeze
+        self.setWidget(holder)
+
+    @staticmethod
+    def _section(text: str) -> QLabel:
+        label = QLabel(text)
+        label.setObjectName("tiny")
+        label.setContentsMargins(0, 8, 0, 0)
+        return label
+
+    @staticmethod
+    def _clear(layout: QVBoxLayout) -> None:
+        while layout.count():
+            item = layout.takeAt(0)
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widget.setParent(None)  # gone at once, not at the next event loop
+                widget.deleteLater()
+
     def show_day(self, day: CalendarDay) -> None:
         """Show what's on ``day``."""
         self.day = day
-        self.heading.setText(long_date(day.day).upper())
-        while self._rows.count() > 1:  # all but the stretch at the end
-            item = self._rows.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
-        rows: list[QWidget] = [EventRow(event, self.event_menu) for event in day.events]
-        rows += [self._line(f"○  {title}", "faint") for title in day.due]
-        rows += [self._line(f"✓  {title}", "") for title in day.done]
+        self.when.setText(day_label(day.day, self.host.book.today()).upper())
+        self.heading.setText(long_date(day.day))
+        self._clear(self._events)
+        for event in day.events:
+            self._events.addWidget(EventRow(event, self.event_menu))
+        if not day.events:
+            self._events.addWidget(self._line(NO_EVENTS, "faint"))
+        self.notes.show_day(day)
+        self._clear(self._routine)
+        routine: list[QWidget] = [self._line(f"○  {title}", "faint") for title in day.due]
+        routine += [self._line(f"✓  {title}", "") for title in day.done]
         if day.bullets:
             plural = "s" if day.bullets != 1 else ""
             link = QPushButton(f"✎  {day.bullets} bullet{plural} in the journal")
             set_kind(link, kind="link")
-            link.clicked.connect(lambda _checked=False: self.host.show_journal_day(day.day))
-            rows.append(link)
-        if not rows:
-            rows.append(self._line(NOTHING_ON, "faint"))
-        for index, row in enumerate(rows):
-            self._rows.insertWidget(index, row)
+            link.clicked.connect(lambda _checked=False: self.open_journal(day.day))
+            routine.append(link)
+        for widget in routine:
+            self._routine.addWidget(widget)
+        self.routine_heading.setVisible(bool(routine))
 
     @staticmethod
     def _line(text: str, name: str) -> QLabel:
@@ -127,14 +176,20 @@ class DayAgenda(QWidget):
         return label
 
     def rows(self) -> list[QWidget]:
-        """Return the rows shown, in order (for tests and keyboard focus)."""
+        """Return the event rows, then the routine's rows, in order (for tests)."""
         found = []
-        for index in range(self._rows.count() - 1):
-            item = self._rows.itemAt(index)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                found.append(widget)
+        for layout in (self._events, self._routine):
+            for index in range(layout.count()):
+                item = layout.itemAt(index)
+                widget = item.widget() if item is not None else None
+                if widget is not None:
+                    found.append(widget)
         return found
+
+    def open_journal(self, day: date) -> None:
+        """Go back to the Town Square with the journal open on ``day``."""
+        self.host.close_calendar()
+        self.host.show_journal_day(day)
 
     # ----- adding and changing events -----
 
@@ -191,7 +246,7 @@ class DayAgenda(QWidget):
             self.host.dialog_parent(), self.host.colours, selected=event.day,
             today=self.host.book.today(), title="MOVE TO",
         )  # fmt: skip
-        day = picker.ask(self.mapToGlobal(self.heading.geometry().bottomLeft()))
+        day = picker.ask(self.heading.mapToGlobal(self.heading.rect().bottomLeft()))
         if day is not None and day != event.day:
             self.change(event, day=day, title=event.title, time=event.time)
 
