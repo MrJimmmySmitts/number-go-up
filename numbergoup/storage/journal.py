@@ -27,7 +27,6 @@ class JournalStore:
             day=date.fromisoformat(row["entry_date"]),
             text=row["text"],
             position=row["position"],
-            created=datetime.fromisoformat(row["created_at"]),
             updated=datetime.fromisoformat(row["updated_at"]),
         )
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import date, datetime
+from dataclasses import dataclass
+from datetime import date
 from enum import Enum
 
 from numbergoup.domain.categories import Category
@@ -32,7 +32,6 @@ class Task:
     rarity: Rarity
     skills: tuple[Skill, ...]
     kind: TaskKind = TaskKind.NORMAL
-    created: datetime = field(default_factory=datetime.now)
     category: Category = Category.OTHER
     starred: bool = False
     weekdays: int = 0

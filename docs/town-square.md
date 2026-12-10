@@ -19,8 +19,8 @@ differ; the games' own rules there still hold.
 - **Coin is the reward.** Every task pays coin by its rarity, as before. Tasks still give
   XP to the one character level, which stays for progression.
 - **The Taproom becomes Side Quests**: a panel of the games as cards, turned a page at a
-  time like the task boards. The Taproom's takings, upgrades and tiers are legacy: hidden,
-  with their ledger entries kept so nothing paid is lost. Coin shows in the title bar and
+  time like the task boards. The Taproom's takings, upgrades and tiers are gone (removed
+  2026-12-10), with their ledger entries kept so nothing paid is lost. Coin shows in the title bar and
   waits for something new to buy.
 - **The games take the character level** in place of a stat's: Snake's open world and the
   Forge grow stronger with it, as they did with Hearth and Might.

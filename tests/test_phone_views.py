@@ -62,18 +62,19 @@ class LinkAndLoginTests(PhoneTestCase):
     def test_linking_then_being_sent_to_unlock(self) -> None:
         from numbergoup.ui_mobile.views.link_view import link_screen
 
-        screen = link_screen(self.host)
-        code = find(screen, ft.TextField, label="Code from the computer")
-        button = find(screen, ft.FilledButton)
-        code.value = "WRONG"
-        button.on_click(None)
-        self.assertFalse(button.disabled, "a failed link can be tried again")
-        self.assertTrue(self.host.toasts, "the problem is shown")
         linked = Profile("0123456789abcdef", "Desk", "2026-12-03T09:00:00")
-        with mock.patch.object(self.companion, "pair", return_value=linked) as pair:
+        wrong = UserError("That code didn't work.")
+        with mock.patch.object(self.companion, "pair", side_effect=[wrong, linked]) as pair:
+            screen = link_screen(self.host)
+            code = find(screen, ft.TextField, label="Code from the computer")
+            button = find(screen, ft.FilledButton)
+            code.value = "WRONG"
+            button.on_click(None)
+            self.assertFalse(button.disabled, "a failed link can be tried again")
+            self.assertTrue(self.host.toasts, "the problem is shown")
             code.value = "ABCDE-FGHJK"
             code.on_submit(None)
-        pair.assert_called_once_with("ABCDE-FGHJK", "")
+        pair.assert_called_with("ABCDE-FGHJK", "")
         kind, message, profile_id = self.host.shown[-1]
         self.assertEqual((kind, profile_id), ("login", linked.id))
         self.assertIn("Desk is on this phone now", message)

@@ -163,6 +163,10 @@ tasks:
     desc: Rewrite vulture's allow-list - only once each new finding is checked by hand
     cmds: ["{{.PYTHON}} tools/audit/dead.py --allow"]
 
+  audit:tests-only:
+    desc: "Audit: app code only the tests use (advisory: test hooks, or bloat to delete)"
+    cmds: ["{{.PYTHON}} tools/audit/dead.py --tests-only"]
+
   audit:complexity:
     desc: "Audit: no function rated D or worse for complexity (radon)"
     cmds: ["{{.PYTHON}} tools/audit/run.py complexity"]

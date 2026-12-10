@@ -1,6 +1,6 @@
 """The games' ledger: everything done in a game, one entry per action, never changed.
 
-Games add entries (founding the Taproom, buying a room, collecting takings)
+Games add entries (a game finished, a prize box opened, a Greenhouse action)
 and work their state out from them. Entries are only ever added, so two
 devices' ledgers merge by putting them together.
 """

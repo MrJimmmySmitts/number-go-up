@@ -102,11 +102,6 @@ class MonthBudget:
         """Return what's left: the month's income so far less its spending."""
         return self.actual(Flow.INCOME) - self.actual(Flow.SPENDING)
 
-    @property
-    def planned_left(self) -> int:
-        """Return what the plan leaves: planned income less planned spending."""
-        return self.planned(Flow.INCOME) - self.planned(Flow.SPENDING)
-
 
 def build_month(
     first: date, categories: Iterable[Category], entries: Iterable[Entry]

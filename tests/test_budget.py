@@ -95,7 +95,6 @@ class MonthTests(unittest.TestCase):
         self.assertEqual([entry.id for entry in month.entries], [3, 2, 4, 1], "newest first")
         self.assertEqual(month.actual(Flow.SPENDING), 44550)
         self.assertEqual(month.left, 320000 - 44550)
-        self.assertEqual(month.planned_left, 300000 - 190000)
         groceries = month.lines[1]
         self.assertEqual(groceries.left, -2050, "over")
         self.assertGreater(groceries.share, 1)

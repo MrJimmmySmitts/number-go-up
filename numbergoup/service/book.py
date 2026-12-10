@@ -13,6 +13,7 @@ from numbergoup.service.arcade import ArcadeService
 from numbergoup.service.budget import BudgetService
 from numbergoup.service.calendar import CalendarService
 from numbergoup.service.challenges import ChallengeService
+from numbergoup.service.coin import CoinService
 from numbergoup.service.goals import GoalService
 from numbergoup.service.hub import (
     TOPIC_ARCADE,
@@ -23,7 +24,6 @@ from numbergoup.service.hub import (
     TOPIC_NOTES,
     TOPIC_PRIZES,
     TOPIC_QUESTS,
-    TOPIC_TAPROOM,
     TOPIC_TASKS,
     Hub,
     Listener,
@@ -35,7 +35,6 @@ from numbergoup.service.progress import ProgressService
 from numbergoup.service.quest_board import QuestBoardService
 from numbergoup.service.routine import RoutineService
 from numbergoup.service.shed import ShedService
-from numbergoup.service.taproom import TaproomService
 from numbergoup.service.tasks import TaskService
 from numbergoup.storage.database import Database
 from numbergoup.sync import peers
@@ -47,7 +46,7 @@ class Book:
     """One open profile's services. Every change is saved immediately.
 
     Each area has its own service: :attr:`journal`, :attr:`tasks`, :attr:`routine` (the
-    routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`,
+    routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`coin`,
     :attr:`arcade` (the games' scores), :attr:`prizes` (the games' cosmetic boxes),
     :attr:`shed` (the Greenhouse) and :attr:`quest_board`. What they share
     (today's date, change notifications and preferences) is here too.
@@ -72,7 +71,7 @@ class Book:
         self.budget = BudgetService(self._hub)
         self.goals = GoalService(self._hub)
         self.quest_board = QuestBoardService(self._hub, self.progress)
-        self.taproom = TaproomService(self._hub, self.progress, now)
+        self.coin = CoinService(self._hub)
         self.arcade = ArcadeService(self._hub, now)
         self.shed = ShedService(self._hub, self.arcade.level, now)
         self.prizes = PrizeService(self._hub, now)
@@ -164,7 +163,6 @@ class Book:
                 TOPIC_NOTES,
                 TOPIC_EVENTS,
                 TOPIC_BUDGET,
-                TOPIC_TAPROOM,
                 TOPIC_ARCADE,
                 TOPIC_PRIZES,
                 TOPIC_QUESTS,

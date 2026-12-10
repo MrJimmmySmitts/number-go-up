@@ -38,7 +38,6 @@ class Note:
     title: str
     bullets: tuple[str, ...]
     colour: NoteColour
-    created: datetime
     updated: datetime
 
     @property

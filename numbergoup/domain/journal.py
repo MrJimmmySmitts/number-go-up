@@ -59,5 +59,4 @@ class JournalEntry:
     day: date
     text: str
     position: float
-    created: datetime
     updated: datetime

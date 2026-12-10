@@ -11,7 +11,7 @@ It writes, all from one drawing:
 - ``packaging/icons/play-store-512.png``: the Play Store listing's icon (a full square;
   Google rounds it).
 - ``mobile/src/assets/icon.png``: the phone's glyph on transparent (1024 px); Flet frames
-  it and puts it on ``ICON_BACKGROUND`` (set in ``mobile/pyproject.toml``).
+  it and puts it on the icon background set in ``mobile/pyproject.toml``.
 
 The icon: three bars rising left to right on the app's indigo, the tallest topped in gold.
 """
@@ -27,7 +27,6 @@ PACKAGING = ROOT / "packaging" / "icons"
 SCALE = 4  # draw this many times bigger, then shrink: smooth edges
 TOP = (0x5B, 0x74, 0xF5)  # the app's primary (#4361EE), a little lighter at the top
 BOTTOM = (0x37, 0x2F, 0xC9)  # and deeper, towards violet, at the bottom
-ICON_BACKGROUND = "#4361EE"
 WHITE = (255, 255, 255, 255)
 GOLD = (0xFF, 0xC8, 0x3D, 255)
 ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]

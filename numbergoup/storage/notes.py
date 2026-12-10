@@ -31,7 +31,6 @@ class NoteStore:
             title=row["title"],
             bullets=bullets,
             colour=NoteColour(row["colour"]),
-            created=datetime.fromisoformat(row["created_at"]),
             updated=datetime.fromisoformat(row["updated_at"]),
         )
 

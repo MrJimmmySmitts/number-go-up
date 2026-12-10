@@ -30,7 +30,7 @@ class Games(OpenProfile):
 
     def coin(self) -> int:
         """Return the coin there is to spend (from every device that's synced)."""
-        return self._with_book(lambda book: book.taproom.coin())
+        return self._with_book(lambda book: book.coin.balance())
 
     def scores(self) -> Scores:
         """Return the games' records (from every device that's synced)."""

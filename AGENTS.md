@@ -96,6 +96,8 @@ symlinks); the desktop build doesn't. Use full paths in the 32-bit PowerShell.
   (`[assignment]`), and says why if that isn't obvious.
 - **No dead code.** Delete what nothing uses. If vulture is wrong (Qt calling an
   override, Flet reading an attribute), check it by hand, then `task audit:dead:allow`.
+  Vulture counts a name the tests use as used: `task audit:tests-only` lists the app's
+  code only the tests reach. A test hook may stay; a feature kept alive by its tests goes.
 - **Typed.** mypy checks everything, tests included: no untyped functions.
 - **Dependencies are pinned** in `requirements/` (dev tools exactly, with `==`), and
   every import is declared (`task audit:deps`). The phone's packages are the `phone`
@@ -199,6 +201,7 @@ The rules:
 | perf | gate | phone frame budgets |
 | coverage | gate | the tests pass and cover enough |
 | structure | advisory | long modules, big classes, C-rated functions |
+| tests-only | advisory | app functions, methods and classes only the tests use: test hooks, or bloat |
 | security-notes | advisory | bandit's low-risk notes: asserts, `random` in games, commands in the tools |
 
 For an audit by request, run `task audit`, then report by area:

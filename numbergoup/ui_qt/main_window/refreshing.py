@@ -23,7 +23,6 @@ from numbergoup.service.hub import (
     TOPIC_JOURNAL_XP,
     TOPIC_NOTES,
     TOPIC_QUESTS,
-    TOPIC_TAPROOM,
     TOPIC_TASKS,
 )
 from numbergoup.ui_qt.main_window.frame import day_summary
@@ -87,7 +86,7 @@ class Refreshing:
     def _on_change(self, topic: str) -> None:
         if topic == TOPIC_TASKS:
             self.refresh(animate=True)
-        elif topic in {TOPIC_TAPROOM, TOPIC_ARCADE}:
+        elif topic == TOPIC_ARCADE:
             self._refresh_quests()
         elif topic == TOPIC_JOURNAL_XP:
             self._journal_changed()
@@ -156,7 +155,7 @@ class Refreshing:
                 panel.refresh()
         if self.title_bar is not None:
             with contextlib.suppress(sqlite3.Error):  # shown again at the next change
-                self.title_bar.set_coin(self.book.taproom.coin())
+                self.title_bar.set_coin(self.book.coin.balance())
 
     def _refresh_windows(self) -> None:
         for window in (self.records, self.mini):

@@ -118,6 +118,12 @@ CHECKS = [
         gate=False,
     ),
     Check(
+        "tests-only",
+        "App code only the tests use: test hooks, or bloat (advisory)",
+        (step("python", "tools/audit/dead.py", "--tests-only"),),
+        gate=False,
+    ),
+    Check(
         "security-notes",
         "Bandit's low-risk notes, to look over (advisory)",
         (step(*BANDIT, "-q"),),

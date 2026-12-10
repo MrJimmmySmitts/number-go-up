@@ -26,7 +26,9 @@ from sealbox.keys import ScryptCost
 from numbergoup.domain.errors import UserError
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.coin import coin_for
+from numbergoup.games.taproom import COLLECT, FOUND, GAME
 from numbergoup.service.book import Book
+from numbergoup.storage.ledger import LedgerStore
 from numbergoup.ui_mobile.companion import Companion
 
 TODAY = date(2026, 12, 3)
@@ -85,7 +87,7 @@ class CompanionQuestsTests(QuestsTestCase):
         task = self.companion.today().daily[0]
         self.companion.complete(task.task_id)
         earned = self.companion.coin()
-        self.assertEqual(self.open_on_the_computer().taproom.coin(), earned)
+        self.assertEqual(self.open_on_the_computer().coin.balance(), earned)
 
     def test_looking_changes_nothing(self) -> None:
         quests = self.companion.side_quests()
@@ -102,14 +104,14 @@ class CompanionQuestsTests(QuestsTestCase):
 
 class OldTakingsTests(QuestsTestCase):
     def test_takings_collected_before_still_count(self) -> None:
-        computer = self.open_on_the_computer()
-        computer.taproom.coin()  # the Taproom opens, as an older version opened it
-        self.now += timedelta(hours=3)
-        collected = computer.taproom.collect()  # an older version's Collect
-        self.assertGreater(collected, 0)
-        computer.close()
+        self.companion.lock()
+        database = self.companion.store.unlock(self.profile_id, PASSWORD)
+        ledger = LedgerStore(database)  # what an older version's Taproom wrote
+        ledger.add(GAME, FOUND, self.now)
+        ledger.add(GAME, COLLECT, self.now + timedelta(hours=3), {"rate": 2.0, "hours": 8})
+        database.close()
         self.companion.unlock(self.profile_id, PASSWORD)
-        self.assertEqual(self.companion.coin(), collected)
+        self.assertEqual(self.companion.coin(), 6)
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")

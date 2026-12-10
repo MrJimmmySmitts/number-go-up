@@ -119,7 +119,7 @@ later, on the same Wi-Fi:
   just sends the same changes again. Rows whose latest stamp is the receiver's own are left
   out of what's sent.
 - **The desktop's server (`sync/server.py`).** Listens on TCP port 47474 while a profile is
-  open, on its own thread, one connection at a time. Database work goes through a runner, so
+  open, on its own thread, one connection at a time (`sync/listener.py`, which the receiver shares). Database work goes through a runner, so
   the Qt UI can do it on its own thread. It refuses other profiles, devices that need pairing
   again, and pairing with no live code. The phone side is `sync/client.py`.
 - **Discovery (`sync/discovery.py`).** The phone broadcasts "who has profile X?" on UDP port

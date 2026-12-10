@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 from numbergoup.domain.categories import Category
@@ -33,7 +32,6 @@ class TaskStore:
             rarity=Rarity(row["rarity"]),
             skills=skills_from_text(row["skills"]),
             kind=TaskKind(row["kind"]),
-            created=datetime.fromisoformat(row["created_at"]),
             category=Category.parse(row["category"]),
             starred=bool(row["starred"]),
             weekdays=int(row["weekdays"]) & EVERY_DAY,
