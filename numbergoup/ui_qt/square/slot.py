@@ -196,7 +196,7 @@ class UnlockCover(QFrame):
 
 
 class PanelSlot(QWidget):
-    """Holds one panel; covers it while Unlock Mode is on."""
+    """Holds one panel, with a notice line above it if needed; covered in Unlock Mode."""
 
     def __init__(
         self, kind: PanelKind, name: str, panel: QWidget, choices: SizeChoices, palette: Palette
@@ -208,8 +208,22 @@ class PanelSlot(QWidget):
         self.panel = panel
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
-        box.addWidget(panel)
+        box.setSpacing(0)
+        self.notice = QPushButton("")
+        self.notice.setObjectName("slotNotice")
+        self.notice.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.notice.clicked.connect(lambda _checked=False: self.on_notice())
+        self.notice.hide()
+        self.on_notice: Callable[[], None] = lambda: None
+        box.addWidget(self.notice)
+        box.addWidget(panel, 1)
         self.cover = UnlockCover(kind, name, choices, palette, self)
+
+    def set_notice(self, text: str, tip: str = "") -> None:
+        """Show ``text`` in a line above the panel (a click calls :attr:`on_notice`), or not."""
+        self.notice.setText(text)
+        self.notice.setToolTip(tip)
+        self.notice.setVisible(bool(text))
 
     def set_size(self, size: Size) -> None:
         """Let the panel switch to (or from) its compact form for ``size``."""

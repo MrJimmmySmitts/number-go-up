@@ -1,4 +1,4 @@
-"""The title bar's Settings button: sound, volume, light or dark, linking a phone, About."""
+"""The title bar's Settings button: sound, light or dark, a phone, the full version, About."""
 
 from __future__ import annotations
 
@@ -75,6 +75,8 @@ class SettingsButton(QPushButton):
             self.link_action = menu.addAction("Link a phone…")
             self.link_action.triggered.connect(lambda _checked=False: host.open_link())
         menu.addSeparator()
+        self.licence_action = menu.addAction("★  Full version…")
+        self.licence_action.triggered.connect(lambda _checked=False: host.open_licence())
         self.about_action = menu.addAction(f"About {APP_NAME}…")
         self.about_action.triggered.connect(lambda _checked=False: self.show_about())
         self.setMenu(menu)

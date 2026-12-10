@@ -232,6 +232,16 @@ tasks:
     desc: 'A quest file from an HTML guide, written beside it: task quest:from-html -- "guide.html"'
     cmds: ["{{.PYTHON}} tools/quest_from_html.py {{.CLI_ARGS}}"]
 
+  licence:signing-key:
+    desc: Make the signing key for licence keys (once), and write its public half into the app
+    interactive: true
+    cmds: ["{{.PYTHON}} tools/licence_keys.py signing-key"]
+
+  licence:keys:
+    desc: 'Make keys for the full version to sell, in your home folder: task licence:keys -- 100'
+    interactive: true
+    cmds: ["{{.PYTHON}} tools/licence_keys.py keys {{.CLI_ARGS}}"]
+
   smoke:
     desc: The smoke test each bundle runs on itself, from source
     env: *offscreen

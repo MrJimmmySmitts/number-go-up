@@ -22,7 +22,7 @@ try:
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from checks import present
+from checks import present, unlock
 from sealbox.keys import ScryptCost
 
 from numbergoup.domain.rarity import Rarity
@@ -54,6 +54,7 @@ class SideQuestsWindowTests(unittest.TestCase):
         database, _ = store.create("Jim", PASSWORD)
         self.now = START
         self.book = Book(database, now=lambda: self.now)
+        self.addCleanup(unlock(self.book))
         self.window = MainWindow(self.book)
         self.window.resize(1900, 1000)
         self.window.show()

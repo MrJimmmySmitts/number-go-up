@@ -76,6 +76,9 @@ class ScreenHost(Protocol):
     def show_give(self) -> None:
         """Go to adding the open profile to a computer."""
 
+    def show_licence(self) -> None:
+        """Go to the Full version screen (a licence key is pasted there)."""
+
     def show_main(self, tab: int = 0) -> None:
         """Go to the open profile's screens, on tab ``tab`` (from 0, the Town Square)."""
 

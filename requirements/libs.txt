@@ -1,9 +1,11 @@
 # The libraries from alloworld-kits (github.com/MrJimmmySmitts/alloworld-kits), pinned by
 # tag (the same as pyproject.toml's dependencies). To change a library and the app together,
 # `task setup:kits` installs them editable from a copy beside this repository instead.
+# arcadekit, sketchkit and arcadeshell stay on the games' tag (pip refuses two pins of one
+# library); sealbox, which only the app uses, is from the release that added licence keys.
 arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=arcadekit
 sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=sketchkit
-sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=sealbox
+sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.7.0#subdirectory=sealbox
 arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=arcadeshell
 # The games of their own, pinned by release tag:
 # The Forge (github.com/MrJimmmySmitts/the-forge), Brick Breaker; the Greenhouse

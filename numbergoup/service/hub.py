@@ -31,6 +31,8 @@ TOPIC_QUESTS = "quests"
 """A quest on the Quest Board, or one of its steps, changed."""
 TOPIC_PRIZES = "prizes"
 """A game's prize box was earned or opened, a cosmetic bought, put on or taken off."""
+TOPIC_LICENCE = "licence"
+"""A licence key was entered or removed (what's unlocked may have changed)."""
 
 
 class Hub:

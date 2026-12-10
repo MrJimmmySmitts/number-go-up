@@ -71,6 +71,9 @@ class FakeHost:
     def show_give(self) -> None:
         self.shown.append(("give",))
 
+    def show_licence(self) -> None:
+        self.shown.append(("licence",))
+
     def show_main(self, tab: int = 0) -> None:
         self.shown.append(("main",) if tab == 0 else ("main", str(tab)))
 

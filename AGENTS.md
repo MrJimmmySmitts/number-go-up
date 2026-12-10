@@ -133,8 +133,10 @@ local network, so security is checked like everything else, at every commit.
 - **Offline only**: no accounts, servers, tracking or outside network calls. The
   privacy policy relies on it.
 - **Secrets stay out of the repository**: signing keys, keystores and passwords
-  (`.gitignore` covers `*.jks` and `*.keystore`). CI gives them only to the Android
-  release job.
+  (`.gitignore` covers `*.jks`, `*.keystore` and `*.pem`). CI gives them only to the
+  Android release job. The licence signing key and the key lists stay in the seller's
+  home folder (`tools/licence_keys.py` refuses to write them here); only its public
+  half, `numbergoup/data/licence-public.key`, is committed.
 
 ## Testing standards
 

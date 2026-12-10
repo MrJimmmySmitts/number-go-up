@@ -97,16 +97,19 @@ class RequirementsTests(unittest.TestCase):
         listed = requirement_names(ROOT / "requirements" / "app.txt")
         self.assertEqual(sorted(listed.values()), sorted(declared))
 
-    def test_every_library_is_pinned_to_one_release_of_the_kits(self) -> None:
+    def test_every_library_is_pinned_to_a_release_of_the_kits(self) -> None:
+        # The libraries the games use too come from one tag, the games' own (pip refuses
+        # two pins of one library); sealbox, the app's alone, may come from a later one.
         listed = requirement_names(ROOT / "requirements" / "app.txt")
         kits = "git+https://github.com/MrJimmmySmitts/alloworld-kits@"
-        tags = set()
-        for name in ("arcadekit", "sketchkit", "sealbox"):
+        tags = {}
+        for name in ("arcadekit", "sketchkit", "arcadeshell", "sealbox"):
             line = listed[name]
-            self.assertTrue(line.startswith(f"{name} @ {kits}v"), line)
+            self.assertTrue(line.startswith(f"{name}") and f"@ {kits}v" in line, line)
             self.assertTrue(line.endswith(f"#subdirectory={name}"), line)
-            tags.add(line.split("@")[2].split("#")[0])
-        self.assertEqual(len(tags), 1, "every library from the same tag")
+            tags[name] = line.split("@")[2].split("#")[0]
+        shared = {tags["arcadekit"], tags["sketchkit"], tags["arcadeshell"]}
+        self.assertEqual(len(shared), 1, "the libraries the games share, from the same tag")
 
     def test_the_phone_versions_match_mobile_pyproject(self) -> None:
         with (ROOT / "mobile" / "pyproject.toml").open("rb") as stream:

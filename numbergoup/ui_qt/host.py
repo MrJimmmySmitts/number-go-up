@@ -197,8 +197,15 @@ class ChallengeHost(CardHost, HasBook, Protocol):
     """What the challenges strip uses (it makes cards)."""
 
 
-class SettingsHost(HasBook, Coloured, Feedback, Protocol):
-    """What the Settings menu uses (sound, volume, theme, phones)."""
+class FullVersion(Protocol):
+    """Offers the full version (the window where a licence key is pasted)."""
+
+    def open_licence(self) -> None:
+        """Show the Full version window."""
+
+
+class SettingsHost(HasBook, Coloured, Feedback, FullVersion, Protocol):
+    """What the Settings menu uses (sound, volume, theme, phones, the full version)."""
 
     @property
     def sounds(self) -> SoundPlayer:
@@ -285,6 +292,7 @@ class PanelsHost(
     JournalDays,
     CalendarVisits,
     QuestBoardVisits,
+    FullVersion,
     Protocol,
 ):
     """What The Town Square's panels use between them (each takes its own part of this)."""

@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import date
 from typing import TYPE_CHECKING, TypeVar
+from unittest import mock
+
+from sealbox.licence import Licence, make_key, new_signing_key
+
+from numbergoup import licensing
 
 if TYPE_CHECKING:
     from numbergoup.service.book import Book
+
+TEST_PRIVATE, TEST_PUBLIC = new_signing_key()
+"""A signing key made for these tests: keys it signs open only while :func:`unlock` holds."""
 
 T = TypeVar("T")
 
@@ -44,3 +54,16 @@ def add_default_tasks(book: Book) -> None:
     for state in book.tasks.states():
         if any(item.starter and item.title == state.task.title for item in CATALOGUE):
             book.tasks.set_starred(state.task.id, True)
+
+
+def unlock(book: Book) -> Callable[[], None]:
+    """Unlock the full version for ``book``'s profile with a test key.
+
+    Keys are checked against the test key until the returned function is called
+    (give it to ``addCleanup``).
+    """
+    patcher = mock.patch.object(licensing, "public_key", return_value=TEST_PUBLIC)
+    patcher.start()
+    licence = Licence(licensing.FULL, 1, date(2026, 12, 10))
+    book.licence.enter(make_key(TEST_PRIVATE, licence, licensing.STYLE))
+    return patcher.stop

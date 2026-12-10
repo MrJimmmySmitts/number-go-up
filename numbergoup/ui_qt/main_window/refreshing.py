@@ -21,6 +21,7 @@ from numbergoup.service.hub import (
     TOPIC_BUDGET,
     TOPIC_EVENTS,
     TOPIC_JOURNAL_XP,
+    TOPIC_LICENCE,
     TOPIC_NOTES,
     TOPIC_QUESTS,
     TOPIC_TASKS,
@@ -96,6 +97,8 @@ class Refreshing:
             self._refresh_calendar()
         elif topic == TOPIC_BUDGET and self.panels is not None:
             self.panels.budget.refresh()
+        elif topic == TOPIC_LICENCE and self.panels is not None:
+            self.panels.apply_locks()
         elif topic == TOPIC_QUESTS:
             self._refresh_quest_board()
 

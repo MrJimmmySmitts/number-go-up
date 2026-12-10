@@ -9,7 +9,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from checks import present
+from checks import present, unlock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -56,6 +56,7 @@ class CalendarTests(unittest.TestCase):
         store = ProfileStore(Path(self._dir.name), cost=CHEAP)
         database, _ = store.create("Jim", "correct horse")
         self.book = Book(database, clock=lambda: MONDAY)
+        self.addCleanup(unlock(self.book))
         self.book.tasks.add("Put the bins out", Rarity.COMMON, [next(iter(Skill))], weekdays=1)
         self.book.calendar.add_event(MONDAY, "Dentist", "2:30pm")
         self.book.calendar.add_note(date(2026, 12, 9), "Book the vet")

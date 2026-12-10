@@ -2,7 +2,8 @@
 
 :class:`Screens` is the part of the app that swaps what's on the page, with its
 top and bottom bars: the profile screens have none, the open profile's six
-tabs (Town Square, Calendar, Coffers, Quest Board, Side Quests, Records) have both, and a game
+tabs (Town Square, Calendar, Coffers, Quest Board, Side Quests, Records) have both (the full
+version's tabs are view only until it's unlocked), and a game
 has a back arrow to Side Quests. Leaving a game stops its clock. The top bar shows the coin there
 is to spend, as the desktop's title bar does.
 """
@@ -15,6 +16,7 @@ import flet as ft
 
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.games.cabinets import Cabinet
+from numbergoup.licensing import Feature
 from numbergoup.shelf import built, phone_spec_for
 from numbergoup.ui_mobile.views.app_parts.core import AppCore
 from numbergoup.ui_mobile.views.budget_view import TITLE as BUDGET
@@ -24,6 +26,7 @@ from numbergoup.ui_mobile.views.calendar_view import CalendarScreen
 from numbergoup.ui_mobile.views.create_view import create_screen
 from numbergoup.ui_mobile.views.game_view import game_screen
 from numbergoup.ui_mobile.views.give_view import give_screen
+from numbergoup.ui_mobile.views.licence_view import licence_screen, view_only
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
 from numbergoup.ui_mobile.views.quest_board_view import QuestBoardScreen
@@ -37,6 +40,13 @@ from numbergoup.wording.coin import coin_text
 from numbergoup.wording.quest_board import TITLE as QUEST_BOARD
 
 QUESTS = 4  # the Side Quests tab
+FULL_VERSION_TABS = {
+    1: Feature.CALENDAR,
+    2: Feature.COFFERS,
+    3: Feature.QUEST_BOARD,
+    QUESTS: Feature.GAMES,
+}
+"""The tabs the full version unlocks: view only until it's unlocked."""
 COIN_TIP = "Coin: every finished task earns it"  # as on the desktop
 
 
@@ -102,6 +112,10 @@ class Screens(AppCore):
         """Show the screen that adds the open profile to a computer."""
         self._show_bare(give_screen(self))
 
+    def show_licence(self) -> None:
+        """Show the Full version screen, where a licence key is pasted."""
+        self._show_bare(licence_screen(self))
+
     def show_main(self, tab: int = 0) -> None:
         """Show the main screens for the open profile, on tab ``tab``."""
         profile = self._companion.profile
@@ -129,6 +143,11 @@ class Screens(AppCore):
                             "Add to a computer",
                             icon=ft.Icons.COMPUTER,
                             on_click=lambda _e: self.show_give(),
+                        ),
+                        ft.PopupMenuItem(
+                            "Full version",
+                            icon=ft.Icons.STAR_OUTLINE,
+                            on_click=lambda _e: self.show_licence(),
                         ),
                         ft.PopupMenuItem(
                             "About", icon=ft.Icons.INFO_OUTLINE, on_click=lambda _e: self.about()
@@ -175,7 +194,11 @@ class Screens(AppCore):
         if not 0 <= index < len(self._screens):
             return
         screen = self._screens[index]
-        self._show(screen.control)
+        feature = FULL_VERSION_TABS.get(index)
+        if feature is not None and feature in self._companion.locked_features():
+            self._show(view_only(self, feature, screen.control))
+        else:
+            self._show(screen.control)
         self.show_coin()
         screen.refresh()
 

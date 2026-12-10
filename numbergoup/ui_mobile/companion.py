@@ -16,8 +16,9 @@ profiles and the lock, which the others build on),
 :class:`~numbergoup.ui_mobile.companion_parts.everyday.Everyday`,
 :class:`~numbergoup.ui_mobile.companion_parts.games.Games`,
 :class:`~numbergoup.ui_mobile.companion_parts.diary.Diary` (the Calendar),
-:class:`~numbergoup.ui_mobile.companion_parts.purse.Purse` (the Coffers) and
-:class:`~numbergoup.ui_mobile.companion_parts.quest_log.QuestLog` (the Quest Board).
+:class:`~numbergoup.ui_mobile.companion_parts.purse.Purse` (the Coffers),
+:class:`~numbergoup.ui_mobile.companion_parts.quest_log.QuestLog` (the Quest Board) and
+:class:`~numbergoup.ui_mobile.companion_parts.licensing.Licensing` (the full version).
 This class joins them and sets up what they share.
 """
 
@@ -36,12 +37,13 @@ from numbergoup.sync.discovery import BROADCAST, DISCOVERY_PORT
 from numbergoup.ui_mobile.companion_parts.diary import Diary
 from numbergoup.ui_mobile.companion_parts.everyday import Everyday
 from numbergoup.ui_mobile.companion_parts.games import Games
+from numbergoup.ui_mobile.companion_parts.licensing import Licensing
 from numbergoup.ui_mobile.companion_parts.linking import Linking
 from numbergoup.ui_mobile.companion_parts.purse import Purse
 from numbergoup.ui_mobile.companion_parts.quest_log import QuestLog
 
 
-class Companion(Linking, Everyday, Games, Diary, Purse, QuestLog):
+class Companion(Linking, Everyday, Games, Diary, Purse, QuestLog, Licensing):
     """The phone's profiles, the open one, and pairing and syncing it."""
 
     def __init__(

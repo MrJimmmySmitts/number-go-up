@@ -10,7 +10,7 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
-from checks import present
+from checks import present, unlock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -57,6 +57,7 @@ class BudgetPanelTests(unittest.TestCase):
         store = ProfileStore(Path(self._dir.name), cost=CHEAP)
         database, _ = store.create("Jim", "correct horse")
         self.book = Book(database, clock=lambda: MONDAY)
+        self.addCleanup(unlock(self.book))
         self.book.budget.add_category("Wages", Flow.INCOME, "3,000")
         self.book.budget.add_category("Groceries", Flow.SPENDING, "400")
         self.book.budget.add_entry(date(2026, 12, 1), "Wages", "3,000")

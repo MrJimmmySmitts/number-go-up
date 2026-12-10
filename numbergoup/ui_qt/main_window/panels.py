@@ -4,7 +4,8 @@ The Character panel, the journal, notes, Add tasks, the calendar, the budget and
 Quest Board are made once each. The Adventurer's Board and Side Quests can be placed
 more than once: a panel is made for each copy the layout places
 (:meth:`SquarePanels.make_slot`), and the copies are found in the grid, so one taken
-away is gone from here too.
+away is gone from here too. The panels the full version adds are view only while it
+isn't unlocked (:mod:`numbergoup.ui_qt.licence.locks`).
 
 See :mod:`numbergoup.ui_qt.square`.
 """
@@ -22,6 +23,7 @@ from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.adventurers import AdventurersBoard
+from numbergoup.ui_qt.licence.locks import PanelLocks
 from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
 from numbergoup.ui_qt.quests.panel import SideQuestsPanel
 from numbergoup.ui_qt.routine.panel import RoutinePanel
@@ -52,6 +54,7 @@ class SquarePanels:
         self._host = host
         self._choices = size_choices
         self._palette = palette
+        self.locks = PanelLocks(host.open_licence)
         self.strip = CharacterStrip(host)
         self.journal = JournalPanel(host, journal_day)
         self.notes = NotesPanel(host)
@@ -77,6 +80,12 @@ class SquarePanels:
             if placement.kind.repeatable
         ]
         self.grid = SquareGrid(slots, palette)
+        self.locks.keep_with(self.grid)
+        self.apply_locks()
+
+    def apply_locks(self) -> None:
+        """Lock the panels the full version adds while it isn't unlocked (and unlock them)."""
+        self.locks.apply(self.grid.slots.values(), self._host.book.licence.locked())
 
     def make_slot(self, kind: PanelKind, name: str) -> PanelSlot:
         """Make a new panel of a repeatable ``kind``, placed as ``name``, in its slot."""
@@ -87,7 +96,9 @@ class SquarePanels:
             panel = SideQuestsPanel(self._host)
         else:
             raise ValueError(f"{kind.label} is made once, with the window")
-        return PanelSlot(kind, name, panel, self._choices, self._palette)
+        slot = PanelSlot(kind, name, panel, self._choices, self._palette)
+        self.locks.apply([slot], self._host.book.licence.locked())
+        return slot
 
     @property
     def boards(self) -> list[AdventurersBoard]:

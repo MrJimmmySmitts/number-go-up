@@ -22,7 +22,7 @@ try:
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from checks import present
+from checks import present, unlock
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.quests.card import QuestCard
@@ -122,6 +122,7 @@ class ArcadeTests(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         self.book = Book(database)
+        self.addCleanup(unlock(self.book))
         self.window = MainWindow(self.book)
         self.window.resize(1600, 1000)
         self.window.show()

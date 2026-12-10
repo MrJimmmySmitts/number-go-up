@@ -35,7 +35,8 @@ tracking. Everything you put in it stays on your own devices, encrypted.
 - No advertising, analytics, crash reporting or third-party services are included.
 - The app doesn't use your location, contacts, camera, microphone or files outside its own
   folder.
-- The app doesn't connect to the internet.
+- The app doesn't connect to the internet. A licence key for the full version is checked
+  on the device itself: nothing is sent anywhere to check it.
 
 ## Children
 

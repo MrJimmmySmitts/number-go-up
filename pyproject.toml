@@ -10,7 +10,7 @@ dependencies = [
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
     "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=arcadekit",
     "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=sketchkit",
-    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=sealbox",
+    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.7.0#subdirectory=sealbox",
     "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=arcadeshell",
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
     # Greenhouse and Magical Locks (Minesweeper), by release tag.

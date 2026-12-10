@@ -100,6 +100,11 @@ def stylesheet(palette: Palette) -> str:
     QPushButton#carouselArrow:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
     QPushButton#pageDot {{ background: {p.border}; border: none; border-radius: 4px; padding: 0; }}
     QPushButton#pageDot:hover {{ background: {p.faint}; }}
+    QPushButton#slotNotice {{
+        background: {p.primary_soft}; color: {p.text}; border: 1px solid {p.border};
+        border-radius: 8px; padding: 4px 10px; font-size: 8.5pt; text-align: left;
+    }}
+    QPushButton#slotNotice:hover {{ border: 1px solid {p.primary}; }}
     QPushButton#pageDot[current="true"] {{ background: {p.primary}; }}
     QLabel#pageCount {{ color: {p.faint}; font-size: 8pt; }}
     QPushButton[kind="date"] {{

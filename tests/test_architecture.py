@@ -37,6 +37,7 @@ LAYERS = {
     "domain": 0,
     "catalogue": 1,
     "sealing": 1,
+    "licensing": 1,
     "palette": 1,
     "square": 1,
     "games": 1,

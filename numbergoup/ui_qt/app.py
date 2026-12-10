@@ -37,6 +37,7 @@ from numbergoup.palette import DARK, LIGHT
 from numbergoup.service.book import Book
 from numbergoup.sound import MAX_VOLUME, SoundPlayer
 from numbergoup.ui_qt.hold import HoldController
+from numbergoup.ui_qt.licence.dialog import LicenceDialog
 from numbergoup.ui_qt.main_window.days import DayWatch, JournalTierWatch
 from numbergoup.ui_qt.main_window.frame import keep_maximised, retire, styled_page
 from numbergoup.ui_qt.main_window.layout import SquareLayout
@@ -166,6 +167,12 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
             retire(old)
         self._render_summary()
         self._refresh_quests()
+
+    # ----- the full version -----
+
+    def open_licence(self) -> None:
+        """Show the Full version window (a licence key is pasted there)."""
+        LicenceDialog(self).exec()
 
     # ----- the theme -----
 
