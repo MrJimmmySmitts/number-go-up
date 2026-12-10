@@ -21,6 +21,7 @@ from numbergoup.design import SPACE_L, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, clamp_volume
+from numbergoup.ui_qt.square.motion_menu import MotionMenu
 from numbergoup.ui_qt.square.music_controls import MusicControls
 from numbergoup.ui_qt.style import set_kind
 
@@ -67,6 +68,7 @@ class SettingsButton(QPushButton):
         slider.setDefaultWidget(row)
         menu.addAction(slider)
         self.music = MusicControls(host, menu)
+        self.motion = MotionMenu(host, menu)
         menu.addSeparator()
 
         self.theme_window_action = menu.addAction("🎨  Theme…")

@@ -153,6 +153,15 @@ class ContrastTests(unittest.TestCase):
             self.assertGreaterEqual(contrast(accent, palette.surface), AA_LARGE, palette.name)
             self.assertGreater(contrast(palette.faint, palette.surface), 1.8, palette.name)
 
+    def test_reward_chips_and_toasts_read_on_their_fills(self) -> None:
+        # XP and coin chips, and the level-up and rare-loot toasts, write on_primary
+        # on the accent, the coin's amber, or an Epic or Legendary colour.
+        for palette in THEMES:
+            fills = {"accent": palette.primary, "coin": palette.amber}
+            for rarity in (Rarity.EPIC, Rarity.LEGENDARY):
+                fills[rarity.name] = rarity_colour(rarity, palette)
+            self.check(palette.on_primary, fills, AA_TEXT, palette.name)
+
 
 if __name__ == "__main__":
     unittest.main()

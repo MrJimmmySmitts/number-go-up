@@ -129,6 +129,24 @@ the Town Square gives it: a panel under 600 px wide (compact) shows its narrow f
 - **Targets.** Anything clickable is at least 32 px on the desktop and 48 px on the
   phone, in each direction.
 
+## Motion
+
+Motion is feedback, never the only way to learn something, and it can always be
+turned down: Settings ▸ **Animations** is Full, Reduced or Off, kept per device. A
+device without a choice follows the system (on Windows, "Animation effects" off gives
+Reduced). The rules are in `numbergoup/motion.py`.
+
+- **Durations come from the tokens**: `SHORT_MS` (150, a hover, a press, a colour or
+  opacity change), `MEDIUM_MS` (300, a page sliding, a panel opening, a bar filling)
+  and `LONG_MS` (500, a reward moment). Ease out: fast at the start, settling at the
+  end.
+- **Every animation asks the level as it starts**: `duration(ms, level)` gives its
+  length (Off: 0, show the end at once; Reduced: no longer than `SHORT_MS`), and
+  `moves(level)` whether it may travel, grow or burst (only at Full). On the desktop
+  the level is `ui_qt.motion.level()`.
+- **Reduced keeps the information**: reward chips still show where the task was,
+  without rising; bars still fill, quickly.
+
 ## How it is checked
 
 - `tests/test_design.py`: the tokens sit on the grid and the type scale, the window

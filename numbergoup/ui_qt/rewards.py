@@ -9,8 +9,10 @@ from sketchkit.palette import Palette, mix
 from numbergoup.design import SMALLEST_TEXT, SPACE_M, SPACE_XL, SPACE_XS
 from numbergoup.domain.progress import Outcome, character_title
 from numbergoup.domain.rarity import Rarity
+from numbergoup.motion import moves
 from numbergoup.palette import rarity_colour, tint
 from numbergoup.sound import SoundPlayer
+from numbergoup.ui_qt import motion
 from numbergoup.ui_qt.widgets.pill import Pill
 from numbergoup.wording.coin import coin_text
 
@@ -42,16 +44,20 @@ def celebration(outcome: Outcome, palette: Palette) -> tuple[list[str], list[str
 
 
 def float_awards(parent: QWidget, origin: QPoint, outcome: Outcome, palette: Palette) -> QWidget:
-    """Show the XP and coin earned rising from ``origin`` (in ``parent``'s coordinates)."""
+    """Show the XP and coin earned rising from ``origin`` (in ``parent``'s coordinates).
+
+    Below Full Animations they don't rise: they show where the task was for the same
+    time, then go.
+    """
     holder = QWidget(parent)
     holder.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
     row = QHBoxLayout(holder)
     row.setContentsMargins(0, 0, 0, 0)
     row.setSpacing(4)
     if outcome.xp:
-        row.addWidget(Pill(f"+{outcome.xp} XP", "#FFFFFF", palette.primary))
+        row.addWidget(Pill(f"+{outcome.xp} XP", palette.on_primary, palette.primary))
     if outcome.coin:
-        row.addWidget(Pill(f"+{coin_text(outcome.coin)}", "#FFFFFF", palette.amber))
+        row.addWidget(Pill(f"+{coin_text(outcome.coin)}", palette.on_primary, palette.amber))
     if outcome.bonus_percent:
         row.addWidget(
             Pill(f"streak +{outcome.bonus_percent}%", palette.amber, tint(palette.amber, palette))
@@ -62,6 +68,12 @@ def float_awards(parent: QWidget, origin: QPoint, outcome: Outcome, palette: Pal
     holder.move(start)
     holder.show()
     holder.raise_()
+    if not moves(motion.level()):
+        gone = QTimer(holder)  # owned by the chips: never fires after they're gone
+        gone.setSingleShot(True)
+        gone.timeout.connect(holder.deleteLater)
+        gone.start(FLOAT_MS)
+        return holder
     rise = QPropertyAnimation(holder, b"pos", holder)  # owned by the chips: gone with them
     rise.setDuration(FLOAT_MS)
     rise.setStartValue(start)
@@ -83,7 +95,7 @@ def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | 
     toast.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
     toast.setStyleSheet(
         f"QFrame#toast {{ background: {fill}; border-radius: 16px; }}"
-        " QLabel { color: #FFFFFF; background: transparent; }"
+        f" QLabel {{ color: {palette.on_primary}; background: transparent; }}"
     )
     box = QVBoxLayout(toast)
     box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
@@ -91,7 +103,8 @@ def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | 
     heading = QLabel("  ·  ".join(headings))
     heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
     heading.setStyleSheet(
-        f"color: {mix(fill, '#FFFFFF', 0.75)}; font-size: {SMALLEST_TEXT}px; font-weight: 700;"
+        f"color: {mix(fill, palette.on_primary, 0.8)}; font-size: {SMALLEST_TEXT}px;"
+        " font-weight: 700;"
     )
     box.addWidget(heading)
     for line in lines:

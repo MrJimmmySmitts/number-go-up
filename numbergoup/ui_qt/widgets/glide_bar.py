@@ -6,6 +6,9 @@ from PySide6.QtCore import QEasingCurve, QRectF, QSize, QVariantAnimation
 from PySide6.QtGui import QColor, QPainter, QPaintEvent
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from numbergoup.motion import duration
+from numbergoup.ui_qt import motion
+
 GLIDE_MS = 500
 
 
@@ -50,15 +53,22 @@ class GlideBar(QWidget):
         self._show_value(fraction)
 
     def glide_to(self, fraction: float, *, wrapped: bool = False) -> None:
-        """Glide to ``fraction``; ``wrapped`` fills to the end first (a level-up)."""
+        """Glide to ``fraction``; ``wrapped`` fills to the end first (a level-up).
+
+        With Animations off it jumps there; Reduced makes the glide short.
+        """
         self._animation.stop()
+        ms = duration(GLIDE_MS * (2 if wrapped else 1), motion.level())
+        if ms == 0:
+            self.set(fraction)
+            return
         start = self._shown
         # A wrap is one run from the current value up past 1.0, shown modulo 1.
         end = fraction + 1.0 if wrapped else fraction
         self._fraction = fraction
         self._animation.setStartValue(start)
         self._animation.setEndValue(end)
-        self._animation.setDuration(GLIDE_MS * (2 if wrapped else 1))
+        self._animation.setDuration(ms)
         self._animation.start()
 
     def _show_value(self, value: object) -> None:

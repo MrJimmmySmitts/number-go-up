@@ -122,6 +122,9 @@ The UI follows Material Design 3's rules in the app's own colours and fonts:
   every text colour on every surface it is written on.
 - **Adaptive.** A layout is chosen by the width it has (`design.window_size`); grids
   fill their rows evenly and content sizes to itself instead of stretching.
+- **Motion can be turned down.** Durations come from the motion tokens, and every
+  animation asks `motion.duration` and `motion.moves` at the Animations level (Full,
+  Reduced, Off) before it runs, so Reduced moves nothing and Off shows the end at once.
 - **Checked.** `task audit:design`, in `task check` and CI, fails on anything off the
   system: a size, corner, margin or gap not from the tokens, or `faint` as text.
 
