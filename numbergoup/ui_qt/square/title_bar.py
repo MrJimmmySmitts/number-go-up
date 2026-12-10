@@ -1,4 +1,10 @@
-"""The Town Square's title bar: its name, today's summary, the coin, and the main buttons."""
+"""The Town Square's title bar: its name, today's summary, the coin, and the main buttons.
+
+It fits the width it has: when the whole bar doesn't fit, today's summary goes first
+(it is in the status line and Records too), then the buttons show only their symbols,
+with their names in their tooltips. So a small or scaled screen never has a window
+wider than itself.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +12,17 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtGui import QResizeEvent
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from numbergoup.design import SPACE_L, SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.domain.constants import APP_NAME
@@ -22,6 +38,16 @@ if TYPE_CHECKING:
 TITLE = "The Town Square"
 UNLOCK_TEXT = "🔓  Unlock Mode"
 LOCK_TEXT = "🔒  Lock layout"
+SHORT = {
+    "◆  Records": "◆",
+    "↺  Reset layout": "↺",
+    "＋  Add panel": "＋",
+    UNLOCK_TEXT: "🔓",
+    LOCK_TEXT: "🔒",
+    "⚙  Settings  ▾": "⚙ ▾",
+    "Mini view": "▣",
+}
+"""Each button's symbol, shown in place of its name when the bar is short of room."""
 
 
 def _label(text: str, name: str) -> QLabel:
@@ -38,7 +64,7 @@ class TitleBar(QFrame):
         super().__init__(parent)
         self._host = host
         self.setObjectName("titleBar")
-        row = QHBoxLayout(self)
+        row = self._row = QHBoxLayout(self)
         row.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
         row.setSpacing(SPACE_S)
 
@@ -47,8 +73,11 @@ class TitleBar(QFrame):
         names.addWidget(_label(" ".join(APP_NAME.upper()), "kicker"))
         title_row = QHBoxLayout()
         title_row.setSpacing(SPACE_L)
-        title_row.addWidget(_label(TITLE, "squareTitle"))
+        self.title = _label(TITLE, "squareTitle")
+        title_row.addWidget(self.title)
         self.info = _label("", "titleInfo")
+        self.compact = False
+        self._names: dict[QPushButton, str] = {}
         title_row.addWidget(self.info, alignment=Qt.AlignmentFlag.AlignBottom)
         title_row.addStretch(1)
         names.addLayout(title_row)
@@ -73,9 +102,13 @@ class TitleBar(QFrame):
         self.settings = SettingsButton(host)
         self.mini = self._button("Mini view", host.open_mini)
         set_kind(self.mini, accent=True)
-        for button in (self.records, self.add, self.reset, self.unlock, self.settings, self.mini):
+        self.buttons = (self.records, self.add, self.reset, self.unlock, self.settings, self.mini)
+        for button in self.buttons:
             row.addWidget(button, alignment=Qt.AlignmentFlag.AlignVCenter)
+            self._names[button] = button.text()
         self.show_unlocked(host.unlocked)
+        # The window's width decides the bar's, not the bar's words: it fits itself.
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
 
     def _button(self, text: str, command: Callable[[], object], kind: str = "bar") -> QPushButton:
         button = QPushButton(text)
@@ -90,14 +123,57 @@ class TitleBar(QFrame):
     def set_info(self, text: str) -> None:
         """Show ``text`` (the date and today's summary) beside the title."""
         self.info.setText(text)
+        self._fit(self.width())
 
     def set_coin(self, amount: int) -> None:
         """Show the coin there is to spend, counting up when it grows."""
         self._coin_count.show(amount)
 
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Fit the bar to its width: drop the summary, then the buttons' names, if short."""
+        super().resizeEvent(event)
+        self._fit(event.size().width())
+
+    def needed(self, *, summary: bool, names: bool) -> int:
+        """Return the width the bar needs with or without the summary and buttons' names."""
+        margins = self._row.contentsMargins()
+        spacing = self._row.spacing()
+        width = margins.left() + margins.right() + self.title.sizeHint().width()
+        if summary and self.info.text():
+            width += SPACE_L + self.info.sizeHint().width()
+        width += SPACE_M + self.coin.sizeHint().width()
+        for button in self.buttons:
+            if button.isHidden():
+                continue
+            metrics = button.fontMetrics()
+            padding = button.sizeHint().width() - metrics.horizontalAdvance(button.text())
+            text = self._names[button] if names else SHORT[self._names[button]]
+            width += spacing + padding + metrics.horizontalAdvance(text)
+        return width
+
+    def _fit(self, width: int) -> None:
+        self.setMinimumWidth(self.needed(summary=False, names=False))
+        summary = width >= self.needed(summary=True, names=True)
+        names = summary or width >= self.needed(summary=False, names=True)
+        self.info.setVisible(summary)
+        compact = not names
+        if compact != self.compact:
+            self.compact = compact
+            for button in self.buttons:
+                self._name(button, self._names[button])
+
+    def _name(self, button: QPushButton, name: str) -> None:
+        """Label ``button`` ``name``, or its symbol (its name in the tooltip) when compact."""
+        self._names[button] = name
+        button.setText(SHORT[name] if self.compact else name)
+        if self.compact:
+            button.setAccessibleName(name.strip("◆↺＋🔓🔒⚙▾ "))
+        if self.compact and not button.toolTip():
+            button.setToolTip(name.strip("◆↺＋🔓🔒⚙▾ "))
+
     def show_unlocked(self, on: bool) -> None:
         """Show whether Unlock Mode is on."""
-        self.unlock.setText(LOCK_TEXT if on else UNLOCK_TEXT)
+        self._name(self.unlock, LOCK_TEXT if on else UNLOCK_TEXT)
         self.unlock.setToolTip(
             "Save the layout and use the panels again"
             if on

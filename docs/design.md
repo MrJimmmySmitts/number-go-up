@@ -118,6 +118,11 @@ The same classes apply to a panel's own width, so a panel lays itself out for th
 the Town Square gives it: a panel under 600 px wide (compact) shows its narrow form
 (`ui_qt/square/slot.py`), whatever its columns, and switches back as soon as it is wider.
 
+The title bar fits itself the same way: when it runs out of room, today's summary goes
+first (the status line and Records have it too), then the buttons show only their
+symbols, with their names in tooltips and for screen readers. So the window is never
+wider than a small or scaled screen because of the bar's words.
+
 - **Grids of cards** fill rows from the left, and the cards widen to share the row's
   width evenly, between a smallest and a largest width. They keep one height. A grid
   pages or scrolls only when the cards really overflow.

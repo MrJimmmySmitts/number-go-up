@@ -13,7 +13,7 @@ company = "AlloWorld"
 copyright = "Copyright (C) 2026 AlloWorld"
 
 [tool.flet.android]
-adaptive_icon_background = "#4361EE"  # behind assets/icon.png (tools/make_icons.py)
+adaptive_icon_background = "#0B101B"  # behind assets/icon.png (tools/make_icons.py)
 
 [tool.flet.app]
 path = "src"

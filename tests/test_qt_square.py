@@ -129,6 +129,36 @@ class SquareTests(unittest.TestCase):
         self.app.processEvents()
         check(6, "the emptied row goes")
 
+    def test_the_title_bar_fits_a_narrow_window(self) -> None:
+        from PySide6.QtCore import QSize
+        from PySide6.QtGui import QResizeEvent
+
+        bar = self.window.title_bar
+        bar.set_info("Friday 11 December · 1 done today")
+        full = bar.needed(summary=True, names=True)
+        no_summary = bar.needed(summary=False, names=True)
+        symbols = bar.needed(summary=False, names=False)
+        self.assertLess(symbols, no_summary)
+        self.assertLess(no_summary, full)
+        for width, summary, compact in (
+            (full + 10, True, False),
+            (no_summary + 10, False, False),
+            (symbols + 10, False, True),
+        ):
+            with self.subTest(width=width):
+                # The window may be hidden: tell the bar its new width directly.
+                size = QSize(width, bar.height())
+                QApplication.sendEvent(bar, QResizeEvent(size, bar.size()))
+                self.assertEqual(bar.info.isVisibleTo(bar), summary)
+                self.assertEqual(bar.compact, compact)
+                if compact:
+                    self.assertEqual(bar.records.text(), "◆")
+                    self.assertIn("Records", bar.records.toolTip())
+                    self.assertEqual(bar.records.accessibleName(), "Records")
+                else:
+                    self.assertIn("Records", bar.records.text())
+        self.assertEqual(bar.minimumWidth(), symbols, "never narrower than its symbols")
+
     def test_unlock_mode_covers_the_panels_and_locking_saves(self) -> None:
         self.window.title_bar.unlock.click()
         self.assertTrue(self.window.unlocked)

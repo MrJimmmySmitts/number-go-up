@@ -13,7 +13,8 @@ It writes, all from one drawing:
 - ``mobile/src/assets/icon.png``: the phone's glyph on transparent (1024 px); Flet frames
   it and puts it on the icon background set in ``mobile/pyproject.toml``.
 
-The icon: three bars rising left to right on the app's indigo, the tallest topped in gold.
+The icon, in the default theme (Midnight and Gold), flat like the app: three bars rising
+left to right on a Midnight tile edged in gold, the tallest bar gold.
 """
 
 from __future__ import annotations
@@ -25,21 +26,11 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = ROOT / "packaging" / "icons"
 SCALE = 4  # draw this many times bigger, then shrink: smooth edges
-TOP = (0x5B, 0x74, 0xF5)  # the app's primary (#4361EE), a little lighter at the top
-BOTTOM = (0x37, 0x2F, 0xC9)  # and deeper, towards violet, at the bottom
-WHITE = (255, 255, 255, 255)
-GOLD = (0xFF, 0xC8, 0x3D, 255)
+MIDNIGHT = (0x0B, 0x10, 0x1B, 255)  # Midnight's panel tone (numbergoup/palette.py)
+PALE = (0xEC, 0xE6, 0xD6, 255)  # a warm parchment white
+GOLD = (0xE9, 0xB9, 0x49, 255)  # the Gold highlight
+RIM = 0.025  # the gold edge's width, as a share of the side
 ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-
-
-def _gradient(size: int) -> Image.Image:
-    tile = Image.new("RGBA", (size, size))
-    draw = ImageDraw.Draw(tile)
-    for y in range(size):
-        t = y / max(size - 1, 1)
-        colour = tuple(round(a + (b - a) * t) for a, b in zip(TOP, BOTTOM, strict=True))
-        draw.line([(0, y), (size, y)], fill=(*colour, 255))
-    return tile
 
 
 def _bars(draw: ImageDraw.ImageDraw, size: int, area: float) -> None:
@@ -50,28 +41,24 @@ def _bars(draw: ImageDraw.ImageDraw, size: int, area: float) -> None:
     width = side * 0.22
     gap = (side - 3 * width) / 2
     radius = width * 0.28
-    cap = width * 0.55  # the gold top of the tallest bar
     for index, height in enumerate((0.42, 0.68, 1.0)):
         x = left + index * (width + gap)
         top = bottom - side * height
-        draw.rounded_rectangle([x, top, x + width, bottom], radius, fill=WHITE)
-        if index == 2:
-            draw.rounded_rectangle([x, top, x + width, top + cap], radius, fill=GOLD)
-            draw.rectangle([x, top + cap / 2, x + width, top + cap], fill=GOLD)
+        colour = GOLD if index == 2 else PALE
+        draw.rounded_rectangle([x, top, x + width, bottom], radius, fill=colour)
 
 
 def tile(size: int, *, rounded: bool = True) -> Image.Image:
-    """Return the full icon: the bars on the indigo tile (a rounded square, or a full one)."""
+    """Return the full icon: the bars on the Midnight tile (a rounded square, or a full one)."""
     big = size * SCALE
-    background = _gradient(big)
-    mask = Image.new("L", (big, big), 0)
-    if rounded:
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, big - 1, big - 1], big * 0.22, fill=255)
-    else:
-        mask.paste(255, (0, 0, big, big))
     icon = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    icon.paste(background, (0, 0), mask)
-    _bars(ImageDraw.Draw(icon), big, 0.56)
+    draw = ImageDraw.Draw(icon)
+    corner = big * 0.22 if rounded else 0
+    rim = round(big * RIM)
+    draw.rounded_rectangle(
+        [0, 0, big - 1, big - 1], corner, fill=MIDNIGHT, outline=GOLD, width=rim
+    )
+    _bars(draw, big, 0.56)
     return icon.resize((size, size), Image.Resampling.LANCZOS)
 
 

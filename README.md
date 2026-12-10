@@ -485,7 +485,8 @@ Windows' "Animation effects" (off gives Reduced). The rules are in
 [docs/design.md](docs/design.md#motion).
 
 ## Icons
-`tools/make_icons.py` draws the icon (three rising bars on indigo) and writes every size:
+`tools/make_icons.py` draws the icon (three rising bars on a gold-edged Midnight tile, the
+tallest gold, flat like the app) and writes every size:
 `numbergoup/data/icon.png` (the window icon), `packaging/icons/` (Windows `.ico`, the Play
 Store's 512 px PNG) and `mobile/src/assets/icon.png` (the phone's glyph;
 its background colour is in `mobile/pyproject.toml`). Change the drawing there and rerun it

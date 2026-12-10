@@ -54,6 +54,9 @@ class QtMainWindowTests(unittest.TestCase):
         self.book = Book(database)
         add_default_tasks(self.book)
         self.window = MainWindow(self.book)
+        # Wide enough for the title bar's full words (offscreen text is drawn wide):
+        # test_qt_square covers how it fits a narrow window.
+        self.window.resize(3200, 1100)
         self.window.show()
         self.app.processEvents()
 
