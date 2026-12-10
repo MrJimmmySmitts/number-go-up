@@ -79,7 +79,7 @@ class PanelKind(Enum):
     QUESTS = ("taproom", "Side Quests", True)  # stored by its name from when it was the Taproom
     ROUTINE = ("routine", "Add tasks", False)
     CALENDAR = ("calendar", "Calendar", False)
-    BUDGET = ("budget", "Budget", False)
+    BUDGET = ("budget", "Coffers", False)
     QUEST_BOARD = ("quest-board", "Quest Board", False)
 
     def __init__(self, key: str, label: str, repeatable: bool) -> None:
@@ -223,5 +223,5 @@ DEFAULT = make(
         Placement(PanelKind.QUEST_BOARD, 0, 5, Size.WIDE),
     )
 )
-"""The layout a new profile starts with: one board for all tasks; the Calendar, Budget and
+"""The layout a new profile starts with: one board for all tasks; the Calendar, Coffers and
 Quest Board below."""

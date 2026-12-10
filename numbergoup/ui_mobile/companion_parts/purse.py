@@ -1,6 +1,6 @@
-"""The Budget tab's actions: goals and growth, quick money, and the month, entries and plan.
+"""The Coffers tab's actions: goals and growth, quick money, and the month, entries and plan.
 
-:class:`Purse` is the part of the companion the phone's Budget uses, the same
+:class:`Purse` is the part of the companion the phone's Coffers uses, the same
 as the desktop's panel can do. Amounts are passed as typed; the services check
 them. Each change asks for a sync.
 """

@@ -1,4 +1,4 @@
-"""Tests for the phone's Budget tab: goals, growth, quick money, and the month, entries and plan.
+"""Tests for the phone's Coffers tab: goals, growth, quick money, and the month, entries and plan.
 
 The page is a stand-in (see ``phone_fakes``); nothing here needs a phone.
 """

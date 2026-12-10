@@ -1,4 +1,4 @@
-"""Tests for the Budget panel in the Town Square (Qt), run offscreen."""
+"""Tests for the Coffers panel in the Town Square (Qt), run offscreen."""
 
 from __future__ import annotations
 
@@ -87,6 +87,7 @@ class BudgetPanelTests(unittest.TestCase):
         self.assertTrue(self.money.switches["month"].isChecked())
         self.assertEqual(self.money.month.left.text(), "3,000.00 left")
         self.assertFalse(self.money.month.totals.isVisibleTo(self.panel), "small: no totals")
+        self.assertFalse(self.money.month.lines.isVisibleTo(self.panel), "nor lines")
         self.assertEqual(
             self.lines(),
             {
@@ -96,9 +97,20 @@ class BudgetPanelTests(unittest.TestCase):
         )
         self.grow()
         self.assertTrue(self.money.month.totals.isVisibleTo(self.panel))
+        self.assertTrue(self.money.month.lines.isVisibleTo(self.panel))
         self.assertEqual(
             self.money.month.totals.text(), "In 3,000.00 of 3,000.00 · Out 0.00 of 400.00"
         )
+
+    def test_one_row_tall_the_row_for_money_shows_whole(self) -> None:
+        from numbergoup.ui_qt.square.grid import MIN_ROW_HEIGHT
+
+        self.panel.fit_to(short=True, narrow=False)
+        self.panel.setFixedHeight(MIN_ROW_HEIGHT)
+        self.app.processEvents()
+        amount = self.money.month.amount
+        bottom = amount.mapTo(self.panel, amount.rect().bottomLeft()).y()
+        self.assertLess(bottom, self.panel.height(), "the field isn't cut off")
 
     def test_putting_money_in_and_out_from_the_month(self) -> None:
         self.grow()

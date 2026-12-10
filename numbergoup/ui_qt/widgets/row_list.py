@@ -1,6 +1,6 @@
 """A scrolling column of rows, replaced all at once, and the quiet line for an empty one.
 
-The Budget's lists and the Quest Board use it: rows never squeeze, they scroll.
+The Coffers' lists and the Quest Board use it: rows never squeeze, they scroll.
 """
 
 from __future__ import annotations

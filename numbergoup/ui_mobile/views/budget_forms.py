@@ -1,4 +1,4 @@
-"""The Budget tab's forms: a goal, money towards one, money in or out, an entry, a category.
+"""The Coffers tab's forms: a goal, money towards one, money in or out, an entry, a category.
 
 Each wraps a :class:`~numbergoup.ui_mobile.views.forms.Form`: the companion checks
 what's typed, a refusal is said, and the form stays open with it.

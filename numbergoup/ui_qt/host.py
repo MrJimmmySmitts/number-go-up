@@ -148,7 +148,7 @@ class QuestPageHost(HasBook, Coloured, Feedback, QuestBoardVisits, Protocol):
 
 
 class BudgetHost(HasBook, Coloured, Feedback, Protocol):
-    """What the Budget panel uses."""
+    """What the Coffers panel uses."""
 
 
 class DialogHost(HasBook, Coloured, Feedback, Protocol):

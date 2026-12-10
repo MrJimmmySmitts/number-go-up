@@ -1,4 +1,4 @@
-"""The Budget tab: savings goals first, and the money in and out a tap away.
+"""The Coffers tab: savings goals first, and the money in and out a tap away.
 
 A Goals / Money switch at the top turns between
 :class:`~numbergoup.ui_mobile.views.goals_view.GoalsPart` (goals, and what the
@@ -15,12 +15,12 @@ from numbergoup.ui_mobile.views.goals_view import GoalsPart
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.money_view import MoneyPart
 
-TITLE = "Budget"
+TITLE = "Coffers"  # the tab's label: "The Coffers" is too long for six tabs
 GOALS, MONEY = "goals", "money"
 
 
 class BudgetScreen:
-    """The Budget tab; :meth:`refresh` redraws it from the open profile."""
+    """The Coffers tab; :meth:`refresh` redraws it from the open profile."""
 
     def __init__(self, host: ScreenHost) -> None:
         """Build the (empty) screen, on the goals."""

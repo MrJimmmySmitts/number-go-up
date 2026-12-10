@@ -223,7 +223,7 @@ def games_stylesheet(p: Palette) -> str:
         background: {p.primary_soft}; border: 2px solid {p.primary};
     }}
     QLabel#roomChevron {{ color: {p.primary}; font-size: 20pt; font-weight: 700; }}
-    QLabel#roomIcon {{ font-size: 22pt; border-radius: 14px; }}
+    QLabel#roomIcon {{ font-size: 16pt; border-radius: 11px; }}
     QLabel#built {{ color: {p.green}; font-weight: 600; }}
     QProgressBar#growth {{
         background: {p.track}; border: none; border-radius: 4px; max-height: 8px;
@@ -241,7 +241,7 @@ def games_stylesheet(p: Palette) -> str:
     QPushButton[kind="choice"]:hover {{ border: 1px solid {p.primary}; }}
     QPushButton[kind="choice"]:checked {{
         background: {p.primary_soft}; color: {p.primary}; border: 2px solid {p.primary};
-        font-weight: 600;
+        font-weight: 600; padding: 6px 13px; /* the thicker border, inside the same box */
     }}
     QPushButton[kind="choice"]:disabled {{ color: {p.faint}; border: 1px dashed {p.border}; }}
     QLabel#strikePip {{ border-radius: 9px; background: {p.track}; }}

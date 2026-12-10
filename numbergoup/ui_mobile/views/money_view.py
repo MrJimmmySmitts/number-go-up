@@ -1,4 +1,4 @@
-"""The Budget tab's Money: a month against the plan, its entries, and the plan, as on the desktop.
+"""The Coffers tab's Money: a month against the plan, its entries, and the plan, as on the desktop.
 
 **Month** shows what's left and each category's bar; **Entries** lists the
 month's money, newest first, each tapped to change or delete it; **Plan** lists
@@ -34,7 +34,7 @@ MONEY_VIEWS = {MONTH: "Month", ENTRIES: "Entries", PLAN: "Plan"}
 
 
 class MoneyPart:
-    """The money in and out, drawn into the Budget tab."""
+    """The money in and out, drawn into the Coffers tab."""
 
     def __init__(self, host: ScreenHost, redraw: Callable[[], None]) -> None:
         """Draw from ``host``'s profile; ``redraw`` redraws the tab after a change."""

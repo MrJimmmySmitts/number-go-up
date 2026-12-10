@@ -1,4 +1,4 @@
-"""The Budget panel's Money view (Qt): a month of money in and out against the plan.
+"""The Coffers panel's Money view (Qt): a month of money in and out against the plan.
 
 Arrows turn the months. A switch picks the view: the month (what's left, each
 category's line, and adding money), its entries, or the plan. Only the view

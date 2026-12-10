@@ -2,7 +2,7 @@
 
 :class:`Screens` is the part of the app that swaps what's on the page, with its
 top and bottom bars: the profile screens have none, the open profile's six
-tabs (Town Square, Calendar, Budget, Quest Board, Side Quests, Records) have both, and a game
+tabs (Town Square, Calendar, Coffers, Quest Board, Side Quests, Records) have both, and a game
 has a back arrow to Side Quests. Leaving a game stops its clock. The top bar shows the coin there
 is to spend, as the desktop's title bar does.
 """

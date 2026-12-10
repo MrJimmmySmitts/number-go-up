@@ -30,7 +30,7 @@ class GrowthStrip(QFrame):
         """Build the strip: **Send to goal** calls ``send``, the add buttons ``record``."""
         super().__init__()
         self.setObjectName("growthStrip")
-        box = QVBoxLayout(self)
+        box = self.box = QVBoxLayout(self)
         box.setContentsMargins(14, 10, 14, 10)
         box.setSpacing(4)
         self.month = QLabel("")
@@ -67,8 +67,11 @@ class GrowthStrip(QFrame):
         box.addLayout(row)
 
     def set_compact(self, compact: bool, *, narrow: bool = False) -> None:
-        """Leave out the month's figures when small, and use short words when narrow."""
+        """Keep to one line when small (no month or figures), and short words when narrow."""
+        self.month.setVisible(not compact)
         self.figures.setVisible(not compact)
+        margin = 4 if compact else 10
+        self.box.setContentsMargins(14, margin, 14, margin)
         self.caption.setText("Free" if narrow else "Free to grow")
         for button, (short, long) in (
             (self.send_button, ("Send ▾", "Send to goal ▾")),

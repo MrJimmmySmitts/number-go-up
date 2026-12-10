@@ -16,7 +16,7 @@ profiles and the lock, which the others build on),
 :class:`~numbergoup.ui_mobile.companion_parts.everyday.Everyday`,
 :class:`~numbergoup.ui_mobile.companion_parts.games.Games`,
 :class:`~numbergoup.ui_mobile.companion_parts.diary.Diary` (the Calendar),
-:class:`~numbergoup.ui_mobile.companion_parts.purse.Purse` (the Budget) and
+:class:`~numbergoup.ui_mobile.companion_parts.purse.Purse` (the Coffers) and
 :class:`~numbergoup.ui_mobile.companion_parts.quest_log.QuestLog` (the Quest Board).
 This class joins them and sets up what they share.
 """

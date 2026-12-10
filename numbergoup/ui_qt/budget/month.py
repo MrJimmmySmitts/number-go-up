@@ -61,8 +61,9 @@ class MonthView(QWidget):
         box.addLayout(adding)
 
     def set_compact(self, compact: bool) -> None:
-        """Leave out the totals and the note when the panel is small."""
+        """Keep to what's left and the row for money when small: no totals, lines or note."""
         self.totals.setVisible(not compact)
+        self.lines.setVisible(not compact)
         self.note.setVisible(not compact)
 
     def show_month(self, month: MonthBudget, categories: list[Category], day: date) -> None:

@@ -1,4 +1,4 @@
-"""The Budget panel (Qt): savings goals first, and money in and out a click away.
+"""The Coffers panel (Qt): savings goals first, and money in and out a click away.
 
 It opens on the goals (:mod:`~numbergoup.ui_qt.budget.goals`): a card for each,
 and under them what this month leaves free to grow. **New goal** sets another.
@@ -44,7 +44,7 @@ class BudgetPanel(QFrame):
 
         top = QHBoxLayout()
         top.setSpacing(6)
-        self.heading = QLabel("Budget")
+        self.heading = QLabel("The Coffers")
         self.heading.setObjectName("heading")
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("small")
@@ -76,7 +76,7 @@ class BudgetPanel(QFrame):
     def fit_to(self, *, short: bool, narrow: bool) -> None:
         """Leave out the month's figures, totals and notes when small; the heading when narrow."""
         compact = short or narrow
-        self.goals.strip.set_compact(compact, narrow=narrow)
+        self.goals.set_compact(compact, narrow=narrow)
         self.money.set_compact(compact)
         self.heading.setVisible(not narrow)
         self.subtitle.setVisible(not compact)

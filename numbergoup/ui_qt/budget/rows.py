@@ -1,4 +1,4 @@
-"""The rows the Budget panel lists (Qt): a category's line, an entry, a planned category.
+"""The rows the Coffers panel lists (Qt): a category's line, an entry, a planned category.
 
 Each is a small widget, for a :class:`~numbergoup.ui_qt.widgets.row_list.RowList`.
 Entries and planned categories call a menu function on a right-click.

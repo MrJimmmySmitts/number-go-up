@@ -1,4 +1,4 @@
-"""The Budget panel's Goals view (Qt): a card for each goal, then the month's growth.
+"""The Coffers panel's Goals view (Qt): a card for each goal, then the month's growth.
 
 Each card's **+ Add** asks for an amount to put towards its goal; a card's
 right-click changes or deletes it. Below, **Send to goal** offers the goals not
@@ -36,7 +36,8 @@ class GoalsView(QWidget):
         self.host = host
         self.goals: list[GoalProgress] = []
         self.growth: Growth | None = None
-        box = QVBoxLayout(self)
+        self.compact = False
+        box = self.box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(8)
         self.cards = RowList()
@@ -48,9 +49,19 @@ class GoalsView(QWidget):
         """Show ``goals`` and this month's ``growth``."""
         self.goals, self.growth = goals, growth
         today = self.host.book.today()
-        cards: list[QWidget] = [GoalCard(p, today, self.add_to, self.goal_menu) for p in goals]
-        self.cards.show_rows(cards or [faint(NO_GOALS)])
+        cards = [GoalCard(p, today, self.add_to, self.goal_menu) for p in goals]
+        for card in cards:
+            card.set_compact(self.compact)
+        self.cards.show_rows(list[QWidget](cards) or [faint(NO_GOALS)])
         self.strip.show_growth(growth, any_goal=any(not p.reached for p in goals))
+
+    def set_compact(self, compact: bool, *, narrow: bool = False) -> None:
+        """Fit a one-row panel: cards without their figures, and the growth on one line."""
+        self.compact = compact
+        self.box.setSpacing(4 if compact else 8)
+        self.strip.set_compact(compact, narrow=narrow)
+        for card in self.goal_cards():
+            card.set_compact(compact)
 
     def goal_cards(self) -> list[GoalCard]:
         """Return the cards shown (for tests)."""

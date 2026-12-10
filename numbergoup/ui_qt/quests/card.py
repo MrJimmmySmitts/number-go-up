@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from numbergoup.games.arcade.scores import Scores
     from numbergoup.ui_qt.host import QuestsHost
 
-ICON_SIZE = 44
+ICON_SIZE = 34
 CHEVRON = "›"
 PRESS_KEYS = frozenset({Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space})
 
@@ -51,8 +51,8 @@ class QuestCard(QFrame):
         self.setToolTip(f"Play {cabinet.label}" if self.ready else f"{cabinet.label}: {COMING}.")
         colour = host.colours.primary
         box = QVBoxLayout(self)
-        box.setContentsMargins(12, 10, 12, 10)
-        box.setSpacing(6)
+        box.setContentsMargins(12, 8, 12, 8)
+        box.setSpacing(4)
 
         top = QHBoxLayout()
         top.setSpacing(10)
@@ -62,15 +62,15 @@ class QuestCard(QFrame):
         icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         icon.setStyleSheet(f"background: {rgba(colour, 0.16)};")
         top.addWidget(icon)
-        name = QLabel(cabinet.label)
-        name.setObjectName("heading")
-        name.setWordWrap(True)
-        top.addWidget(name, 1)
+        top.addStretch(1)
         self.chevron = QLabel(CHEVRON)
         self.chevron.setObjectName("roomChevron")
         self.chevron.setVisible(self.ready)
         top.addWidget(self.chevron)
         box.addLayout(top)
+        name = QLabel(cabinet.label)  # a line of its own: beside the icon, long names were cut
+        name.setObjectName("heading")
+        box.addWidget(name)
 
         blurb = QLabel(cabinet.blurb)
         blurb.setObjectName("small")

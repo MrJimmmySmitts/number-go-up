@@ -1,4 +1,4 @@
-"""The Budget tab's Goals: a card for each goal, then what this month leaves free to grow.
+"""The Coffers tab's Goals: a card for each goal, then what this month leaves free to grow.
 
 A card shows the goal's name, its share saved, a bar and its figures; **+ Add**
 puts money towards it, and tapping the card changes or deletes it. Under the
@@ -25,7 +25,7 @@ FREE_TO_GROW = "Free to grow"
 
 
 class GoalsPart:
-    """The goals and the month's growth, drawn into the Budget tab."""
+    """The goals and the month's growth, drawn into the Coffers tab."""
 
     def __init__(self, host: ScreenHost, redraw: Callable[[], None]) -> None:
         """Draw from ``host``'s profile; ``redraw`` redraws the tab after a change."""

@@ -1,4 +1,4 @@
-"""Tests for the Budget panel's goals (Qt), run offscreen: cards, growth, and quick money."""
+"""Tests for the Coffers panel's goals (Qt), run offscreen: cards, growth, and quick money."""
 
 from __future__ import annotations
 
@@ -212,6 +212,24 @@ class GoalsPanelTests(unittest.TestCase):
         self.panel.switch_button.click()
         self.assertFalse(self.panel.showing_money)
         self.assertTrue(self.panel.new_goal_button.isVisibleTo(self.panel))
+
+    def test_one_row_tall_a_goal_shows_whole_above_one_line_of_growth(self) -> None:
+        from numbergoup.ui_qt.square.grid import MIN_ROW_HEIGHT
+
+        self.panel.fit_to(short=True, narrow=False)
+        self.panel.setFixedHeight(MIN_ROW_HEIGHT)
+        self.app.processEvents()
+        card = self.view.goal_cards()[0]
+        self.assertFalse(card.figures.isVisibleTo(self.panel), "figures give way")
+        self.assertIn(card.figures.text(), card.toolTip(), "and show on hovering")
+        self.assertFalse(self.view.strip.month.isVisibleTo(self.panel))
+        self.assertLessEqual(card.sizeHint().height(), self.view.cards.viewport().height())
+        strip = self.view.strip
+        for button in (strip.send_button, strip.income_button, strip.expense_button):
+            with self.subTest(button.text()):
+                self.assertGreaterEqual(button.height(), button.sizeHint().height(), "not cut")
+        self.panel.fit_to(short=False, narrow=False)
+        self.assertTrue(card.figures.isVisibleTo(self.panel), "back when there's room")
 
     def test_narrow_it_uses_short_words(self) -> None:
         self.panel.fit_to(short=True, narrow=True)

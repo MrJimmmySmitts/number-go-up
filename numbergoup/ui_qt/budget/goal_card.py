@@ -39,7 +39,7 @@ class GoalCard(QFrame):
         self.setToolTip("Right-click to change or delete")
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda at: menu(self.mapToGlobal(at), goal))
-        box = QVBoxLayout(self)
+        box = self.box = QVBoxLayout(self)
         box.setContentsMargins(14, 10, 14, 10)
         box.setSpacing(4)
 
@@ -70,3 +70,11 @@ class GoalCard(QFrame):
         self.figures.setObjectName("small")
         self.figures.setWordWrap(True)
         box.addWidget(self.figures)
+
+    def set_compact(self, compact: bool) -> None:
+        """Leave the figures out when small (they show on hovering instead), and pad less."""
+        self.figures.setVisible(not compact)
+        margin = 4 if compact else 10
+        self.box.setContentsMargins(14, margin, 14, margin)
+        hint = "Right-click to change or delete"
+        self.setToolTip(f"{self.figures.text()}\n{hint}" if compact else hint)

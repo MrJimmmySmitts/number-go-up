@@ -1,12 +1,12 @@
 # The Town Square: design
 
 Status (2026-12-09): phases 1 to 6 are built (the Town Square, coin, Side Quests; the
-Adventurer's Board and panels placed more than once; the Calendar; the Budget; the games,
-each its own product; the phone's Town Square, board and Side Quests). The Calendar and the Budget were set aside (2026-12-08): they needed
+Adventurer's Board and panels placed more than once; the Calendar; the Coffers; the games,
+each its own product; the phone's Town Square, board and Side Quests). The Calendar and the Coffers were set aside (2026-12-08): they needed
 more work and aren't essential, so their panels weren't placed (`SET_ASIDE`), while their
 data kept and synced. Both are back, redesigned (2026-12-10, below): the Calendar around
-what's coming up, the Budget around savings goals. The default layout is phase 2's, with
-the Calendar and the Budget wide in a fifth row. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
+what's coming up, the Coffers around savings goals. The default layout is phase 2's, with
+the Calendar and the Coffers wide in a fifth row. The home page stops being a tavern and becomes the **Town Square**. This replaces the Tavern plan in [tavern-games.md](tavern-games.md) where the two
 differ; the games' own rules there still hold.
 
 ## 1. Decisions (2026-12-07)
@@ -31,7 +31,7 @@ differ; the games' own rules there still hold.
   still be kept apart.
 - **Calendar**: tasks due and done, journal days, and events of your own (a new synced
   table).
-- **Budget**: a monthly budget, with income and spending by category and what's left, kept
+- **Coffers**: a monthly budget, with income and spending by category and what's left, kept
   in the encrypted profile and synced.
 - **The phone comes later.** It keeps working as it is while the desktop changes; it gets
   the Town Square in a phase of its own.
@@ -84,7 +84,7 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    note of any other shape. `tests/fixtures/schema_v11.sql` is a profile from before, which
    must keep opening. The panel comes back from `SET_ASIDE`, and the default puts it wide
    in a fifth row.
-4. **Budget (built).** Two new tables (schema 11): `budget_categories` (the plan: a name,
+4. **Coffers (built).** Two new tables (schema 11): `budget_categories` (the plan: a name,
    income or spending, and an amount a month) and `budget_entries` (money in or out on a
    day, under its category's name, with a note). Both sync, as `budget_category` and
    `budget_entry` changes (protocol 4); amounts are whole cents, and the database refuses
@@ -246,9 +246,9 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
        pinned by its release tag (v0.1.0). The app's own Storefront rules and drawing
        (and so the app's `drawing` layer) are gone; `shelf/store` makes its games.
 6. **The phone** (built): the Town Square, the Adventurer's Board and Side
-   Quests on Android. The Calendar and the Budget stayed off the phone while they were set
+   Quests on Android. The Calendar and the Coffers stayed off the phone while they were set
    aside on the desktop; both came to it on 2026-12-10 as tabs of their own, and the Quest
-   Board the same day (six tabs: Town Square, Calendar, Budget, Quest Board, Side Quests,
+   Board the same day (six tabs: Town Square, Calendar, Coffers, Quest Board, Side Quests,
    Records), with all the desktop's panels do. Decided 2026-12-08:
    - **Three tabs: Town Square, Side Quests, Records** (they were Today, Tavern and
      Records).

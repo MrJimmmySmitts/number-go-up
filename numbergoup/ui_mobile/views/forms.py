@@ -1,4 +1,4 @@
-"""Small pop-up forms the Calendar and Budget tabs share: fields, Save, and perhaps Delete.
+"""Small pop-up forms the Calendar and Coffers tabs share: fields, Save, and perhaps Delete.
 
 A :class:`Form` saves through the host's ``attempt``, so a refusal is said and
 the form stays open with what was typed. It closes its own dialog rather than
