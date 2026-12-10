@@ -439,6 +439,11 @@ Windows, an AppImage on Linux. Details and the tools each needs:
 [docs/install-desktop.md](docs/install-desktop.md). The packaging files are in
 `packaging/` (`numbergoup.spec`, `windows/numbergoup.iss`, `linux/`).
 
+On Windows, `task desktop` does it all for your own copy: it builds, then runs the installer
+quietly over the installed app (`tools/desktop_install.ps1`). Close Number Go Up first (it
+checks); your profiles in `%APPDATA%\NumberGoUp` are never touched. `task desktop -- -Open`
+starts the app afterwards, and `-- -NoInstall` only builds.
+
 ## Releases
 Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows and Linux
 downloads and the signed Android APK, and put them in a

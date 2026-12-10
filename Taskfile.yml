@@ -253,6 +253,11 @@ tasks:
     desc: The desktop bundle and installer for this system, into dist/ (-- --bundle-only)
     cmds: ["{{.PYTHON}} tools/build_desktop.py {{.CLI_ARGS}}"]
 
+  desktop:
+    desc: "Build the desktop app and install it over this computer's copy (-- -Open to start it, -- -NoInstall to only build)"
+    interactive: true
+    cmds: ['powershell -NoProfile -ExecutionPolicy Bypass -File tools/desktop_install.ps1 -Python "{{.PYTHON}}" {{.CLI_ARGS}}']
+
   build:android:
     desc: "The Android APK (run from an ADMIN PowerShell on Windows): -- --release arm64-v8a"
     cmds:
