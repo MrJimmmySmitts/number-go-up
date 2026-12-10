@@ -118,6 +118,7 @@ class HoldRowTests(PhoneTestCase):
         )
         self.ring = find(self.row, ft.ProgressRing)
         self.ring.update = mock.Mock()  # not on a real page
+        self.row.content.update = mock.Mock()  # type: ignore[method-assign,union-attr]  # no page
 
     def charge(self, *clock: float) -> None:
         """Run the charge the last press started, with ``time.monotonic`` reading ``clock``."""
@@ -338,7 +339,7 @@ class PhoneAppTests(PhoneTestCase):
 
         self.companion.unlock(self.make_profile(), PASSWORD)
         self.app.show_main()
-        self.page.appbar.actions[-1].items[2].on_click(None)  # About
+        self.page.appbar.actions[-1].items[3].on_click(None)  # About
         dialog = self.page.show_dialog.call_args.args[0]
         self.assertEqual(dialog.title.value, f"Number Go Up {VERSION}")
         self.assertTrue(any("All rights reserved" in text for text in texts(dialog.content)))

@@ -39,11 +39,12 @@ from numbergoup.ui_mobile.companion_parts.everyday import Everyday
 from numbergoup.ui_mobile.companion_parts.games import Games
 from numbergoup.ui_mobile.companion_parts.licensing import Licensing
 from numbergoup.ui_mobile.companion_parts.linking import Linking
+from numbergoup.ui_mobile.companion_parts.look import Look
 from numbergoup.ui_mobile.companion_parts.purse import Purse
 from numbergoup.ui_mobile.companion_parts.quest_log import QuestLog
 
 
-class Companion(Linking, Everyday, Games, Diary, Purse, QuestLog, Licensing):
+class Companion(Linking, Everyday, Games, Diary, Purse, QuestLog, Licensing, Look):
     """The phone's profiles, the open one, and pairing and syncing it."""
 
     def __init__(

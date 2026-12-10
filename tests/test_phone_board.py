@@ -173,7 +173,7 @@ class BoardScreenTests(BoardTestCase):
         self.assertEqual(switch.selected, [DAILY])
         labels = [segment.label for segment in switch.segments]
         self.assertEqual(labels, ["Daily", "Weekly", "Challenges"])
-        self.assertIn("DAILY", texts(self.square.control))
+        self.assertIn("Daily", texts(self.square.control))
         self.choose(CHALLENGES)
         from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 
@@ -228,7 +228,7 @@ class BoardScreenTests(BoardTestCase):
         for item in self.companion.board().challenges:
             self.square._complete(item)
         self.assertIn(NO_CHALLENGES, texts(self.square.control))
-        self.assertIn("DONE TODAY", texts(self.square.control))
+        self.assertIn("Done today", texts(self.square.control))
 
 
 if __name__ == "__main__":

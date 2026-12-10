@@ -35,6 +35,7 @@ from numbergoup.catalogue import CATALOGUE
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.tasks import TaskState
+from numbergoup.motion import MOTION_SETTING, Motion
 from numbergoup.palette import DEFAULT_THEME
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
@@ -86,6 +87,9 @@ class QtBoardTests(unittest.TestCase):
                 self.book.tasks.set_starred(state.task.id, True)
         # The task panels as format 2 stored them: three boards, one on each view.
         self.book.set_setting("tavern.layout", OLD_LAYOUT)
+        # These are about the boards: Animations off keeps the hold's timer from waiting
+        # on the panels' fade-in (test_qt_motion covers the animations).
+        self.book.set_setting(MOTION_SETTING, Motion.OFF.value)
         self.window = MainWindow(self.book)
         self.window.resize(1440, 900)
         self.window.show()
@@ -121,7 +125,10 @@ class QtBoardTests(unittest.TestCase):
         # Only the hold code sees the jump (patching time.monotonic itself would freeze settle()).
         frozen = mock.Mock(monotonic=mock.Mock(return_value=later))
         with mock.patch.object(hold_module, "time", frozen):
-            self.settle()
+            for _ in range(40):  # until the hold's timer has ticked, even on a busy machine
+                self.settle()
+                if not isValid(card) or card.done:
+                    break
         if isValid(card):  # a completed card leaves the board (and may be gone already)
             QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         self.settle()
@@ -207,7 +214,10 @@ class QtBoardTests(unittest.TestCase):
         card = self.daily.cards()[0]
         QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=QPoint(100, 20))
         QTest.mouseMove(card, QPoint(40, 20))
-        self.settle()
+        for _ in range(40):  # until the hold's timer has ticked, even on a busy machine
+            self.settle()
+            if card.orb.progress > 0:
+                break
         self.assertGreater(card.orb.progress, 0, "no dragging to cancel the hold")
         QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(40, 20))
         self.settle()

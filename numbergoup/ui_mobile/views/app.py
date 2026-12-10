@@ -27,6 +27,7 @@ import flet as ft
 from numbergoup.design import BODY_MEDIUM, SPACE_S
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
+from numbergoup.motion import Motion
 from numbergoup.palette import DEFAULT_THEME
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_mobile.companion import Companion
@@ -48,12 +49,21 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self._coin = None
         self._auto = None
         self._game = None
+        self._palette = DEFAULT_THEME
+        self._motion = Motion.FULL
         # Full-volume files; FletOutput sets the volume. Made here, while Flet is
         # handling the page, so its audio is registered with it.
         self._sounds = SoundPlayer(companion.store.folder / "sounds", False)
         self._output = FletOutput(page, self._sounds.files())
         self._sounds.output = self._output
-        self._body = ft.Container(expand=True)
+        # Screens fade into each other (as long as the Animations setting says).
+        self._body = ft.AnimatedSwitcher(
+            content=ft.Container(),
+            transition=ft.AnimatedSwitcherTransition.FADE,
+            switch_in_curve=ft.AnimationCurve.EASE_OUT_CUBIC,
+            switch_out_curve=ft.AnimationCurve.EASE_IN_CUBIC,
+            expand=True,
+        )
         page.title = APP_NAME
         page.dark_theme = ft.Theme(color_scheme_seed=DEFAULT_THEME.primary)
         page.theme_mode = ft.ThemeMode.DARK  # every theme is dark

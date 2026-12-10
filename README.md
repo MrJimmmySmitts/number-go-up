@@ -122,8 +122,8 @@ Emerald or Ember). Every panel opens with a banner, its title on a band tinted w
 the highlight over a line in it, and the buttons, bars and level ring are in the
 highlight too. There are no gradients: depth comes from flat steps of tone (window,
 panel, card). Settings ▸ **Theme…** picks them, showing each choice at once; Midnight
-and Gold are the default. The theme belongs to the device; the phone uses the default
-for now.
+and Gold are the default. The theme belongs to the device: on the phone, the menu's
+**Theme** screen picks its own background, highlight and Animations level.
 
 ## Setting up your tasks: the routine survey
 A new profile starts with no tasks. Instead it opens on the **routine survey**: five questions

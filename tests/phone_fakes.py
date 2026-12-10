@@ -13,6 +13,7 @@ import flet as ft
 
 from numbergoup.domain.errors import UserError
 from numbergoup.games.cabinets import Cabinet
+from numbergoup.motion import Motion
 from numbergoup.palette import DEFAULT_THEME
 from numbergoup.ui_mobile.companion import Companion
 
@@ -25,6 +26,7 @@ class FakeHost:
     """
 
     colours = DEFAULT_THEME
+    motion = Motion.FULL
 
     def __init__(self, companion: Companion) -> None:
         self.companion = companion
@@ -73,6 +75,9 @@ class FakeHost:
 
     def show_licence(self) -> None:
         self.shown.append(("licence",))
+
+    def show_theme(self) -> None:
+        self.shown.append(("theme",))
 
     def show_main(self, tab: int = 0) -> None:
         self.shown.append(("main",) if tab == 0 else ("main", str(tab)))

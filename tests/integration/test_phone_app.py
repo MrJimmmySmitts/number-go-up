@@ -344,7 +344,7 @@ class ScreenTests(unittest.TestCase):
         today.refresh()
         shown = texts(today.control)
         self.assertTrue(any(t.startswith("Level 1") for t in shown), shown)
-        self.assertIn("DAILY", shown)
+        self.assertIn("Daily", shown)
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         today._charge(dishes)
         today._complete(dishes)
@@ -355,7 +355,7 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(self.companion.sound_settings(), (True, 100))
         self.companion.set_sound(False)
         self.assertEqual(self.companion.sound_settings(), (False, 100))
-        self.assertIn("DONE TODAY", texts(today.control))
+        self.assertIn("Done today", texts(today.control))
         today.add_field.value = ""
         today._quick_add()
         self.assertIn("A task", self.toasts[-1], "an empty task is explained")

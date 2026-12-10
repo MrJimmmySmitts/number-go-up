@@ -9,8 +9,9 @@ today stays at the foot, with Undo.
 from __future__ import annotations
 
 import flet as ft
+from sketchkit.palette import Palette
 
-from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, TITLE_LARGE
+from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, TITLE_LARGE, TITLE_SMALL, roles
 from numbergoup.domain.progress import Outcome
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_mobile.board import DAILY, WEEKLY, WeekDuty
@@ -89,7 +90,7 @@ class TownSquareScreen:
         else:
             controls += self._challenges()
         if today.done:
-            controls.append(_heading("Done today", self.host.colours.muted))
+            controls.append(_heading("Done today", self.host.colours))
             controls += [self._done_row(item) for item in today.done]
         self.list.controls = controls
         self.host.page.update()
@@ -102,7 +103,7 @@ class TownSquareScreen:
         controls: list[ft.Control] = []
         for heading, items in (("Duties today", today.duties), ("Daily", today.daily)):
             if items:
-                controls.append(_heading(heading, self.host.colours.muted))
+                controls.append(_heading(heading, self.host.colours))
                 controls += [self._held(item) for item in items]
         return controls
 
@@ -134,6 +135,7 @@ class TownSquareScreen:
             self._too_soon,
             on_press=self._charge,
             on_let_go=self.host.sounds.stop,
+            motion=self.host.motion,
         )
 
     def _note(self, text: str) -> ft.Control:
@@ -250,5 +252,14 @@ class TownSquareScreen:
             self.refresh()
 
 
-def _heading(text: str, colour: str) -> ft.Control:
-    return ft.Text(text.upper(), size=11, weight=ft.FontWeight.W_700, color=colour)
+def _heading(text: str, colours: Palette) -> ft.Control:
+    """Return a section's banner: its name in the highlight, over a line of it."""
+    return ft.Container(
+        content=ft.Text(
+            text, size=TITLE_SMALL.size, weight=ft.FontWeight.W_600, color=colours.primary
+        ),
+        bgcolor=roles(colours).banner,
+        border=ft.Border.only(bottom=ft.BorderSide(1, colours.primary)),
+        border_radius=ft.BorderRadius.only(top_left=CORNER_M, top_right=CORNER_M),
+        padding=ft.Padding.symmetric(horizontal=SPACE_M, vertical=SPACE_S),
+    )

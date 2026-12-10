@@ -17,6 +17,7 @@ import flet as ft
 from sketchkit.palette import Palette
 
 from numbergoup.domain.errors import UserError
+from numbergoup.motion import Motion
 from numbergoup.palette import DEFAULT_THEME
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_mobile.companion import Companion
@@ -44,11 +45,13 @@ class AppCore:
     _companion: Companion
     _sounds: SoundPlayer
     _output: FletOutput
-    _body: ft.Container
+    _body: ft.AnimatedSwitcher  # the screen showing, fading into the next
     _screens: list[Tab]  # by tab
     _coin: ft.Text | None  # the coin in the top bar, while a profile's tabs show
     _auto: AutoSync | None
     _game: GameScreen | GreenhouseScreen | None  # the game on screen, if one is
+    _palette: Palette  # this phone's theme, read when a profile's screens are shown
+    _motion: Motion  # how much this phone animates
 
     @property
     def page(self) -> ft.Page:
@@ -67,8 +70,23 @@ class AppCore:
 
     @property
     def colours(self) -> Palette:
-        """The palette (the default theme, Midnight and Gold, until the phone has a choice)."""
-        return DEFAULT_THEME
+        """The palette: this phone's theme for the open profile (Midnight and Gold before)."""
+        return self._palette
+
+    @property
+    def motion(self) -> Motion:
+        """How much this phone animates (Full before a profile is open)."""
+        return self._motion
+
+    def _use_look(self) -> None:
+        """Read this phone's theme and Animations, and colour the page with the theme."""
+        try:
+            self._palette = self._companion.colours()
+            self._motion = self._companion.motion()
+        except PROBLEMS:
+            self._palette, self._motion = DEFAULT_THEME, Motion.FULL
+        self._page.dark_theme = ft.Theme(color_scheme_seed=self._palette.primary)
+        self._page.bgcolor = self._palette.bg
 
     def toast(self, message: str, *, error: bool = False) -> None:
         """Show ``message`` for a few seconds (in red if it's an ``error``)."""

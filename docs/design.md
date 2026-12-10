@@ -194,6 +194,24 @@ light along a card's inside edge, fading inward.
 - **At each level**: sliding only at Full; fading at Full and, short, at Reduced;
   nothing with Animations off.
 
+### On the phone
+
+The phone follows the same rules in Flet, with its own Theme screen (the menu ▸
+**Theme**: background, highlight and Animations, kept on the phone).
+
+- **Banners**: the Town Square's sections open with a banner, the name in the
+  highlight on the banner tint over a line of it.
+- **Touch**: a task row's edge lights in its rarity's colour while pressed and, at
+  Full, the row sinks a little (`animate_scale`); Epic and Legendary rows glow softly
+  at rest (a shadow in their colour).
+- **Rewards**: the coin in the top bar pops when it changes, at Full.
+- **Transitions**: screens fade into each other (an `AnimatedSwitcher` around the
+  page's body), over `MEDIUM_MS` at Full, shorter at Reduced, at once with Off.
+- **Cheap**: each effect is drawn by Flet on the phone from one property change, so a
+  press sends one small update and the frame budgets (`task audit:perf`) hold. Sparks
+  and painted glows stay on the desktop: on the phone they would cost a canvas redraw
+  every frame.
+
 ## How it is checked
 
 - `tests/test_design.py`: the tokens sit on the grid and the type scale, the window

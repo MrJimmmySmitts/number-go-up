@@ -17,6 +17,7 @@ import flet as ft
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.licensing import Feature
+from numbergoup.motion import MEDIUM_MS, SHORT_MS, duration, moves
 from numbergoup.shelf import built, phone_spec_for
 from numbergoup.ui_mobile.views.app_parts.core import AppCore
 from numbergoup.ui_mobile.views.budget_view import TITLE as BUDGET
@@ -36,6 +37,7 @@ from numbergoup.ui_mobile.views.records_view import RecordsScreen
 from numbergoup.ui_mobile.views.shed_view import shed_screen
 from numbergoup.ui_mobile.views.square_view import TITLE as TOWN_SQUARE
 from numbergoup.ui_mobile.views.square_view import TownSquareScreen
+from numbergoup.ui_mobile.views.theme_view import theme_screen
 from numbergoup.wording.coin import coin_text
 from numbergoup.wording.quest_board import TITLE as QUEST_BOARD
 
@@ -48,6 +50,8 @@ FULL_VERSION_TABS = {
 }
 """The tabs the full version unlocks: view only until it's unlocked."""
 COIN_TIP = "Coin: every finished task earns it"  # as on the desktop
+COIN_POP = 1.25
+"""How big the coin grows for a moment when it changes, at Full Animations."""
 
 
 class Screens(AppCore):
@@ -85,6 +89,8 @@ class Screens(AppCore):
         if self._game is not None:  # (leaving a game stops its clock)
             self._game.stop()
             self._game = None
+        ms = duration(MEDIUM_MS, self._motion)
+        self._body.duration = self._body.reverse_duration = ms
         self._body.content = control
         self._page.update()
 
@@ -98,6 +104,7 @@ class Screens(AppCore):
         """Show the login screen with ``message``, ``profile_id`` chosen."""
         self._screens = []
         self._coin = None
+        self._use_look()
         self._show_bare(login_screen(self, message, profile_id))
 
     def show_link(self) -> None:
@@ -116,9 +123,15 @@ class Screens(AppCore):
         """Show the Full version screen, where a licence key is pasted."""
         self._show_bare(licence_screen(self))
 
+    def show_theme(self) -> None:
+        """Show the Theme screen, in this phone's theme as it is now."""
+        self._use_look()
+        self._show_bare(theme_screen(self))
+
     def show_main(self, tab: int = 0) -> None:
         """Show the main screens for the open profile, on tab ``tab``."""
         profile = self._companion.profile
+        self._use_look()
         self._start_sounds()
         self._start_syncing()
         self._screens = [
@@ -129,7 +142,14 @@ class Screens(AppCore):
             SideQuestsScreen(self),
             RecordsScreen(self),
         ]
-        self._coin = ft.Text("", tooltip=COIN_TIP, weight=ft.FontWeight.W_600)
+        self._coin = ft.Text(
+            "",
+            tooltip=COIN_TIP,
+            weight=ft.FontWeight.W_600,
+            scale=1,
+            animate_scale=duration(SHORT_MS, self._motion) or None,
+            on_animation_end=self._coin_settled,
+        )
         self._page.appbar = ft.AppBar(
             title=ft.Text(profile.name if profile else APP_NAME),
             actions=[
@@ -148,6 +168,11 @@ class Screens(AppCore):
                             "Full version",
                             icon=ft.Icons.STAR_OUTLINE,
                             on_click=lambda _e: self.show_licence(),
+                        ),
+                        ft.PopupMenuItem(
+                            "Theme",
+                            icon=ft.Icons.PALETTE_OUTLINED,
+                            on_click=lambda _e: self.show_theme(),
                         ),
                         ft.PopupMenuItem(
                             "About", icon=ft.Icons.INFO_OUTLINE, on_click=lambda _e: self.about()
@@ -205,8 +230,18 @@ class Screens(AppCore):
     def show_coin(self) -> None:
         """Show the coin there is to spend in the top bar (a task was done, or one came in)."""
         if self._coin is not None:
-            self._coin.value = coin_text(self._companion.coin())
+            text = coin_text(self._companion.coin())
+            grew = bool(self._coin.value) and text != self._coin.value
+            self._coin.value = text
+            if grew and moves(self._motion):  # a little pop, then back (Full only)
+                self._coin.scale = COIN_POP
             self._page.update()
+
+    def _coin_settled(self, _event: object = None) -> None:
+        """Bring the coin back to its size once its pop has played."""
+        if self._coin is not None and self._coin.scale != 1:
+            self._coin.scale = 1
+            self._coin.update()
 
     def _redraw(self) -> None:
         """Redraw the tab that's showing (something came in)."""

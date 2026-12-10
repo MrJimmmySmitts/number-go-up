@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Protocol
 
+from numbergoup.motion import Motion
+
 if TYPE_CHECKING:
     import flet as ft
     from sketchkit.palette import Palette
@@ -75,6 +77,15 @@ class ScreenHost(Protocol):
 
     def show_give(self) -> None:
         """Go to adding the open profile to a computer."""
+
+    def show_theme(self) -> None:
+        """Show the Theme screen (the theme and Animations on this phone)."""
+        ...
+
+    @property
+    def motion(self) -> Motion:
+        """How much this phone animates now."""
+        ...
 
     def show_licence(self) -> None:
         """Go to the Full version screen (a licence key is pasted there)."""
