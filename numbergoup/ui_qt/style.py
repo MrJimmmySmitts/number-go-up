@@ -5,7 +5,24 @@ from __future__ import annotations
 from PySide6.QtWidgets import QWidget
 from sketchkit.palette import Palette, mix
 
-from numbergoup.design import SMALLEST_TEXT, roles
+from numbergoup.design import (
+    BODY_LARGE,
+    BODY_MEDIUM,
+    BODY_SMALL,
+    CORNER_L,
+    CORNER_M,
+    CORNER_S,
+    CORNER_XS,
+    DISPLAY,
+    HEADLINE,
+    LABEL_LARGE,
+    LABEL_MEDIUM,
+    SMALLEST_TEXT,
+    TITLE_LARGE,
+    TITLE_MEDIUM,
+    TITLE_SMALL,
+    roles,
+)
 
 SANS = '"DM Sans", "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif'
 SERIF = '"DM Serif Display", Georgia, "DejaVu Serif", serif'
@@ -21,27 +38,30 @@ def stylesheet(palette: Palette) -> str:
     p = palette
     r = roles(palette)
     return f"""
-    QWidget {{ font-family: {SANS}; font-size: 10pt; color: {p.text}; }}
+    QWidget {{ font-family: {SANS}; font-size: {BODY_MEDIUM.size}px; color: {p.text}; }}
     QWidget#page {{ background: {p.bg}; }}
-    QFrame#card {{ background: {p.surface}; border: 1px solid {p.border}; border-radius: 18px; }}
+    QFrame#card {{
+        background: {p.surface}; border: 1px solid {p.border}; border-radius: {CORNER_L}px;
+    }}
     QWidget#cardPage {{ background: transparent; }}
-    QLabel#appTitle {{ font-family: {SERIF}; font-size: 24pt; color: {p.text}; }}
-    QLabel#heading {{ font-size: 13pt; font-weight: 600; }}
+    QLabel#appTitle {{ font-family: {SERIF}; font-size: {DISPLAY.size}px; color: {p.text}; }}
+    QLabel#heading {{ font-size: {TITLE_MEDIUM.size}px; font-weight: {TITLE_MEDIUM.weight}; }}
     QLabel#subtitle {{ color: {p.muted}; }}
-    QLabel#message {{ color: {p.muted}; font-size: 9pt; }}
+    QLabel#message {{ color: {p.muted}; font-size: {BODY_SMALL.size}px; }}
     QLabel#message[error="true"] {{ color: {p.red}; }}
     QLabel#recovery {{
         background: {p.primary_soft}; border-radius: 12px; color: {p.text};
-        font-family: {MONO}; font-size: 14pt; font-weight: 600;
+        font-family: {MONO}; font-size: {BODY_LARGE.size}px; font-weight: 600;
     }}
     QLineEdit {{
-        background: {p.field}; border: 1px solid {p.border}; border-radius: 10px;
+        background: {p.field}; border: 1px solid {p.border}; border-radius: {CORNER_M}px;
         padding: 8px 12px; color: {p.text};
         selection-background-color: {p.primary}; selection-color: {p.on_primary};
     }}
     QLineEdit:focus {{ border: 1px solid {p.primary}; }}
     QPushButton {{
-        border-radius: 10px; padding: 9px 18px; font-weight: 600; border: 1px solid transparent;
+        border-radius: {CORNER_M}px; padding: 8px 16px; font-weight: 600;
+        border: 1px solid transparent;
     }}
     QPushButton:focus {{ border: 1px solid {mix(p.primary, p.surface, 0.4)}; }}
     QPushButton[kind="primary"] {{ background: {p.primary}; color: {p.on_primary}; }}
@@ -68,33 +88,37 @@ def stylesheet(palette: Palette) -> str:
     }}
     QCheckBox::indicator:checked {{ background: {p.primary}; border: 1px solid {p.primary}; }}
     QToolTip {{ background: {p.raised}; color: {p.text}; border: 1px solid {p.border}; }}
-    QLabel#small {{ color: {p.muted}; font-size: 9pt; }}
-    QLabel#faint {{ color: {p.muted}; font-size: 9pt; }}
+    QLabel#small {{ color: {p.muted}; font-size: {BODY_SMALL.size}px; }}
+    QLabel#faint {{ color: {p.muted}; font-size: {BODY_SMALL.size}px; }}
     QLabel#tiny {{ color: {p.muted}; font-size: {SMALLEST_TEXT}px; font-weight: 700; }}
     QLabel#strong {{ font-weight: 600; }}
     QLabel#cardTitle {{ font-size: 14px; font-weight: 600; }}
-    QLabel#status {{ color: {p.muted}; font-size: 9pt; }}
+    QLabel#status {{ color: {p.muted}; font-size: {BODY_SMALL.size}px; }}
     QLabel#status[error="true"] {{ color: {p.red}; }}
     QLabel#name:hover {{ color: {r.accent_text}; }}
     QFrame#divider {{ background: {p.border}; }}
     QPushButton[kind="ghost"] {{
         background: {p.bg}; color: {p.muted}; border: 1px solid {p.border};
-        padding: 6px 12px; font-size: 9pt;
+        padding: 6px 12px; font-size: {BODY_SMALL.size}px;
     }}
     QPushButton[kind="ghost"]:hover {{ background: {p.surface}; }}
     QPushButton[kind="ghost"][on="true"] {{ color: {r.accent_text}; }}
-    QPushButton[kind="primary"][size="small"] {{ padding: 6px 14px; font-size: 9pt; }}
+    QPushButton[kind="primary"][size="small"] {{
+        padding: 4px 12px; font-size: {LABEL_MEDIUM.size}px;
+    }}
     QPushButton[kind="picker"] {{
         background: {p.field}; color: {p.text}; border: 1px solid {p.border};
-        padding: 6px 10px; font-size: 9pt;
+        padding: 6px 10px; font-size: {BODY_SMALL.size}px;
     }}
     QPushButton[kind="picker"]:hover {{ background: {p.hover}; }}
     QPushButton[kind="arrow"] {{
-        background: transparent; color: {p.muted}; padding: 0 8px; font-size: 14pt;
-        font-weight: 400;
+        background: transparent; color: {p.muted}; padding: 0 8px;
+        font-size: {TITLE_LARGE.size}px; font-weight: 400;
     }}
     QPushButton[kind="arrow"]:hover {{ background: {p.hover}; }}
-    QPushButton[kind="secondary"][size="small"] {{ padding: 5px 10px; font-size: 9pt; }}
+    QPushButton[kind="secondary"][size="small"] {{
+        padding: 4px 12px; font-size: {LABEL_MEDIUM.size}px;
+    }}
     QScrollArea, QWidget#galleryInner {{ background: transparent; }}
     QPushButton#gridArrow {{
         background: transparent; color: {r.accent_text}; border: 1px solid {p.border};
@@ -107,13 +131,14 @@ def stylesheet(palette: Palette) -> str:
     QPushButton#pageDot:hover {{ background: {p.faint}; }}
     QPushButton#slotNotice {{
         background: {p.primary_soft}; color: {p.text}; border: 1px solid {p.border};
-        border-radius: 8px; padding: 4px 10px; font-size: 8.5pt; text-align: left;
+        border-radius: 8px; padding: 4px 10px; font-size: {SMALLEST_TEXT}px; text-align: left;
     }}
     QPushButton#slotNotice:hover {{ border: 1px solid {p.primary}; }}
     QPushButton#pageDot[current="true"] {{ background: {p.primary}; }}
     QLabel#pageCount {{ color: {p.muted}; font-size: {SMALLEST_TEXT}px; }}
     QPushButton[kind="date"] {{
-        background: transparent; color: {p.text}; font-family: {SERIF}; font-size: 13pt;
+        background: transparent; color: {p.text}; font-family: {SERIF};
+        font-size: {TITLE_LARGE.size}px;
         font-weight: 400; padding: 2px 12px;
     }}
     QPushButton[kind="date"]:hover {{ background: {p.hover}; }}
@@ -129,11 +154,13 @@ def stylesheet(palette: Palette) -> str:
         background: {p.surface}; color: {p.text}; border: 1px solid {p.border};
         border-radius: 8px; padding: 4px;
     }}
-    QMenu::item {{ padding: 6px 22px 6px 24px; border-radius: 6px; }}
+    QMenu::item {{ padding: 8px 24px; border-radius: {CORNER_S}px; }}
     QMenu::item:selected {{ background: {p.primary}; color: {p.on_primary}; }}
     QMenu::separator {{ height: 1px; background: {p.border}; margin: 4px 8px; }}
-    QSlider::groove:horizontal {{ height: 4px; background: {p.border}; border-radius: 2px; }}
-    QSlider::sub-page:horizontal {{ background: {p.primary}; border-radius: 2px; }}
+    QSlider::groove:horizontal {{
+        height: 4px; background: {p.border}; border-radius: {CORNER_XS}px;
+    }}
+    QSlider::sub-page:horizontal {{ background: {p.primary}; border-radius: {CORNER_XS}px; }}
     QSlider::handle:horizontal {{
         width: 12px; height: 12px; margin: -6px 0; border-radius: 8px;
         background: {p.surface}; border: 2px solid {p.primary};
@@ -158,12 +185,12 @@ def budget_stylesheet(p: Palette) -> str:
     r = roles(p)
     return f"""
     QProgressBar#budget {{
-        background: {p.track}; border: none; border-radius: 3px; max-height: 6px;
+        background: {p.track}; border: none; border-radius: {CORNER_XS}px; max-height: 8px;
     }}
-    QProgressBar#budget::chunk {{ background: {p.primary}; border-radius: 3px; }}
+    QProgressBar#budget::chunk {{ background: {p.primary}; border-radius: {CORNER_XS}px; }}
     QProgressBar#budget[flow="income"]::chunk {{ background: {p.green}; }}
     QProgressBar#budget[over="true"]::chunk {{ background: {p.red}; }}
-    QLabel#budgetLeft {{ color: {p.text}; font-size: 15pt; font-weight: 700; }}
+    QLabel#budgetLeft {{ color: {p.text}; font-size: {TITLE_LARGE.size}px; font-weight: 700; }}
     QLabel#budgetLeft[over="true"] {{ color: {p.red}; }}
     QFrame#goalCard, QFrame#growthStrip, QFrame#questRow {{
         background: {p.raised}; border: 1px solid {p.border}; border-radius: 12px;
@@ -175,10 +202,10 @@ def budget_stylesheet(p: Palette) -> str:
     QLabel#stageHeading {{
         color: {p.muted}; font-size: {SMALLEST_TEXT}px; font-weight: 700; padding-top: 8px;
     }}
-    QFrame#questStep {{ background: {p.raised}; border-radius: 10px; }}
-    QLabel#stepTitle {{ font-size: 10.5pt; }}
+    QFrame#questStep {{ background: {p.raised}; border-radius: {CORNER_M}px; }}
+    QLabel#stepTitle {{ font-size: {BODY_MEDIUM.size}px; }}
     QLabel#stepTitle[done="true"] {{ color: {p.muted}; text-decoration: line-through; }}
-    QLabel#goalName {{ font-size: 11pt; font-weight: 600; }}
+    QLabel#goalName {{ font-size: {TITLE_SMALL.size}px; font-weight: {TITLE_SMALL.weight}; }}
     QLabel#goalShare {{ color: {r.accent_text}; font-weight: 700; }}
     QProgressBar#goal {{
         background: {p.track}; border: none; border-radius: 4px; max-height: 8px;
@@ -198,14 +225,16 @@ def calendar_stylesheet(p: Palette) -> str:
     }}
     QLabel#upcomingDay[today="true"] {{ color: {r.accent_text}; }}
     QFrame#upcomingLine, QFrame#eventRow {{
-        background: {p.raised}; border: 1px solid {p.border}; border-radius: 10px;
+        background: {p.raised}; border: 1px solid {p.border}; border-radius: {CORNER_M}px;
     }}
     QFrame#upcomingLine:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
-    QLabel#upcomingMark {{ color: {r.accent_text}; font-size: 9pt; font-weight: 700; }}
+    QLabel#upcomingMark {{
+        color: {r.accent_text}; font-size: {BODY_SMALL.size}px; font-weight: 700;
+    }}
     QFrame#upcomingLine[note="true"] QLabel#upcomingMark {{ color: {p.faint}; }}
     QFrame#upcomingLine[note="true"] QLabel#upcomingText {{ color: {p.muted}; }}
     QFrame#dayCell {{
-        background: {p.raised}; border: 1px solid {p.border}; border-radius: 10px;
+        background: {p.raised}; border: 1px solid {p.border}; border-radius: {CORNER_M}px;
     }}
     QFrame#dayCell:hover {{ border: 1px solid {p.primary}; }}
     QFrame#dayCell[other="true"] {{ background: transparent; }}
@@ -213,9 +242,10 @@ def calendar_stylesheet(p: Palette) -> str:
     QFrame#dayCell[picked="true"] {{
         background: {p.primary_soft}; border: 2px solid {p.primary};
     }}
-    QLabel#dayNumber {{ font-size: 10pt; font-weight: 600; padding: 0 2px; }}
+    QLabel#dayNumber {{ font-size: {BODY_MEDIUM.size}px; font-weight: 600; padding: 0 2px; }}
     QLabel#dayNumber[today="true"] {{
-        background: {p.primary}; color: {p.on_primary}; border-radius: 9px; padding: 0 6px;
+        background: {p.primary}; color: {p.on_primary}; border-radius: {CORNER_S}px;
+        padding: 0 6px;
     }}
     QLabel#cellEvent {{ color: {p.text}; font-size: {SMALLEST_TEXT}px; }}
     QLabel#cellNote {{ color: {p.muted}; font-size: {SMALLEST_TEXT}px; }}
@@ -227,7 +257,7 @@ def games_stylesheet(p: Palette) -> str:
     """Return the styles for the games: the Side Quests' cards, the pages and their choices."""
     r = roles(p)
     return f"""
-    QLabel#pageTitle {{ font-family: {SERIF}; font-size: 26pt; color: {p.text}; }}
+    QLabel#pageTitle {{ font-family: {SERIF}; font-size: {DISPLAY.size}px; color: {p.text}; }}
     QFrame#roomCard {{
         background: {p.raised}; border: 1px solid {p.border}; border-radius: 16px;
     }}
@@ -242,11 +272,11 @@ def games_stylesheet(p: Palette) -> str:
     }}
     QProgressBar#growth::chunk {{ background: {p.green}; border-radius: 4px; }}
     QFrame#plotCard {{
-        background: {p.raised}; border: 1px solid {p.border}; border-radius: 14px;
+        background: {p.raised}; border: 1px solid {p.border}; border-radius: {CORNER_M}px;
     }}
     QFrame#plotCard[ready="true"] {{ border: 2px solid {p.green}; }}
     QFrame#plotCard[locked="true"] {{ background: transparent; border: 1px dashed {p.border}; }}
-    QLabel#plotIcon {{ font-size: 26pt; }}
+    QLabel#plotIcon {{ font-size: {DISPLAY.size}px; }}
     QPushButton[kind="choice"] {{
         background: {p.field}; color: {p.text}; border: 1px solid {p.border}; padding: 7px 14px;
     }}
@@ -256,13 +286,13 @@ def games_stylesheet(p: Palette) -> str:
         font-weight: 600; padding: 6px 13px; /* the thicker border, inside the same box */
     }}
     QPushButton[kind="choice"]:disabled {{ color: {p.faint}; border: 1px dashed {p.border}; }}
-    QLabel#strikePip {{ border-radius: 9px; background: {p.track}; }}
+    QLabel#strikePip {{ border-radius: {CORNER_S}px; background: {p.track}; }}
     QLabel#strikePip[score="miss"] {{ background: {p.red}; }}
     QLabel#strikePip[score="hit"] {{ background: {p.amber}; }}
     QLabel#strikePip[score="sweet"] {{ background: {p.green}; }}
     QPushButton#slideTile {{
         background: {p.raised}; color: {p.text}; border: 1px solid {p.border};
-        border-radius: 12px; font-family: {SERIF}; font-size: 18pt;
+        border-radius: 12px; font-family: {SERIF}; font-size: {HEADLINE.size}px;
     }}
     QPushButton#slideTile:enabled:hover {{ border: 2px solid {p.primary}; }}
     QPushButton#slideTile:disabled {{ color: {p.text}; }}
@@ -276,15 +306,15 @@ def square_stylesheet(p: Palette) -> str:
     r = roles(p)
     return f"""
     QFrame#titleBar {{
-        background: {p.surface}; border: 1px solid {p.border}; border-radius: 22px;
+        background: {p.surface}; border: 1px solid {p.border}; border-radius: {CORNER_L}px;
     }}
-    QLabel#kicker {{ color: {r.accent_text}; font-size: 9pt; font-weight: 700; }}
-    QLabel#squareTitle {{ font-family: {SERIF}; font-size: 34pt; color: {p.text}; }}
-    QLabel#titleCoin {{ font-family: {SERIF}; font-size: 20pt; color: {p.amber}; }}
-    QLabel#titleInfo {{ color: {p.muted}; font-size: 11pt; }}
+    QLabel#kicker {{ color: {r.accent_text}; font-size: {BODY_SMALL.size}px; font-weight: 700; }}
+    QLabel#squareTitle {{ font-family: {SERIF}; font-size: {DISPLAY.size}px; color: {p.text}; }}
+    QLabel#titleCoin {{ font-family: {SERIF}; font-size: {HEADLINE.size}px; color: {p.amber}; }}
+    QLabel#titleInfo {{ color: {p.muted}; font-size: {BODY_MEDIUM.size}px; }}
     QPushButton[kind="bar"] {{
         background: {p.bg}; color: {p.text}; border: 1px solid {p.border};
-        padding: 11px 20px; font-size: 11pt;
+        padding: 12px 20px; font-size: {LABEL_LARGE.size}px;
     }}
     QPushButton[kind="bar"]:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
     QPushButton[kind="bar"][on="true"] {{
@@ -298,10 +328,10 @@ def square_stylesheet(p: Palette) -> str:
     QMenu QLabel#small {{ padding: 0 0 0 2px; }}
     QFrame#unlockOverlay {{
         background: {rgba(p.surface, 0.86)}; border: 2px dashed {p.primary};
-        border-radius: 18px;
+        border-radius: {CORNER_L}px;
     }}
-    QLabel#unlockHandle {{ color: {r.accent_text}; font-size: 20pt; }}
-    QLabel#unlockName {{ font-size: 13pt; font-weight: 600; }}
+    QLabel#unlockHandle {{ color: {r.accent_text}; font-size: {HEADLINE.size}px; }}
+    QLabel#unlockName {{ font-size: {TITLE_MEDIUM.size}px; font-weight: 600; }}
     QLabel#resizeGrip {{ color: {r.accent_text}; }}
     """
 

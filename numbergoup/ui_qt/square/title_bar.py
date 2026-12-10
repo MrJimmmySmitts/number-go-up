@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
 
+from numbergoup.design import SPACE_L, SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.square.layout import PanelKind
 from numbergoup.ui_qt.square.settings_menu import SettingsButton
@@ -37,14 +38,14 @@ class TitleBar(QFrame):
         self._host = host
         self.setObjectName("titleBar")
         row = QHBoxLayout(self)
-        row.setContentsMargins(28, 14, 22, 14)
-        row.setSpacing(10)
+        row.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
+        row.setSpacing(SPACE_S)
 
         names = QVBoxLayout()
         names.setSpacing(0)
         names.addWidget(_label(" ".join(APP_NAME.upper()), "kicker"))
         title_row = QHBoxLayout()
-        title_row.setSpacing(18)
+        title_row.setSpacing(SPACE_L)
         title_row.addWidget(_label(TITLE, "squareTitle"))
         self.info = _label("", "titleInfo")
         title_row.addWidget(self.info, alignment=Qt.AlignmentFlag.AlignBottom)
@@ -54,7 +55,7 @@ class TitleBar(QFrame):
         self.coin = _label("", "titleCoin")
         self.coin.setToolTip("Coin: every finished task earns it")
         row.addWidget(self.coin, alignment=Qt.AlignmentFlag.AlignVCenter)
-        row.addSpacing(12)
+        row.addSpacing(SPACE_M)
 
         self.records = self._button("◆  Records", host.open_records)
         self.reset = self._button("↺  Reset layout", self._reset)

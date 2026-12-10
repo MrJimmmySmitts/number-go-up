@@ -20,6 +20,7 @@ try:
     from qt_fakes import qt_app
 
     from numbergoup.ui_qt.gallery.board import GalleryBoard
+    from numbergoup.ui_qt.square.grid import SPACING as GRID_SPACING
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -104,16 +105,25 @@ class SquareTests(unittest.TestCase):
     def test_rows_are_a_quarter_of_the_screen_and_the_grid_grows_to_scroll(self) -> None:
         grid = present(self.window.panels).grid
         view = grid.parentWidget().parentWidget()  # viewport, then the scroll area
-        screen = view.viewport().height()
-        self.assertAlmostEqual(grid.height(), screen * 6 / 4, delta=6, msg="four rows a screen")
+
+        def check(rows: int, msg: str) -> None:
+            screen = view.viewport().height()
+            self.assertEqual(grid.rows, rows)
+            self.assertAlmostEqual(
+                grid.row_height, (screen - 3 * GRID_SPACING) / 4, delta=1, msg="four rows a screen"
+            )
+            self.assertEqual(
+                grid.height(), rows * grid.row_height + (rows - 1) * GRID_SPACING, msg
+            )
+
+        check(6, "six rows")
         self.window.set_unlocked(True)
         self.window.square_layout.arranger.choose_size("quest-board", Size.LONG)  # a row taller
         self.app.processEvents()
-        self.assertEqual(grid.rows, 7)
-        self.assertAlmostEqual(grid.height(), screen * 7 / 4, delta=10, msg="taller: it scrolls")
+        check(7, "taller: it scrolls")
         self.window.square_layout.arranger.choose_size("quest-board", Size.WIDE)
-        self.assertEqual(grid.rows, 6, "the emptied row goes")
-        self.assertAlmostEqual(grid.height(), screen * 6 / 4, delta=6)
+        self.app.processEvents()
+        check(6, "the emptied row goes")
 
     def test_unlock_mode_covers_the_panels_and_locking_saves(self) -> None:
         self.window.title_bar.unlock.click()

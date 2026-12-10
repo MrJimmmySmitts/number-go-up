@@ -9,6 +9,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
 
+from numbergoup.design import CORNER_M, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.domain.text import long_date
 from numbergoup.palette import rarity_colour, tint
 from numbergoup.ui_qt.editors.bullet_editor import BulletEditor, BulletRow
@@ -95,22 +96,22 @@ class JournalPanel(QFrame):
         palette = host.colours
         self.setObjectName("card")
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 12, 18, 12)
-        box.setSpacing(8)
+        box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
+        box.setSpacing(SPACE_M)
 
         top = QHBoxLayout()
-        top.setSpacing(8)
+        top.setSpacing(SPACE_S)
         heading = QLabel("Bullet journal")
         heading.setObjectName("heading")
         top.addWidget(heading)
         self._count = QLabel("")
-        self._count.setObjectName("faint")
+        self._count.setObjectName("small")
         top.addWidget(self._count)
         top.addStretch(1)
         self._next_tier = QLabel("")
         self._next_tier.setObjectName("small")
         top.addWidget(self._next_tier)
-        self.tier_pill = Pill("", palette.faint, palette.track)
+        self.tier_pill = Pill("", palette.muted, palette.track)
         top.addWidget(self.tier_pill)
         box.addLayout(top)
 
@@ -118,10 +119,10 @@ class JournalPanel(QFrame):
         nav.setObjectName("nav")
         nav.setStyleSheet(
             f"QFrame#nav {{ background: {palette.field}; border: 1px solid {palette.border};"
-            f" border-radius: 12px; }}"
+            f" border-radius: {CORNER_M}px; }}"
         )
         row = QHBoxLayout(nav)
-        row.setContentsMargins(4, 3, 4, 3)
+        row.setContentsMargins(SPACE_XS, SPACE_XS, SPACE_XS, SPACE_XS)
         row.addWidget(self._button("‹", lambda: self.go(-1), "arrow"))
         row.addStretch(1)
         self._date = self._button("", self._pick_day, "date")
@@ -136,7 +137,7 @@ class JournalPanel(QFrame):
         self.editor = JournalEditor(self)
         box.addWidget(self.editor, 1)
         self._hint = QLabel(HINT)
-        self._hint.setObjectName("faint")
+        self._hint.setObjectName("small")
         self._hint.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         box.addWidget(self._hint)
         self.show_entries()
@@ -174,7 +175,7 @@ class JournalPanel(QFrame):
         self._count.setText(f"{saved} bullet{'' if saved == 1 else 's'}")
         state = self.book.journal.state(self.day)
         if state.tier is None:
-            self.tier_pill.recolour(palette.faint, palette.track, "Write to log the journal")
+            self.tier_pill.recolour(palette.muted, palette.track, "Write to log the journal")
         else:
             colour = rarity_colour(state.tier, palette)
             self.tier_pill.recolour(

@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 from sketchkit.palette import Palette
 
+from numbergoup.design import CORNER_M, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XS, TITLE_MEDIUM
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import Note, NoteColour
 from numbergoup.domain.text import short_date
@@ -106,16 +107,17 @@ class SavedNoteCard(QFrame):
         self.setObjectName("savedNote")
         self.setStyleSheet(
             f"QFrame#savedNote {{ background: {palette.field};"
-            f" border: {2 if current else 1}px solid {border}; border-radius: 10px; }}"
+            f" border: {2 if current else 1}px solid {border};"
+            f" border-radius: {CORNER_M}px; }}"
             f" QFrame#savedNote:hover {{ background: {palette.hover}; }}"
         )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         box = QVBoxLayout(self)
-        box.setContentsMargins(10, 7, 10, 7)
-        box.setSpacing(2)
+        box.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
+        box.setSpacing(SPACE_XS)
         heading = QLabel(note.heading)
         heading.setWordWrap(True)
-        heading.setStyleSheet("font-weight: 600; font-size: 9pt;")
+        heading.setObjectName("cardTitle")
         box.addWidget(heading)
         preview = [text for text in note.bullets if text != note.heading][:2]
         if preview:
@@ -124,7 +126,7 @@ class SavedNoteCard(QFrame):
             body.setObjectName("small")
             box.addWidget(body)
         when = QLabel(short_date(note.updated.date()))
-        when.setStyleSheet(f"color: {palette.muted}; font-size: 8pt; font-weight: 700;")
+        when.setObjectName("tiny")
         box.addWidget(when)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
@@ -164,11 +166,11 @@ class NotesPanel(QFrame):
             self._colour = NoteColour.BLUE
         self.setObjectName("card")
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 12, 18, 12)
-        box.setSpacing(8)
+        box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
+        box.setSpacing(SPACE_M)
 
         top = QHBoxLayout()
-        top.setSpacing(6)
+        top.setSpacing(SPACE_S)
         heading = QLabel("Notes")
         heading.setObjectName("heading")
         top.addWidget(heading)
@@ -184,16 +186,17 @@ class NotesPanel(QFrame):
         box.addLayout(top)
 
         body = QHBoxLayout()
-        body.setSpacing(10)
+        body.setSpacing(SPACE_M)
         self._paper = QFrame()
         self._paper.setObjectName("paper")
         paper = QVBoxLayout(self._paper)
-        paper.setContentsMargins(12, 10, 12, 10)
-        paper.setSpacing(4)
+        paper.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
+        paper.setSpacing(SPACE_XS)
         self._title = QLineEdit()
         self._title.setPlaceholderText("Title (optional)")
         self._title.setStyleSheet(
-            "QLineEdit { background: transparent; border: none; font-weight: 600; padding: 2px; }"
+            "QLineEdit { background: transparent; border: none; font-weight: 600; padding: 2px;"
+            f" font-size: {TITLE_MEDIUM.size}px; }}"
         )
         self._title.textEdited.connect(lambda _text: self.mark_dirty())
         paper.addWidget(self._title)
@@ -327,7 +330,7 @@ class NotesPanel(QFrame):
         if self._dirty:
             text, colour = "Unsaved changes", palette.amber
         elif self._note_id is None:
-            text, colour = "New note", palette.faint
+            text, colour = "New note", palette.muted
         else:
             text, colour = "Saved", palette.green
         self._status.setText(text)
@@ -348,11 +351,11 @@ class NotesPanel(QFrame):
         holder.setObjectName("galleryInner")
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, 4, 0)
-        column.setSpacing(6)
+        column.setSpacing(SPACE_S)
         notes = self.book.notes.all()
         if not notes:
             empty = QLabel("Saved notes appear here.")
-            empty.setObjectName("faint")
+            empty.setObjectName("small")
             empty.setAlignment(Qt.AlignmentFlag.AlignHCenter)
             column.addWidget(empty)
         for note in notes:

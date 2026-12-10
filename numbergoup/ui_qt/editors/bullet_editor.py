@@ -25,6 +25,8 @@ from PySide6.QtWidgets import (
 )
 from sketchkit.palette import Palette
 
+from numbergoup.design import BODY_LARGE, SPACE_S
+
 ADD_A_BULLET = "Add a bullet…"
 
 
@@ -122,11 +124,12 @@ class BulletRow(QWidget):
         self.dot.setFixedWidth(16)
         self.dot.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         colours = editor.colours
-        self.dot.setStyleSheet(f"color: {colours.primary}; font-size: 13pt;")
+        self.dot.setStyleSheet(f"color: {colours.primary}; font-size: {BODY_LARGE.size}px;")
         row.addWidget(self.dot, alignment=Qt.AlignmentFlag.AlignTop)
         self.text = BulletText(self)
         self.text.setStyleSheet(
             f"QTextEdit {{ background: transparent; color: {colours.text};"
+            f" font-size: {BODY_LARGE.size}px;"
             f" selection-background-color: {colours.primary_soft};"
             f" selection-color: {colours.text}; }}"
         )
@@ -150,12 +153,12 @@ class BulletRow(QWidget):
 
 
 class _Adder(QLabel):
-    """The faint 'Add a bullet…' line under the last bullet."""
+    """The muted 'Add a bullet…' line under the last bullet."""
 
     def __init__(self, editor: BulletEditor, text: str) -> None:
         super().__init__(f"•   {text}")
         self._editor = editor
-        self.setStyleSheet(f"color: {editor.colours.faint}; padding: 3px 0 3px 4px;")
+        self.setStyleSheet(f"color: {editor.colours.muted}; padding: 3px 0 3px 4px;")
         self.setCursor(Qt.CursorShape.IBeamCursor)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
@@ -178,7 +181,7 @@ class BulletEditor(QScrollArea):
         self._inner = QWidget()
         self._inner.setObjectName("galleryInner")  # transparent, like the galleries
         self._column = QVBoxLayout(self._inner)
-        self._column.setContentsMargins(0, 0, 6, 0)
+        self._column.setContentsMargins(0, 0, SPACE_S, 0)
         self._column.setSpacing(0)
         self._column.addStretch(1)
         self.setWidget(self._inner)
@@ -201,7 +204,7 @@ class BulletEditor(QScrollArea):
     # ----- building -----
 
     def fill(self, rows: Iterable[tuple[int | None, str]], adder_text: str) -> None:
-        """Replace every row, then add the faint 'add a bullet' line."""
+        """Replace every row, then add the muted 'add a bullet' line."""
         for row in self.rows:
             self._drop(row)
         self.rows = []

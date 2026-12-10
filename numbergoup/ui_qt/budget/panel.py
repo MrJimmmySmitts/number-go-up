@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import QSize
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -22,12 +23,30 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.budget.goals import GoalsView
 from numbergoup.ui_qt.budget.money import MoneyView
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BudgetHost
+
+
+class ShownPageStack(QStackedWidget):
+    """Pages on top of each other, as small as the page on show (Qt's asks for the biggest).
+
+    So the Coffers fit a one-row slot with the goals showing, whatever the money view needs.
+    """
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt's name
+        """Return the page on show's smallest size."""
+        page = self.currentWidget()
+        return page.minimumSizeHint() if page is not None else super().minimumSizeHint()
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt's name
+        """Return the page on show's size."""
+        page = self.currentWidget()
+        return page.sizeHint() if page is not None else super().sizeHint()
 
 
 class BudgetPanel(QFrame):
@@ -39,11 +58,11 @@ class BudgetPanel(QFrame):
         self.host = host
         self.setObjectName("card")
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 12, 18, 12)
-        box.setSpacing(8)
+        box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
+        box.setSpacing(SPACE_S)
 
         top = QHBoxLayout()
-        top.setSpacing(6)
+        top.setSpacing(SPACE_S)
         self.heading = QLabel("The Coffers")
         self.heading.setObjectName("heading")
         self.subtitle = QLabel("")
@@ -61,7 +80,7 @@ class BudgetPanel(QFrame):
         top.addWidget(self.switch_button)
         box.addLayout(top)
 
-        self.stack = QStackedWidget()
+        self.stack = ShownPageStack()
         self.stack.addWidget(self.goals)
         self.stack.addWidget(self.money)
         box.addWidget(self.stack, 1)
@@ -91,6 +110,7 @@ class BudgetPanel(QFrame):
     def show_goals(self) -> None:
         """Show the goals."""
         self.stack.setCurrentWidget(self.goals)
+        self.stack.updateGeometry()  # its size follows the page on show
         self.switch_button.setText("Money ›")
         self.switch_button.setToolTip("Money in and out, and the monthly plan")
         self.subtitle.setText("Goals")
@@ -100,6 +120,7 @@ class BudgetPanel(QFrame):
     def show_money(self) -> None:
         """Show the money in and out."""
         self.stack.setCurrentWidget(self.money)
+        self.stack.updateGeometry()  # its size follows the page on show
         self.switch_button.setText("‹ Goals")
         self.switch_button.setToolTip("Back to the goals")
         self.subtitle.setText("Money")
