@@ -74,6 +74,11 @@ headlines, the sans (DM Sans) for everything else.
 Screens pick colours by role (`design.roles(palette)`), never by hex. The palettes'
 values are in `numbergoup/palette.py`.
 
+**Tavern by Lamplight.** Every theme is lit by the same amber lamp: the same warm
+text, accent and status colours, on one of five bases (Oak, Midnight, Forest, Wine,
+Slate), by night (dark) or by day (light). That makes ten palettes, and the contrast
+test checks every one; a new base needs only its surfaces, in `_NIGHT` and `_DAY`.
+
 | Role | For |
 | --- | --- |
 | `bg`, `surface`, `raised`, `field`, `hover` | The page, a panel, a menu or pop-up, an input's well, a hovered row |
@@ -81,9 +86,9 @@ values are in `numbergoup/palette.py`.
 | `muted` | Supporting content: subtitles, hints, counts |
 | `faint`, `border` | Outlines, tracks, dividers and disabled things only, **never text that has to be read** |
 | `accent`, `on_accent` | The brand colour as a fill (primary buttons, the selected tab), and text on it |
-| `accent_text` | The brand colour as text, links and icons on a surface (it is lighter in the dark theme, so it reads) |
+| `accent_text` | The brand colour as text, links and icons on a surface (lighter amber at night, deeper by day, so it reads) |
 | `accent_soft` | A selected or secondary container (secondary buttons, the chosen chip) |
-| `danger`, `danger_fill` | Errors as text; a destructive button's fill |
+| `danger`, `danger_fill`, `on_danger` | Errors as text; a destructive button's fill, and the white text on it |
 | `success`, `warning`, `special` | States, as text and on their own tint (`palette.tint`) |
 
 Rarity and stat colours are part of the app's language: a rarity's name on a card,

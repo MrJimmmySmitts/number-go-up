@@ -34,7 +34,7 @@ from sketchkit.palette import Palette
 
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.music import DEFAULT_MUSIC_VOLUME, MusicPlayer
-from numbergoup.palette import DARK, LIGHT
+from numbergoup.palette import BASE_SETTING, THEME_SETTING, Base, base_named, is_light, theme
 from numbergoup.service.book import Book
 from numbergoup.sound import MAX_VOLUME, SoundPlayer
 from numbergoup.ui_qt.hold import HoldController
@@ -57,6 +57,7 @@ from numbergoup.ui_qt.square.music_controls import MUSIC_SETTING, MUSIC_VOLUME_S
 from numbergoup.ui_qt.square.title_bar import TitleBar
 from numbergoup.ui_qt.windows.mini import MiniWindow
 from numbergoup.ui_qt.windows.records import RecordsWindow
+from numbergoup.ui_qt.windows.theme_dialog import ThemeDialog
 
 T = TypeVar("T")
 
@@ -122,7 +123,8 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
     @property
     def colours(self) -> Palette:
         """Return the current palette."""
-        return DARK if self._book.setting("theme", "light") == "dark" else LIGHT
+        dark = self._book.setting(THEME_SETTING, "light") == "dark"
+        return theme(base_named(self._book.setting(BASE_SETTING, "")), dark=dark)
 
     @property
     def phone_link(self) -> PhoneLink:
@@ -183,12 +185,21 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
 
     # ----- the theme -----
 
+    def open_theme(self) -> None:
+        """Show the Theme window (night or day, and the base)."""
+        ThemeDialog(self).exec()
+
     def toggle_theme(self) -> None:
-        """Switch between light and dark, rebuilding the window."""
-        dark = self.colours is DARK
+        """Switch between night and day, keeping the base."""
+        current = self.colours
+        self.set_theme(base_named(self._book.setting(BASE_SETTING, "")), dark=is_light(current))
+
+    def set_theme(self, base: Base, *, dark: bool) -> None:
+        """Show ``base`` at night (``dark``) or by day, rebuilding the window."""
         self.save_pending()
         self.set_unlocked(False)
-        self.call(self._book.set_setting, "theme", "light" if dark else "dark")
+        self.call(self._book.set_setting, THEME_SETTING, "dark" if dark else "light")
+        self.call(self._book.set_setting, BASE_SETTING, base.value)
         self._build()
         if self._book.routine.due:
             self.open_survey(first_run=True)

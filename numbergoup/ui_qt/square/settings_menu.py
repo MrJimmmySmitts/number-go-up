@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 from numbergoup.design import SPACE_L, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
-from numbergoup.palette import DARK
+from numbergoup.palette import is_light
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, clamp_volume
 from numbergoup.ui_qt.square.music_controls import MusicControls
 from numbergoup.ui_qt.style import set_kind
@@ -70,9 +70,11 @@ class SettingsButton(QPushButton):
         self.music = MusicControls(host, menu)
         menu.addSeparator()
 
-        dark = host.colours is DARK
+        dark = not is_light(host.colours)
         self.theme_action = menu.addAction("☀  Light mode" if dark else "☾  Dark mode")
         self.theme_action.triggered.connect(lambda _checked=False: host.toggle_theme())
+        self.theme_window_action = menu.addAction("🎨  Theme…")
+        self.theme_window_action.triggered.connect(lambda _checked=False: host.open_theme())
         self.link_action: QAction | None = None
         if host.can_link:
             self.link_action = menu.addAction("Link a phone…")

@@ -23,9 +23,10 @@ from numbergoup.design import (
 )
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
-from numbergoup.palette import DARK, LIGHT, rarity_colour, stat_colour, tint
+from numbergoup.palette import THEMES as ALL_THEMES
+from numbergoup.palette import rarity_colour, stat_colour, tint
 
-THEMES: tuple[Palette, ...] = (LIGHT, DARK)
+THEMES: tuple[Palette, ...] = tuple(ALL_THEMES.values())  # every base, night and day
 
 
 def text_colours(palette: Palette) -> dict[str, str]:
@@ -120,7 +121,7 @@ class ContrastTests(unittest.TestCase):
         for palette in THEMES:
             r = roles(palette)
             self.check(r.on_accent, {"accent": r.accent}, AA_TEXT, f"{palette.name} on_accent")
-            self.check(r.on_accent, {"danger_fill": r.danger_fill}, AA_TEXT, f"{palette.name}")
+            self.check(r.on_danger, {"danger_fill": r.danger_fill}, AA_TEXT, f"{palette.name}")
 
     def test_status_colours_read_on_their_own_tints(self) -> None:
         for palette in THEMES:

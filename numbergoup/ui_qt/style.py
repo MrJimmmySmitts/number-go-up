@@ -74,7 +74,7 @@ def stylesheet(palette: Palette) -> str:
         padding: 11px 16px;
     }}
     QPushButton[kind="choice"]:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
-    QPushButton[kind="danger"] {{ background: {r.danger_fill}; color: {r.on_accent}; }}
+    QPushButton[kind="danger"] {{ background: {r.danger_fill}; color: {r.on_danger}; }}
     QPushButton[kind="danger"]:hover {{ background: {mix(r.danger_fill, "#000000", 0.15)}; }}
     QPushButton[kind="link"] {{
         background: transparent; color: {r.accent_text}; padding: 2px 6px; font-weight: 400;

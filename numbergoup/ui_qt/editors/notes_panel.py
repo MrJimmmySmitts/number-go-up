@@ -27,7 +27,7 @@ from numbergoup.design import CORNER_M, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPA
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import Note, NoteColour
 from numbergoup.domain.text import short_date
-from numbergoup.palette import LIGHT
+from numbergoup.palette import is_light
 from numbergoup.ui_qt.editors.bullet_editor import BulletEditor, BulletRow
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.icons import dot_icon
@@ -43,7 +43,7 @@ def note_border(colour: NoteColour, palette: Palette) -> str:
     return {
         NoteColour.BLUE: palette.primary,
         NoteColour.GREEN: palette.green,
-        NoteColour.PINK: "#DB2777" if palette is LIGHT else "#F472B6",
+        NoteColour.PINK: "#DB2777" if is_light(palette) else "#F472B6",
         NoteColour.PURPLE: palette.purple,
     }[colour]
 

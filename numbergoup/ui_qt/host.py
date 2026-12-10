@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from numbergoup.domain.tasks import TaskState
     from numbergoup.games.cabinets import Cabinet
     from numbergoup.music import MusicPlayer
+    from numbergoup.palette import Base
     from numbergoup.service.book import Book
     from numbergoup.sound import SoundPlayer
     from numbergoup.square.layout import PanelKind
@@ -219,6 +220,13 @@ class FullVersion(Protocol):
         """Show the Full version window."""
 
 
+class ThemeHost(Coloured, Protocol):
+    """What the Theme window uses: the current colours, and changing them."""
+
+    def set_theme(self, base: Base, *, dark: bool) -> None:
+        """Show ``base`` at night (``dark``) or by day."""
+
+
 class SettingsHost(HasBook, Coloured, Feedback, FullVersion, Protocol):
     """What the Settings menu uses (sound, volume, music, theme, phones, the full version)."""
 
@@ -239,6 +247,9 @@ class SettingsHost(HasBook, Coloured, Feedback, FullVersion, Protocol):
 
     def toggle_theme(self) -> None:
         """Switch between light and dark."""
+
+    def open_theme(self) -> None:
+        """Show the Theme window."""
 
     def open_link(self) -> None:
         """Show the "Link a phone" window."""

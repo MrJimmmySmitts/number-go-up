@@ -15,7 +15,7 @@ from enum import Enum
 
 from sketchkit.palette import Palette
 
-from numbergoup.palette import LIGHT
+from numbergoup.palette import is_light
 
 # ----- spacing: a 4 px grid -----
 
@@ -161,7 +161,9 @@ class Roles:
     are for outlines, tracks and disabled things only, never for text that has to be
     read. ``accent`` is the brand colour as a fill (with ``on_accent`` on it), and
     ``accent_text`` the brand colour for text, links and icons on a surface;
-    ``accent_soft`` is a selected or secondary container.
+    ``accent_soft`` is a selected or secondary container. ``danger_fill`` is a
+    destructive button, with ``on_danger`` on it (white: the night accent's dark text
+    wouldn't read on red).
     """
 
     bg: str
@@ -179,18 +181,19 @@ class Roles:
     accent_soft: str
     danger: str
     danger_fill: str
+    on_danger: str
     success: str
     warning: str
     special: str
 
 
-_ACCENT_TEXT = {"light": "#3651D4", "dark": "#8FA2F7"}
+_ACCENT_TEXT = {"light": "#8A4706", "dark": "#F6B866"}  # the lamp's amber, readable as text
 _DANGER_FILL = {"light": "#B91C1C", "dark": "#B91C1C"}
 
 
 def roles(palette: Palette) -> Roles:
     """Return ``palette``'s colours by role."""
-    name = "light" if palette is LIGHT else "dark"
+    name = "light" if is_light(palette) else "dark"
     return Roles(
         bg=palette.bg,
         surface=palette.surface,
@@ -207,6 +210,7 @@ def roles(palette: Palette) -> Roles:
         accent_soft=palette.primary_soft,
         danger=palette.red,
         danger_fill=_DANGER_FILL[name],
+        on_danger="#FFFFFF",
         success=palette.green,
         warning=palette.amber,
         special=palette.purple,

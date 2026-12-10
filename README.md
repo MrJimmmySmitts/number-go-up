@@ -111,8 +111,17 @@ with a small picture in the size menu:
 Dropping a panel on another makes them trade places, each keeping its size; anything still
 in the way moves down, as it does when a panel grows. Once panels reach below the screen,
 rows left wholly empty close up, and the spare row to drop into appears only while a panel
-is being dragged. Panels one row tall or one column wide show a compact version (no search
-box, skills or saved-notes list, for example).
+is being dragged. Panels one row tall or under 600 px wide show a compact version (no
+search box, skills or saved-notes list, for example).
+
+### Themes
+
+Every theme is "Tavern by Lamplight": warm text and an amber lamp for the accent, on
+one of five bases: **Oak**, **Midnight** (the default), **Forest**, **Wine** or
+**Slate**. Each comes by night (Lamplight, dark) or by day (Parchment, light).
+Settings ▸ **Theme…** picks them, showing each choice at once; Settings' quick
+switch flips night and day and keeps the base. The theme belongs to the device, so
+the phone keeps its own.
 
 ## Setting up your tasks: the routine survey
 A new profile starts with no tasks. Instead it opens on the **routine survey**: five questions
@@ -309,7 +318,7 @@ task test:unit          # the quick tests; task test:integration for phone and c
 task cov                # the tests under coverage, with branches
 task audit              # every audit check, into .audit/report.md
 task audit:security     # known CVEs (pip-audit) and unsafe code patterns (bandit)
-task shots              # screenshots of every screen, light and dark
+task shots              # screenshots of every screen, night and day
 ```
 The code follows PEP 8 strictly, through ruff (lines and docstrings up to 99 characters, Google-style docstrings on everything public); `pyproject.toml` has the rules. mypy checks the tests as strictly as the app. Coverage counts branches too. Every file uses LF line endings, which `.gitattributes` enforces.
 
@@ -324,7 +333,7 @@ another module's private names.
 | --- | --- | --- |
 | 0 | `domain/` | Records and rules, one module per concept: `constants`, `errors`, `text`, `skills` (the six stats, guessing them from a title, sharing XP between them), `rarity`, `streaks`, `journal`, `categories`, `schedule`, `tasks`, `routine` (the routine survey's questions), `progress`, `notes`, `events` (calendar events, and typed times), `calendar` (a month's dates, what's on a day, naming days from today), `day_notes` (bullets on a calendar day), `money` (typed amounts, kept in cents), `budget` (categories, entries, a month against the plan), `goals` (savings goals, money put towards them, a month's growth), `quest_board` (quests, their stages and steps, the XP they earn), `quest_file` (quest files: reading, checking and writing the Markdown), `corner`, `clock` (change stamps for sync), `settings` (which settings sync), `about` (the version and what About says; must match `pyproject.toml`) |
 | 1 | `catalogue` | Loads the default tasks (the routine survey's ideas) from `data/catalogue.txt` (edit tasks there, not in code) |
-| 1 | `palette` | Light and dark palettes (sketchkit's `Palette`), rarity and stat colours, shared by the UI and tools |
+| 1 | `palette` | The themes (five bases, night and day, as sketchkit's `Palette`), rarity and stat colours, shared by the UI and tools |
 | 1 | `emblems` | The stats' emblems, drawn with any sketchkit `Sketch`, so the desktop's cards and the phone's rows show the same pictures |
 | 1 | `square/` | The Town Square's layout (no toolkit): `layout` (the grid, sizes, kinds of panel, named placements, the default), `arrange` (moving, resizing, adding and removing copies), `stored` (saving it, and reading older formats) |
 | 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin`, `taproom` (the coin an older version's Taproom left in the ledger), `cabinets` (the six games), `arcade/` (`scores`: finished games, best scores; `variants`: the classic's key; `player`: what a player brings to a game, their level, what's worn and the variants won), `prizes/` (`catalogue`: the cosmetics, odds and shards; `collection`: boxes, cosmetics, shards and what's worn, worked out from the ledger); the games are built on the `arcadekit` library, Snake is Expeditions' own game (`expeditions`), Pinball is Dungeon Delve's (`dungeondelve`), the Storefront is Arcane Supplies' (`arcanesupplies`), Brick Breaker is The Forge's own game (`theforge`), the Greenhouse is its own (`greenhouse`), and so is Magical Locks (`magicallocks`, once Minesweeper) |

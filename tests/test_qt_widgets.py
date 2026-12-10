@@ -251,7 +251,11 @@ class HoldControllerTests(WidgetTestCase):
         self.sounds.play.assert_called_once_with("charge_common")
         later = mock.Mock(monotonic=mock.Mock(return_value=10**9))
         with mock.patch.object(hold, "time", later):
-            QTest.qWait(40)
+            for _ in range(200):  # the next tick, however busy the machine (up to 2 s)
+                QTest.qWait(10)
+                if self.completed:
+                    break
+            QTest.qWait(40)  # and a few more ticks, to show it completes only once
         self.assertEqual(self.completed, [target])
         self.assertTrue(target.orb.done)
         self.assertIsNone(self.holds.target)
