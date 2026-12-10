@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from numbergoup.domain.budget import MAX_NOTE_LENGTH, Category, MonthBudget
-from numbergoup.ui_qt.budget.rows import LineRow, RowList, faint
+from numbergoup.ui_qt.budget.rows import LineRow
+from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.wording.budget import NO_PLAN, left_text, totals_text
 
 if TYPE_CHECKING:

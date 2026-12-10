@@ -1,8 +1,8 @@
 """Which screen the phone app shows: login, linking, making or giving a profile, the tabs, a game.
 
 :class:`Screens` is the part of the app that swaps what's on the page, with its
-top and bottom bars: the profile screens have none, the open profile's five
-tabs (Town Square, Calendar, Budget, Side Quests, Records) have both, and a game
+top and bottom bars: the profile screens have none, the open profile's six
+tabs (Town Square, Calendar, Budget, Quest Board, Side Quests, Records) have both, and a game
 has a back arrow to Side Quests. Leaving a game stops its clock. The top bar shows the coin there
 is to spend, as the desktop's title bar does.
 """
@@ -26,6 +26,7 @@ from numbergoup.ui_mobile.views.game_view import game_screen
 from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
+from numbergoup.ui_mobile.views.quest_board_view import QuestBoardScreen
 from numbergoup.ui_mobile.views.quests_view import TITLE as SIDE_QUESTS
 from numbergoup.ui_mobile.views.quests_view import SideQuestsScreen
 from numbergoup.ui_mobile.views.records_view import RecordsScreen
@@ -33,8 +34,9 @@ from numbergoup.ui_mobile.views.shed_view import shed_screen
 from numbergoup.ui_mobile.views.square_view import TITLE as TOWN_SQUARE
 from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 from numbergoup.wording.coin import coin_text
+from numbergoup.wording.quest_board import TITLE as QUEST_BOARD
 
-QUESTS = 3  # the Side Quests tab
+QUESTS = 4  # the Side Quests tab
 COIN_TIP = "Coin: every finished task earns it"  # as on the desktop
 
 
@@ -109,6 +111,7 @@ class Screens(AppCore):
             TownSquareScreen(self),
             CalendarScreen(self),
             BudgetScreen(self),
+            QuestBoardScreen(self),
             SideQuestsScreen(self),
             RecordsScreen(self),
         ]
@@ -140,6 +143,7 @@ class Screens(AppCore):
                 ft.NavigationBarDestination(icon=ft.Icons.HOLIDAY_VILLAGE, label=TOWN_SQUARE),
                 ft.NavigationBarDestination(icon=ft.Icons.CALENDAR_MONTH, label=CALENDAR),
                 ft.NavigationBarDestination(icon=ft.Icons.SAVINGS, label=BUDGET),
+                ft.NavigationBarDestination(icon=ft.Icons.CHECKLIST, label=QUEST_BOARD),
                 ft.NavigationBarDestination(icon=ft.Icons.SPORTS_ESPORTS, label=SIDE_QUESTS),
                 ft.NavigationBarDestination(icon=ft.Icons.EMOJI_EVENTS, label="Records"),
             ],

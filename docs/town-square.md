@@ -110,6 +110,22 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    (protocol 6), and the database refuses any other shape. `tests/fixtures/schema_v12.sql`
    is a profile from before, which must keep opening. The panel comes back from
    `SET_ASIDE`, and the default puts it wide beside the Calendar.
+4a. **Quest Board (built, 2026-12-10).** A panel (and a phone tab) for big jobs as quests:
+   stages of steps, each with details, ticked off for XP (15 a step, 40 more for a finished
+   stage, 150 for the whole quest), counted in the character's level and taken back when
+   un-ticked. Quests are made by hand or imported from a **quest file** (`.quest.md`, a
+   Markdown checklist, chosen over XML as easy to write by hand and to make from a guide, and
+   read with no extra package); the import refuses anything else (size, UTF-8, at most 400
+   steps, each field's length) naming the line. A quest exports as the same file. Two new
+   tables (schema 14): `board_quests` (named so, as schema 2's `quests` were tasks) and
+   `quest_steps` (naming their quest by uid, with a stage, a position, a title, details and
+   the day done). Both sync, as `quest` and `quest_step` changes (protocol 7), and the
+   database refuses any other shape. `tests/fixtures/schema_v13.sql` is a profile from
+   before, which must keep opening. The default puts the panel wide in a sixth row; a saved
+   layout gets it in the first free space. Guides become quests with
+   `task quest:from-html` (`tools/quest_from_html.py`): a guide's own
+   `<script type="text/x-quest+markdown">` block, or else its headings and lists; the
+   `guide-quest` Claude skill gives every guide it writes such a block and its quest file.
 5. **The games**, one at a time, each also a product of its own (decided 2026-12-08): a
    standalone game in its own public repository, with its own progression, for the
    desktop and Android, which this app imports and supplies with the character's level,
@@ -231,8 +247,9 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
        (and so the app's `drawing` layer) are gone; `shelf/store` makes its games.
 6. **The phone** (built): the Town Square, the Adventurer's Board and Side
    Quests on Android. The Calendar and the Budget stayed off the phone while they were set
-   aside on the desktop; both came to it on 2026-12-10 as tabs of their own (five tabs:
-   Town Square, Calendar, Budget, Side Quests, Records), with all the desktop's panels do. Decided 2026-12-08:
+   aside on the desktop; both came to it on 2026-12-10 as tabs of their own, and the Quest
+   Board the same day (six tabs: Town Square, Calendar, Budget, Quest Board, Side Quests,
+   Records), with all the desktop's panels do. Decided 2026-12-08:
    - **Three tabs: Town Square, Side Quests, Records** (they were Today, Tavern and
      Records).
    - **Town Square**: the character's level, today's journal and quick add, as the Today

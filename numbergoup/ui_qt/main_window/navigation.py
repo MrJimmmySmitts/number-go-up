@@ -1,4 +1,4 @@
-"""Showing a page in the panels' place: a game, the routine survey, or the full calendar.
+"""Showing a page in the panels' place: a game, the routine survey, the full calendar, a quest.
 
 :class:`PageNavigation` is the part of the main window that switches between the
 Town Square's panels and its pages (:class:`~numbergoup.ui_qt.main_window.pages.SquarePages`
@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
+from numbergoup.domain.errors import UserError
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf import spec_for
 
@@ -108,4 +109,25 @@ class PageNavigation:
     def close_calendar(self) -> None:
         """Go back from the full calendar to the Town Square's panels."""
         if self.calendar_open:
+            self.close_page()
+
+    @property
+    def quest_open(self) -> bool:
+        """Return whether a quest's page is showing."""
+        return self.pages is not None and self.pages.quest_open
+
+    def open_quest(self, quest_id: int) -> None:
+        """Show the Quest Board's quest ``quest_id`` in place of the panels."""
+        if self.pages is None:
+            return
+        try:
+            self.pages.quest.show_quest(quest_id)
+        except UserError as error:
+            self.say(str(error), error=True)
+            return
+        self._open_page(self.pages.quest)
+
+    def close_quest(self) -> None:
+        """Go back from a quest's page to the Town Square's panels."""
+        if self.quest_open:
             self.close_page()

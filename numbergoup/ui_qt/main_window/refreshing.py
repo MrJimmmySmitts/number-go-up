@@ -22,6 +22,7 @@ from numbergoup.service.hub import (
     TOPIC_EVENTS,
     TOPIC_JOURNAL_XP,
     TOPIC_NOTES,
+    TOPIC_QUESTS,
     TOPIC_TAPROOM,
     TOPIC_TASKS,
 )
@@ -96,6 +97,8 @@ class Refreshing:
             self._refresh_calendar()
         elif topic == TOPIC_BUDGET and self.panels is not None:
             self.panels.budget.refresh()
+        elif topic == TOPIC_QUESTS:
+            self._refresh_quest_board()
 
     def refresh(self, *, animate: bool = True) -> None:
         """Redraw everything that depends on logged tasks and XP."""
@@ -138,6 +141,13 @@ class Refreshing:
             self.panels.calendar.refresh()
         if self.pages is not None and self.pages.calendar_open:
             self.pages.calendar.refresh()
+
+    def _refresh_quest_board(self) -> None:
+        """Redraw the Quest Board panel, and the quest's page if it's showing."""
+        if self.panels is not None:
+            self.panels.quest_board.refresh()
+        if self.pages is not None and self.pages.quest_open:
+            self.pages.quest.refresh()
 
     def _refresh_quests(self) -> None:
         """Show the latest coin (tasks earn it) and the games' records."""

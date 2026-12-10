@@ -5,9 +5,9 @@ in any order, or split across several syncs, leave the same data. So a sync
 that stops halfway can simply run again.
 
 * A row (task, journal bullet, note, event, day note, budget category, entry or goal,
-  money put towards a goal, log, shared setting) is written if its stamp is newer
-  than both this device's copy and any tombstone for it. It keeps its stamp, so it
-  doesn't count as a new change here.
+  money put towards a goal, quest or quest step, log, shared setting) is written if
+  its stamp is newer than both this device's copy and any tombstone for it. It keeps
+  its stamp, so it doesn't count as a new change here.
 * A delete removes the row and keeps the sender's tombstone. Tasks are never
   deleted (their XP stays), so a task's delete archives it instead.
 * A log needs its task: tasks are merged before everything else.

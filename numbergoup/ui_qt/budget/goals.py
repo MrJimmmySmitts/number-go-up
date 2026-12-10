@@ -20,7 +20,7 @@ from numbergoup.ui_qt.budget.goal_card import GoalCard
 from numbergoup.ui_qt.budget.goal_dialog import GoalDialog
 from numbergoup.ui_qt.budget.growth import GrowthStrip
 from numbergoup.ui_qt.budget.money_dialog import MoneyDialog
-from numbergoup.ui_qt.budget.rows import RowList, faint
+from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.wording.budget import NO_GOALS
 
 if TYPE_CHECKING:

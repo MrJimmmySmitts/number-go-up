@@ -124,6 +124,29 @@ class CalendarPageHost(HasBook, Coloured, Feedback, JournalDays, CalendarVisits,
     """What the full calendar's page uses."""
 
 
+class QuestBoardVisits(Protocol):
+    """Opening a quest's page from the Quest Board, and going back."""
+
+    def open_quest(self, quest_id: int) -> None:
+        """Show the quest ``quest_id`` in place of the panels."""
+
+    def close_quest(self) -> None:
+        """Go back from a quest's page to the Town Square's panels."""
+
+
+class QuestBoardHost(HasBook, Coloured, Feedback, QuestBoardVisits, Protocol):
+    """What the Quest Board panel uses."""
+
+
+class QuestPageHost(HasBook, Coloured, Feedback, QuestBoardVisits, Protocol):
+    """What a quest's page uses: the board, and sounds for what ticking a step earns."""
+
+    @property
+    def sounds(self) -> SoundPlayer:
+        """The sound effects player."""
+        ...
+
+
 class BudgetHost(HasBook, Coloured, Feedback, Protocol):
     """What the Budget panel uses."""
 
@@ -261,12 +284,13 @@ class PanelsHost(
     SurveyVisits,
     JournalDays,
     CalendarVisits,
+    QuestBoardVisits,
     Protocol,
 ):
     """What The Town Square's panels use between them (each takes its own part of this)."""
 
 
-class PagesHost(ArcadeHost, RoutineHost, CalendarPageHost, Protocol):
+class PagesHost(ArcadeHost, RoutineHost, CalendarPageHost, QuestPageHost, Protocol):
     """What the pages shown in the panels' place use between them."""
 
 

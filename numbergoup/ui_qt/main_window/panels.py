@@ -1,9 +1,10 @@
 """The Town Square's panels, built together and laid out in a grid.
 
-The Character panel, the journal, notes, Add tasks, the calendar and the budget are made
-once each. The Adventurer's Board and Side Quests can be placed more than once: a panel is
-made for each copy the layout places (:meth:`SquarePanels.make_slot`), and the
-copies are found in the grid, so one taken away is gone from here too.
+The Character panel, the journal, notes, Add tasks, the calendar, the budget and the
+Quest Board are made once each. The Adventurer's Board and Side Quests can be placed
+more than once: a panel is made for each copy the layout places
+(:meth:`SquarePanels.make_slot`), and the copies are found in the grid, so one taken
+away is gone from here too.
 
 See :mod:`numbergoup.ui_qt.square`.
 """
@@ -21,6 +22,7 @@ from numbergoup.ui_qt.character import CharacterStrip
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.gallery.adventurers import AdventurersBoard
+from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
 from numbergoup.ui_qt.quests.panel import SideQuestsPanel
 from numbergoup.ui_qt.routine.panel import RoutinePanel
 from numbergoup.ui_qt.square.grid import SquareGrid
@@ -56,6 +58,7 @@ class SquarePanels:
         self.routine = RoutinePanel(host)
         self.calendar = CalendarPanel(host)
         self.budget = BudgetPanel(host)
+        self.quest_board = QuestBoardPanel(host)
         once: dict[PanelKind, QWidget] = {
             PanelKind.STATS: self.strip,
             PanelKind.JOURNAL: self.journal,
@@ -63,6 +66,7 @@ class SquarePanels:
             PanelKind.ROUTINE: self.routine,
             PanelKind.CALENDAR: self.calendar,
             PanelKind.BUDGET: self.budget,
+            PanelKind.QUEST_BOARD: self.quest_board,
         }
         slots = [
             PanelSlot(kind, kind.key, panel, size_choices, palette) for kind, panel in once.items()

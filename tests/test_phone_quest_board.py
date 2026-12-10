@@ -1,0 +1,145 @@
+"""Tests for the phone's Quest Board tab: the quests, one quest's steps, ticking and forms.
+
+The page is a stand-in (see ``phone_fakes``); nothing here needs a phone.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+try:
+    import flet as ft
+    from phone_fakes import FakeHost, check, fire, texts, walk
+
+    from numbergoup.ui_mobile.views.quest_board_view import (
+        ALL_QUESTS,
+        NO_QUESTS_HERE,
+        QuestBoardScreen,
+    )
+    from numbergoup.ui_mobile.views.quest_forms import QuestForm, StepForm
+except ImportError:  # the phone UI is optional on the desktop
+    ft = None  # type: ignore[assignment]
+
+from sealbox.keys import ScryptCost
+
+from numbergoup.domain.quest_board import STAGE_BONUS, STEP_XP
+from numbergoup.ui_mobile.companion import Companion
+
+THURSDAY = date(2026, 12, 10)
+PASSWORD = "correct horse battery"  # a test profile's password
+QUICK = ScryptCost(n=2**10)
+CART = """\
+# Launch the coffee cart
+From a plan to the first weekend.
+
+## Advice
+- [ ] Book a mentor session
+  45 minutes, free.
+
+## Money
+- [ ] Order the credit reports
+"""
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class QuestBoardTabTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.companion = Companion(Path(self._dir.name), cost=QUICK, clock=lambda: THURSDAY)
+        self.addCleanup(self.companion.lock)
+        self.companion.create("Allo", PASSWORD)
+        self.host = FakeHost(self.companion)
+        self.screen = QuestBoardScreen(self.host)
+        self.screen.refresh()
+
+    def shown(self) -> list[str]:
+        return texts(self.screen.control)
+
+    def with_data(self, value: object) -> Any:
+        return next(n for n in walk(self.screen.control) if getattr(n, "data", None) == value)
+
+    def imported(self) -> int:
+        """Add the cart's quest as the computer would (an import that came over in a sync)."""
+        book = self.companion._book
+        assert book is not None
+        return book.quest_board.import_text(CART).quest.id
+
+    def test_an_empty_board_says_how_to_start(self) -> None:
+        self.assertIn(NO_QUESTS_HERE, self.shown())
+        check(self.screen.control)
+
+    def test_a_quest_opens_and_its_steps_tick_off(self) -> None:
+        quest_id = self.imported()
+        self.screen.refresh()
+        self.assertIn("0 / 2", self.shown())
+        self.assertIn("Next: Book a mentor session", self.shown())
+        fire(self.with_data(quest_id).on_click)
+        check(self.screen.control)
+        shown = self.shown()
+        self.assertIn("Launch the coffee cart", shown)
+        self.assertIn("From a plan to the first weekend.", shown)
+        self.assertIn("ADVICE · 0 / 1", shown)
+        self.assertIn("45 minutes, free.", shown)
+        before = self.companion.quest(quest_id).xp
+        box = self.with_data(self.companion.quest(quest_id).steps[0].id)
+        box.value = True
+        fire(box.on_change, ft.Event("change", box))
+        self.assertEqual(
+            self.host.toasts[-1], f"Book a mentor session: +{STEP_XP + STAGE_BONUS} XP"
+        )
+        self.assertEqual(self.companion.quest(quest_id).xp, before + STEP_XP + STAGE_BONUS)
+        self.assertIn("1 of 2 steps · 55 XP earned", self.shown())
+        box = self.with_data(self.companion.quest(quest_id).steps[0].id)
+        box.value = False
+        fire(box.on_change, ft.Event("change", box))
+        self.assertEqual(self.companion.quest(quest_id).done, 0)
+        back = next(
+            n for n in walk(self.screen.control) if getattr(n, "content", "") == f"‹ {ALL_QUESTS}"
+        )
+        fire(back.on_click)
+        self.assertIsNone(self.screen.open)
+
+    def test_starting_a_quest_and_adding_steps(self) -> None:
+        form = QuestForm(self.host, self.screen.refresh, opened=self.screen.show_quest)
+        form.title.value = "Plan the IT side"
+        form.form.save()
+        quest_id = self.screen.open
+        self.assertIsNotNone(quest_id)
+        assert quest_id is not None
+        step = StepForm(self.host, self.companion.quest(quest_id), self.screen.refresh)
+        step.stage.value, step.title.value = "Setup", "Register an ABN"
+        step.details.value = "On abr.gov.au"
+        step.form.save()
+        self.assertIn("Register an ABN", self.shown())
+        empty = StepForm(self.host, self.companion.quest(quest_id), self.screen.refresh)
+        empty.form.save()
+        self.assertIn("can't be empty", self.host.toasts[-1])
+
+    def test_changing_and_deleting_a_quest(self) -> None:
+        quest_id = self.imported()
+        self.screen.show_quest(quest_id)
+        form = QuestForm(self.host, self.screen.refresh, self.companion.quest(quest_id))
+        form.title.value = "Launch the cart"
+        form.form.save()
+        self.assertIn("Launch the cart", self.shown())
+        form = QuestForm(self.host, self.screen.refresh, self.companion.quest(quest_id))
+        form.form.delete()
+        self.assertTrue(form.form.question.visible, "asks first")
+        form.form.delete()
+        self.assertIn("Deleted the quest “Launch the cart”.", self.host.toasts)
+        self.assertIsNone(self.screen.open, "back to the list: it's gone")
+        self.assertIn(NO_QUESTS_HERE, self.shown())
+
+
+if __name__ == "__main__":
+    unittest.main()

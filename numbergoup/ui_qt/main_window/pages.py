@@ -1,4 +1,4 @@
-"""The pages that take the panels' place: the games, the routine survey and the calendar."""
+"""The pages that take the panels' place: the games, the routine survey, the calendar, a quest."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QStackedWidget, QWidget
 
 from numbergoup.ui_qt.arcade.page import ArcadePage
 from numbergoup.ui_qt.calendar.page import CalendarPage
+from numbergoup.ui_qt.quest_board.page import QuestPage
 from numbergoup.ui_qt.routine.survey import SurveyPage
 from numbergoup.ui_qt.shed.page import ShedPage
 from numbergoup.ui_qt.square.grid import SquareGrid, SquareView
@@ -15,7 +16,7 @@ from numbergoup.ui_qt.square.grid import SquareGrid, SquareView
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import PagesHost
 
-Page = ArcadePage | ShedPage | SurveyPage | CalendarPage
+Page = ArcadePage | ShedPage | SurveyPage | CalendarPage | QuestPage
 
 
 class SquarePages(QStackedWidget):
@@ -31,7 +32,9 @@ class SquarePages(QStackedWidget):
         self.survey = SurveyPage(host)
         self.calendar = CalendarPage(host)
         """The full calendar."""
-        for page in (self.game, self.shed, self.survey, self.calendar):
+        self.quest = QuestPage(host)
+        """A quest from the Quest Board."""
+        for page in (self.game, self.shed, self.survey, self.calendar, self.quest):
             self.addWidget(page)
 
     def showing(self, page: QWidget) -> bool:
@@ -47,6 +50,11 @@ class SquarePages(QStackedWidget):
     def calendar_open(self) -> bool:
         """Return whether the full calendar's page is showing."""
         return self.showing(self.calendar)
+
+    @property
+    def quest_open(self) -> bool:
+        """Return whether a quest's page is showing."""
+        return self.showing(self.quest)
 
     @property
     def survey_open(self) -> bool:

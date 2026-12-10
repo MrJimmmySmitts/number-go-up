@@ -21,7 +21,8 @@ from numbergoup.domain.text import now_text
 from numbergoup.storage.retag import retag_catalogue
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 13  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes; 13: goals
+SCHEMA_VERSION = 14  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
+#                     13: goals; 14: quests
 
 
 SCHEMA = """
@@ -160,6 +161,35 @@ CREATE TABLE IF NOT EXISTS budget_contributions (
     updated_at  TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS budget_contributions_by_day ON budget_contributions (day);
+
+CREATE TABLE IF NOT EXISTS board_quests (    -- the Quest Board's (v2's "quests" were tasks)
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT    NOT NULL CHECK (typeof(title) = 'text'
+                                        AND length(trim(title)) > 0 AND length(title) <= 80),
+    summary     TEXT    NOT NULL DEFAULT ''
+                        CHECK (typeof(summary) = 'text' AND length(summary) <= 300),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quest_steps (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    quest       TEXT    NOT NULL                                    -- its quest's uid
+                        CHECK (typeof(quest) = 'text' AND length(quest) BETWEEN 1 AND 64),
+    stage       TEXT    NOT NULL DEFAULT ''
+                        CHECK (typeof(stage) = 'text' AND length(stage) <= 80),
+    position    REAL    NOT NULL                                    -- order within the quest
+                        CHECK (typeof(position) IN ('real', 'integer')),
+    title       TEXT    NOT NULL CHECK (typeof(title) = 'text'
+                                        AND length(trim(title)) > 0 AND length(title) <= 200),
+    details     TEXT    NOT NULL DEFAULT ''
+                        CHECK (typeof(details) = 'text' AND length(details) <= 1000),
+    done        TEXT    NOT NULL DEFAULT ''                         -- '' or the ISO day done
+                        CHECK (done = '' OR date(done) IS done),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS quest_steps_by_quest ON quest_steps (quest, position);
 
 CREATE TABLE IF NOT EXISTS settings (
     key         TEXT    PRIMARY KEY,

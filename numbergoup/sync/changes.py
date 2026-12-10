@@ -8,7 +8,8 @@ Kinds and their ``data``:
 
 * ``task``, ``journal``, ``note``, ``ledger`` (a game's entry), ``event`` (on the
   calendar), ``day_note`` (a calendar day's bullet), ``budget_category``,
-  ``budget_entry``, ``budget_goal`` and ``budget_contribution``: the row's columns, as
+  ``budget_entry``, ``budget_goal``, ``budget_contribution``, ``quest`` and
+  ``quest_step`` (naming its quest by uid): the row's columns, as
   listed in :data:`ROW_FIELDS`;
 * ``log``: ``task`` (the task's uid), ``day``, ``logged_at`` and ``awards``
   (skill name -> XP); awards travel with their log;
@@ -59,6 +60,11 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
     "budget_contribution": (
         "budget_contributions",
         ("day", "goal", "amount", "created_at", "updated_at"),
+    ),
+    "quest": ("board_quests", ("title", "summary", "created_at", "updated_at")),
+    "quest_step": (
+        "quest_steps",
+        ("quest", "stage", "position", "title", "details", "done", "created_at", "updated_at"),
     ),
 }
 LOG = "log"

@@ -224,6 +224,10 @@ tasks:
     desc: Screenshots of the login and main windows, light and dark, into shots/
     cmds: ["{{.PYTHON}} tools/qt_preview.py --shots shots"]
 
+  quest:from-html:
+    desc: 'A quest file from an HTML guide, written beside it: task quest:from-html -- "guide.html"'
+    cmds: ["{{.PYTHON}} tools/quest_from_html.py {{.CLI_ARGS}}"]
+
   smoke:
     desc: The smoke test each bundle runs on itself, from source
     env: *offscreen

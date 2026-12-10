@@ -80,6 +80,7 @@ class PanelKind(Enum):
     ROUTINE = ("routine", "Add tasks", False)
     CALENDAR = ("calendar", "Calendar", False)
     BUDGET = ("budget", "Budget", False)
+    QUEST_BOARD = ("quest-board", "Quest Board", False)
 
     def __init__(self, key: str, label: str, repeatable: bool) -> None:
         """Unpack the member's value into named attributes."""
@@ -219,6 +220,8 @@ DEFAULT = make(
         Placement(PanelKind.QUESTS, 2, 3, Size.WIDE),
         Placement(PanelKind.CALENDAR, 0, 4, Size.WIDE),
         Placement(PanelKind.BUDGET, 2, 4, Size.WIDE),
+        Placement(PanelKind.QUEST_BOARD, 0, 5, Size.WIDE),
     )
 )
-"""The layout a new profile starts with: one board for all tasks; the Calendar and Budget below."""
+"""The layout a new profile starts with: one board for all tasks; the Calendar, Budget and
+Quest Board below."""

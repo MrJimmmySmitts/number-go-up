@@ -24,7 +24,8 @@ from PySide6.QtWidgets import (
 
 from numbergoup.domain.budget import MAX_NAME_LENGTH, Category, Flow
 from numbergoup.domain.money import format_amount
-from numbergoup.ui_qt.budget.rows import CategoryRow, RowList, faint
+from numbergoup.ui_qt.budget.rows import CategoryRow
+from numbergoup.ui_qt.widgets.row_list import RowList, faint
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BudgetHost

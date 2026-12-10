@@ -11,8 +11,9 @@ from PySide6.QtWidgets import QInputDialog, QMenu, QVBoxLayout, QWidget
 
 from numbergoup.domain.budget import Entry, MonthBudget
 from numbergoup.domain.money import format_amount
-from numbergoup.ui_qt.budget.rows import EntryRow, RowList, faint
+from numbergoup.ui_qt.budget.rows import EntryRow
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
+from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.wording.budget import NO_ENTRIES
 
 if TYPE_CHECKING:

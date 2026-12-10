@@ -1,0 +1,202 @@
+"""The Quest Board tab: the quests, and one quest's steps to tick off.
+
+The tab lists each quest as a card (steps done, a bar, what's next) with **New
+quest**; tapping a card opens it in the tab: what it's for, how far along, then
+each stage's steps with a box to tick. Ticking says what it earned; tapping a
+step's words changes or deletes it. **All quests** goes back. Quest files are
+imported on the computer and reach the phone by syncing.
+"""
+
+from __future__ import annotations
+
+import flet as ft
+
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.quest_board import QuestState, Step
+from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.quest_forms import QuestForm, StepForm
+from numbergoup.wording.quest_board import (
+    NO_STEPS,
+    next_text,
+    progress_text,
+    share_text,
+    stage_text,
+)
+
+NO_QUESTS_HERE = (
+    "No quests yet. Start one with New quest, or import a quest file on the computer: "
+    "it comes over when you sync."
+)
+ALL_QUESTS = "All quests"
+
+
+class QuestBoardScreen:
+    """The Quest Board tab; :meth:`refresh` redraws it from the open profile."""
+
+    def __init__(self, host: ScreenHost) -> None:
+        """Build the (empty) screen, on the list of quests."""
+        self.host = host
+        self.open: int | None = None
+        """The quest shown, or ``None`` for the list."""
+        self.list = ft.ListView(expand=True, spacing=10, padding=16)
+        self.control = self.list
+
+    def refresh(self) -> None:
+        """Redraw the quest that's open, or the list."""
+        state = None
+        if self.open is not None:
+            try:
+                state = self.host.companion.quest(self.open)
+            except UserError:  # deleted, perhaps on the computer
+                self.open = None
+        self.list.controls = self._quest(state) if state else self._board()
+        self.host.page.update()
+
+    def show_quest(self, quest_id: int | None) -> None:
+        """Open the quest ``quest_id`` in the tab (``None`` for the list)."""
+        self.open = quest_id
+        self.refresh()
+
+    # ----- the list -----
+
+    def _board(self) -> list[ft.Control]:
+        new = ft.FilledButton(
+            "New quest",
+            icon=ft.Icons.ADD,
+            on_click=lambda _e: QuestForm(self.host, self.refresh, opened=self.show_quest).show(),
+        )
+        cards = [self._card(state) for state in self.host.companion.quests()]
+        empty = [ft.Text(NO_QUESTS_HERE, color=self.host.colours.muted)]
+        return [*(cards or empty), new]
+
+    def _card(self, state: QuestState) -> ft.Control:
+        colours = self.host.colours
+        colour = colours.green if state.finished else colours.primary
+        return ft.Container(
+            content=ft.Column(
+                [
+                    ft.Row(
+                        [
+                            ft.Text(
+                                state.quest.title, weight=ft.FontWeight.W_600, size=16, expand=True
+                            ),
+                            ft.Text(share_text(state), color=colour, weight=ft.FontWeight.W_700),
+                        ]
+                    ),
+                    self._bar(state, colour),
+                    ft.Text(next_text(state), size=12, color=colours.muted, max_lines=2),
+                ],
+                spacing=8,
+            ),
+            padding=14,
+            border_radius=14,
+            bgcolor=colours.surface,
+            border=ft.Border.all(1, colours.green if state.finished else colours.border),
+            on_click=lambda _e, quest_id=state.quest.id: self.show_quest(quest_id),
+            data=state.quest.id,
+        )
+
+    def _bar(self, state: QuestState, colour: str) -> ft.Control:
+        return ft.ProgressBar(
+            value=state.fraction,
+            color=colour,
+            bgcolor=self.host.colours.track,
+            bar_height=8,
+            border_radius=4,
+        )
+
+    # ----- one quest -----
+
+    def _quest(self, state: QuestState) -> list[ft.Control]:
+        colours = self.host.colours
+        colour = colours.green if state.finished else colours.primary
+        top = ft.Row(
+            [
+                ft.TextButton(f"‹ {ALL_QUESTS}", on_click=lambda _e: self.show_quest(None)),
+                ft.Container(expand=True),
+                ft.IconButton(
+                    ft.Icons.EDIT,
+                    tooltip="Change or delete the quest",
+                    on_click=lambda _e: QuestForm(self.host, self.refresh, state).show(),
+                ),
+            ]
+        )
+        head: list[ft.Control] = [
+            top,
+            ft.Text(state.quest.title, size=22, weight=ft.FontWeight.W_700),
+        ]
+        if state.quest.summary:
+            head.append(ft.Text(state.quest.summary, color=colours.muted))
+        head += [
+            ft.Text(progress_text(state), color=colour, weight=ft.FontWeight.W_600),
+            self._bar(state, colour),
+        ]
+        steps: list[ft.Control] = []
+        for stage in state.stages:
+            if stage.name or len(state.stages) > 1:
+                steps.append(
+                    ft.Text(
+                        stage_text(stage).upper(),
+                        size=11,
+                        color=colours.muted,
+                        weight=ft.FontWeight.W_700,
+                    )
+                )
+            steps += [self._step(state, step) for step in stage.steps]
+        add = ft.FilledButton(
+            "+ Step",
+            icon=ft.Icons.ADD,
+            on_click=lambda _e: StepForm(self.host, state, self.refresh).show(),
+        )
+        return [*head, *(steps or [ft.Text(NO_STEPS, color=colours.muted)]), add]
+
+    def _step(self, state: QuestState, step: Step) -> ft.Control:
+        colours = self.host.colours
+        done = step.done is not None
+        words: list[ft.Control] = [
+            ft.Text(
+                step.title,
+                color=colours.muted if done else colours.text,
+                style=ft.TextStyle(decoration=ft.TextDecoration.LINE_THROUGH) if done else None,
+            )
+        ]
+        if step.details:
+            words.append(ft.Text(step.details, size=12, color=colours.muted))
+        return ft.Container(
+            content=ft.Row(
+                [
+                    ft.Checkbox(
+                        value=done,
+                        on_change=lambda e, s=step: self.toggle(s, bool(e.control.value)),
+                        data=step.id,
+                    ),
+                    ft.Container(
+                        ft.Column(words, spacing=2, tight=True),
+                        expand=True,
+                        on_click=lambda _e, s=step: StepForm(
+                            self.host, state, self.refresh, s
+                        ).show(),
+                    ),
+                ],
+                vertical_alignment=ft.CrossAxisAlignment.START,
+            ),
+            padding=ft.Padding.symmetric(horizontal=6, vertical=4),
+            border_radius=10,
+            bgcolor=colours.surface,
+        )
+
+    def toggle(self, step: Step, done: bool) -> None:
+        """Tick ``step`` off (saying what it earned), or put it back to do."""
+        companion = self.host.companion
+        if done:
+            earned: list[int] = []
+
+            def tick() -> None:
+                earned.append(companion.tick_step(step.id).xp)
+
+            if self.host.attempt(tick):
+                self.host.sounds.play("complete")
+                self.host.toast(f"{step.title}: +{earned[0]} XP")
+        else:
+            self.host.attempt(lambda: companion.untick_step(step.id))
+        self.refresh()

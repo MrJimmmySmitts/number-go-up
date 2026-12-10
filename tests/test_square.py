@@ -57,12 +57,12 @@ def format_3(panels: list[dict[str, object]]) -> str:
 
 
 class LayoutTests(unittest.TestCase):
-    def test_the_default_fills_one_screen_with_the_calendar_and_budget_below(self) -> None:
+    def test_the_default_fills_one_screen_with_the_calendar_budget_and_quests_below(self) -> None:
         self.assertEqual([p.kind for p in DEFAULT].count(K.BOARD), 1)
         self.assertEqual({p.kind for p in DEFAULT}, set(PanelKind) - SET_ASIDE)
-        self.assertEqual(DEFAULT.rows, VISIBLE_ROWS + 1, "Calendar and Budget a scroll away")
+        self.assertEqual(DEFAULT.rows, VISIBLE_ROWS + 2, "Calendar, Budget, Quest Board below")
         cells = [cell for p in DEFAULT for cell in p.cells()]
-        self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS + 4, "every cell used once")
+        self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS + 6, "every cell used once")
         self.assertEqual(len(set(cells)), len(cells))
         self.assertEqual(where(DEFAULT, "calendar"), (0, VISIBLE_ROWS, Size.WIDE))
         self.assertEqual(where(DEFAULT, "budget"), (2, VISIBLE_ROWS, Size.WIDE))
@@ -144,7 +144,7 @@ class StoredTests(unittest.TestCase):
         self.assertEqual(where(layout, "challenges"), (2, 3, Size.WIDE))
         self.assertEqual(where(layout, "taproom"), (2, 0, Size.SMALL))
         self.assertEqual(layout.get("taproom").kind, K.QUESTS)  # type: ignore[union-attr]
-        self.assertEqual(len(list(layout)), len(OLD_DEFAULT) + 2, "Calendar and Budget added")
+        self.assertEqual(len(list(layout)), len(OLD_DEFAULT) + 3, "Calendar, Budget, Quests added")
 
     def test_panels_added_since_a_layout_was_saved_are_put_in(self) -> None:
         layout = parse(format_2([("journal", 0, 0, "long")]))

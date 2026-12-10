@@ -1,7 +1,8 @@
 """Progress: the character level, records, and what a change earned.
 
 Tasks still record the stats they once trained (see :mod:`numbergoup.domain.skills`),
-but only their total counts now: it makes the one character level.
+but only their total counts now: with the Quest Board's steps, it makes the one
+character level.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from numbergoup.service.hub import Hub
 from numbergoup.storage.journal import JournalStore
 from numbergoup.storage.ledger import LedgerStore
 from numbergoup.storage.logs import LogStore
+from numbergoup.storage.quest_board import QuestStore
 from numbergoup.storage.tasks import TaskStore
 
 Snapshot = tuple[int, Progress, Records]
@@ -34,10 +36,12 @@ class ProgressService:
         self._task_store = TaskStore(hub.database)
         self._log_store = LogStore(hub.database)
         self._ledger = LedgerStore(hub.database)
+        self._quests = QuestStore(hub.database)
 
     def character(self) -> Progress:
-        """Return the overall character level, from all XP earned."""
-        return progress_for(sum(self._log_store.skill_xp().values()), CHARACTER_XP_SCALE)
+        """Return the overall character level, from all XP earned (tasks and quests)."""
+        quests = sum(state.xp for state in self._quests.states())
+        return progress_for(sum(self._log_store.skill_xp().values()) + quests, CHARACTER_XP_SCALE)
 
     def records(self) -> Records:
         """Work out streaks, personal bests and totals."""
@@ -106,7 +110,7 @@ class ProgressService:
         xp: int,
         bonus: int,
         rarity: Rarity | None,
-        task: Task,
+        task: Task | None,
     ) -> Outcome:
         """Describe what a change earned, compared with ``before``."""
         coin_before, character_before, records_before = before

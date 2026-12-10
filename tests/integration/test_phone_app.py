@@ -167,6 +167,24 @@ class CompanionTests(unittest.TestCase):
         self.phone.undo(dishes.id)
         self.assertNotIn(DISHES, [item.title for item in self.phone.today().done])
 
+    def test_an_imported_quest_reaches_the_phone_and_its_ticks_come_back(self) -> None:
+        self.pair_and_unlock()
+        made = self.desktop.quest_board.import_text(
+            "# Launch the coffee cart\n## Advice\n- [ ] Book a mentor\n- [ ] Call the council\n"
+        )
+        self.phone.sync()
+        self.assertTrue(self.synced.wait(10))
+        (quest,) = self.phone.quests()
+        self.assertEqual([s.title for s in quest.steps], ["Book a mentor", "Call the council"])
+        self.phone.tick_step(quest.steps[0].id)
+        self.phone.add_step(quest.quest.id, "Buy the cart", "", "Money")
+        self.synced.clear()
+        self.phone.sync()
+        self.assertTrue(self.synced.wait(10))
+        state = self.desktop.quest_board.quest(made.quest.id)
+        self.assertEqual((state.done, state.total), (1, 3))
+        self.assertEqual([s.name for s in state.stages], ["Advice", "Money"])
+
     def test_the_calendar_and_budget_sync_both_ways(self) -> None:
         self.pair_and_unlock()
         self.desktop.calendar.add_event(TODAY, "Guild meeting", "19:00")

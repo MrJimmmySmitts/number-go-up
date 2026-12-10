@@ -159,10 +159,12 @@ later, on the same Wi-Fi:
   `event_form`), `budget_view` (the Budget: Goals, a card each with + Add, New goal, and the
   month's free to grow with Send to goal, + Income and + Expense; or Money, the month against
   the plan, its entries and the plan, each tapped to change or delete; `goals_view`,
-  `money_view`, `budget_forms`), `forms` (the pop-up forms they share, and the date
+  `money_view`, `budget_forms`), `quest_board_view` (the Quest Board: a card for each
+  quest, New quest, and a quest's stages and steps with boxes to tick, + Step, and a tap
+  to change or delete; `quest_forms`), `forms` (the pop-up forms they share, and the date
   picker), `quests_view` (Side Quests: the games as cards, each with its record and Play),
   `records_view`, and `app` (the shell: the coin, Sync and Lock in the top bar, the Town
-  Square, Calendar, Budget, Side Quests and Records along the bottom). `hold` is the
+  Square, Calendar, Budget, Quest Board, Side Quests and Records along the bottom). `hold` is the
   press-and-hold row; its ring fills over the same time as on the desktop. Screens take a
   small `views.host.ScreenHost`, as on the desktop.
 - **No toolkit below the screens:** `ui_mobile/companion.py` holds the profiles, the open one,

@@ -1,0 +1,218 @@
+"""A quest's page (Qt): its stages and steps, in the panels' place, to tick off one by one.
+
+The Quest Board opens it. At the top are the way back, the quest's title, and
+**+ Step**, **Export**, **Change** and **Delete**; below, what it's for and how
+far along it is, then each stage with its steps. Ticking a step earns XP (with a
+bonus for finishing a stage, and more for the whole quest), shown rising from
+it; un-ticking takes it back. Esc returns to the Town Square.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QAction, QKeyEvent
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.quest_board import QuestState, Step
+from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StepDialog
+from numbergoup.ui_qt.quest_board.files import export_quest
+from numbergoup.ui_qt.quest_board.step_row import StepRow
+from numbergoup.ui_qt.rewards import reward
+from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.row_list import RowList, faint
+from numbergoup.wording.quest_board import NO_STEPS, progress_text, stage_text
+
+if TYPE_CHECKING:
+    from numbergoup.ui_qt.host import QuestPageHost
+
+BAR_STEPS = 1000
+
+
+class QuestPage(QWidget):
+    """One quest, full size: its stages and steps, with ways to add, export, change or delete."""
+
+    def __init__(self, host: QuestPageHost, parent: QWidget | None = None) -> None:
+        """Build the page; :meth:`show_quest` fills it."""
+        super().__init__(parent)
+        self.host = host
+        self.state: QuestState | None = None
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(12)
+
+        top = QHBoxLayout()
+        top.setSpacing(8)
+        self.back = self._button("‹ The Town Square", host.close_quest, "secondary")
+        self.back.setToolTip("Back to the Town Square (Esc)")
+        self.title = QLabel("")
+        self.title.setObjectName("pageTitle")
+        self.title.setTextFormat(Qt.TextFormat.PlainText)
+        top.addWidget(self.back)
+        top.addWidget(self.title, 1)
+        self.add_button = self._button("+ Step", self.add_step, "primary")
+        self.export_button = self._button("Export", self.export, "secondary")
+        self.export_button.setToolTip("Save the quest as a quest file (.quest.md)")
+        self.change_button = self._button("Change", self.change, "secondary")
+        self.delete_button = self._button("Delete", self.delete, "danger")
+        for button in (self.add_button, self.export_button, self.change_button):
+            top.addWidget(button)
+        top.addWidget(self.delete_button)
+        outer.addLayout(top)
+
+        card = QFrame()
+        card.setObjectName("card")
+        box = QVBoxLayout(card)
+        box.setContentsMargins(18, 14, 18, 14)
+        box.setSpacing(8)
+        self.summary = QLabel("")
+        self.summary.setObjectName("subtitle")
+        self.summary.setWordWrap(True)
+        self.summary.setTextFormat(Qt.TextFormat.PlainText)
+        box.addWidget(self.summary)
+        self.progress = QLabel("")
+        self.progress.setObjectName("goalShare")
+        box.addWidget(self.progress)
+        self.bar = QProgressBar()
+        self.bar.setObjectName("goal")
+        self.bar.setTextVisible(False)
+        self.bar.setRange(0, BAR_STEPS)
+        box.addWidget(self.bar)
+        self.list = RowList()
+        box.addWidget(self.list, 1)
+        outer.addWidget(card, 1)
+
+    @staticmethod
+    def _button(text: str, command: object, kind: str) -> QPushButton:
+        button = QPushButton(text)
+        set_kind(button, kind=kind)
+        button.clicked.connect(lambda _checked=False: command())  # type: ignore[operator]
+        return button
+
+    def opened(self) -> None:
+        """Take the keyboard, so Esc goes back."""
+        self.setFocus()
+
+    # ----- showing -----
+
+    def show_quest(self, quest_id: int) -> None:
+        """Show the quest ``quest_id``."""
+        self.state = self.host.book.quest_board.quest(quest_id)
+        self._draw()
+
+    def refresh(self) -> None:
+        """Redraw the quest from the profile; go back if it's gone (deleted on another device)."""
+        if self.state is None:
+            return
+        try:
+            self.show_quest(self.state.quest.id)
+        except UserError:
+            self.state = None
+            self.host.close_quest()
+
+    def step_rows(self) -> list[StepRow]:
+        """Return the steps' rows shown (for tests)."""
+        return [row for row in self.list.rows() if isinstance(row, StepRow)]
+
+    def _draw(self) -> None:
+        state = self.state
+        if state is None:
+            return
+        self.title.setText(state.quest.title)
+        self.summary.setText(state.quest.summary)
+        self.summary.setVisible(bool(state.quest.summary))
+        self.progress.setText(progress_text(state))
+        self.bar.setValue(round(state.fraction * BAR_STEPS))
+        set_kind(self.bar, reached=state.finished)
+        rows: list[QWidget] = []
+        for stage in state.stages:
+            if stage.name or len(state.stages) > 1:
+                heading = QLabel(stage_text(stage))
+                heading.setObjectName("stageHeading")
+                heading.setTextFormat(Qt.TextFormat.PlainText)
+                rows.append(heading)
+            rows += [StepRow(step, self.toggle, self.step_menu) for step in stage.steps]
+        self.list.show_rows(rows or [faint(NO_STEPS)])
+
+    # ----- steps -----
+
+    def toggle(self, row: StepRow, done: bool) -> None:
+        """Tick a step off (and show what it earned), or put it back to do."""
+        board = self.host.book.quest_board
+        if not done:
+            self.host.call(board.untick, row.step.id)
+            return
+        origin = row.box.mapTo(self, QPoint(row.box.width() + 8, 0))
+        outcome = self.host.call(board.tick, row.step.id)
+        if outcome is not None:
+            reward(self, origin, outcome, self.host.colours, self.host.sounds)
+
+    def add_step(self) -> None:
+        """Open the window for adding a step."""
+        if self.state is not None:
+            StepDialog(self.host, self.state).exec()
+
+    def step_menu(self, point: QPoint, step: Step) -> None:
+        """Offer changing or deleting ``step``."""
+        state = self.state
+        if state is None:
+            return
+        menu = QMenu(self)
+        board = self.host.book.quest_board
+        for label, command in (
+            ("Change…", lambda: StepDialog(self.host, state, step).exec()),
+            ("Delete", lambda: self.host.call(board.delete_step, step.id)),
+        ):
+            action = QAction(label, menu)
+            action.triggered.connect(lambda _checked=False, run=command: run())
+            menu.addAction(action)
+        menu.exec(point)
+
+    # ----- the quest -----
+
+    def export(self) -> None:
+        """Save the quest as a quest file, where the user picks."""
+        if self.state is not None:
+            export_quest(self.host, self.state)
+
+    def change(self) -> None:
+        """Open the window for changing the quest's title and what it's for."""
+        if self.state is not None:
+            QuestDialog(self.host, self.state).exec()
+
+    def delete(self) -> None:
+        """Delete the quest and its steps once that's confirmed, and go back."""
+        state = self.state
+        if state is None:
+            return
+        answer = QMessageBox.question(
+            self.host.dialog_parent(), "Delete the quest",
+            f"Delete “{state.quest.title}” and its {state.total} steps? "
+            "The XP its steps earned goes too.",
+        )  # fmt: skip
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        if self.host.call(self.host.book.quest_board.delete, state.quest.id) is not None:
+            self.state = None
+            self.host.say(f"Deleted the quest “{state.quest.title}”.")
+            self.host.close_quest()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
+        """Go back to the Town Square on Esc."""
+        if event.key() == Qt.Key.Key_Escape:
+            self.host.close_quest()
+            event.accept()
+        else:
+            super().keyPressEvent(event)

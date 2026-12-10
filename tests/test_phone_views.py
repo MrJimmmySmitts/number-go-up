@@ -249,6 +249,7 @@ class PhoneAppTests(PhoneTestCase):
         self.shown = lambda: texts(self.app._body.content)
 
     def test_starts_at_login_then_main_then_locks(self) -> None:
+        from numbergoup.ui_mobile.views.quest_board_view import NO_QUESTS_HERE
         from numbergoup.ui_mobile.views.quests_view import SUBTITLE
         from numbergoup.wording.coin import coin_text
 
@@ -265,9 +266,11 @@ class PhoneAppTests(PhoneTestCase):
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         self.companion.complete(dishes.task_id)
         self.app._tab(3)
+        self.assertIn(NO_QUESTS_HERE, self.shown(), "the Quest Board")
+        self.app._tab(4)
         self.assertIn(SUBTITLE, self.shown())
         self.assertNotEqual(coin.value, coin_text(0), "redrawn with each tab")
-        self.app._tab(4)
+        self.app._tab(5)
         self.assertIn("Tasks logged", self.shown())
         self.app._tab(9)  # no such tab: it stays on Records
         self.assertIn("Tasks logged", self.shown())

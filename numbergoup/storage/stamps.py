@@ -40,6 +40,8 @@ SYNCED_TABLES = {
     "day_notes": "day_note",
     "budget_goals": "budget_goal",
     "budget_contributions": "budget_contribution",
+    "board_quests": "quest",
+    "quest_steps": "quest_step",
 }
 
 SYNC_SCHEMA = """
@@ -208,6 +210,8 @@ def assign_ids(connection: sqlite3.Connection) -> None:
         "day_notes",
         "budget_goals",
         "budget_contributions",
+        "board_quests",
+        "quest_steps",
     ):
         connection.execute(f"UPDATE {table} SET uid = ngu_uid() WHERE uid = ''")  # noqa: S608 - table names from SYNCED_TABLES, never input  # nosec B608
     connection.execute(

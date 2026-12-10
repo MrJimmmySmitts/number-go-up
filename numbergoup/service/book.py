@@ -22,6 +22,7 @@ from numbergoup.service.hub import (
     TOPIC_JOURNAL_XP,
     TOPIC_NOTES,
     TOPIC_PRIZES,
+    TOPIC_QUESTS,
     TOPIC_TAPROOM,
     TOPIC_TASKS,
     Hub,
@@ -31,6 +32,7 @@ from numbergoup.service.journal import JournalService
 from numbergoup.service.notes import NoteService
 from numbergoup.service.prizes import PrizeService
 from numbergoup.service.progress import ProgressService
+from numbergoup.service.quest_board import QuestBoardService
 from numbergoup.service.routine import RoutineService
 from numbergoup.service.shed import ShedService
 from numbergoup.service.taproom import TaproomService
@@ -46,8 +48,8 @@ class Book:
 
     Each area has its own service: :attr:`journal`, :attr:`tasks`, :attr:`routine` (the
     routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`taproom`,
-    :attr:`arcade` (the games' scores), :attr:`prizes` (the games' cosmetic boxes) and
-    :attr:`shed` (the Greenhouse). What they share
+    :attr:`arcade` (the games' scores), :attr:`prizes` (the games' cosmetic boxes),
+    :attr:`shed` (the Greenhouse) and :attr:`quest_board`. What they share
     (today's date, change notifications and preferences) is here too.
     """
 
@@ -69,6 +71,7 @@ class Book:
         self.calendar = CalendarService(self._hub)
         self.budget = BudgetService(self._hub)
         self.goals = GoalService(self._hub)
+        self.quest_board = QuestBoardService(self._hub, self.progress)
         self.taproom = TaproomService(self._hub, self.progress, now)
         self.arcade = ArcadeService(self._hub, now)
         self.shed = ShedService(self._hub, self.arcade.level, now)
@@ -164,6 +167,7 @@ class Book:
                 TOPIC_TAPROOM,
                 TOPIC_ARCADE,
                 TOPIC_PRIZES,
+                TOPIC_QUESTS,
             ):
                 self._hub.notify(topic)
         return result

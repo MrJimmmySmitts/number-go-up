@@ -144,7 +144,7 @@ def rgba(colour: str, alpha: float) -> str:
 
 
 def budget_stylesheet(p: Palette) -> str:
-    """Return the styles for the budget: goal cards, the month's growth, the plan's bars."""
+    """Return the styles for the budget (goal cards, growth, plan bars) and the Quest Board."""
     return f"""
     QProgressBar#budget {{
         background: {p.track}; border: none; border-radius: 3px; max-height: 6px;
@@ -154,10 +154,19 @@ def budget_stylesheet(p: Palette) -> str:
     QProgressBar#budget[over="true"]::chunk {{ background: {p.red}; }}
     QLabel#budgetLeft {{ color: {p.text}; font-size: 15pt; font-weight: 700; }}
     QLabel#budgetLeft[over="true"] {{ color: {p.red}; }}
-    QFrame#goalCard, QFrame#growthStrip {{
+    QFrame#goalCard, QFrame#growthStrip, QFrame#questRow {{
         background: {p.raised}; border: 1px solid {p.border}; border-radius: 12px;
     }}
-    QFrame#goalCard[reached="true"] {{ border: 1px solid {p.green}; }}
+    QFrame#goalCard[reached="true"], QFrame#questRow[reached="true"] {{
+        border: 1px solid {p.green};
+    }}
+    QFrame#questRow:hover {{ border: 1px solid {p.primary}; }}
+    QLabel#stageHeading {{
+        color: {p.muted}; font-size: 8pt; font-weight: 700; padding-top: 8px;
+    }}
+    QFrame#questStep {{ background: {p.raised}; border-radius: 10px; }}
+    QLabel#stepTitle {{ font-size: 10.5pt; }}
+    QLabel#stepTitle[done="true"] {{ color: {p.muted}; text-decoration: line-through; }}
     QLabel#goalName {{ font-size: 11pt; font-weight: 600; }}
     QLabel#goalShare {{ color: {p.primary}; font-weight: 700; }}
     QProgressBar#goal {{
