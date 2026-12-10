@@ -1,4 +1,8 @@
-"""One task tile (Qt): press and hold to complete it."""
+"""One task tile (Qt): press and hold to complete it.
+
+It shows the task's rarity and title, its stats' emblems filling the middle, and its
+rewards, with its category's picture in the corner.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +18,7 @@ from numbergoup.domain.schedule import describe_schedule
 from numbergoup.domain.tasks import TaskState
 from numbergoup.games.coin import coin_for
 from numbergoup.palette import rarity_colour, tint
+from numbergoup.ui_qt.widgets.emblem_view import EmblemView
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 from numbergoup.ui_qt.widgets.pill import Pill
 from numbergoup.wording.coin import coin_text
@@ -61,7 +66,7 @@ class TaskCard(QFrame):
             f" QFrame#taskcard:hover {{ background: {palette.hover}; }}"
         )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setMinimumHeight(118)
+        self.setMinimumHeight(126)
 
         box = QVBoxLayout(self)
         box.setContentsMargins(10, 8, 10, 8)
@@ -97,7 +102,9 @@ class TaskCard(QFrame):
             f"color: {palette.faint if finished or locked else title_colour};"
             f" font-weight: 600;{strike}"
         )
-        box.addWidget(title, 1)
+        box.addWidget(title)
+        self.emblems = EmblemView(palette, self.task.skills, faded=bool(finished or locked))
+        box.addWidget(self.emblems, 1)
 
         bottom = QHBoxLayout()
         bottom.setSpacing(3)
@@ -113,6 +120,10 @@ class TaskCard(QFrame):
                 )
             )
         bottom.addStretch(1)
+        glyph = QLabel(self.task.category.glyph)
+        glyph.setToolTip(self.task.category.label)
+        glyph.setStyleSheet("font-size: 11pt;" + (" color: gray;" if finished else ""))
+        bottom.addWidget(glyph)
         box.addLayout(bottom)
 
     @property
@@ -153,8 +164,10 @@ class TaskCard(QFrame):
         else:
             hint = "press and hold to complete"
         schedule = f"  ·  {describe_schedule(self.task.weekdays)}" if self.task.weekdays else ""
+        stats = ", ".join(skill.label for skill in self.task.skills)
         self.host.say(
-            f"{self.task.title}  ·  {self.task.category.label}{schedule}  ·  {hint}", seconds=4
+            f"{self.task.title}  ·  {self.task.category.label}  ·  {stats}{schedule}  ·  {hint}",
+            seconds=4,
         )
         super().enterEvent(event)
 

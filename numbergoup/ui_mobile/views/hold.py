@@ -11,6 +11,7 @@ from sketchkit.palette import Palette
 
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_mobile.today import TodayTask
+from numbergoup.ui_mobile.views.emblems import emblem_canvas
 from numbergoup.wording.coin import coin_text
 
 FRAME_SECONDS = 0.016
@@ -18,8 +19,10 @@ RING_SIZE = 34
 
 
 def subtitle(item: TodayTask) -> str:
-    """Return a task row's second line, such as ``Rare · +40 XP · 🪙 4 · ▲ 3``."""
+    """Return a task row's second line, such as ``Rare · +40 XP · 🪙 4 · MGT · ▲ 3``."""
     parts = [item.rarity.label, f"+{item.reward} XP", coin_text(item.coin)]
+    if item.skills:
+        parts.append(" ".join(skill.short for skill in item.skills))
     if item.streak:
         parts.append(f"▲ {item.streak}")
     return "  ·  ".join(parts)
@@ -93,6 +96,7 @@ def hold_row(
                     spacing=2,
                     expand=True,
                 ),
+                *_pictures(item, colours),
             ],
             spacing=14,
         ),
@@ -104,3 +108,17 @@ def hold_row(
     return ft.GestureDetector(
         content=row, on_tap_down=press, on_tap_up=let_go, on_tap_cancel=scrolled
     )
+
+
+EMBLEM_SIZE = 30
+
+
+def _pictures(item: TodayTask, colours: Palette) -> list[ft.Control]:
+    """Return a row's stat emblems and its category's picture, at its right-hand end."""
+    if not item.skills:
+        return []
+    width = EMBLEM_SIZE * len(item.skills) + EMBLEM_SIZE * 0.15 * (len(item.skills) - 1)
+    return [
+        emblem_canvas(item.skills, colours, width=width, height=EMBLEM_SIZE, faded=item.done),
+        ft.Text(item.category.glyph, size=16, tooltip=item.category.label),
+    ]

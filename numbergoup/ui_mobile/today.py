@@ -8,8 +8,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from numbergoup.domain.progress import character_title
+from numbergoup.domain.categories import Category
+from numbergoup.domain.progress import Progress, character_title
 from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
 from numbergoup.domain.tasks import TaskState
 from numbergoup.domain.text import short_date
 from numbergoup.games.coin import coin_for
@@ -26,6 +28,9 @@ class TodayTask:
     reward: int
     streak: int
     done: bool
+    skills: tuple[Skill, ...] = ()
+    """The stats it trains, drawn as emblems."""
+    category: Category = Category.OTHER
 
     @property
     def coin(self) -> int:
@@ -55,12 +60,17 @@ class Today:
     duties: list[TodayTask]
     daily: list[TodayTask]
     done: list[TodayTask]
+    stats: dict[Skill, Progress] | None = None
+    """Each stat's level (none: not shown)."""
 
 
 def item_of(state: TaskState, done: bool) -> TodayTask:
     """Return ``state`` as a task on the phone's screens."""
     task = state.task
-    return TodayTask(task.id, task.title, task.rarity, state.reward, state.streak, done)
+    return TodayTask(
+        task.id, task.title, task.rarity, state.reward, state.streak, done, task.skills,
+        task.category,
+    )  # fmt: skip
 
 
 def today_of(book: Book) -> Today:
@@ -88,6 +98,7 @@ def today_of(book: Book) -> Today:
     return Today(
         level=character.level,
         title=character_title(character.level),
+        stats=book.progress.stats(),
         fraction=character.fraction,
         into=character.into,
         needed=character.needed,

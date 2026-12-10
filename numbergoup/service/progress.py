@@ -1,8 +1,8 @@
 """Progress: the character level, records, and what a change earned.
 
-Tasks still record the stats they once trained (see :mod:`numbergoup.domain.skills`),
-but only their total counts now: with the Quest Board's steps, it makes the one
-character level.
+Every completion's XP is shared between its task's stats (see
+:mod:`numbergoup.domain.skills`): each stat has its own level, and all of it together
+with the Quest Board's steps makes the character level.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from datetime import date
 from numbergoup.domain.categories import Category
 from numbergoup.domain.progress import CHARACTER_XP_SCALE, Outcome, Progress, Records, progress_for
 from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
 from numbergoup.domain.streaks import current_streak, longest_streak
 from numbergoup.domain.tasks import Task, TaskKind
 from numbergoup.games.coin import task_coin
@@ -42,6 +43,10 @@ class ProgressService:
         """Return the overall character level, from all XP earned (tasks and quests)."""
         quests = sum(state.xp for state in self._quests.states())
         return progress_for(sum(self._log_store.skill_xp().values()) + quests, CHARACTER_XP_SCALE)
+
+    def stats(self) -> dict[Skill, Progress]:
+        """Return each stat's level, from the XP tasks have earned in it."""
+        return {skill: progress_for(xp) for skill, xp in self._log_store.skill_xp().items()}
 
     def records(self) -> Records:
         """Work out streaks, personal bests and totals."""

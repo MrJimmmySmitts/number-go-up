@@ -28,6 +28,45 @@ c housework HRT Tidy up for ten minutes
 c pets HRT Feed the pets
 c work WIT Clear your inbox
 *c self_care VIG In bed before midnight
+c self_care VIG Have a glass of water when you wake
+c self_care VIG Take your vitamins
+c self_care VIG Wash your face morning and night
+c self_care VIG Put on sunscreen
+c self_care VIG Get up at the same time
+c self_care VIG SPR Open the curtains and get some daylight
+c self_care VIG Take a lunch break away from your desk
+c self_care VIG SPR Get outside for some fresh air
+c cooking VIG Eat a proper lunch
+c cooking VIG HRT Pack your lunch
+c cooking VIG Have a healthy snack
+c housework HRT Load or unload the dishwasher
+c housework HRT Wipe the kitchen benches
+c housework HRT Put your clothes away
+c housework HRT Sort the mail
+c housework HRT Reset the living room before bed
+c garden HRT Water the indoor plants
+c pets HRT MGT Walk the dog
+c pets HRT Refresh the pets' water
+c pets HRT Clean the litter tray
+c pets KIN Play with the pets
+c social KIN Spend time with the family
+c social KIN Eat a meal together
+c social KIN Read to the kids
+c social KIN WIT Help the kids with their homework
+c social KIN Check in with your partner
+c social KIN SPR Put your phone away at meals
+c work WIT Write a to-do list for the day
+c work WIT Check your calendar for the day
+c work WIT Do the most important task first
+c work HRT Get ready for work the night before
+c work WIT Tidy your desk at the end of the day
+c work WIT Plan tomorrow before bed
+c admin HRT Reply to your messages
+c admin HRT Charge your phone and devices
+c money HRT Note down what you spent today
+c fitness MGT Take the stairs
+c fitness MGT Walk 8,000 steps
+c mindfulness SPR Take five slow breaths
 
 [would_like]
 *u fitness MGT VIG Go for a walk
@@ -41,6 +80,49 @@ u self_care VIG SPR No screens for the last hour before bed
 u cooking VIG Eat fruit and veg with every meal
 u social KIN Message a friend or family member
 u creative SPR Do something creative
+u fitness MGT Do ten push-ups
+u fitness MGT Do a home workout
+u fitness MGT Go to the gym
+u fitness MGT SPR Do yoga for 15 minutes
+u fitness MGT Walk 10,000 steps
+u fitness MGT Go for a swim
+u fitness MGT Ride your bike
+u fitness MGT Hold a plank for a minute
+u fitness MGT VIG Stand up and move every hour
+u self_care VIG Have no alcohol today
+u self_care VIG Skip the sugary drinks
+u self_care VIG Get eight hours' sleep
+u self_care VIG Be in bed by half past ten
+u cooking VIG HRT Cook a meal from scratch
+u cooking VIG Eat a meat-free meal
+u cooking VIG HRT Prep tomorrow's meals
+u learning WIT Learn a language for 15 minutes
+u learning WIT Watch or listen to something educational
+u learning WIT Do a lesson of an online course
+u learning WIT Learn ten new words
+u learning WIT Do a puzzle or brain game
+u learning WIT Read the news
+u coding WIT Code for 30 minutes
+u coding WIT Work on a side project
+u business WIT Work on your business for an hour
+u work WIT Spend an hour on deep work
+u creative SPR Write for 15 minutes
+u creative SPR Draw or sketch something
+u creative SPR Play an instrument
+u creative SPR Take a photo you're proud of
+u hobbies SPR Spend time on a hobby
+u mindfulness SPR Write in your journal
+u mindfulness SPR MGT Spend ten minutes in nature
+u mindfulness SPR Have a screen-free hour
+u mindfulness SPR Do a breathing exercise
+u mindfulness SPR Listen to music and do nothing else
+u mindfulness SPR Take some quiet time to reflect
+u social KIN Call someone you love
+u social KIN Give someone a compliment
+u social KIN Do one kind thing
+u money HRT Have a no-spend day
+u housework HRT Declutter five things
+u garden HRT SPR Spend time in the garden
 
 [weekly]
 c housework HRT @Mon Do the laundry
@@ -57,6 +139,41 @@ u money HRT @Sun Check your budget and spending
 u work WIT @Sun Plan the week ahead
 u social KIN @Sun Call your family
 u fitness MGT @Sat Go for a long walk, run or ride
+c housework HRT @Tue Dust the house
+c housework HRT @Fri Mop the floors
+c housework HRT @Wed Clean the toilet
+c housework HRT @Thu Clean the mirrors and glass
+c housework HRT @Sun Wash the towels
+c housework HRT @Mon Put the recycling out
+c housework HRT @Fri Clear out old food from the fridge
+c housework HRT @Tue Fold and iron the clothes
+c cooking HRT VIG @Sun Batch cook for the week
+c cooking HRT SPR @Wed Try a new recipe
+c cooking HRT SPR @Thu Bake something
+c garden HRT @Sun Weed the garden
+c garden HRT MGT @Sat Sweep the paths and deck
+c pets HRT @Sun Clean the pets' beds or cages
+c pets HRT @Sat Groom the pets
+c admin HRT @Mon Go through the post and paperwork
+c admin HRT @Fri Back up your phone and computer
+c admin HRT @Sun Tidy your downloads and desktop
+c self_care VIG @Sun Trim your nails
+u money HRT @Fri Pay the bills that are due
+u money HRT @Sun Move money into savings
+u work WIT @Fri Review the week
+u work WIT @Mon Set three goals for the week
+u learning WIT @Wed Learn something new for an hour
+u fitness MGT KIN @Tue Play a sport
+u fitness MGT @Thu Do a strength workout
+u fitness MGT SPR @Sun Do a long stretch or yoga session
+u social KIN @Fri See your friends
+u social KIN @Sat Have a family day out
+u social KIN @Wed Have a date night
+u mindfulness SPR @Sun Have a slow, lazy morning
+u self_care VIG SPR @Sun Have a pamper evening
+u community KIN @Sat Volunteer for an hour
+u hobbies SPR @Sat Spend an afternoon on a hobby
+u maintenance HRT @Sat Check the car's tyres and oil
 
 [occasional]
 r self_care VIG Go to the dentist
@@ -73,6 +190,45 @@ u social KIN Catch up with a friend in person
 r social KIN Have people over
 u community KIN Do something kind for a neighbour
 u adventure SPR MGT Go on a day trip
+r self_care VIG Get an eye test
+r self_care VIG Get a skin check
+r self_care VIG Get your flu jab
+u self_care VIG Refill your prescriptions
+u self_care VIG SPR Book a massage
+u housework HRT Clean the oven
+u housework HRT Clean the windows
+u housework HRT Wash the curtains
+u housework HRT Defrost the freezer
+u housework HRT Turn the mattress
+u housework HRT Clear out the wardrobe
+u maintenance HRT MGT Clean the gutters
+u maintenance HRT Test the smoke alarms
+u maintenance HRT Fix something that's broken
+u maintenance HRT Clean the heater or air-con filters
+r maintenance HRT Renew the car registration
+u garden HRT MGT Trim the hedges
+u garden HRT SPR Plant something new
+r garden HRT MGT Mulch the garden beds
+r pets HRT Take the pets to the vet
+u pets HRT Give the pets their flea and worm treatment
+u admin HRT WIT Update your passwords
+r admin HRT Renew your passport or licence
+r money HRT WIT Do your tax return
+u money HRT Compare your insurance and power prices
+u money HRT Check your credit report
+r money HRT WIT Review your retirement savings
+u social KIN Send a birthday card
+u social KIN Plan a get-together
+u social KIN Write a thank-you note
+u community KIN HRT Donate things you don't use
+u community KIN VIG Give blood
+r adventure SPR Plan a holiday
+u adventure SPR MGT Go camping
+u adventure SPR WIT Visit a museum or gallery
+u adventure SPR MGT Explore somewhere new nearby
+u hobbies SPR KIN Go to a show, a gig or the cinema
+u learning WIT Go to the library
+r creative SPR Finish a creative project
 
 [challenging]
 r admin HRT Make that phone call you've been putting off
@@ -85,3 +241,36 @@ r mindfulness SPR A day without social media
 u self_care VIG Get up when the alarm goes off
 r social KIN Get back in touch with someone
 e housework HRT Deep clean one room
+r self_care VIG Get to bed on time
+r self_care VIG Cut back on caffeine
+e self_care VIG Have an alcohol-free week
+r self_care VIG See a doctor about that thing
+e self_care VIG Get up early every day for a week
+r mindfulness SPR Book a counselling session
+r mindfulness SPR Spend a whole evening offline
+r fitness MGT KIN Go to a fitness class
+e fitness MGT Run 5 km without stopping
+r fitness MGT Work out when you don't feel like it
+r housework HRT Get through the ironing pile
+e housework HRT Sort out the garage or shed
+r admin HRT Reply to the email you've been avoiding
+r admin HRT Cancel a subscription you don't use
+r admin HRT File your important documents
+e admin HRT Write or update your will
+r money HRT Make a budget
+r money HRT Pay off part of a debt
+e money HRT Start an emergency fund
+r work WIT KIN Ask for feedback at work
+r work WIT Update your CV
+e work WIT KIN Apply for a job or a promotion
+r work SPR Say no to something you don't have time for
+r learning WIT Finish a book you started
+e learning WIT Finish an online course
+r coding WIT Fix the bug you've been putting off
+r business WIT KIN Get in touch with a possible client
+r social KIN Apologise to someone
+r social KIN Say yes to an invitation
+r social KIN SPR Have a difficult conversation
+r community KIN Join a club or group
+e adventure SPR MGT Try something that scares you a little
+r creative SPR KIN Share your work with someone

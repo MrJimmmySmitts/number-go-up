@@ -29,7 +29,7 @@ class ChallengeStrip(QFrame):
         self.host = host
         self.book = host.book
         self.setObjectName("card")
-        self.gallery = Carousel()
+        self.gallery = Carousel(stack=True)
         box = QVBoxLayout(self)
         box.setContentsMargins(18, 12, 18, 12)
         box.setSpacing(8)

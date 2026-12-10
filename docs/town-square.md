@@ -15,7 +15,9 @@ differ; the games' own rules there still hold.
 - **Stats are legacy.** Tasks keep their stats in the database and in sync, so older phones
   keep working and the stats can come back in another form. Nothing on screen shows them, and
   completing a task no longer trains one. The routine survey's default tasks keep theirs,
-  unseen.
+  unseen. *(Reversed 2026-12-10: the stats are back. Each task's XP is shared evenly
+  between its stats, each stat has a level, and the cards show the stats' emblems; see
+  README's "Stats". The games still take the character level.)*
 - **Coin is the reward.** Every task pays coin by its rarity, as before. Tasks still give
   XP to the one character level, which stays for progression.
 - **The Taproom becomes Side Quests**: a panel of the games as cards, turned a page at a

@@ -1,4 +1,4 @@
-"""A task's right-click menu: undo, pin, schedule, rarity, category, rename, delete."""
+"""A task's right-click menu: undo, pin, schedule, rarity, stats, category, rename, delete."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES
+from numbergoup.domain.skills import Skill
 from numbergoup.domain.tasks import Task, TaskState
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_qt.widgets.icons import dot_icon
@@ -78,6 +79,17 @@ def build_task_menu(host: TaskMenuHost, state: TaskState) -> QMenu:
             checked=rarity is task.rarity,
         )
         action.setIcon(dot_icon(rarity_colour(rarity, host.colours)))
+
+    stats = menu.addMenu("Stats")
+    for skill in Skill:
+        chosen = set(task.skills) ^ {skill}
+        action = item(
+            stats,
+            f"{skill.label}  ({skill.blurb})",
+            functools.partial(host.call, tasks.set_skills, task.id, chosen),
+            checked=skill in task.skills,
+        )
+        action.setEnabled(bool(chosen))  # a task keeps at least one stat
 
     categories = menu.addMenu("Category")
     for category in Category:

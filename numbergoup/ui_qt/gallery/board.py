@@ -25,6 +25,7 @@ from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_qt.gallery.carousel import Carousel
 from numbergoup.ui_qt.gallery.task_card import TaskCard
+from numbergoup.ui_qt.start_fresh import start_fresh
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.icons import dot_icon
 
@@ -60,7 +61,7 @@ class GalleryBoard(QFrame):
                 self._category = Category(stored["category"]) if stored.get("category") else None
                 self._rarity = Rarity(stored["rarity"]) if stored.get("rarity") else None
 
-        self.gallery = Carousel()
+        self.gallery = Carousel(stack=True)
         box = QVBoxLayout(self)
         box.setContentsMargins(18, 12, 18, 12)
         box.setSpacing(8)
@@ -79,6 +80,10 @@ class GalleryBoard(QFrame):
             add = self._button("＋ New", self._new_task, "secondary")
             set_kind(add, size="small")
             top.addWidget(add)
+            self.more = self._button("▾", self._more_menu, "secondary")
+            set_kind(self.more, size="small")
+            self.more.setToolTip("More: start fresh with a new set of tasks")
+            top.addWidget(self.more)
         box.addLayout(top)
         self._filters: QWidget | None = None
         if kind == self.DAILY:
@@ -302,6 +307,14 @@ class GalleryBoard(QFrame):
         self._save_filters()
         self._paint_filters()
         self._search_now()
+
+    def _more_menu(self) -> None:
+        menu = QMenu(self)
+        fresh = QAction("Start fresh…", menu)
+        fresh.setToolTip("Clear every task and make a new set with the routine survey")
+        fresh.triggered.connect(lambda _checked=False: start_fresh(self.host))
+        menu.addAction(fresh)
+        menu.exec(self.more.mapToGlobal(self.more.rect().bottomLeft()))
 
     def _new_task(self, title: str = "") -> None:
         self.host.new_task(title or self.query(), self._category)

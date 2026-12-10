@@ -1,4 +1,4 @@
-"""Number Go Up's colours: its light and dark palettes, and rarity colours.
+"""Number Go Up's colours: its light and dark palettes, and rarity and stat colours.
 
 The :class:`~sketchkit.palette.Palette` they fill in is sketchkit's.
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 from sketchkit.palette import Palette, mix
 
 from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
 
 LIGHT = Palette(
     name="light",
@@ -72,3 +73,16 @@ def rarity_colour(rarity: Rarity, palette: Palette) -> str:
         Rarity.EPIC: "#9B30E8" if light else "#B866F5",
         Rarity.LEGENDARY: "#E06A00" if light else "#FF8C1A",
     }[rarity]
+
+
+def stat_colour(skill: Skill, palette: Palette) -> str:
+    """Return a stat's own colour, for its emblem and its level."""
+    light = palette is LIGHT
+    return {
+        Skill.MIGHT: "#DC2626" if light else "#F87171",
+        Skill.VIGOUR: "#DB2777" if light else "#F472B6",
+        Skill.WITS: "#2563EB" if light else "#60A5FA",
+        Skill.HEARTH: "#C2410C" if light else "#FB923C",
+        Skill.SPIRIT: "#7C3AED" if light else "#A78BFA",
+        Skill.KINSHIP: "#0F766E" if light else "#2DD4BF",
+    }[skill]

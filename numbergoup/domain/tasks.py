@@ -24,7 +24,7 @@ class TaskKind(str, Enum):
 class Task:
     """Something worth doing, which pays XP and coin by its rarity when logged.
 
-    ``skills`` are its legacy stats (:mod:`numbergoup.domain.skills`), kept but unused.
+    ``skills`` are the stats it trains (:mod:`numbergoup.domain.skills`).
     """
 
     id: int

@@ -185,12 +185,26 @@ class CharacterHost(HasBook, Coloured, Feedback, Protocol):
     """What the character strip uses."""
 
 
+class SurveyVisits(Protocol):
+    """Opening the routine survey, and going back from it."""
+
+    def open_survey(self, key: str | None = None) -> None:
+        """Show the routine survey (all of it, or just question ``key``)."""
+
+    def close_survey(self) -> None:
+        """Go back from the routine survey to the Town Square's panels."""
+
+
+class FreshStartHost(HasBook, Coloured, Feedback, SurveyVisits, Protocol):
+    """What starting fresh uses: clearing the tasks, then opening the routine survey."""
+
+
 class CardHost(Coloured, Feedback, TaskMenus, Holds, Protocol):
     """What a task card uses."""
 
 
-class BoardHost(CardHost, HasBook, NewTasks, Protocol):
-    """What a gallery board uses (it makes cards and can start a new task)."""
+class BoardHost(CardHost, FreshStartHost, NewTasks, Protocol):
+    """What a gallery board uses (it makes cards, starts a new task, and can start fresh)."""
 
 
 class ChallengeHost(CardHost, HasBook, Protocol):
@@ -264,16 +278,6 @@ class ArcadeHost(HasBook, Coloured, Feedback, Protocol):
 
     def close_game(self) -> None:
         """Go back from a game to the Town Square's panels."""
-
-
-class SurveyVisits(Protocol):
-    """Opening the routine survey, and going back from it."""
-
-    def open_survey(self, key: str | None = None) -> None:
-        """Show the routine survey (all of it, or just question ``key``)."""
-
-    def close_survey(self) -> None:
-        """Go back from the routine survey to the Town Square's panels."""
 
 
 class RoutineHost(HasBook, Coloured, Feedback, NewTasks, SurveyVisits, Protocol):

@@ -318,10 +318,11 @@ class BrowseTests(ServiceTestCase):
 
     def test_default_tasks_suggest_some_for_every_question(self) -> None:
         self.assertEqual(self.book.tasks.catalogue_size(), len(CATALOGUE))
-        self.assertLess(len(CATALOGUE), 100, "a small set, not a big catalogue")
+        self.assertGreaterEqual(len(CATALOGUE), 200, "plenty to pick from on a wide screen")
         for question in QUESTIONS:
             ideas = [item for item in CATALOGUE if item.question == question.key]
-            self.assertGreaterEqual(len(ideas), 8, question.key)
+            self.assertGreaterEqual(len(ideas), 40, question.key)
+        self.assertEqual({skill for item in CATALOGUE for skill in item.skills}, set(Skill))
         titles = [item.title.casefold() for item in CATALOGUE]
         self.assertEqual(len(titles), len(set(titles)))
         self.assertTrue(any(item.starter for item in CATALOGUE))

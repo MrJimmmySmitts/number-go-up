@@ -1,5 +1,8 @@
 """A row of cards shown a page at a time (Qt), like a carousel.
 
+A stacking carousel puts its cards in columns as many cards tall as fit its
+height (up to :data:`MAX_ROWS`), so a tall panel shows more cards a page instead
+of stretching them.
 The page in focus sits in the middle; faded glimpses of the pages either side
 show at the edges, each with a slim full-height arrow bar. Dots underneath show which
 page is in view. The arrows, the dots, the faded edges and the mouse wheel all
@@ -29,6 +32,8 @@ PEEK = 64  # the least of each neighbouring page that shows at the edges
 BAR_WIDTH = 22  # the page-turning bars, as tall as the cards
 GLIDE_MS = 260
 WHEEL_NOTCH = 120
+CARD_HEIGHT = 130  # the least a stacked card is given; spare height is shared out
+MAX_ROWS = 4
 
 
 class _Fade(QWidget):
@@ -73,17 +78,26 @@ class _Rail(QScrollArea):
         event.accept()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
-        """Re-page for the new width."""
+        """Re-stack for the new height and re-page for the new width."""
         super().resizeEvent(event)
+        self._carousel.restack()
         self._carousel.relayout()
+
+
+def rows_for(height: int) -> int:
+    """Return how many rows of cards fit ``height`` pixels (at least one)."""
+    return max(1, min(MAX_ROWS, (height + SPACING) // (CARD_HEIGHT + SPACING)))
 
 
 class Carousel(QWidget):
     """A paged row. Add cards with :meth:`add`; they keep a fixed width."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        """Create an empty row."""
+    def __init__(self, parent: QWidget | None = None, *, stack: bool = False) -> None:
+        """Create an empty row; with ``stack``, cards stack in columns as tall as fit."""
         super().__init__(parent)
+        self._stack = stack
+        self.rows = 1
+        self._items: list[tuple[QWidget, bool]] = []
         self.rail = _Rail(self)
         self.inner = QWidget()
         self.inner.setObjectName("galleryInner")
@@ -126,14 +140,66 @@ class Carousel(QWidget):
         """Add ``widget`` at the end of the row (cards get the standard width)."""
         if card:
             widget.setFixedWidth(CARD_WIDTH)
-        self._row.insertWidget(self._row.count() - 1, widget)  # before the trailing stretch
+        self._items.append((widget, card))
+        self._place(widget, card)
         # Never shorter than its cards: a panel too small to show them whole is refused.
         need = max(widget.minimumHeight(), widget.minimumSizeHint().height())
         self.rail.setMinimumHeight(max(self.rail.minimumHeight(), need))
         self.relayout()
 
+    def _place(self, widget: QWidget, card: bool) -> None:
+        """Put ``widget`` at the end: in the last column if it's a card with room there."""
+        if not (card and self._stack):
+            self._row.insertWidget(self._row.count() - 1, widget)  # before the trailing stretch
+            return
+        columns = self._columns()
+        last = columns[-1] if columns else None
+        if last is None or last.layout().count() >= self.rows:  # type: ignore[union-attr]
+            last = QWidget()
+            last.setObjectName("galleryColumn")
+            last.setFixedWidth(CARD_WIDTH)
+            column = QVBoxLayout(last)
+            column.setContentsMargins(0, 0, 0, 0)
+            column.setSpacing(SPACING)
+            self._row.insertWidget(self._row.count() - 1, last)
+        last.layout().addWidget(widget)  # type: ignore[union-attr]
+
+    def _columns(self) -> list[QWidget]:
+        """Return the stacking columns, in order, while the last thing in the row is one."""
+        found = self._in_row()
+        return found if found and found[-1].objectName() == "galleryColumn" else []
+
+    def _in_row(self) -> list[QWidget]:
+        found = []
+        for index in range(self._row.count()):
+            item = self._row.itemAt(index)
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                found.append(widget)
+        return found
+
+    def restack(self) -> None:
+        """Stack the cards again if the height now fits a different number of rows."""
+        if not self._stack:
+            return
+        rows = rows_for(self.rail.viewport().height())
+        if rows == self.rows:
+            return
+        self.rows = rows
+        for widget, _card in self._items:
+            widget.setParent(None)  # type: ignore[call-overload]  # out of its old column
+        for old in self._in_row():
+            old.hide()
+            old.deleteLater()
+        while self._row.count() > 1:
+            self._row.takeAt(0)
+        for widget, card in self._items:
+            self._place(widget, card)
+            widget.show()
+
     def clear(self) -> None:
         """Remove everything from the row."""
+        self._items = []
         while self._row.count() > 1:
             item = self._row.takeAt(0)
             widget = item.widget() if item is not None else None
@@ -143,19 +209,13 @@ class Carousel(QWidget):
         self.relayout()
 
     def widgets(self) -> list[QWidget]:
-        """Return what's in the row, in order."""
-        found = []
-        for index in range(self._row.count()):
-            item = self._row.itemAt(index)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                found.append(widget)
-        return found
+        """Return what's in the row, in order (each card, not the columns holding them)."""
+        return [widget for widget, _card in self._items]
 
     def _widths(self) -> list[int]:
         return [
             w.maximumWidth() if w.minimumWidth() == w.maximumWidth() else w.sizeHint().width()
-            for w in self.widgets()
+            for w in self._in_row()
         ]
 
     # ----- pages -----
@@ -185,7 +245,7 @@ class Carousel(QWidget):
 
     def relayout(self) -> None:
         """Work the pages out again (after a resize, or the cards changing)."""
-        first = self.current * self.paging.per_page  # keep this card in view
+        first = self.current * self.paging.per_page  # keep this column in view
         view = self.rail.viewport().width()
         self.paging = plan(view, self._widths(), SPACING, PEEK)
         margin = self.paging.margin

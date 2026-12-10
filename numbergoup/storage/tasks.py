@@ -128,6 +128,14 @@ class TaskStore:
         with self._db.transaction() as connection:
             connection.execute("UPDATE tasks SET archived = 0 WHERE id = ?", (task_id,))
 
+    def archive_all_but(self, keep_id: int) -> int:
+        """Hide every task but ``keep_id`` (the journal's), keeping their XP; return how many."""
+        with self._db.transaction() as connection:
+            cursor = connection.execute(
+                "UPDATE tasks SET archived = 1 WHERE archived = 0 AND id != ?", (keep_id,)
+            )
+        return cursor.rowcount
+
     def archive_task(self, task_id: int) -> None:
         """Hide a task while keeping the XP it earned."""
         with self._db.transaction() as connection:

@@ -186,6 +186,24 @@ class TownSquareScreenTests(PhoneTestCase):
         self.host.sounds.play.assert_called_with("undo")
         self.assertEqual(self.host.shown, [("coin",)] * 2, "and back")
 
+    def test_rows_show_their_stats_and_the_character_shows_each_level(self) -> None:
+        import flet.canvas as cv
+
+        from numbergoup.domain.skills import Skill
+        from numbergoup.ui_mobile.views.hold import subtitle
+
+        today = self.companion.today()
+        self.assertEqual(set(present(today.stats)), set(Skill))
+        shown = texts(self.today.control)
+        for skill in Skill:
+            self.assertIn(f"{skill.short} 1", shown)
+        dishes = next(i for i in today.daily if i.title == DISHES)
+        self.assertTrue(dishes.skills)
+        self.assertIn(" ".join(skill.short for skill in dishes.skills), subtitle(dishes))
+        self.assertIn(dishes.category.glyph, shown, "its category's picture")
+        canvas = find(self.today.control, cv.Canvas)
+        self.assertTrue(canvas.shapes, "the emblems are drawn")
+
     def test_a_plain_completion_and_a_failed_one(self) -> None:
         from numbergoup.domain.progress import Outcome
         from numbergoup.ui_mobile.views.square_view import outcome_text

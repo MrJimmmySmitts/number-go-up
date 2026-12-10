@@ -21,8 +21,8 @@ from numbergoup.catalogue import guess_category
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES, describe_schedule
-from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
-from numbergoup.palette import rarity_colour, tint
+from numbergoup.domain.skills import DEFAULT_SKILL, Skill, ordered_skills, suggest_skills
+from numbergoup.palette import rarity_colour, stat_colour, tint
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.icons import dot_icon
 
@@ -47,7 +47,7 @@ def toggle_style(on: bool, colour: str, palette: Palette) -> str:
 
 
 class NewTaskDialog(QDialog):
-    """A small window for adding your own task: title, category, rarity, schedule."""
+    """A small window for adding your own task: title, category, rarity, stats, schedule."""
 
     def __init__(
         self, host: DialogHost, title: str = "", category: Category | None = None
@@ -64,6 +64,7 @@ class NewTaskDialog(QDialog):
         self.rarity = Rarity.COMMON
         self._category = category
         self.weekdays = 0
+        self._skills: tuple[Skill, ...] | None = None  # None: guessed from the title
 
         box = QVBoxLayout(self)
         box.setContentsMargins(18, 16, 18, 16)
@@ -84,6 +85,20 @@ class NewTaskDialog(QDialog):
         pickers.addWidget(self._rarity_button)
         pickers.addStretch(1)
         box.addLayout(pickers)
+
+        stats = QHBoxLayout()
+        stats.setSpacing(3)
+        stats.addWidget(self._named(QLabel("Trains"), "small"))
+        stats.addSpacing(4)
+        self._stat_buttons: dict[Skill, QPushButton] = {}
+        for skill in Skill:
+            button = QPushButton(skill.label)
+            button.setToolTip(f"{skill.label}: {skill.blurb}")
+            button.clicked.connect(functools.partial(self.toggle_skill, skill))
+            stats.addWidget(button)
+            self._stat_buttons[skill] = button
+        stats.addStretch(1)
+        box.addLayout(stats)
 
         days = QHBoxLayout()
         days.setSpacing(3)
@@ -133,6 +148,19 @@ class NewTaskDialog(QDialog):
         """Return the chosen category, or the one guessed from the title."""
         return self._category or guess_category(self.title_box.text())
 
+    def skills(self) -> tuple[Skill, ...]:
+        """Return the chosen stats, or the ones guessed from the title."""
+        if self._skills is not None:
+            return self._skills
+        return suggest_skills(self.title_box.text()) or (DEFAULT_SKILL,)
+
+    def toggle_skill(self, skill: Skill, _checked: bool = False) -> None:
+        """Turn a stat on or off (the last one stays on)."""
+        chosen = set(self.skills()) ^ {skill}
+        if chosen:
+            self._skills = ordered_skills(chosen)
+        self._paint()
+
     def toggle_day(self, bit: int, _checked: bool = False) -> None:
         """Turn a weekday on or off."""
         if self.weekdays == EVERY_DAY:
@@ -155,6 +183,11 @@ class NewTaskDialog(QDialog):
         self._rarity_button.setText(f"{self.rarity.label}  ▾")
         self._rarity_button.setIcon(dot_icon(colour))
         self._category_button.setText(f"{self.category().label}  ▾")
+        chosen_skills = self.skills()
+        for skill, button in self._stat_buttons.items():
+            button.setStyleSheet(
+                toggle_style(skill in chosen_skills, stat_colour(skill, palette), palette)
+            )
         for bit, button in self._day_buttons.items():
             chosen = bool(self.weekdays & bit) and self.weekdays != EVERY_DAY
             button.setStyleSheet(toggle_style(chosen, palette.primary, palette))
@@ -212,7 +245,7 @@ class NewTaskDialog(QDialog):
             book.tasks.add,
             self.title_box.text(),
             self.rarity,
-            suggest_skills(self.title_box.text()) or (DEFAULT_SKILL,),  # legacy, kept unseen
+            self.skills(),
             self.category(),
             self.weekdays,
         )

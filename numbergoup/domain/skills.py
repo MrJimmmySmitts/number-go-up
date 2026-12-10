@@ -1,13 +1,12 @@
-"""Legacy: the six stats tasks once trained, and guessing them from a title.
+"""The six stats tasks train, guessing them from a title, and sharing out XP.
 
-The stats are no longer shown or used: a task pays coin and XP by its rarity
-alone (see ``docs/town-square.md``). They're kept because every task still
-stores them, in the database and in what syncs, so older copies of the app keep
-working and the stats can come back in another form. New tasks still get them
-guessed from their titles, so nothing made now is left without.
+Each stat covers one area of daily life, and every task trains one or more. A
+completion's XP is shared evenly between its task's stats (:func:`split_xp`), so the
+stats always add up to the XP earned from tasks. Each stat levels up on its own;
+the games don't use them yet.
 
-Each stat covers one area of daily life. They were once the six D&D
-attributes; the values stored are still those first names.
+They were once the six D&D attributes; the values stored are still those first
+names, so older profiles and older copies of the app keep working.
 """
 
 from __future__ import annotations
@@ -112,6 +111,21 @@ def skills_to_text(skills: Iterable[Skill]) -> str:
 def skills_from_text(text: str) -> tuple[Skill, ...]:
     """Read skills stored by :func:`skills_to_text`."""
     return tuple(Skill(part) for part in text.split(",") if part)
+
+
+def split_xp(xp: int, skills: Iterable[Skill]) -> dict[Skill, int]:
+    """Share ``xp`` evenly between ``skills``, the first ones taking any remainder.
+
+    Args:
+        xp: The XP a completion earned.
+        skills: The stats its task trains; none at all gives everything to the default.
+
+    Returns:
+        Each stat's share, adding up to ``xp``, in the standard order.
+    """
+    chosen = ordered_skills(skills) or (DEFAULT_SKILL,)
+    share, left = divmod(xp, len(chosen))
+    return {skill: share + (1 if index < left else 0) for index, skill in enumerate(chosen)}
 
 
 def ordered_skills(skills: Iterable[Skill]) -> tuple[Skill, ...]:

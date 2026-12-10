@@ -24,6 +24,7 @@ from numbergoup.ui_mobile.views.board_view import (
     view_switch,
     waiting_row,
 )
+from numbergoup.ui_mobile.views.emblems import stat_chips
 from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.wording.coin import coin_text
@@ -157,6 +158,7 @@ class TownSquareScreen:
                         border_radius=4,
                     ),
                     ft.Text(summary_text(today), size=12, color=colours.muted),
+                    *([stat_chips(today.stats, colours)] if today.stats else []),
                 ],
                 spacing=8,
             ),

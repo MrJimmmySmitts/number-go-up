@@ -13,7 +13,13 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, weekday_bit
-from numbergoup.domain.skills import DEFAULT_SKILL, Skill, ordered_skills, suggest_skills
+from numbergoup.domain.skills import (
+    DEFAULT_SKILL,
+    Skill,
+    ordered_skills,
+    split_xp,
+    suggest_skills,
+)
 from numbergoup.domain.streaks import (
     current_streak,
     longest_streak,
@@ -219,7 +225,7 @@ class TaskService:
         """Add your own task; it is pinned to Daily tasks (or is a duty if given days)."""
         chosen = ordered_skills(skills)
         if not chosen:
-            raise UserError("Pick at least one skill for this task to train.")
+            raise UserError("Pick at least one stat for this task to train.")
         clean = clean_text(title, "A task")
         if any(task.title.casefold() == clean.casefold() for task in self._task_store.tasks()):
             raise UserError("That task is already in the catalogue. Search for it instead.")
@@ -250,7 +256,7 @@ class TaskService:
         bonus = streak_bonus(run_ending(logged, today - timedelta(days=1)))
         before = self._progress.snapshot()
         xp = with_bonus(task.rarity.xp, bonus)
-        self._log_store.set_log(task_id, today, {task.skills[0]: xp})  # stored by its first stat
+        self._log_store.set_log(task_id, today, split_xp(xp, task.skills))
         outcome = self._progress.outcome(before, xp, bonus, task.rarity, task)
         self._hub.notify(TOPIC_TASKS)
         return outcome
@@ -280,6 +286,13 @@ class TaskService:
         """Pin a task to Daily tasks, or unpin it."""
         self._change(task_id, starred=starred)
 
+    def set_skills(self, task_id: int, skills: Iterable[Skill]) -> None:
+        """Choose which stats a task trains from now on (past XP stays where it was)."""
+        chosen = ordered_skills(skills)
+        if not chosen:
+            raise UserError("A task trains at least one stat.")
+        self._change(task_id, skills=chosen)
+
     def set_category(self, task_id: int, category: Category) -> None:
         """Move a task to another category."""
         self._change(task_id, category=category)
@@ -291,6 +304,16 @@ class TaskService:
             raise UserError("The journal task can't be deleted.")
         self._task_store.archive_task(task_id)
         self._hub.notify(TOPIC_TASKS)
+
+    def clear_all(self) -> int:
+        """Remove every task (the journal stays), to start a new set; return how many went.
+
+        It works like :meth:`delete` for each: XP, levels, stats and Records keep what
+        the tasks earned, and the phone deletes them too at the next sync.
+        """
+        count = self._task_store.archive_all_but(self._task_store.journal_task().id)
+        self._hub.notify(TOPIC_TASKS)
+        return count
 
     def _change(self, task_id: int, **changes: Any) -> None:
         task = self._task(task_id)

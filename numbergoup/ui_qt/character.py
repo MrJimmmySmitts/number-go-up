@@ -1,4 +1,4 @@
-"""The character sheet: level, name, streak and XP (Qt)."""
+"""The character sheet: level, name, streak, XP and the stats' levels (Qt)."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from numbergoup.domain.progress import character_title
 from numbergoup.domain.settings import CHARACTER_NAME
 from numbergoup.palette import tint
+from numbergoup.ui_qt.stat_levels import StatLevels
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
 from numbergoup.ui_qt.widgets.level_badge import LevelBadge
 from numbergoup.ui_qt.widgets.pill import Pill
@@ -35,7 +36,7 @@ def named(widget: QLabel, name: str) -> QLabel:
 
 
 class CharacterStrip(QFrame):
-    """Level badge, name, streak and XP."""
+    """Level badge, name, streak and XP, with the stats' levels beside them."""
 
     def __init__(self, host: CharacterHost, parent: QWidget | None = None) -> None:
         """Build the strip; call :meth:`refresh` after XP changes."""
@@ -79,6 +80,8 @@ class CharacterStrip(QFrame):
         info.addLayout(bar_row)
         row.addLayout(info)
         row.addStretch(1)
+        self.stats = StatLevels(palette)
+        row.addWidget(self.stats)
 
         self._character_level: int | None = None
         self.refresh(animate=False)
@@ -105,6 +108,7 @@ class CharacterStrip(QFrame):
             f"  ·  {character.total:,} XP earned"
         )
         self._xp.setText(f"{character.into} / {character.needed} XP")
+        self.stats.show_levels(self._book.progress.stats())
         previous_level = self._character_level or character.level
         if animate:
             self._bar.glide_to(character.fraction, wrapped=character.level > previous_level)

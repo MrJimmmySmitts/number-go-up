@@ -34,6 +34,7 @@ from sealbox.keys import ScryptCost
 from numbergoup.catalogue import CATALOGUE
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.tasks import TaskState
 from numbergoup.palette import LIGHT
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
@@ -109,6 +110,10 @@ class QtBoardTests(unittest.TestCase):
     def status(self) -> str:
         return present(self.window._status).text()
 
+    def exact(self, title: str) -> TaskState:
+        """Return the task called ``title`` (a search also finds others like it)."""
+        return next(s for s in self.book.tasks.find(title) if s.task.title == title)
+
     def hold_until_full(self, card: TaskCard) -> None:
         """Press the card, jump the clock past its hold time, then let go."""
         QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
@@ -130,7 +135,7 @@ class QtBoardTests(unittest.TestCase):
         card = self.daily.cards()[0]
         title = card.task.title
         self.hold_until_full(card)
-        self.assertTrue(self.book.tasks.find(title)[0].done_today)
+        self.assertTrue(self.exact(title).done_today)
         self.assertNotIn(title, self.titles(self.daily))
         self.assertIn("1 done today", present(self.window.title_bar).info.text())
         done = [c.task.title for c in self.book.tasks.completed_today()]
@@ -252,8 +257,8 @@ class QtBoardTests(unittest.TestCase):
         with mock.patch.object(self.window, "new_task") as new_task:
             add.click()
         self.assertEqual(new_task.call_args.args[0], "zzqx juggling")
-        title = "Water the garden"
-        self.book.tasks.log(self.book.tasks.find(title)[0].task.id)
+        title = "Clean the oven"  # nothing else matches all its words
+        self.book.tasks.log(self.exact(title).task.id)
         present(self.daily._search).setText(title)
         self.daily._search_now()
         self.settle()
@@ -340,27 +345,25 @@ class QtBoardTests(unittest.TestCase):
     def test_task_menu_pins_and_schedules(self) -> None:
         from numbergoup.ui_qt.task_menu import build_task_menu
 
-        state = self.book.tasks.find("Water the garden")[0]
+        state = self.exact("Water the garden")
         menu = build_task_menu(self.window, state)
         labels = [a.text() for a in menu.actions() if a.text()]
         self.assertEqual(
             labels,
             ["Pin to Daily tasks" if not state.task.starred else "Unpin from Daily tasks",
-             "Schedule", "Rarity", "Category", "Rename…", "Delete from catalogue"],
+             "Schedule", "Rarity", "Stats", "Category", "Rename…", "Delete from catalogue"],
         )  # fmt: skip
         next(a for a in menu.actions() if "Daily tasks" in a.text()).trigger()
-        self.assertNotEqual(
-            self.book.tasks.find("Water the garden")[0].task.starred, state.task.starred
-        )
+        self.assertNotEqual(self.exact("Water the garden").task.starred, state.task.starred)
         schedule = of_type(next(a for a in menu.actions() if a.text() == "Schedule").menu(), QMenu)
         next(a for a in schedule.actions() if a.text() == "Every day").trigger()
-        self.assertTrue(self.book.tasks.find("Water the garden")[0].task.is_every_day)
+        self.assertTrue(self.exact("Water the garden").task.is_every_day)
 
     def test_task_menu_renames_deletes_and_undoes(self) -> None:
         from numbergoup.ui_qt import task_menu
         from numbergoup.ui_qt.task_menu import build_task_menu
 
-        state = self.book.tasks.find("Water the garden")[0]
+        state = self.exact("Water the garden")
         menu = build_task_menu(self.window, state)
         rename = next(a for a in menu.actions() if a.text() == "Rename…")
         with mock.patch.object(task_menu, "QInputDialog") as ask:

@@ -14,7 +14,7 @@ import functools
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QKeySequence, QResizeEvent, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -35,7 +35,15 @@ from numbergoup.ui_qt.style import set_kind
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import RoutineHost
 
-IDEA_COLUMNS = 3
+IDEA_WIDTH = 290  # pixels: a column of ideas for each this much width
+MAX_IDEA_COLUMNS = 5
+
+
+def idea_columns(width: int) -> int:
+    """Return how many columns of ideas fit ``width`` pixels (two to five)."""
+    return max(2, min(MAX_IDEA_COLUMNS, width // IDEA_WIDTH))
+
+
 WELCOME = (
     "A few questions to help you recall your routine. Each answer becomes a task, so the"
     " Town Square starts out with things you actually do."
@@ -61,6 +69,8 @@ class SurveyPage(QWidget):
         self.first_run = False
         self._added = Added()
         self._idea_buttons: dict[str, tuple[str, QPushButton]] = {}
+        self._idea_order: list[QPushButton] = []
+        self.idea_columns = 0
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -258,9 +268,10 @@ class SurveyPage(QWidget):
                 widget.hide()
                 widget.deleteLater()
         self._idea_buttons = {}
+        self._idea_order = []
         ideas = self.host.book.routine.ideas(self.question.key)
         self.ideas_heading.setVisible(bool(ideas))
-        for index, idea in enumerate(ideas):
+        for idea in ideas:
             button = QPushButton("")
             set_kind(button, kind="choice")
             button.setCheckable(True)
@@ -271,8 +282,24 @@ class SurveyPage(QWidget):
             else:
                 button.clicked.connect(functools.partial(self.toggle_idea, idea.title))
                 self._idea_buttons[idea.title.casefold()] = idea.title, button
-            self._ideas.addWidget(button, index // IDEA_COLUMNS, index % IDEA_COLUMNS)
+            self._idea_order.append(button)
+        self._place_ideas()
         self._paint_ideas()
+
+    def _place_ideas(self) -> None:
+        """Lay the ideas out in as many columns as the page's width fits."""
+        columns = idea_columns(self.width())
+        self.idea_columns = columns
+        for index, button in enumerate(self._idea_order):
+            self._ideas.addWidget(button, index // columns, index % columns)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Use more columns of ideas on a wider page."""
+        super().resizeEvent(event)
+        if idea_columns(self.width()) != self.idea_columns and self._idea_order:
+            for button in self._idea_order:
+                self._ideas.removeWidget(button)
+            self._place_ideas()
 
     def _paint_ideas(self) -> None:
         chosen = self.answers.titles()

@@ -34,6 +34,11 @@ class Category(str, Enum):
         """Return the name shown to the user."""
         return _CATEGORY_LABELS[self]
 
+    @property
+    def glyph(self) -> str:
+        """Return a small picture for it (an emoji), for a task card's corner."""
+        return _CATEGORY_GLYPHS[self]
+
     @classmethod
     def parse(cls, value: str) -> Category:
         """Read a stored category, treating anything unknown as ``OTHER``."""
@@ -66,6 +71,28 @@ _CATEGORY_LABELS = {
     Category.OTHER: "Other",
 }
 
+_CATEGORY_GLYPHS = {
+    Category.SELF_CARE: "\U0001f9fc",  # soap
+    Category.FITNESS: "\U0001f3c3",  # runner
+    Category.HOUSEWORK: "\U0001f9f9",  # broom
+    Category.COOKING: "\U0001f373",  # frying pan
+    Category.GARDEN: "\U0001f331",  # seedling
+    Category.PETS: "\U0001f43e",  # paw prints
+    Category.WORK: "\U0001f4bc",  # briefcase
+    Category.BUSINESS: "\U0001f4c8",  # chart going up
+    Category.LEARNING: "\U0001f393",  # mortarboard
+    Category.CODING: "\U0001f4bb",  # laptop
+    Category.CREATIVE: "\U0001f3a8",  # palette
+    Category.SOCIAL: "\U0001f46a",  # family
+    Category.MONEY: "\U0001f4b0",  # money bag
+    Category.ADMIN: "\U0001f4cb",  # clipboard
+    Category.MINDFULNESS: "\U0001f9d8",  # person in lotus position
+    Category.HOBBIES: "\U0001f3b2",  # die
+    Category.COMMUNITY: "\U0001f91d",  # handshake
+    Category.ADVENTURE: "\U0001f9ed",  # compass
+    Category.MAINTENANCE: "\U0001f527",  # wrench
+    Category.OTHER: "\u2728",  # sparkles
+}
 
 CATEGORY_KEYWORDS = {
     Category.SELF_CARE: (
