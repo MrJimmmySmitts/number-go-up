@@ -36,7 +36,7 @@ try:
     from numbergoup.ui_qt.character import CharacterStrip
     from numbergoup.ui_qt.gallery import board as board_module
     from numbergoup.ui_qt.gallery.board import GalleryBoard
-    from numbergoup.ui_qt.gallery.carousel import MAX_ROWS, Carousel, rows_for
+    from numbergoup.ui_qt.gallery.card_grid import GAP, CardGrid
     from numbergoup.ui_qt.gallery.task_card import TaskCard
     from numbergoup.ui_qt.routine.survey import SurveyPage, idea_columns
 except ImportError:  # no PySide6
@@ -113,35 +113,60 @@ class QtStatTests(unittest.TestCase):
         self.assertIn(Category.COOKING.glyph, labels)
         card.grab()  # paints the emblems without fault
 
-    def test_rows_fit_the_height(self) -> None:
-        self.assertEqual(rows_for(100), 1)
-        self.assertEqual(rows_for(268), 2)
-        self.assertEqual(rows_for(5000), MAX_ROWS)
+    def grid_of(self, count: int, width: int, height: int) -> tuple[CardGrid, list[QWidget]]:
+        """Return a shown grid of ``count`` blank cards, ``width`` by ``height``."""
+        grid = CardGrid(least_width=240, most_width=400, card_height=112)
+        self.addCleanup(grid.deleteLater)
+        cards = [QWidget() for _ in range(count)]
+        for card in cards:
+            grid.add(card)
+        grid.resize(width, height)
+        grid.show()
+        self.settle()
+        return grid, cards
 
-    def test_a_tall_carousel_stacks_its_cards_and_needs_fewer_pages(self) -> None:
-        carousel = Carousel(stack=True)
-        self.addCleanup(carousel.deleteLater)
-        cards = []
-        for _ in range(24):
-            card = QWidget()
-            card.setMinimumHeight(120)
-            cards.append(card)
-            carousel.add(card)
-        carousel.resize(900, 200)
-        carousel.show()
+    def test_a_grid_fills_its_width_evenly_with_no_space_left_at_the_side(self) -> None:
+        grid, cards = self.grid_of(5, 900, 300)
+        self.assertEqual(grid.columns, 3, "as many as fit at the least width")
+        width = grid.card_width()
+        self.assertEqual({card.width() for card in cards[:3]}, {width}, "one width for all")
+        right = cards[2].geometry().right() + 1
+        self.assertGreater(right, grid.area.width() - grid.columns, "the row reaches the edge")
+        self.assertEqual(cards[3].x(), 0, "the next row starts at the left")
+        self.assertEqual(cards[3].y(), cards[0].height() + GAP)
+        self.assertEqual(grid.pages, 1)
+
+    def test_a_grid_takes_as_many_rows_as_fit_and_pages_the_rest(self) -> None:
+        grid, cards = self.grid_of(24, 900, 300)
+        self.assertEqual(grid.rows, 2)
+        self.assertEqual(grid.pages, 4, "24 cards, 6 a page")
+        self.assertTrue(grid.ahead.isVisible())
+        self.assertFalse(grid.back.isEnabled(), "nothing before the first page")
+        showing = [card for card in cards if card.isVisible()]
+        self.assertEqual(showing, cards[:6])
+        grid.step(1)
+        self.assertEqual([card for card in cards if card.isVisible()], cards[6:12])
+        grid.resize(900, 700)
         self.settle()
-        short_pages = carousel.pages
-        self.assertEqual(carousel.rows, 1)
-        carousel.resize(900, 600)
-        self.settle()
-        self.assertGreater(carousel.rows, 1)
-        self.assertLess(carousel.pages, short_pages)
-        self.assertEqual(carousel.widgets(), cards, "every card, in order, after restacking")
+        self.assertGreater(grid.rows, 2)
+        self.assertLess(grid.pages, 4, "taller: fewer pages")
+        self.assertEqual(grid.widgets(), cards, "every card, in order")
+
+    def test_a_grid_squeezes_its_cards_into_a_short_panel_and_keeps_messages_apart(self) -> None:
+        grid, cards = self.grid_of(2, 900, 90)
+        self.assertLessEqual(cards[0].height(), grid.area.height(), "no card runs past the edge")
         message = QLabel("All done for today!")
-        carousel.add(message, card=False)
-        self.assertEqual(carousel.widgets()[-1], message)
-        carousel.clear()
-        self.assertEqual(carousel.widgets(), [])
+        grid.add(message, card=False)
+        self.assertEqual(grid.widgets()[-1], message)
+        self.assertEqual(grid.pages, 2, "a message takes a row of its own")
+        grid.clear()
+        self.assertEqual(grid.widgets(), [])
+        self.assertEqual(grid.pages, 1)
+
+    def test_the_character_puts_its_stats_under_it_when_there_is_no_room_beside(self) -> None:
+        strip = present(next(iter(self.window.findChildren(CharacterStrip)), None))
+        self.assertTrue(strip.side_by_side(1600))
+        self.assertFalse(strip.side_by_side(400))
 
     # ----- choosing stats -----
 
@@ -176,7 +201,8 @@ class QtStatTests(unittest.TestCase):
 
     def test_the_character_sheet_shows_each_stats_level(self) -> None:
         strip = present(next(iter(self.window.findChildren(CharacterStrip)), None))
-        self.assertEqual(strip.stats.labels[Skill.MIGHT].text(), "MGT 1")
+        self.assertEqual(strip.stats.labels[Skill.MIGHT].text(), "Might", "named in full")
+        self.assertEqual(strip.stats.levels[Skill.MIGHT].text(), "Lv 1")
         task = self.book.tasks.add("Lift heavy things", Rarity.LEGENDARY, [Skill.MIGHT])
         self.book.tasks.log(task.id)
         for _ in range(4):
@@ -184,8 +210,8 @@ class QtStatTests(unittest.TestCase):
             self.book.tasks.log(task.id)
         strip.refresh(animate=False)
         self.assertEqual(
-            strip.stats.labels[Skill.MIGHT].text(),
-            f"MGT {self.book.progress.stats()[Skill.MIGHT].level}",
+            strip.stats.levels[Skill.MIGHT].text(),
+            f"Lv {self.book.progress.stats()[Skill.MIGHT].level}",
         )
 
     # ----- starting fresh -----
@@ -251,12 +277,16 @@ class QtStatTests(unittest.TestCase):
         self.window.open_survey("every_day")
         self.settle()
         page = present(next(iter(self.window.findChildren(SurveyPage)), None))
+        # The window's layout may give the page a little more or less than asked (fonts
+        # differ between systems), so check against the width it really has.
         page.resize(1400, 800)
         self.settle()
-        self.assertEqual(page.idea_columns, idea_columns(1400))
+        wide = page.idea_columns
+        self.assertEqual(wide, idea_columns(page.width()))
         page.resize(600, 800)
         self.settle()
-        self.assertEqual(page.idea_columns, 2)
+        self.assertEqual(page.idea_columns, idea_columns(page.width()))
+        self.assertLessEqual(page.idea_columns, wide, "narrower: no more columns")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,9 @@
 """One task tile (Qt): press and hold to complete it.
 
-It shows the task's rarity and title, its stats' emblems filling the middle, and its
-rewards, with its category's picture in the corner.
+A card in Material 3's list style: a tile on the left with the stats' emblems on the
+first stat's tint (what it trains, at a glance), and beside it the rarity, the title,
+the rewards and the category's picture. Every card in a grid is the same size
+(:data:`CARD_HEIGHT`, between :data:`LEAST_WIDTH` and :data:`MOST_WIDTH` wide).
 """
 
 from __future__ import annotations
@@ -13,11 +15,21 @@ from PySide6.QtGui import QContextMenuEvent, QEnterEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 from sketchkit.palette import mix
 
+from numbergoup.design import (
+    BODY_MEDIUM,
+    CORNER_M,
+    LABEL_SMALL,
+    SPACE_M,
+    SPACE_S,
+    SPACE_XS,
+    TITLE_SMALL,
+    roles,
+)
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import describe_schedule
 from numbergoup.domain.tasks import TaskState
 from numbergoup.games.coin import coin_for
-from numbergoup.palette import rarity_colour, tint
+from numbergoup.palette import rarity_colour, stat_colour, tint
 from numbergoup.ui_qt.widgets.emblem_view import EmblemView
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 from numbergoup.ui_qt.widgets.pill import Pill
@@ -25,6 +37,15 @@ from numbergoup.wording.coin import coin_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CardHost
+
+LEAST_WIDTH = 248
+"""The narrowest a card gets before its row takes one card fewer."""
+MOST_WIDTH = 400
+"""The widest a card gets, however wide its row."""
+CARD_HEIGHT = 112
+"""Every card's height: the tile, and room for a two-line title."""
+TILE = 64
+"""The emblems' tile, square."""
 
 
 class TaskCard(QFrame):
@@ -62,69 +83,92 @@ class TaskCard(QFrame):
         self.setObjectName("taskcard")
         self.setStyleSheet(
             f"QFrame#taskcard {{ background: {rest}; border: 1px solid {outline};"
-            f" border-radius: 14px; }}"
+            f" border-radius: {CORNER_M}px; }}"
             f" QFrame#taskcard:hover {{ background: {palette.hover}; }}"
         )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setMinimumHeight(126)
 
-        box = QVBoxLayout(self)
-        box.setContentsMargins(10, 8, 10, 8)
-        box.setSpacing(3)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
+        row.setSpacing(SPACE_M)
+        # The leading tile: what the task trains, on its first stat's tint.
+        lead = stat_colour(self.task.skills[0], palette) if self.task.skills else colour
+        tile = QFrame()
+        tile.setObjectName("emblemTile")
+        tile.setFixedSize(TILE, TILE)
+        ground = palette.track if finished or locked else tint(lead, palette)
+        tile.setStyleSheet(
+            f"QFrame#emblemTile {{ background: {ground}; border-radius: {CORNER_M}px; }}"
+        )
+        inside = QVBoxLayout(tile)
+        inside.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
+        self.emblems = EmblemView(palette, self.task.skills, faded=bool(finished or locked))
+        inside.addWidget(self.emblems)
+        row.addWidget(tile, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        text = QVBoxLayout()
+        text.setContentsMargins(0, 0, 0, 0)
+        text.setSpacing(SPACE_XS)
         top = QHBoxLayout()
-        top.setSpacing(5)
+        top.setSpacing(SPACE_S)
         if badge is not None:
-            text, tone = badge
-            top.addWidget(Pill(text, tone, tint(tone, palette)))
+            label, tone = badge
+            top.addWidget(Pill(label, tone, tint(tone, palette)))
         tag = self.task.rarity.label.upper()
         if self.task.starred and badge is None:
             tag = "★ " + tag
         rarity = QLabel(tag)
-        rarity.setStyleSheet(f"color: {colour}; font-size: 8pt; font-weight: 700;")
+        rarity.setStyleSheet(
+            f"color: {colour}; font-size: {LABEL_SMALL.size}px; font-weight: 700;"
+        )
         # Give way (clip) when a badge needs the room: the outline and title show rarity too.
         rarity.setMinimumWidth(1)
         rarity.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         top.addWidget(rarity, 1)
         if state.streak >= 2:
             streak = QLabel(f"▲{state.streak}")
-            streak.setStyleSheet(f"color: {palette.amber}; font-size: 8pt; font-weight: 700;")
+            streak.setStyleSheet(
+                f"color: {palette.amber}; font-size: {LABEL_SMALL.size}px; font-weight: 700;"
+            )
             top.addWidget(streak)
         self.orb = HoldOrb(palette, colour, done=finished)
         top.addWidget(self.orb)
-        box.addLayout(top)
+        text.addLayout(top)
 
         title_colour = palette.text if self.task.rarity is Rarity.COMMON else colour
         title = QLabel(self.task.title)
         title.setWordWrap(True)
         title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        title.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
         strike = " text-decoration: line-through;" if finished else ""
         title.setStyleSheet(
-            f"color: {palette.faint if finished or locked else title_colour};"
-            f" font-weight: 600;{strike}"
+            f"color: {palette.muted if finished or locked else title_colour};"
+            f" font-size: {TITLE_SMALL.size}px; font-weight: {TITLE_SMALL.weight};{strike}"
         )
-        box.addWidget(title)
-        self.emblems = EmblemView(palette, self.task.skills, faded=bool(finished or locked))
-        box.addWidget(self.emblems, 1)
+        text.addWidget(title, 1)
 
         bottom = QHBoxLayout()
-        bottom.setSpacing(3)
-        for text, tone in (
-            (f"+{state.reward} XP", palette.primary),
+        bottom.setSpacing(SPACE_XS)
+        for words, tone in (
+            (f"+{state.reward} XP", roles(palette).accent_text),
             (coin_text(coin_for(self.task.rarity)), palette.amber),
         ):
             bottom.addWidget(
                 Pill(
-                    text,
-                    palette.faint if finished else tone,
+                    words,
+                    palette.muted if finished else tone,
                     palette.track if finished else tint(tone, palette),
                 )
             )
         bottom.addStretch(1)
         glyph = QLabel(self.task.category.glyph)
         glyph.setToolTip(self.task.category.label)
-        glyph.setStyleSheet("font-size: 11pt;" + (" color: gray;" if finished else ""))
+        glyph.setStyleSheet(
+            f"font-size: {BODY_MEDIUM.size}px;" + (" color: gray;" if finished else "")
+        )
         bottom.addWidget(glyph)
-        box.addLayout(bottom)
+        text.addLayout(bottom)
+        row.addLayout(text, 1)
 
     @property
     def done(self) -> bool:

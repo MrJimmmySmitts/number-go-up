@@ -110,8 +110,11 @@ the Town Square gives it.
 - **Grids of cards** fill rows from the left, and the cards widen to share the row's
   width evenly, between a smallest and a largest width. They keep one height. A grid
   pages or scrolls only when the cards really overflow.
-- **Content sizes to itself.** A panel taller than its content leaves the space below
-  it, it doesn't stretch its parts apart to fill it.
+- **Content sizes to itself.** A panel taller than its content keeps its parts
+  together (at the top, or centred as one group), it doesn't stretch them apart to
+  fill it. Side-by-side groups stack when there isn't room for both.
+- **Cards** follow Material 3's list style: a leading tile (the stats' emblems, a
+  game's icon) and the text beside it, so the picture and the words balance.
 - **Targets.** Anything clickable is at least 32 px on the desktop and 48 px on the
   phone, in each direction.
 

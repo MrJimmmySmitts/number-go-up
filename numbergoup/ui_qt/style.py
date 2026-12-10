@@ -72,6 +72,7 @@ def stylesheet(palette: Palette) -> str:
     QLabel#faint {{ color: {p.muted}; font-size: 9pt; }}
     QLabel#tiny {{ color: {p.muted}; font-size: {SMALLEST_TEXT}px; font-weight: 700; }}
     QLabel#strong {{ font-weight: 600; }}
+    QLabel#cardTitle {{ font-size: 14px; font-weight: 600; }}
     QLabel#status {{ color: {p.muted}; font-size: 9pt; }}
     QLabel#status[error="true"] {{ color: {p.red}; }}
     QLabel#name:hover {{ color: {r.accent_text}; }}
@@ -95,12 +96,13 @@ def stylesheet(palette: Palette) -> str:
     QPushButton[kind="arrow"]:hover {{ background: {p.hover}; }}
     QPushButton[kind="secondary"][size="small"] {{ padding: 5px 10px; font-size: 9pt; }}
     QScrollArea, QWidget#galleryInner {{ background: transparent; }}
-    QWidget#galleryFade {{ background: {rgba(p.surface, 0.62)}; }}
-    QPushButton#carouselArrow {{
-        background: {p.surface}; color: {r.accent_text}; border: 1px solid {p.border};
-        border-radius: 8px; padding: 0; font-size: 15pt; font-weight: 600;
+    QPushButton#gridArrow {{
+        background: transparent; color: {r.accent_text}; border: 1px solid {p.border};
+        border-radius: 8px; padding: 0 12px; min-height: 24px; font-size: 16px;
+        font-weight: 600;
     }}
-    QPushButton#carouselArrow:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
+    QPushButton#gridArrow:hover {{ background: {p.hover}; border: 1px solid {p.primary}; }}
+    QPushButton#gridArrow:disabled {{ color: {p.faint}; }}
     QPushButton#pageDot {{ background: {p.border}; border: none; border-radius: 4px; padding: 0; }}
     QPushButton#pageDot:hover {{ background: {p.faint}; }}
     QPushButton#slotNotice {{
@@ -233,8 +235,7 @@ def games_stylesheet(p: Palette) -> str:
     QFrame#roomCard[built="true"]:hover, QFrame#roomCard[built="true"]:focus {{
         background: {p.primary_soft}; border: 2px solid {p.primary};
     }}
-    QLabel#roomChevron {{ color: {r.accent_text}; font-size: 20pt; font-weight: 700; }}
-    QLabel#roomIcon {{ font-size: 16pt; border-radius: 11px; }}
+    QLabel#roomIcon {{ font-size: 24px; border-radius: 12px; }}
     QLabel#built {{ color: {p.green}; font-weight: 600; }}
     QProgressBar#growth {{
         background: {p.track}; border: none; border-radius: 4px; max-height: 8px;

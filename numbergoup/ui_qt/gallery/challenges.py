@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from numbergoup.ui_qt.gallery.carousel import Carousel
-from numbergoup.ui_qt.gallery.task_card import TaskCard
+from numbergoup.design import SPACE_L, SPACE_M, SPACE_XL
+from numbergoup.ui_qt.gallery.card_grid import CardGrid
+from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, LEAST_WIDTH, MOST_WIDTH, TaskCard
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
@@ -21,7 +22,7 @@ NONE_YET = (
 
 
 class ChallengeStrip(QFrame):
-    """Today's challenges as a carousel of cards, with a button for a new set."""
+    """Today's challenges as a grid of cards, with a button for a new set."""
 
     def __init__(self, host: ChallengeHost, parent: QWidget | None = None) -> None:
         """Build the strip; call :meth:`refresh` after tasks change."""
@@ -29,10 +30,12 @@ class ChallengeStrip(QFrame):
         self.host = host
         self.book = host.book
         self.setObjectName("card")
-        self.gallery = Carousel(stack=True)
+        self.gallery = CardGrid(
+            least_width=LEAST_WIDTH, most_width=MOST_WIDTH, card_height=CARD_HEIGHT
+        )
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 12, 18, 12)
-        box.setSpacing(8)
+        box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
+        box.setSpacing(SPACE_M)
         top = QHBoxLayout()
         top.setSpacing(8)
         self._top = top
@@ -41,7 +44,7 @@ class ChallengeStrip(QFrame):
         top.addWidget(heading)
         self._heading = heading
         self._subtitle = QLabel("")
-        self._subtitle.setObjectName("faint")
+        self._subtitle.setObjectName("small")
         top.addWidget(self._subtitle)
         top.addStretch(1)
         reroll = QPushButton("⟳ New set")
@@ -83,9 +86,9 @@ class ChallengeStrip(QFrame):
             self.gallery.add(TaskCard(self.host, state))
         if not states:
             message = QLabel(ALL_DONE if picks else NONE_YET)
-            message.setObjectName("faint")
+            message.setObjectName("small")
             self.gallery.add(message, card=False)
-        self.gallery.show_page(page, glide=False)
+        self.gallery.show_page(page)
 
     def _reroll(self) -> None:
         if self.host.call(self.book.challenges.reroll) is not None:

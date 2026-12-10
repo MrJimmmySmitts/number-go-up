@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtGui import QMouseEvent, QResizeEvent
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QFrame,
     QHBoxLayout,
     QInputDialog,
@@ -15,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_L, SPACE_S, SPACE_XL, SPACE_XS, TITLE_MEDIUM
 from numbergoup.domain.progress import character_title
 from numbergoup.domain.settings import CHARACTER_NAME
 from numbergoup.palette import tint
@@ -27,6 +29,10 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CharacterHost
 
 DEFAULT_NAME = "Adventurer"
+BADGE = 64
+"""The level badge's size."""
+BAR_WIDTH = 240
+"""The XP bar's width."""
 
 
 def named(widget: QLabel, name: str) -> QLabel:
@@ -36,7 +42,7 @@ def named(widget: QLabel, name: str) -> QLabel:
 
 
 class CharacterStrip(QFrame):
-    """Level badge, name, streak and XP, with the stats' levels beside them."""
+    """Level badge, name, streak and XP, with the stats' levels beside them (or under them)."""
 
     def __init__(self, host: CharacterHost, parent: QWidget | None = None) -> None:
         """Build the strip; call :meth:`refresh` after XP changes."""
@@ -46,49 +52,81 @@ class CharacterStrip(QFrame):
         palette = host.colours
         self.setObjectName("card")
 
-        row = QHBoxLayout(self)
-        row.setAlignment(Qt.AlignmentFlag.AlignVCenter)  # centred when its panel is tall
-        row.setContentsMargins(18, 12, 18, 12)
-        row.setSpacing(12)
-        self._badge = LevelBadge(palette)
-        row.addWidget(self._badge)
+        # Two groups, each its own size, side by side (stacked when the panel is narrow),
+        # and centred as groups in a tall panel instead of stretched apart.
+        self._row = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        self._row.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
+        self._row.setSpacing(SPACE_XL)
 
+        identity = QWidget()
+        who = QHBoxLayout(identity)
+        who.setContentsMargins(0, 0, 0, 0)
+        who.setSpacing(SPACE_L)
+        self._badge = LevelBadge(palette, size=BADGE)
+        who.addWidget(self._badge, 0, Qt.AlignmentFlag.AlignVCenter)
         info = QVBoxLayout()
-        info.setSpacing(2)
+        info.setContentsMargins(0, 0, 0, 0)
+        info.setSpacing(SPACE_XS)
         name_row = QHBoxLayout()
-        name_row.setSpacing(8)
+        name_row.setSpacing(SPACE_S)
         self._name = named(QLabel(), "name")
-        self._name.setStyleSheet("font-size: 13pt; font-weight: 600;")
+        self._name.setStyleSheet(f"font-size: {TITLE_MEDIUM.size}px; font-weight: 600;")
         self._name.setCursor(Qt.CursorShape.PointingHandCursor)
         self._name.setToolTip("Click to rename your character")
         self._name.installEventFilter(self)
         name_row.addWidget(self._name)
         self._streak = Pill("", palette.amber, tint(palette.amber, palette))
-        name_row.addWidget(self._streak)
+        name_row.addWidget(self._streak, 0, Qt.AlignmentFlag.AlignVCenter)
         name_row.addStretch(1)
         info.addLayout(name_row)
         self._title = named(QLabel(), "small")
         info.addWidget(self._title)
+        info.addSpacing(SPACE_XS)
         bar_row = QHBoxLayout()
-        bar_row.setSpacing(8)
-        self._bar = GlideBar(palette.primary, palette.border, width=160, height=7)
-        self._bar.setFixedWidth(160)
-        bar_row.addWidget(self._bar, alignment=Qt.AlignmentFlag.AlignVCenter)
+        bar_row.setSpacing(SPACE_S)
+        self._bar = GlideBar(palette.primary, palette.border, width=BAR_WIDTH, height=8)
+        self._bar.setFixedWidth(BAR_WIDTH)
+        bar_row.addWidget(self._bar, 0, Qt.AlignmentFlag.AlignVCenter)
         self._xp = named(QLabel(), "tiny")
         bar_row.addWidget(self._xp)
         bar_row.addStretch(1)
         info.addLayout(bar_row)
-        row.addLayout(info)
-        row.addStretch(1)
+        who.addLayout(info)
+        self._identity = identity
+        self._row.addWidget(identity, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._row.addStretch(1)
         self.stats = StatLevels(palette)
-        row.addWidget(self.stats)
+        self._row.addWidget(self.stats, 0, Qt.AlignmentFlag.AlignVCenter)
 
         self._character_level: int | None = None
         self.refresh(animate=False)
 
     def fit_to(self, *, short: bool, narrow: bool) -> None:
-        """Fit any size: it's one row tall and narrow already."""
+        """Fit any size: the strip chooses side by side or stacked by its own width."""
         del short, narrow
+
+    def side_by_side(self, width: int) -> bool:
+        """Return whether the character and the stats fit side by side in ``width``."""
+        margins = self._row.contentsMargins()
+        need = (
+            self._identity.sizeHint().width()
+            + self._row.spacing()
+            + self.stats.sizeHint().width()
+            + margins.left()
+            + margins.right()
+        )
+        return width >= need
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Stack the stats under the character when there isn't room beside it."""
+        super().resizeEvent(event)
+        direction = (
+            QBoxLayout.Direction.LeftToRight
+            if self.side_by_side(event.size().width())
+            else QBoxLayout.Direction.TopToBottom
+        )
+        if self._row.direction() != direction:
+            self._row.setDirection(direction)
 
     def refresh(self, *, animate: bool = True) -> None:
         """Show the latest levels and streak, gliding the bars if ``animate``."""

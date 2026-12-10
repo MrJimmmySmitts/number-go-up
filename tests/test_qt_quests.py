@@ -88,11 +88,13 @@ class SideQuestsWindowTests(unittest.TestCase):
 
     def test_each_card_is_a_button_and_fits_inside_the_panel(self) -> None:
         panel = present(self.window.panels).quests[0]
-        view = panel.gallery.rail.viewport()
+        view = panel.gallery.area
         for card in panel.cards:
             self.assertEqual(card.cursor().shape(), Qt.CursorShape.PointingHandCursor)
-            self.assertTrue(card.chevron.isVisibleTo(card), "a chevron says it opens")
             self.assertEqual(card.focusPolicy(), Qt.FocusPolicy.StrongFocus)
+        showing = [card for card in panel.cards if card.isVisible()]
+        self.assertTrue(showing, "a page of games shows")
+        for card in showing:
             self.assertLessEqual(card.height(), view.height(), card.cabinet.label)
             self.assertTrue(card.note.isVisible(), "the record shows, not cut off")
         self.window.set_unlocked(True)

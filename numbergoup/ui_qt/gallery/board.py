@@ -19,12 +19,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_L, SPACE_M, SPACE_S, SPACE_XL, roles
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.palette import rarity_colour
-from numbergoup.ui_qt.gallery.carousel import Carousel
-from numbergoup.ui_qt.gallery.task_card import TaskCard
+from numbergoup.ui_qt.gallery.card_grid import CardGrid
+from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, LEAST_WIDTH, MOST_WIDTH, TaskCard
 from numbergoup.ui_qt.start_fresh import start_fresh
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.icons import dot_icon
@@ -61,10 +62,12 @@ class GalleryBoard(QFrame):
                 self._category = Category(stored["category"]) if stored.get("category") else None
                 self._rarity = Rarity(stored["rarity"]) if stored.get("rarity") else None
 
-        self.gallery = Carousel(stack=True)
+        self.gallery = CardGrid(
+            least_width=LEAST_WIDTH, most_width=MOST_WIDTH, card_height=CARD_HEIGHT
+        )
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 12, 18, 12)
-        box.setSpacing(8)
+        box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
+        box.setSpacing(SPACE_M)
         top = QHBoxLayout()
         top.setSpacing(8)
         self._top = top
@@ -73,7 +76,7 @@ class GalleryBoard(QFrame):
         top.addWidget(heading)
         self._heading = heading
         self._subtitle = QLabel("")
-        self._subtitle.setObjectName("faint")
+        self._subtitle.setObjectName("small")
         top.addWidget(self._subtitle)
         top.addStretch(1)
         if kind == self.DAILY:
@@ -106,7 +109,7 @@ class GalleryBoard(QFrame):
     def _build_filters(self) -> QHBoxLayout:
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(6)
+        row.setSpacing(SPACE_S)
         search = QLineEdit()
         search.setPlaceholderText(f"Search {self.book.tasks.catalogue_size()} tasks…")
         search.setClearButtonEnabled(True)
@@ -144,7 +147,7 @@ class GalleryBoard(QFrame):
             self._fill_duties()
         if self._search is not None:
             self._search.setPlaceholderText(f"Search {self.book.tasks.catalogue_size()} tasks…")
-        self.gallery.show_page(page, glide=False)
+        self.gallery.show_page(page)
 
     def cards(self) -> list[TaskCard]:
         """Return the cards showing now."""
@@ -207,7 +210,7 @@ class GalleryBoard(QFrame):
             name = WEEKDAY_NAMES[duty.day.weekday()].upper()
             locked = None
             if duty.day == today:
-                badge = ("TODAY", palette.primary)
+                badge = ("TODAY", roles(palette).accent_text)
             elif duty.day > today:
                 badge = (name, palette.muted)
                 locked = f"is due {duty.day:%A}"
@@ -219,9 +222,10 @@ class GalleryBoard(QFrame):
     def _message(self, text: str, *, add_text: str = "") -> None:
         holder = QWidget()
         box = QVBoxLayout(holder)
-        box.setContentsMargins(4, 18, 14, 0)
+        box.setContentsMargins(0, SPACE_S, 0, 0)
+        box.setSpacing(SPACE_S)
         label = QLabel(text)
-        label.setObjectName("faint")
+        label.setObjectName("small")
         box.addWidget(label)
         if add_text:
             add = self._button(
@@ -249,7 +253,7 @@ class GalleryBoard(QFrame):
 
     def _search_now(self) -> None:
         self._search_timer.stop()
-        self.gallery.show_page(0, glide=False)
+        self.gallery.show_page(0)
         self.refresh()
 
     def _save_filters(self) -> None:

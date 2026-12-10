@@ -1,12 +1,11 @@
 """A side quest's card: a game's icon, what it's about and its record; the card is the way in.
 
 The whole card is the button: a click (or Enter or Space once it has focus)
-opens the game. It shows it can be pressed with a pointing hand, a chevron by
-its name and a highlight on hover and focus. A game that hasn't been built yet
-says it's coming, and can't be pressed.
-
-The card fits the height the Side Quests panel gives it: the blurb gives way
-(clipped) rather than the card growing past the panel's edge.
+opens the game. It shows it can be pressed with a pointing hand and a highlight
+on hover and focus. A game that hasn't been built yet says it's coming, and
+can't be pressed. Its icon sits on a tile on the left, its name, what it's about
+and its record beside it; the blurb gives way (clipped) rather than the card
+growing.
 """
 
 from __future__ import annotations
@@ -17,6 +16,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+from numbergoup.design import CORNER_M, SPACE_M, SPACE_XS
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf import COMING, OWN_PAGES, built
 from numbergoup.ui_qt.style import rgba, set_kind
@@ -26,8 +26,13 @@ if TYPE_CHECKING:
     from numbergoup.games.arcade.scores import Scores
     from numbergoup.ui_qt.host import QuestsHost
 
-ICON_SIZE = 34
-CHEVRON = "›"
+ICON_SIZE = 48
+LEAST_WIDTH = 248
+"""The narrowest a card gets before its row takes one card fewer."""
+MOST_WIDTH = 400
+"""The widest a card gets."""
+CARD_HEIGHT = 104
+"""Every card's height: the name, two lines of what it's about, and its record."""
 PRESS_KEYS = frozenset({Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space})
 
 
@@ -43,55 +48,40 @@ class QuestCard(QFrame):
         self._pressed = False
         self.setObjectName("roomCard")
         set_kind(self, built=self.ready)
-        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
         if self.ready:
             self.setAttribute(Qt.WidgetAttribute.WA_Hover)
             self.setCursor(Qt.CursorShape.PointingHandCursor)
             self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setToolTip(f"Play {cabinet.label}" if self.ready else f"{cabinet.label}: {COMING}.")
         colour = host.colours.primary
-        box = QVBoxLayout(self)
-        box.setContentsMargins(12, 8, 12, 8)
-        box.setSpacing(4)
-
-        top = QHBoxLayout()
-        top.setSpacing(10)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
+        row.setSpacing(SPACE_M)
         icon = QLabel(GAME_ICONS[cabinet])
         icon.setObjectName("roomIcon")
         icon.setFixedSize(ICON_SIZE, ICON_SIZE)
         icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon.setStyleSheet(f"background: {rgba(colour, 0.16)};")
-        top.addWidget(icon)
-        top.addStretch(1)
-        self.chevron = QLabel(CHEVRON)
-        self.chevron.setObjectName("roomChevron")
-        self.chevron.setVisible(self.ready)
-        top.addWidget(self.chevron)
-        box.addLayout(top)
-        name = QLabel(cabinet.label)  # a line of its own: beside the icon, long names were cut
-        name.setObjectName("heading")
-        box.addWidget(name)
+        icon.setStyleSheet(f"background: {rgba(colour, 0.16)}; border-radius: {CORNER_M}px;")
+        row.addWidget(icon, 0, Qt.AlignmentFlag.AlignTop)
 
+        text = QVBoxLayout()
+        text.setContentsMargins(0, 0, 0, 0)
+        text.setSpacing(SPACE_XS)
+        name = QLabel(cabinet.label)
+        name.setObjectName("cardTitle")
+        text.addWidget(name)
         blurb = QLabel(cabinet.blurb)
         blurb.setObjectName("small")
         blurb.setWordWrap(True)
         blurb.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         blurb.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
-        box.addWidget(blurb, 1)
-
+        text.addWidget(blurb, 1)
         self.note = QLabel(COMING)
-        self.note.setObjectName("faint")
-        box.addWidget(self.note)
+        self.note.setObjectName("small")
+        text.addWidget(self.note)
+        row.addLayout(text, 1)
         for label in self.findChildren(QLabel):  # presses reach the card
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-
-    def hasHeightForWidth(self) -> bool:  # noqa: N802 - Qt's name
-        """Say no, so the scrolling row fits the card to its height, not its text's.
-
-        Its wrapped labels would otherwise ask for their full height, and the
-        row (a :class:`~PySide6.QtWidgets.QScrollArea`) would grow past the panel.
-        """
-        return False
 
     def open_game(self) -> None:
         """Open the game, if it's built."""

@@ -155,8 +155,8 @@ class QtBoardTests(unittest.TestCase):
     def test_the_cards_turn_a_page_at_a_time(self) -> None:
         gallery = self.daily.gallery
         self.assertGreater(gallery.pages, 1)
-        back, forward = gallery.arrows
-        self.assertFalse(back.isVisibleTo(gallery), "nothing before the first page")
+        back, forward = gallery.back, gallery.ahead
+        self.assertFalse(back.isEnabled(), "nothing before the first page")
         self.assertTrue(forward.isVisibleTo(gallery))
         # Dots or a count, depending on how many pages fit (fonts change that).
         dots = gallery.dots
@@ -167,17 +167,16 @@ class QtBoardTests(unittest.TestCase):
 
         forward.click()
         self.assertEqual(gallery.current, 1)
-        self.assertTrue(back.isVisibleTo(gallery))
-        self.settle(0.4)  # the glide
-        first = self.daily.cards()[gallery.paging.per_page]
-        place = first.mapTo(gallery.rail.viewport(), QPoint(0, 0)).x()
-        self.assertEqual(place, gallery.paging.margin, "the page's first card sits in focus")
+        self.assertTrue(back.isEnabled())
+        per_page = gallery.columns * gallery.rows
+        cards = self.daily.cards()
+        self.assertTrue(cards[per_page].isVisible(), "the next page's first card shows")
+        self.assertEqual(cards[per_page].pos(), QPoint(0, 0), "at the top left")
+        self.assertFalse(cards[0].isVisible(), "the first page's cards are put away")
 
         gallery.dots.chosen.emit(0)  # a dot clicked
         self.assertEqual(gallery.current, 0)
-        gallery.fades[1].setVisible(True)
-        QTest.mouseClick(gallery.fades[1], Qt.MouseButton.LeftButton)
-        self.assertEqual(gallery.current, 1, "clicking the faded next page turns to it")
+        self.assertTrue(cards[0].isVisible())
 
     def test_the_wheel_turns_pages_and_refreshing_keeps_the_page(self) -> None:
         gallery = self.daily.gallery
@@ -193,7 +192,7 @@ class QtBoardTests(unittest.TestCase):
                 Qt.ScrollPhase.NoScrollPhase,
                 False,
             )
-            gallery.rail.wheelEvent(event)
+            gallery.area.wheelEvent(event)
 
         wheel(1)
         self.assertEqual(gallery.current, 1)
