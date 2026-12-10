@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     from PySide6.QtWidgets import QApplication, QLabel, QMenu, QMessageBox, QWidget
-    from qt_fakes import choosing, qt_app
+    from qt_fakes import qt_app
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -34,7 +34,6 @@ from numbergoup.service.book import Book
 try:
     from numbergoup.ui_qt import start_fresh as fresh_module
     from numbergoup.ui_qt.character import CharacterStrip
-    from numbergoup.ui_qt.gallery import board as board_module
     from numbergoup.ui_qt.gallery.board import GalleryBoard
     from numbergoup.ui_qt.gallery.card_grid import GAP, CardGrid
     from numbergoup.ui_qt.gallery.task_card import TaskCard
@@ -168,6 +167,30 @@ class QtStatTests(unittest.TestCase):
         self.assertTrue(strip.side_by_side(1600))
         self.assertFalse(strip.side_by_side(400))
 
+    def test_the_character_fills_a_wide_panel(self) -> None:
+        from PySide6.QtCore import QSize
+        from PySide6.QtGui import QResizeEvent
+
+        from numbergoup.ui_qt.character import BADGE, BADGE_ROOMY, BAR_WIDTH
+        from numbergoup.ui_qt.widgets.glide_bar import GlideBar
+        from numbergoup.ui_qt.widgets.level_badge import LevelBadge
+
+        strip = present(next(iter(self.window.findChildren(CharacterStrip)), None))
+        badge = present(strip.findChild(LevelBadge))
+        (bar,) = [b for b in strip.findChildren(GlideBar) if not strip.stats.isAncestorOf(b)]
+        for width, roomy in ((2400, True), (400, False), (2400, True)):
+            with self.subTest(width=width):
+                strip.resize(width, 300)
+                QApplication.sendEvent(strip, QResizeEvent(QSize(width, 300), QSize()))
+                layout = strip.layout()
+                assert layout is not None
+                layout.activate()
+                self.assertEqual(badge.width(), BADGE_ROOMY if roomy else BADGE)
+                if roomy:
+                    self.assertGreater(bar.width(), BAR_WIDTH, "the XP bar widens")
+                    stats = strip.stats.geometry()
+                    self.assertGreater(stats.right(), width * 0.85, "the stats reach the edge")
+
     # ----- choosing stats -----
 
     def test_the_new_task_window_guesses_stats_and_lets_you_choose(self) -> None:
@@ -219,16 +242,27 @@ class QtStatTests(unittest.TestCase):
     def test_start_fresh_asks_then_clears_and_opens_the_survey(self) -> None:
         daily = self.daily()
         count = len(self.book.tasks.states())
-        with answering(QMessageBox.ButtonRole.RejectRole), choosing(board_module, "Start fresh"):
+        with answering(QMessageBox.ButtonRole.RejectRole):
             daily.more.click()
         self.assertEqual(len(self.book.tasks.states()), count, "kept when you say no")
         self.assertFalse(self.window.survey_open)
-        with answering(QMessageBox.ButtonRole.AcceptRole), choosing(board_module, "Start fresh"):
+        with answering(QMessageBox.ButtonRole.AcceptRole):
             daily.more.click()
         self.settle()
         self.assertEqual(self.book.tasks.states(), [])
         self.assertTrue(self.window.survey_open)
         self.assertIn(f"Cleared {count:,} tasks", present(self.window._status).text())
+
+    def test_add_tasks_offers_a_fresh_start_too(self) -> None:
+        from numbergoup.ui_qt.routine.panel import RoutinePanel
+
+        panel = of_type(self.window.findChild(RoutinePanel), RoutinePanel)
+        self.assertIn("Start fresh", panel.fresh.text())
+        with answering(QMessageBox.ButtonRole.AcceptRole):
+            panel.fresh.click()
+        self.settle()
+        self.assertEqual(self.book.tasks.states(), [])
+        self.assertTrue(self.window.survey_open)
 
     def test_the_warning_says_what_stays(self) -> None:
         text = fresh_module.warning(850)

@@ -1,4 +1,4 @@
-"""The Add tasks panel: the routine survey (whole or one question) and your own task."""
+"""The Add tasks panel: the routine survey (whole or one question), own tasks, a fresh start."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QBoxLayout, QFrame, QLabel, QMenu, QPushButton, QWidget
 
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
+from numbergoup.ui_qt.start_fresh import start_fresh
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.banner import with_banner
 
@@ -68,7 +69,16 @@ class RoutinePanel(QFrame):
         self.own = QPushButton("＋ Your own task")
         set_kind(self.own, kind="link")
         self.own.clicked.connect(lambda _checked=False: host.new_task())
-        box.addWidget(self.own)
+        self.fresh = QPushButton("⟲ Start fresh…")
+        set_kind(self.fresh, kind="link")
+        self.fresh.setToolTip("Clear every task and make a new set with the routine survey")
+        self.fresh.clicked.connect(lambda _checked=False: start_fresh(host))
+        links = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        links.setSpacing(SPACE_S)
+        links.addWidget(self.own)
+        links.addWidget(self.fresh)
+        links.addStretch(1)
+        box.addLayout(links)
         box.addStretch(1)
         self.refresh()
 

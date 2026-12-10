@@ -84,9 +84,9 @@ class GalleryBoard(QFrame):
             add = self._button("＋ New", self._new_task, "secondary")
             set_kind(add, size="small")
             top.addWidget(add)
-            self.more = self._button("▾", self._more_menu, "secondary")
+            self.more = self._button("⟲ Start fresh", self._more_menu, "secondary")
             set_kind(self.more, size="small")
-            self.more.setToolTip("More: start fresh with a new set of tasks")
+            self.more.setToolTip("Clear every task and make a new set with the routine survey")
             top.addWidget(self.more)
         self._filters: QWidget | None = None
         if kind == self.DAILY:
@@ -313,12 +313,7 @@ class GalleryBoard(QFrame):
         self._search_now()
 
     def _more_menu(self) -> None:
-        menu = QMenu(self)
-        fresh = QAction("Start fresh…", menu)
-        fresh.setToolTip("Clear every task and make a new set with the routine survey")
-        fresh.triggered.connect(lambda _checked=False: start_fresh(self.host))
-        menu.addAction(fresh)
-        menu.exec(self.more.mapToGlobal(self.more.rect().bottomLeft()))
+        start_fresh(self.host)
 
     def _new_task(self, title: str = "") -> None:
         self.host.new_task(title or self.query(), self._category)

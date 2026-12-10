@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QInputDialog,
     QLabel,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -33,9 +34,13 @@ if TYPE_CHECKING:
 
 DEFAULT_NAME = "Adventurer"
 BADGE = 64
-"""The level badge's size."""
+"""The level badge's size with the stats under the character (a narrow panel)."""
+BADGE_ROOMY = 80
+"""The level badge's size with the stats beside it (a wide panel, with room to spare)."""
 BAR_WIDTH = 240
-"""The XP bar's width."""
+"""The XP bar's smallest width; it widens with the panel, up to :data:`BAR_MOST`."""
+BAR_MOST = 520
+"""The XP bar's largest width, so a very wide panel doesn't stretch it thin."""
 
 
 def named(widget: QLabel, name: str) -> QLabel:
@@ -58,18 +63,25 @@ class CharacterStrip(QFrame):
         palette = host.colours
         self.setObjectName("card")
 
-        # Two groups, each its own size, side by side (stacked when the panel is narrow),
-        # and centred as groups in a tall panel instead of stretched apart.
+        # Two groups side by side (stacked when the panel is narrow) that share the width
+        # (two parts to the character, three to the stats), their bars widening with it,
+        # and sit centred in the panel's height rather than stretched up and down.
+        body = self._body = QVBoxLayout()
+        body.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
+        body.setSpacing(0)
         self._row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
-        self._row.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
+        self._row.setContentsMargins(0, 0, 0, 0)
         self._row.setSpacing(SPACE_XL)
-        with_banner(self, self._row).addWidget(named(QLabel(TITLE), "heading"))
+        body.addStretch(1)
+        body.addLayout(self._row)
+        body.addStretch(1)
+        with_banner(self, body).addWidget(named(QLabel(TITLE), "heading"))
 
         identity = QWidget()
         who = QHBoxLayout(identity)
         who.setContentsMargins(0, 0, 0, 0)
         who.setSpacing(SPACE_L)
-        self._badge = LevelBadge(palette, size=BADGE)
+        self._badge = LevelBadge(palette, size=BADGE_ROOMY)  # side by side to start
         who.addWidget(self._badge, 0, Qt.AlignmentFlag.AlignVCenter)
         info = QVBoxLayout()
         info.setContentsMargins(0, 0, 0, 0)
@@ -91,21 +103,24 @@ class CharacterStrip(QFrame):
         info.addSpacing(SPACE_XS)
         bar_row = QHBoxLayout()
         bar_row.setSpacing(SPACE_S)
-        self._bar = GlideBar(palette.primary, palette.border, width=BAR_WIDTH, height=8)
-        self._bar.setFixedWidth(BAR_WIDTH)
-        bar_row.addWidget(self._bar, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._bar = GlideBar(palette.primary, palette.border, width=BAR_WIDTH, height=10)
+        self._bar.setMinimumWidth(BAR_WIDTH)
+        self._bar.setMaximumWidth(BAR_MOST)
+        self._bar.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        bar_row.addWidget(self._bar, 1, Qt.AlignmentFlag.AlignVCenter)
         self._xp = named(QLabel(), "tiny")
         self._needed = 0
         self._xp_count = CountUp(self._xp, lambda into: f"{into} / {self._needed} XP")
         bar_row.addWidget(self._xp)
-        bar_row.addStretch(1)
         info.addLayout(bar_row)
-        who.addLayout(info)
+        who.addLayout(info, 1)
         self._identity = identity
-        self._row.addWidget(identity, 0, Qt.AlignmentFlag.AlignVCenter)
-        self._row.addStretch(1)
+        identity.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
+        self._row.addWidget(identity, 2)
         self.stats = StatLevels(palette)
-        self._row.addWidget(self.stats, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.stats.set_roomy(True)
+        self.stats.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
+        self._row.addWidget(self.stats, 3)
 
         self._character_level: int | None = None
         self.refresh(animate=False)
@@ -116,7 +131,7 @@ class CharacterStrip(QFrame):
 
     def side_by_side(self, width: int) -> bool:
         """Return whether the character and the stats fit side by side in ``width``."""
-        margins = self._row.contentsMargins()
+        margins = self._body.contentsMargins()
         need = (
             self._identity.sizeHint().width()
             + self._row.spacing()
@@ -136,6 +151,10 @@ class CharacterStrip(QFrame):
         )
         if self._row.direction() != direction:
             self._row.setDirection(direction)
+            roomy = direction == QBoxLayout.Direction.LeftToRight
+            size = BADGE_ROOMY if roomy else BADGE
+            self._badge.setFixedSize(size, size)
+            self.stats.set_roomy(roomy)
 
     def refresh(self, *, animate: bool = True) -> None:
         """Show the latest levels and streak, gliding the bars if ``animate``."""

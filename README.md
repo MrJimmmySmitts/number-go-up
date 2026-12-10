@@ -155,8 +155,8 @@ default task you once deleted comes back with its history. The panel also has **
 task** (the full new-task window). A profile made on the phone gets the starters, since the
 phone has no survey yet.
 
-**Start fresh**, in the ▾ menu beside the Daily view's **＋ New**, clears every task (after a
-warning that says how many) and opens the survey, to make a new set. It works like deleting
+**⟲ Start fresh**, beside the Daily view's **＋ New** and in the Add tasks panel, clears
+every task (after a warning that says how many) and opens the survey, to make a new set. It works like deleting
 each one: your level, stats, XP, coin, Records and journal stay, and linked phones clear
 them at the next sync. Any default task can be picked again, with its history.
 
