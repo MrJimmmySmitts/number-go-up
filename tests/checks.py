@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import tempfile
 from collections.abc import Callable
 from datetime import date
+from pathlib import Path
 from typing import TYPE_CHECKING, TypeVar
 from unittest import mock
 
@@ -13,6 +15,7 @@ from numbergoup import licensing
 
 if TYPE_CHECKING:
     from numbergoup.service.book import Book
+    from numbergoup.service.quest_board import QuestBoardService, QuestState
 
 TEST_PRIVATE, TEST_PUBLIC = new_signing_key()
 """A signing key made for these tests: keys it signs open only while :func:`unlock` holds."""
@@ -67,3 +70,11 @@ def unlock(book: Book) -> Callable[[], None]:
     licence = Licence(licensing.FULL, 1, date(2026, 12, 10))
     book.licence.enter(make_key(TEST_PRIVATE, licence, licensing.STYLE))
     return patcher.stop
+
+
+def import_quest(board: QuestBoardService, text: str) -> QuestState:
+    """Import the quest file ``text`` describes, through a file as the app does."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "quest.quest.md"
+        path.write_text(text, encoding="utf-8")
+        return board.import_file(path)

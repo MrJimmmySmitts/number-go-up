@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
+from checks import import_quest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
@@ -72,7 +74,7 @@ class QuestBoardTabTests(unittest.TestCase):
         """Add the cart's quest as the computer would (an import that came over in a sync)."""
         book = self.companion._book
         assert book is not None
-        return book.quest_board.import_text(CART).quest.id
+        return import_quest(book.quest_board, CART).quest.id
 
     def test_an_empty_board_says_how_to_start(self) -> None:
         self.assertIn(NO_QUESTS_HERE, self.shown())

@@ -16,11 +16,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QWidget
     from qt_fakes import qt_app
 
+    from numbergoup.palette import LIGHT
+    from numbergoup.square.layout import PanelKind
     from numbergoup.ui_qt.gallery.board import GalleryBoard
     from numbergoup.ui_qt.square.grid import SPACING as GRID_SPACING
+    from numbergoup.ui_qt.square.slot import PanelSlot, is_narrow
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -300,7 +303,11 @@ class SquareTests(unittest.TestCase):
         self.assertFalse(daily._filters.isVisibleTo(daily), "one row: no search")
         self.window.square_layout.arranger.choose_size("notes", Size.SMALL)
         notes = present(self.window.panels).notes
-        self.assertFalse(notes._side.isVisibleTo(notes), "one column: no saved list")
+        slot = present(self.window.panels).grid.slots["notes"]
+        slot.resize(460, slot.height())  # one column on a laptop (offscreen text is wide)
+        self.assertFalse(notes._side.isVisibleTo(notes), "narrow: no saved list")
+        slot.resize(700, slot.height())
+        self.assertTrue(notes._side.isVisibleTo(notes), "room again: the saved list")
 
     def test_reset_puts_the_default_back(self) -> None:
         self.window.set_unlocked(True)
@@ -320,6 +327,40 @@ class SquareTests(unittest.TestCase):
         self.assertFalse(self.window.unlocked)
         self.window.close_mini()
         self.assertTrue(self.window.isVisible())
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class PanelFormTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.app = qt_app()
+
+    def test_under_600_pixels_a_panel_is_narrow(self) -> None:
+        self.assertTrue(is_narrow(599))
+        self.assertFalse(is_narrow(600))
+
+    def test_a_panel_takes_its_form_from_its_width_and_is_told_only_of_changes(self) -> None:
+        class Panel(QWidget):
+            def __init__(self) -> None:
+                super().__init__()
+                self.told: list[tuple[bool, bool]] = []
+
+            def fit_to(self, *, short: bool, narrow: bool) -> None:
+                self.told.append((short, narrow))
+
+        panel = Panel()
+        slot = PanelSlot(PanelKind.NOTES, "notes", panel, lambda _name: [], LIGHT)
+        self.addCleanup(slot.deleteLater)
+        slot.show()  # a hidden widget gets no resize events
+        slot.resize(460, 300)
+        slot.set_size(Size.SMALL)
+        self.assertEqual(panel.told[-1], (True, True), "one column on a laptop: narrow")
+        told = len(panel.told)
+        slot.resize(500, 300)
+        self.assertEqual(len(panel.told), told, "still narrow: not told again")
+        slot.resize(630, 300)  # one column on a wide monitor
+        self.assertEqual(panel.told[-1], (True, False))
+        slot.set_size(Size.SQUARE)
+        self.assertEqual(panel.told[-1], (False, False))
 
 
 if __name__ == "__main__":

@@ -14,6 +14,8 @@ from datetime import date
 from pathlib import Path
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
+from checks import import_quest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup.domain.errors import UserError
@@ -94,7 +96,7 @@ class QuestServiceTests(unittest.TestCase):
         self.board = self.book.quest_board
 
     def test_importing_a_quest_keeps_its_stages_steps_and_details(self) -> None:
-        state = self.board.import_text(CART)
+        state = import_quest(self.board, CART)
         self.assertEqual(state.quest.title, "Launch the coffee cart")
         self.assertEqual(state.quest.summary, "From a plan to the first weekend.")
         self.assertEqual([s.name for s in state.stages], ["Advice", "Money"])
@@ -103,7 +105,7 @@ class QuestServiceTests(unittest.TestCase):
         self.assertIn(TOPIC_QUESTS, self.heard)
 
     def test_ticking_steps_earns_xp_and_bonuses_and_untick_takes_it_back(self) -> None:
-        state = self.board.import_text(CART)
+        state = import_quest(self.board, CART)
         before = self.book.progress.character().total
         first, second, third = (s.id for s in state.steps)
         self.assertEqual(self.board.tick(first).xp, STEP_XP)
@@ -153,17 +155,17 @@ class QuestServiceTests(unittest.TestCase):
             self.board.add_step(quest_id + 99, "ok")
 
     def test_exporting_gives_a_file_that_imports_the_same(self) -> None:
-        state = self.board.import_text(CART)
+        state = import_quest(self.board, CART)
         self.board.tick(state.steps[0].id)
         text = self.board.export_text(state.quest.id)
         self.assertIn("- [x] Book a mentor session", text)
-        copy = self.board.import_text(text)
+        copy = import_quest(self.board, text)
         self.assertEqual([(s.title, s.details, s.done) for s in copy.steps],
                          [(s.title, s.details, s.done)
                           for s in self.board.quest(state.quest.id).steps])  # fmt: skip
 
     def test_deleting_a_quest_takes_its_steps_and_xp(self) -> None:
-        state = self.board.import_text(CART)
+        state = import_quest(self.board, CART)
         before = self.book.progress.character().total
         self.board.tick(state.steps[0].id)
         self.board.delete(state.quest.id)
@@ -184,7 +186,7 @@ class QuestServiceTests(unittest.TestCase):
 
     def test_sql_in_a_quest_is_only_text(self) -> None:
         title = "Q'); DROP TABLE quests; --"
-        self.board.import_text(f"# {title}\n- [ ] x'; DELETE FROM quest_steps; --\n")
+        import_quest(self.board, f"# {title}\n- [ ] x'; DELETE FROM quest_steps; --\n")
         (state,) = self.board.board()
         self.assertEqual((state.quest.title, state.total), (title, 1))
 
@@ -206,7 +208,7 @@ class QuestSyncTests(unittest.TestCase):
 
     def test_quests_and_their_steps_travel_both_ways(self) -> None:
         self.assertGreaterEqual(PROTOCOL_VERSION, 7, "quests need the newer protocol")
-        made = self.computer.quest_board.import_text(CART)
+        made = import_quest(self.computer.quest_board, CART)
         self.sync()
         (copy,) = self.phone.quest_board.board()
         self.assertEqual([s.title for s in copy.steps], [s.title for s in made.steps])
@@ -293,7 +295,7 @@ class SchemaThirteenTests(unittest.TestCase):
     def test_it_gains_quests_that_sync(self) -> None:
         book = self.open()
         before = {change.uid for change in book.changes_since()}
-        book.quest_board.import_text(read_quest_title_only())
+        import_quest(book.quest_board, read_quest_title_only())
         new = [change for change in book.changes_since() if change.uid not in before]
         self.assertEqual(sorted(c.kind for c in new), ["quest", "quest_step"])
 

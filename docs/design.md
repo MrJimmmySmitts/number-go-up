@@ -105,7 +105,8 @@ Layouts are chosen by width, Material 3's window size classes (`design.window_si
 | Extra-large | 1600 and over | A monitor |
 
 The same classes apply to a panel's own width, so a panel lays itself out for the space
-the Town Square gives it.
+the Town Square gives it: a panel under 600 px wide (compact) shows its narrow form
+(`ui_qt/square/slot.py`), whatever its columns, and switches back as soon as it is wider.
 
 - **Grids of cards** fill rows from the left, and the cards widen to share the row's
   width evenly, between a smallest and a largest width. They keep one height. A grid

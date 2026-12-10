@@ -63,11 +63,6 @@ class Size(Enum):
         """Return whether it's one row tall (panels show a compact version)."""
         return self.rows == 1
 
-    @property
-    def narrow(self) -> bool:
-        """Return whether it's one column wide (panels show a compact version)."""
-        return self.columns == 1
-
 
 class PanelKind(Enum):
     """A kind of panel the Town Square can show: (stored key, name, can it be placed again)."""

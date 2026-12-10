@@ -76,10 +76,8 @@ class LayoutTests(unittest.TestCase):
             [("Small", "1×1"), ("Wide", "2×1"), ("Long", "1×2"), ("Banner", "4×1"),
              ("Square", "2×2")],
         )  # fmt: skip
-        self.assertTrue(Size.WIDE.short and not Size.WIDE.narrow)
-        self.assertTrue(Size.SMALL.short and Size.SMALL.narrow)
-        self.assertFalse(Size.SQUARE.short or Size.SQUARE.narrow)
-        self.assertTrue(Size.LONG.narrow and not Size.LONG.short)
+        self.assertTrue(Size.WIDE.short and Size.SMALL.short)
+        self.assertFalse(Size.SQUARE.short or Size.LONG.short)
         for kind in PanelKind:
             self.assertEqual(kind.sizes, tuple(Size), "every panel can take every size")
 

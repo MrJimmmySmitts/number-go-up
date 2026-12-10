@@ -17,6 +17,7 @@ from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen, QPol
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
 from sketchkit.palette import Palette
 
+from numbergoup.design import WindowSize, window_size
 from numbergoup.square.layout import PanelKind, Size
 from numbergoup.ui_qt.square.size_icon import size_icon
 from numbergoup.ui_qt.style import set_kind
@@ -33,11 +34,21 @@ def size_text(size: Size) -> str:
     return f"{size.label} · {size.dimensions}"
 
 
-def fit_panel(panel: QWidget, size: Size) -> None:
-    """Tell ``panel`` its size, if it has a compact form (a ``fit_to(short, narrow)`` method)."""
+def is_narrow(width: int) -> bool:
+    """Return whether a panel ``width`` pixels wide shows its narrow form.
+
+    By Material 3's window size classes (``design.window_size``): under 600 px a
+    panel is compact, like a phone held upright. A one-column panel usually is; on
+    a wide monitor it may have room for its full form.
+    """
+    return window_size(width) is WindowSize.COMPACT
+
+
+def fit_panel(panel: QWidget, *, short: bool, narrow: bool) -> None:
+    """Tell ``panel`` its shape, if it has a compact form (a ``fit_to(short, narrow)`` method)."""
     fit_to = getattr(panel, "fit_to", None)
     if callable(fit_to):
-        fit_to(short=size.short, narrow=size.narrow)
+        fit_to(short=short, narrow=narrow)
 
 
 class ResizeGrip(QLabel):
@@ -218,6 +229,8 @@ class PanelSlot(QWidget):
         box.addWidget(self.notice)
         box.addWidget(panel, 1)
         self.cover = UnlockCover(kind, name, choices, palette, self)
+        self._short = False
+        self._fitted: tuple[bool, bool] | None = None  # what the panel was last told
 
     def set_notice(self, text: str, tip: str = "") -> None:
         """Show ``text`` in a line above the panel (a click calls :attr:`on_notice`), or not."""
@@ -226,8 +239,15 @@ class PanelSlot(QWidget):
         self.notice.setVisible(bool(text))
 
     def set_size(self, size: Size) -> None:
-        """Let the panel switch to (or from) its compact form for ``size``."""
-        fit_panel(self.panel, size)
+        """Let the panel switch to (or from) its compact form for ``size`` and its width."""
+        self._short = size.short
+        self._fit()
+
+    def _fit(self) -> None:
+        shape = (self._short, is_narrow(self.width()))
+        if shape != self._fitted:
+            self._fitted = shape
+            fit_panel(self.panel, short=shape[0], narrow=shape[1])
 
     def set_unlocked(self, on: bool, size: Size | None = None, *, removable: bool = False) -> None:
         """Show or hide the cover (labelled with ``size``; with Remove if ``removable``)."""
@@ -240,6 +260,7 @@ class PanelSlot(QWidget):
             self.cover.raise_()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
-        """Keep the cover over the whole slot."""
+        """Keep the cover over the whole slot, and the panel's form right for its width."""
         super().resizeEvent(event)
         self.cover.setGeometry(self.rect())
+        self._fit()

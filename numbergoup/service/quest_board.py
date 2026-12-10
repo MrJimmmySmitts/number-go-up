@@ -28,7 +28,6 @@ from numbergoup.domain.quest_file import (
     QuestPlan,
     plan_of,
     read_quest_file,
-    read_quest_text,
     write_quest,
 )
 from numbergoup.service.hub import TOPIC_QUESTS, TOPIC_TASKS, Hub
@@ -74,10 +73,6 @@ class QuestBoardService:
     def create(self, title: str, summary: str = "") -> QuestState:
         """Start a new quest with no steps yet."""
         return self._add(QuestPlan(clean_quest_title(title), clean_summary(summary)))
-
-    def import_text(self, text: str) -> QuestState:
-        """Add the quest a quest file's ``text`` describes (``QuestFileError`` if it can't)."""
-        return self._add(read_quest_text(text))
 
     def import_file(self, path: Path) -> QuestState:
         """Add the quest in the quest file at ``path`` (``QuestFileError`` if it can't)."""

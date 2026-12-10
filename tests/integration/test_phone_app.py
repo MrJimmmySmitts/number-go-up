@@ -20,7 +20,7 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the tests' helpers
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the app
 
-from checks import add_default_tasks
+from checks import add_default_tasks, import_quest
 
 try:
     import flet as ft
@@ -169,8 +169,9 @@ class CompanionTests(unittest.TestCase):
 
     def test_an_imported_quest_reaches_the_phone_and_its_ticks_come_back(self) -> None:
         self.pair_and_unlock()
-        made = self.desktop.quest_board.import_text(
-            "# Launch the coffee cart\n## Advice\n- [ ] Book a mentor\n- [ ] Call the council\n"
+        made = import_quest(
+            self.desktop.quest_board,
+            "# Launch the coffee cart\n## Advice\n- [ ] Book a mentor\n- [ ] Call the council\n",
         )
         self.phone.sync()
         self.assertTrue(self.synced.wait(10))
