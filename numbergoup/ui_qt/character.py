@@ -22,9 +22,11 @@ from numbergoup.domain.settings import CHARACTER_NAME
 from numbergoup.palette import tint
 from numbergoup.ui_qt.stat_levels import StatLevels
 from numbergoup.ui_qt.widgets.banner import with_banner
+from numbergoup.ui_qt.widgets.count_up import CountUp
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
 from numbergoup.ui_qt.widgets.level_badge import LevelBadge
 from numbergoup.ui_qt.widgets.pill import Pill
+from numbergoup.ui_qt.widgets.sparks import BIG, burst
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CharacterHost
@@ -93,6 +95,8 @@ class CharacterStrip(QFrame):
         self._bar.setFixedWidth(BAR_WIDTH)
         bar_row.addWidget(self._bar, 0, Qt.AlignmentFlag.AlignVCenter)
         self._xp = named(QLabel(), "tiny")
+        self._needed = 0
+        self._xp_count = CountUp(self._xp, lambda into: f"{into} / {self._needed} XP")
         bar_row.addWidget(self._xp)
         bar_row.addStretch(1)
         info.addLayout(bar_row)
@@ -150,11 +154,21 @@ class CharacterStrip(QFrame):
             f"Level {character.level} {character_title(character.level)}"
             f"  ·  {character.total:,} XP earned"
         )
-        self._xp.setText(f"{character.into} / {character.needed} XP")
+        self._needed = character.needed
+        if animate:
+            self._xp_count.show(character.into)
+        else:
+            self._xp_count.value = character.into
+            self._xp.setText(f"{character.into} / {character.needed} XP")
         self.stats.show_levels(self._book.progress.stats())
         previous_level = self._character_level or character.level
         if animate:
-            self._bar.glide_to(character.fraction, wrapped=character.level > previous_level)
+            levelled = character.level > previous_level
+            self._bar.glide_to(character.fraction, wrapped=levelled)
+            if levelled:
+                self._badge.flourish()
+                centre = self._badge.rect().center()
+                burst(self, self._badge.mapTo(self, centre), palette.primary, BIG)
         else:
             self._bar.set(character.fraction)
         self._character_level = character.level

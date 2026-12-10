@@ -14,6 +14,7 @@ from numbergoup.palette import rarity_colour, tint
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_qt import motion
 from numbergoup.ui_qt.widgets.pill import Pill
+from numbergoup.ui_qt.widgets.sparks import BIG, SMALL, burst
 from numbergoup.wording.coin import coin_text
 
 FLOAT_MS = 800
@@ -131,12 +132,19 @@ def reward(
     sounds: SoundPlayer,
     *,
     celebrate_after_ms: int = 0,
+    big: bool = False,
 ) -> None:
-    """Play the reward sound, float the XP up from ``origin`` and celebrate anything big.
+    """Play the reward sound, burst sparks and float the XP up, and celebrate anything big.
 
-    The celebration waits ``celebrate_after_ms`` (so it doesn't cover the chips at once).
+    The sparks and chips start at ``origin``. Sparks are the task's rarity colour, a
+    bigger burst for a level-up or when ``big`` (a stage or quest finished). The
+    celebration waits ``celebrate_after_ms`` (so it doesn't cover the chips at once).
     """
     sounds.play("level_up" if outcome.celebrated else "complete")
+    colour = palette.primary
+    if outcome.task is not None and outcome.rarity is not None:
+        colour = rarity_colour(outcome.rarity, palette)
+    burst(parent, origin, colour, BIG if big or outcome.character_level_up else SMALL)
     float_awards(parent, origin, outcome, palette)
     if not outcome.celebrated:
         return

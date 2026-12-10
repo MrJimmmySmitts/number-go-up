@@ -17,13 +17,16 @@ try:
     from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
     from PySide6.QtGui import QColor, QEnterEvent, QMouseEvent
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QWidget
+    from PySide6.QtWidgets import QApplication, QLabel, QWidget
     from qt_fakes import qt_app
 
     from numbergoup.ui_qt import motion
     from numbergoup.ui_qt.rewards import float_awards
+    from numbergoup.ui_qt.widgets.count_up import CountUp
     from numbergoup.ui_qt.widgets.glide_bar import GlideBar
     from numbergoup.ui_qt.widgets.glow import HOVER, PRESS, Glow
+    from numbergoup.ui_qt.widgets.level_badge import LevelBadge
+    from numbergoup.ui_qt.widgets.sparks import BIG, SMALL, Sparks, burst
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -169,6 +172,68 @@ class GlowTests(unittest.TestCase):
         self.card.resize(300, 120)
         self.assertEqual(glow.geometry(), self.card.rect())
         self.assertTrue(glow.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents))
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class RewardMomentTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.app = qt_app()
+        self.addCleanup(motion.set_level, Motion.FULL)
+        self.parent = QWidget()
+        self.parent.resize(600, 400)
+        self.parent.show()
+        self.addCleanup(self.parent.deleteLater)
+
+    def wait_until(self, ready) -> bool:  # type: ignore[no-untyped-def]
+        for _ in range(150):
+            if ready():
+                return True
+            QTest.qWait(10)
+        return bool(ready())
+
+    def test_sparks_burst_only_at_full_and_then_go(self) -> None:
+        for level in (Motion.REDUCED, Motion.OFF):
+            motion.set_level(level)
+            self.assertIsNone(burst(self.parent, QPoint(300, 200), "#E9B949"))
+        motion.set_level(Motion.FULL)
+        sparks = burst(self.parent, QPoint(300, 200), "#E9B949")
+        assert sparks is not None
+        self.assertTrue(sparks.geometry().contains(QPoint(300, 200)), "centred where earned")
+        self.assertTrue(sparks.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents))
+        gone: list[bool] = []
+        sparks.destroyed.connect(lambda: gone.append(True))
+        self.assertTrue(self.wait_until(lambda: sparks.progress > 0 or gone))
+        self.assertTrue(self.wait_until(lambda: (QApplication.sendPostedEvents(), gone)[1]))
+
+    def test_a_big_burst_reaches_further(self) -> None:
+        small = Sparks(self.parent, QPoint(300, 200), "#E9B949", SMALL)
+        big = Sparks(self.parent, QPoint(300, 200), "#E9B949", BIG)
+        self.assertGreater(big.width(), small.width())
+
+    def test_numbers_count_up_and_show_at_once_when_they_fall_or_animations_are_off(self) -> None:
+        label = QLabel()
+        count = CountUp(label, lambda n: f"{n} coin")
+        count.show(5)
+        self.assertEqual(label.text(), "5 coin", "the first number shows at once")
+        count.show(105)
+        self.assertNotEqual(label.text(), "105 coin", "counting, not there yet")
+        self.assertTrue(self.wait_until(lambda: label.text() == "105 coin"))
+        count.show(3)
+        self.assertEqual(label.text(), "3 coin", "spending shows at once")
+        motion.set_level(Motion.OFF)
+        count.show(50)
+        self.assertEqual(label.text(), "50 coin")
+
+    def test_the_badge_flares_on_a_level_up_unless_animations_are_off(self) -> None:
+        badge = LevelBadge(DEFAULT_THEME, parent=self.parent)
+        motion.set_level(Motion.OFF)
+        badge.flourish()
+        QTest.qWait(50)
+        self.assertEqual(badge.flare, 0)
+        motion.set_level(Motion.REDUCED)
+        badge.flourish()
+        self.assertTrue(self.wait_until(lambda: badge.flare > 0))
+        self.assertTrue(self.wait_until(lambda: badge.flare == 0), "and settles back")
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")

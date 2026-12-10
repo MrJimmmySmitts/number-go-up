@@ -111,6 +111,18 @@ class QuestState:
         return quest_xp(self.stages)
 
 
+def finishing(state: QuestState, step_id: int) -> str | None:
+    """Return what ticking ``step_id`` off finishes: ``"quest"``, ``"stage"`` or ``None``."""
+    left = [step for step in state.steps if step.done is None]
+    if [step.id for step in left] == [step_id]:
+        return "quest"
+    for stage in state.stages:
+        if any(step.id == step_id for step in stage.steps):
+            rest = [step for step in stage.steps if step.done is None]
+            return "stage" if [step.id for step in rest] == [step_id] else None
+    return None
+
+
 def group_steps(steps: list[Step]) -> tuple[Stage, ...]:
     """Group ``steps`` (in any order) into stages, each in the order of its first step."""
     stages: dict[str, list[Step]] = {}

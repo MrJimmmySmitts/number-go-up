@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 
 from numbergoup.design import SPACE_M, SPACE_XL
 from numbergoup.domain.errors import UserError
-from numbergoup.domain.quest_board import QuestState, Step
+from numbergoup.domain.quest_board import QuestState, Step, finishing
 from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StepDialog
 from numbergoup.ui_qt.quest_board.files import export_quest
 from numbergoup.ui_qt.quest_board.step_row import StepRow
@@ -40,6 +40,10 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestPageHost
 
 BAR_STEPS = 1000
+FINISHED = {
+    "stage": "Stage complete: its bonus XP is yours.",
+    "quest": "Quest complete! Its bonus XP is yours.",
+}
 
 
 class QuestPage(QWidget):
@@ -156,9 +160,13 @@ class QuestPage(QWidget):
             self.host.call(board.untick, row.step.id)
             return
         origin = row.box.mapTo(self, QPoint(row.box.width() + 8, 0))
+        finishes = finishing(self.state, row.step.id) if self.state is not None else None
         outcome = self.host.call(board.tick, row.step.id)
         if outcome is not None:
-            reward(self, origin, outcome, self.host.colours, self.host.sounds)
+            colours = self.host.colours
+            reward(self, origin, outcome, colours, self.host.sounds, big=finishes is not None)
+            if finishes is not None:
+                self.host.say(FINISHED[finishes], seconds=4)
 
     def add_step(self) -> None:
         """Open the window for adding a step."""

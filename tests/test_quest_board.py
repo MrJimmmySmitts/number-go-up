@@ -26,6 +26,7 @@ from numbergoup.domain.quest_board import (
     Quest,
     QuestState,
     Step,
+    finishing,
     group_steps,
     order_quests,
     quest_xp,
@@ -81,6 +82,16 @@ class QuestRulesTests(unittest.TestCase):
             state("half", True, False), state("most", True, True, False),
         ])  # fmt: skip
         self.assertEqual([s.quest.title for s in board], ["most", "half", "new", "done"])
+
+    def test_what_ticking_a_step_finishes(self) -> None:
+        steps = [step(1, "A", 1, THURSDAY), step(2, "A", 2), step(3, "B", 3), step(4, "B", 4)]
+        state = QuestState(Quest(0, "q", "q", ""), group_steps(steps))
+        self.assertEqual(finishing(state, 2), "stage")
+        self.assertIsNone(finishing(state, 3), "B has another step to do")
+        last = [step(1, "A", 1, THURSDAY), step(2, "A", 2, THURSDAY), step(3, "B", 3)]
+        state = QuestState(Quest(0, "q", "q", ""), group_steps(last))
+        self.assertEqual(finishing(state, 3), "quest")
+        self.assertIsNone(finishing(state, 99), "not one of its steps")
 
 
 class QuestServiceTests(unittest.TestCase):

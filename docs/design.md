@@ -162,6 +162,20 @@ light along a card's inside edge, fading inward.
 - **Timing**: the glow changes over `SHORT_MS` at Full and Reduced (light changing is
   not movement) and at once with Animations off; a press's colour is always instant.
 
+### Reward moments
+
+- **Finishing a task or a step**: the sound, the XP and coin chips, and a small burst
+  of sparks (`ui_qt/widgets/sparks.py`) in the task's rarity colour.
+- **A level-up, a finished stage or a whole quest**: a bigger burst. A level-up also
+  flares the level badge's glow up and back down, and a stage or quest says so in the
+  status line.
+- **Numbers count up** (`ui_qt/widgets/count_up.py`): the coin in the title bar and the
+  character's XP. Spending or losing shows at once.
+- **At each level**: sparks only burst at Full (they move). The badge's flare and the
+  counting are changes of light and text, so they run at Full and, short, at Reduced.
+  With Animations off none of them run; the chips, sound, toast and status line still
+  say what was earned.
+
 ## How it is checked
 
 - `tests/test_design.py`: the tokens sit on the grid and the type scale, the window

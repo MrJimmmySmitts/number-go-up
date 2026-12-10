@@ -85,7 +85,11 @@ class SideQuestsWindowTests(unittest.TestCase):
         coin = present(self.window.title_bar).coin
         self.assertIn("0", coin.text())
         self.earn("Swim across the bay")
-        self.assertIn("40", coin.text(), "finishing a task pays coin at once")
+        for _ in range(100):  # it counts up to the new amount
+            if "40" in coin.text():
+                break
+            QTest.qWait(10)
+        self.assertIn("40", coin.text(), "finishing a task pays coin")
 
     def test_each_card_is_a_button_and_fits_inside_the_panel(self) -> None:
         panel = present(self.window.panels).quests[0]

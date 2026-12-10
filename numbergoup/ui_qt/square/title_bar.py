@@ -13,6 +13,7 @@ from numbergoup.domain.constants import APP_NAME
 from numbergoup.square.layout import PanelKind
 from numbergoup.ui_qt.square.settings_menu import SettingsButton
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.count_up import CountUp
 from numbergoup.wording.coin import coin_text
 
 if TYPE_CHECKING:
@@ -53,6 +54,7 @@ class TitleBar(QFrame):
         names.addLayout(title_row)
         row.addLayout(names, 1)
         self.coin = _label("", "titleCoin")
+        self._coin_count = CountUp(self.coin, coin_text)
         self.coin.setToolTip("Coin: every finished task earns it")
         row.addWidget(self.coin, alignment=Qt.AlignmentFlag.AlignVCenter)
         row.addSpacing(SPACE_M)
@@ -90,8 +92,8 @@ class TitleBar(QFrame):
         self.info.setText(text)
 
     def set_coin(self, amount: int) -> None:
-        """Show the coin there is to spend."""
-        self.coin.setText(coin_text(amount))
+        """Show the coin there is to spend, counting up when it grows."""
+        self._coin_count.show(amount)
 
     def show_unlocked(self, on: bool) -> None:
         """Show whether Unlock Mode is on."""
