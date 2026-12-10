@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import io
 import math
 import os
 import shutil
@@ -130,19 +131,36 @@ SOUND_BUILDERS: dict[str, Callable[[], list[float]]] = {
 }
 
 
-def write_wav(path: Path, samples: list[float]) -> None:
-    """Save ``samples`` as a 16-bit mono WAV file, normalised to a gentle volume."""
+def wav_bytes(samples: list[float]) -> bytes:
+    """Return ``samples`` as a 16-bit mono WAV file, normalised to a gentle volume."""
     peak = max((abs(value) for value in samples), default=1.0) or 1.0
     scale = 0.6 * 32767 / peak
     data = array("h", (int(value * scale) for value in samples))
     if sys.byteorder == "big":
         data.byteswap()
-    temporary = path.with_suffix(".tmp")
-    with wave.open(str(temporary), "wb") as stream:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as stream:
         stream.setnchannels(1)
         stream.setsampwidth(2)
         stream.setframerate(SAMPLE_RATE)
         stream.writeframes(data.tobytes())
+    return buffer.getvalue()
+
+
+@functools.cache
+def effect_wav(name: str) -> bytes:
+    """Return effect ``name``'s WAV file, generated once a run.
+
+    Making the notes is slow in pure Python, and every new data folder needs the
+    files (each test makes one), so the bytes are kept for the next folder.
+    """
+    return wav_bytes(SOUND_BUILDERS[name]())
+
+
+def write_wav(path: Path, data: bytes) -> None:
+    """Save a WAV file's ``data`` at ``path``, replacing it in one step."""
+    temporary = path.with_suffix(".tmp")
+    temporary.write_bytes(data)
     os.replace(temporary, path)
 
 
@@ -252,10 +270,10 @@ class SoundPlayer:
         self._output: SoundOutput = output if output is not None else DesktopOutput()
         with contextlib.suppress(OSError):
             folder.mkdir(parents=True, exist_ok=True)
-            for name, build in SOUND_BUILDERS.items():
+            for name in SOUND_BUILDERS:
                 path = folder / f"{name}-v{SOUND_VERSION}.wav"
                 if not path.exists():
-                    write_wav(path, build())
+                    write_wav(path, effect_wav(name))
                 self._paths[name] = path
 
     @property

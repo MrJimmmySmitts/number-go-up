@@ -61,6 +61,7 @@ class Database:
         self.profile_id: str | None = None  # set by the profile store that opened it
         self._sealer = sealer
         self._on_close = on_close
+        self._depth = 0  # how many transactions are open, one inside another
         self._clock: HybridClock | None = None
         path.parent.mkdir(parents=True, exist_ok=True)
         restrict_permissions(path.parent)
@@ -130,10 +131,40 @@ class Database:
 
     @contextlib.contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
-        """Group changes: committed (and an encrypted database saved) together, or not at all."""
-        with self._conn:
-            yield self._conn
+        """Group changes: committed (and an encrypted database saved) together, or not at all.
+
+        Transactions nest. An inner one is a savepoint, undone on its own if it fails;
+        only the outermost commits and saves. So a batch (a survey answer adding sixty
+        tasks) is written to disk, and an encrypted profile sealed, once, not sixty times.
+        """
+        if self._depth:
+            yield from self._savepoint()
+            return
+        self._depth = 1
+        try:
+            with self._conn:
+                if not self._conn.in_transaction:
+                    self._conn.execute("BEGIN")  # so an inner savepoint can't end it early
+                yield self._conn
+        finally:
+            self._depth = 0
         self._save()
+
+    def _savepoint(self) -> Iterator[sqlite3.Connection]:
+        """Run an inner transaction as a savepoint of the open one."""
+        name = f"inner_{self._depth}"  # from a counter, never from data
+        self._conn.execute(f"SAVEPOINT {name}")
+        self._depth += 1
+        try:
+            yield self._conn
+        except BaseException:
+            self._conn.execute(f"ROLLBACK TO {name}")
+            self._conn.execute(f"RELEASE {name}")
+            raise
+        else:
+            self._conn.execute(f"RELEASE {name}")
+        finally:
+            self._depth -= 1
 
     def back_up(self, today: date) -> Path | None:
         """Copy the database into ``backups`` once a day, keeping the last few.

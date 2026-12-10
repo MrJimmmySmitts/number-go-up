@@ -40,6 +40,7 @@ from numbergoup.sound import (
     SOUND_VERSION,
     SoundPlayer,
     clamp_volume,
+    effect_wav,
     volume_gain,
 )
 from numbergoup.storage.database import Database
@@ -714,6 +715,18 @@ class StorageTests(ServiceTestCase):
                 seconds = stream.getnframes() / stream.getframerate()
                 self.assertTrue(0.15 < seconds < 2.5, (name, seconds))
         player.play("complete")
+
+    def test_each_effect_is_made_once_for_every_folder(self) -> None:
+        effect_wav.cache_clear()
+        counted = mock.Mock(wraps=SOUND_BUILDERS["complete"])
+        with mock.patch.dict(SOUND_BUILDERS, {"complete": counted}):
+            SoundPlayer(self.folder / "one")
+            SoundPlayer(self.folder / "two")
+        effect_wav.cache_clear()  # later tests make the real one again
+        self.assertEqual(counted.call_count, 1)
+        name = f"complete-v{SOUND_VERSION}.wav"
+        first = (self.folder / "one" / name).read_bytes()
+        self.assertEqual(first, (self.folder / "two" / name).read_bytes())
 
     def test_nothing_plays_while_silenced(self) -> None:
         player = SoundPlayer(self.folder / "sounds")

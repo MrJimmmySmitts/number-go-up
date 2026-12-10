@@ -55,7 +55,7 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
 | When | Task |
 | --- | --- |
 | Once, and after the requirements change | `task setup` |
-| While working | `task fix`, `task test:unit`, `task test -- -k name` |
+| While working | `task fix`, `task test:unit`, `task test -- -k name` (tests run in parallel; `-n 0` runs them one at a time) |
 | Before every commit | `task check` |
 | Changing a library | In alloworld-kits beside this repository: `task setup:kits` here, change and `task check` there, then release a tag there and move the pins here |
 | Touching the phone's drawing or a game | `task audit:perf` (and `task profile -- <case>`) |
@@ -183,6 +183,10 @@ The rules:
   on `127.0.0.1`, the phone's `Companion`, and no mocks between them.
 - A change to a sealed format, the schema or the sync messages needs a fixture from
   the old version that must keep opening.
+- Tests run in parallel (pytest-xdist), so each stands alone: its own temporary
+  folder, port 0 for sockets, nothing shared between tests but read-only data.
+- Keep setup cheap: a batch of changes goes in one `Database.transaction()` (they
+  nest), which commits and saves once.
 - Coverage (`task cov`, with branches) must not fall below the minimum in
   `pyproject.toml`. The libraries are covered by their own tests.
 

@@ -19,6 +19,7 @@ from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.domain.skills import DEFAULT_SKILL, skills_to_text, suggest_skills
 from numbergoup.domain.text import now_text
 from numbergoup.storage.retag import retag_catalogue
+from numbergoup.storage.script import run_script
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
 SCHEMA_VERSION = 14  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
@@ -211,6 +212,22 @@ def prepare(connection: sqlite3.Connection) -> HybridClock:
     version = connection.execute("PRAGMA user_version").fetchone()[0]
     if version > SCHEMA_VERSION:
         raise UserError(f"This database was made by a newer version of {APP_NAME}.")
+    # One transaction for the lot: a new database is written once, and an upgrade
+    # either happens completely or not at all.
+    connection.execute("BEGIN")
+    try:
+        clock = _bring_up_to_date(connection, version)
+        connection.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")
+    except BaseException:
+        connection.rollback()
+        raise
+    connection.commit()
+    connection.execute("SELECT count(*) FROM tasks").fetchone()
+    return clock
+
+
+def _bring_up_to_date(connection: sqlite3.Connection, version: int) -> HybridClock:
+    """Create what's missing and upgrade from schema ``version`` (inside a transaction)."""
     if version == 1:
         connection.execute("ALTER TABLE tasks RENAME TO tasks_v1")
     if version == 3:
@@ -221,35 +238,32 @@ def prepare(connection: sqlite3.Connection) -> HybridClock:
             "ALTER TABLE tasks ADD COLUMN weekdays INTEGER NOT NULL DEFAULT 0"
             " CHECK (weekdays BETWEEN 0 AND 127)"
         )
-    connection.executescript(SCHEMA)
+    run_script(connection, SCHEMA)
     add_columns(connection)
     clock = install(connection)
     if version < SCHEMA_VERSION:
-        with connection:
-            if version == 1:
-                _upgrade_from_v1(connection)
-            elif version == 2:
-                _upgrade_from_v2(connection)
-            if 1 <= version <= 3:
-                connection.execute(
-                    "UPDATE tasks SET starred = 1 WHERE archived = 0 AND kind = 'normal'"
-                )
-            if 1 <= version < 4:
-                categorise(connection)
-                _fill_catalogue(connection)
-            if version < 6:
-                connection.execute("UPDATE notes SET colour = 'blue' WHERE colour = 'yellow'")
-                connection.execute(
-                    "UPDATE tasks SET weekdays = ? WHERE title = ? AND weekdays = 0",
-                    (1 << WEEKDAY_NAMES.index("Thu"), "Sweep the floor"),
-                )
-            ensure_journal_task(connection)
-            if version < 7:
-                assign_ids(connection)
-            if 1 <= version < 8:
-                retag_catalogue(connection)
-    connection.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")
-    connection.execute("SELECT count(*) FROM tasks").fetchone()
+        if version == 1:
+            _upgrade_from_v1(connection)
+        elif version == 2:
+            _upgrade_from_v2(connection)
+        if 1 <= version <= 3:
+            connection.execute(
+                "UPDATE tasks SET starred = 1 WHERE archived = 0 AND kind = 'normal'"
+            )
+        if 1 <= version < 4:
+            categorise(connection)
+            _fill_catalogue(connection)
+        if version < 6:
+            connection.execute("UPDATE notes SET colour = 'blue' WHERE colour = 'yellow'")
+            connection.execute(
+                "UPDATE tasks SET weekdays = ? WHERE title = ? AND weekdays = 0",
+                (1 << WEEKDAY_NAMES.index("Thu"), "Sweep the floor"),
+            )
+        ensure_journal_task(connection)
+        if version < 7:
+            assign_ids(connection)
+        if 1 <= version < 8:
+            retag_catalogue(connection)
     return clock
 
 
@@ -301,7 +315,7 @@ def _upgrade_from_v2(connection: sqlite3.Connection) -> None:
         " SELECT completion_id, skill, amount FROM xp_awards"
         " WHERE completion_id IN (SELECT id FROM logs)"
     )
-    connection.executescript("DROP TABLE xp_awards; DROP TABLE completions; DROP TABLE quests;")
+    run_script(connection, "DROP TABLE xp_awards; DROP TABLE completions; DROP TABLE quests;")
 
 
 def categorise(connection: sqlite3.Connection) -> None:

@@ -112,26 +112,28 @@ tasks:
   # ----- tests -----
 
   test:
-    desc: Every test, unit and integration (the libraries test themselves, in alloworld-kits)
+    desc: "Every test, unit and integration, in parallel (one at a time: task test -- -n 0)"
     env: &offscreen
       QT_QPA_PLATFORM: offscreen  # no windows pop up
     cmds:
-      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests {{.CLI_ARGS}}"
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider -n auto tests {{.CLI_ARGS}}"
 
   test:unit:
     desc: The unit and component tests only (fast; no sockets or threads between ends)
     env: *offscreen
     cmds:
-      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests --ignore=tests/integration {{.CLI_ARGS}}"
+      - >-
+        {{.PYTHON}} -m pytest -q -p no:cacheprovider -n auto tests --ignore=tests/integration
+        {{.CLI_ARGS}}
 
   test:integration:
     desc: The integration tests - phone and computer together over localhost
     env: *offscreen
     cmds:
-      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests/integration {{.CLI_ARGS}}"
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider -n auto tests/integration {{.CLI_ARGS}}"
 
   cov:
-    desc: Every test under coverage (with branches), then the report
+    desc: Every test under coverage (with branches), then the report; one at a time
     env: *offscreen
     cmds:
       - "{{.PYTHON}} -m coverage run -m pytest -q -p no:cacheprovider tests"

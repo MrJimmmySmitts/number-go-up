@@ -176,7 +176,7 @@ class WorkflowTests(unittest.TestCase):
         for command in ("ruff check .", "ruff format --check .", "mypy", "dead.py", "deps"):
             self.assertIn(command, lint)
         tests = commands("ci:test")
-        self.assertIn("pytest -q -p no:cacheprovider tests", tests)
+        self.assertIn("pytest -q -p no:cacheprovider -n auto tests", tests)
         self.assertIn("bench_frames.py", tests)
         security = commands("ci:security")
         for tool in ("pip_audit", "bandit"):

@@ -167,11 +167,12 @@ class RoutineService:
         titles = self._titles()
         added: list[Task] = []
         already: list[str] = []
-        for folded, (each, weekdays) in wanted.items():
-            if folded in titles:
-                already.append(each.title)
-                continue
-            added.append(self._add(asked, each, weekdays))
+        with self._hub.database.transaction():  # one save for the whole answer
+            for folded, (each, weekdays) in wanted.items():
+                if folded in titles:
+                    already.append(each.title)
+                    continue
+                added.append(self._add(asked, each, weekdays))
         if added:
             self._hub.notify(TOPIC_TASKS)
         return Added(tuple(added), tuple(already))

@@ -24,6 +24,7 @@ import uuid
 
 from numbergoup.catalogue import JOURNAL_TASK_UID, catalogue_uid
 from numbergoup.domain.clock import DEVICE_ID_LENGTH, HybridClock, new_device_id
+from numbergoup.storage.script import run_script
 
 HEX = frozenset("0123456789abcdef")
 
@@ -142,8 +143,7 @@ def device_id(connection: sqlite3.Connection) -> str:
     if row is not None:
         return str(row[0])
     made = new_device_id()
-    with connection:
-        connection.execute("INSERT INTO device (one, id) VALUES (1, ?)", (made,))
+    connection.execute("INSERT INTO device (one, id) VALUES (1, ?)", (made,))  # in prepare's
     return made
 
 
@@ -168,10 +168,10 @@ def install(connection: sqlite3.Connection) -> HybridClock:
     The clock starts after every stamp already stored, so stamps keep
     increasing even if this computer's clock has gone back.
     """
-    connection.executescript(SYNC_SCHEMA)
+    run_script(connection, SYNC_SCHEMA)
     connection.create_function("ngu_uid", 0, new_uid)
     clock = _start_clock(connection, device_id(connection))
-    connection.executescript(TRIGGERS)
+    run_script(connection, TRIGGERS)
     return clock
 
 
