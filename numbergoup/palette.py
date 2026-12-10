@@ -29,10 +29,10 @@ LIGHT = Palette(
     primary_hover="#3651D4",
     on_primary="#FFFFFF",
     primary_soft="#E4E9FD",
-    green="#047857",
-    amber="#B45309",
+    green="#047655",
+    amber="#A84D08",
     purple="#6D28D9",
-    red="#DC2626",
+    red="#C62020",
 )
 DARK = Palette(
     name="dark",
@@ -44,7 +44,7 @@ DARK = Palette(
     border="#2A313B",
     shadow="#07090C",
     text="#E6EDF3",
-    muted="#8B949E",
+    muted="#9BA3AF",
     faint="#4F5866",
     hover="#1D2533",
     primary="#4361EE",
@@ -53,8 +53,8 @@ DARK = Palette(
     primary_soft="#1E2A5A",
     green="#10B981",
     amber="#F59E0B",
-    purple="#8B5CF6",
-    red="#EF4444",
+    purple="#B191F9",
+    red="#F47C7C",
 )
 
 
@@ -67,11 +67,11 @@ def rarity_colour(rarity: Rarity, palette: Palette) -> str:
     """Return the classic loot colour for a rarity, tuned to stay readable."""
     light = palette is LIGHT
     return {
-        Rarity.COMMON: "#6B7280" if light else "#C9CED6",
-        Rarity.UNCOMMON: "#15A030" if light else "#3FDD5C",
-        Rarity.RARE: "#0070DD" if light else "#3D9BFF",
+        Rarity.COMMON: "#666D7A" if light else "#C9CED6",
+        Rarity.UNCOMMON: "#117E26" if light else "#3FDD5C",
+        Rarity.RARE: "#006BD3" if light else "#3D9BFF",
         Rarity.EPIC: "#9B30E8" if light else "#B866F5",
-        Rarity.LEGENDARY: "#E06A00" if light else "#FF8C1A",
+        Rarity.LEGENDARY: "#AD5200" if light else "#FF8C1A",
     }[rarity]
 
 
@@ -79,8 +79,8 @@ def stat_colour(skill: Skill, palette: Palette) -> str:
     """Return a stat's own colour, for its emblem and its level."""
     light = palette is LIGHT
     return {
-        Skill.MIGHT: "#DC2626" if light else "#F87171",
-        Skill.VIGOUR: "#DB2777" if light else "#F472B6",
+        Skill.MIGHT: "#D32222" if light else "#F87171",
+        Skill.VIGOUR: "#CC226D" if light else "#F472B6",
         Skill.WITS: "#2563EB" if light else "#60A5FA",
         Skill.HEARTH: "#C2410C" if light else "#FB923C",
         Skill.SPIRIT: "#7C3AED" if light else "#A78BFA",

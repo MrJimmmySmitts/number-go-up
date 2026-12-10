@@ -124,6 +124,12 @@ CHECKS = [
         gate=False,
     ),
     Check(
+        "design",
+        "Sizes and colours off the design system, in the desktop UI (advisory)",
+        (step("python", "tools/audit/design.py", "--strict"),),
+        gate=False,
+    ),
+    Check(
         "security-notes",
         "Bandit's low-risk notes, to look over (advisory)",
         (step(*BANDIT, "-q"),),

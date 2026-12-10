@@ -39,6 +39,7 @@ LAYERS = {
     "sealing": 1,
     "licensing": 1,
     "palette": 1,
+    "design": 2,
     "emblems": 1,
     "square": 1,
     "games": 1,

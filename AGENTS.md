@@ -63,6 +63,7 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
 | Touching sync, encryption, files or anything run as a command | `task audit:bandit`, `task audit:bandit:notes` |
 | An audit | `task audit` (writes `.audit/report.md`) |
 | Trying the app safely | `task preview` (a throwaway data folder), `task shots` |
+| Changing how a screen looks | `task audit:design`, and `task shots` to look |
 | Builds | `task build:desktop`, `task build:android`; `task desktop` and `task phone` build and install on this computer and the plugged-in phone |
 | Releases | `task release:check -- v0.5.0` |
 
@@ -108,6 +109,21 @@ and installs it on the plugged-in phone, with the signing password saved once by
   `tools/bench_frames.py`. Flet sends only what changed, so reuse shapes
   (`ShapeCache`), draw only what is in view, and update single controls, not the
   page.
+
+## Design standards
+
+The UI follows Material Design 3's rules in the app's own colours and fonts:
+[docs/design.md](docs/design.md) has them, and `numbergoup/design.py` the tokens.
+
+- **Tokens, not numbers.** Sizes come from the spacing grid (4 px), the type scale and
+  the corner sizes; colours from `design.roles(palette)`, never a hex in a screen.
+- **Readable.** Text meets WCAG AA in both themes and is never under 11 px; `faint` is
+  for outlines and disabled things, never text to read. `tests/test_design.py` checks
+  every text colour on every surface it is written on.
+- **Adaptive.** A layout is chosen by the width it has (`design.window_size`); grids
+  fill their rows evenly and content sizes to itself instead of stretching.
+- **Checked.** `task audit:design` lists what is still off the system; a UI change
+  doesn't add to it.
 
 ## Security standards
 
@@ -206,6 +222,7 @@ The rules:
 | coverage | gate | the tests pass and cover enough |
 | structure | advisory | long modules, big classes, C-rated functions |
 | tests-only | advisory | app functions, methods and classes only the tests use: test hooks, or bloat |
+| design | advisory | text sizes, corners, margins and gaps off the design system, `faint` as text |
 | security-notes | advisory | bandit's low-risk notes: asserts, `random` in games, commands in the tools |
 
 For an audit by request, run `task audit`, then report by area:

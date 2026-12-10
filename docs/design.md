@@ -1,0 +1,130 @@
+# Design standards
+
+Number Go Up follows [Material Design 3](https://m3.material.io) as a rulebook, not as a
+look. It takes Material's system (a spacing grid, one type scale, colour roles with
+readable contrast, a few corner sizes, layouts that adapt to the width they have) and
+keeps its own character: the serif titles, the rarity and stat colours, the emblems and
+the RPG words. These rules are checked like the code standards: by tests, by an audit,
+and by screenshots.
+
+The tokens are in `numbergoup/design.py`, toolkit-free, so the desktop (Qt) and the
+phone (Flet) follow one source. Sizes are logical pixels: Flet uses them as they are,
+and a Qt stylesheet writes them as `px`.
+
+## The seven principles
+
+| Principle | What it means here |
+| --- | --- |
+| Clarity and simplicity | One job per panel and per card. Show what is needed now; put the rest one click away (a menu, a tooltip, the detail page). No decoration that carries no meaning. |
+| Consistency and standards | The same thing looks and works the same everywhere: one button style per role, one card shape, one way to pick, one way to confirm. Standard controls before new ones. |
+| Visual hierarchy | Each panel reads in one order: its heading, the thing that is the point (a level, a balance, today's tasks), then the details. Size, weight and colour say what matters, not position alone. |
+| Recognition over recall | Show choices, don't make people remember them: emblems for stats, icons for categories, a task's stats and reward on its card, the current filter on its button. |
+| Format and colour balance | Content fills the space it is given, evenly: no column of cards on one side and empty space on the other, no block stretched to fill a height it doesn't need. Colour marks meaning (a stat, a rarity, a state), and a panel has one accent. |
+| Accessibility and contrast | Text meets WCAG AA (4.5:1; 3:1 for large text, icons and outlines). Nothing is smaller than 11 px. Everything works by keyboard, and every icon-only button has a tooltip. |
+| Responsiveness and adaptability | Layouts are chosen by the width there is (the window size classes below), from a phone held upright to a full-screen monitor. Grids reflow, they don't stretch or leave holes. |
+
+## Spacing
+
+Everything sits on a **4 px grid**: margins, gaps and paddings are multiples of 4.
+
+| Token | px | For |
+| --- | --- | --- |
+| `SPACE_XS` | 4 | Inside a small control: an icon and its label, a badge's padding |
+| `SPACE_S` | 8 | Between items in a group: chips in a row, a label and its field |
+| `SPACE_M` | 12 | Between cards in a grid; a small card's padding |
+| `SPACE_L` | 16 | A card's or panel's inner padding |
+| `SPACE_XL` | 24 | Between groups in a panel, and between panels |
+| `SPACE_XXL` | 32 | Around a page's content; before a new section |
+
+Related things sit closer together than unrelated ones: the gap inside a group is
+smaller than the gap between groups.
+
+## Type
+
+Material 3's scale, in two families: the serif (DM Serif Display) for display and
+headlines, the sans (DM Sans) for everything else.
+
+| Token | px | Weight | For |
+| --- | --- | --- | --- |
+| `DISPLAY` | 36 | serif | The page's title (The Town Square) |
+| `HEADLINE` | 24 | serif | A window's title, the journal's date |
+| `TITLE_LARGE` | 22 | 500 | The number that is a panel's point (a level, a balance) |
+| `TITLE_MEDIUM` | 16 | 600 | A panel's heading |
+| `TITLE_SMALL` | 14 | 600 | A card's title |
+| `BODY_LARGE` | 16 | 400 | Reading text: notes and the journal |
+| `BODY_MEDIUM` | 14 | 400 | Ordinary text, fields and menus |
+| `BODY_SMALL` | 12 | 400 | Supporting text: subtitles, blurbs |
+| `LABEL_LARGE` | 14 | 600 | Buttons |
+| `LABEL_MEDIUM` | 12 | 600 | Chips, tabs, small buttons |
+| `LABEL_SMALL` | 11 | 700 | Badges and overlines (rarity, XP): the smallest text there is |
+
+## Shape
+
+| Token | px | For |
+| --- | --- | --- |
+| `CORNER_XS` | 4 | Checkboxes, progress bars |
+| `CORNER_S` | 8 | Chips, badges, small buttons |
+| `CORNER_M` | 12 | Cards, fields, buttons |
+| `CORNER_L` | 16 | Panels and dialogs |
+| `CORNER_XL` | 28 | The phone's sheets |
+| `CORNER_FULL` | half the height | Pills and round buttons |
+
+## Colour roles
+
+Screens pick colours by role (`design.roles(palette)`), never by hex. The palettes'
+values are in `numbergoup/palette.py`.
+
+| Role | For |
+| --- | --- |
+| `bg`, `surface`, `raised`, `field`, `hover` | The page, a panel, a menu or pop-up, an input's well, a hovered row |
+| `text` | Content on those surfaces |
+| `muted` | Supporting content: subtitles, hints, counts |
+| `faint`, `border` | Outlines, tracks, dividers and disabled things only, **never text that has to be read** |
+| `accent`, `on_accent` | The brand colour as a fill (primary buttons, the selected tab), and text on it |
+| `accent_text` | The brand colour as text, links and icons on a surface (it is lighter in the dark theme, so it reads) |
+| `accent_soft` | A selected or secondary container (secondary buttons, the chosen chip) |
+| `danger`, `danger_fill` | Errors as text; a destructive button's fill |
+| `success`, `warning`, `special` | States, as text and on their own tint (`palette.tint`) |
+
+Rarity and stat colours are part of the app's language: a rarity's name on a card,
+a stat's emblem and level. They meet the same contrast rules.
+
+**States.** Hover takes 8% of the content colour over the background, pressed and
+focused 12%; disabled content shows at 38%. Focus is always visible.
+
+## Layout and window sizes
+
+Layouts are chosen by width, Material 3's window size classes (`design.window_size`):
+
+| Class | Width | Layout |
+| --- | --- | --- |
+| Compact | under 600 | One column (the phone held upright) |
+| Medium | 600 to 839 | Two columns |
+| Expanded | 840 to 1199 | A list beside its detail |
+| Large | 1200 to 1599 | A laptop's full screen |
+| Extra-large | 1600 and over | A monitor |
+
+The same classes apply to a panel's own width, so a panel lays itself out for the space
+the Town Square gives it.
+
+- **Grids of cards** fill rows from the left, and the cards widen to share the row's
+  width evenly, between a smallest and a largest width. They keep one height. A grid
+  pages or scrolls only when the cards really overflow.
+- **Content sizes to itself.** A panel taller than its content leaves the space below
+  it, it doesn't stretch its parts apart to fill it.
+- **Targets.** Anything clickable is at least 32 px on the desktop and 48 px on the
+  phone, in each direction.
+
+## How it is checked
+
+- `tests/test_design.py`: the tokens sit on the grid and the type scale, the window
+  size classes, and **every text colour reads on every surface it is written on**
+  (both themes, the rarities and the stats included).
+- `task audit:design` (advisory, part of `task audit`): lists the desktop UI's text
+  sizes, corners, margins and gaps that are off the system, and `faint` used for text,
+  by file and line. The UI pass drives it to nothing, panel by panel.
+- `task shots`: screenshots of the main windows, light and dark, to look at after a UI
+  change.
+
+A UI change follows these rules; a change to a rule changes this page and the tokens
+together.

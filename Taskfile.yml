@@ -206,6 +206,10 @@ tasks:
     desc: "Audit: the tests pass and cover enough"
     cmds: ["{{.PYTHON}} tools/audit/run.py coverage"]
 
+  audit:design:
+    desc: "Audit (advisory): sizes and colours off the design system (docs/design.md)"
+    cmds: ["{{.PYTHON}} tools/audit/design.py"]
+
   audit:structure:
     desc: "Audit (advisory): long modules, big classes, C-rated functions"
     cmds: ["{{.PYTHON}} tools/audit/run.py structure"]
