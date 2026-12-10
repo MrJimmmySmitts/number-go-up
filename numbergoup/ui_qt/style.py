@@ -68,7 +68,7 @@ def stylesheet(palette: Palette) -> str:
         border-radius: {CORNER_M}px; padding: 8px 16px; font-weight: 600;
         border: 1px solid transparent;
     }}
-    QPushButton:focus {{ border: 1px solid {mix(p.primary, p.surface, 0.4)}; }}
+    QPushButton:focus {{ border: 1px solid {p.primary}; }}
     QPushButton[kind="primary"] {{ background: {p.primary}; color: {p.on_primary}; }}
     QPushButton[kind="primary"]:hover {{ background: {p.primary_hover}; }}
     QPushButton[kind="primary"]:disabled {{ background: {p.track}; color: {p.faint}; }}
@@ -176,6 +176,30 @@ def stylesheet(palette: Palette) -> str:
     {games_stylesheet(p)}
     {calendar_stylesheet(p)}
     {budget_stylesheet(p)}
+    {pressed_stylesheet(p)}
+    """
+
+
+def pressed_stylesheet(p: Palette) -> str:
+    """Return how buttons look while pressed: a shade deeper than their hover.
+
+    Last in the stylesheet, so a press wins over a hover. Instant, so it is the same
+    at every Animations level.
+    """
+    r = roles(p)
+    deeper = mix(p.primary_soft, p.primary, 0.24)
+    return f"""
+    QPushButton[kind="primary"]:pressed {{ background: {mix(p.primary, "#000000", 0.18)}; }}
+    QPushButton[kind="secondary"]:pressed {{ background: {deeper}; }}
+    QPushButton[kind="danger"]:pressed {{ background: {mix(r.danger_fill, "#000000", 0.28)}; }}
+    QPushButton[kind="choice"]:pressed, QPushButton[kind="picker"]:pressed,
+    QPushButton[kind="ghost"]:pressed, QPushButton[kind="arrow"]:pressed,
+    QPushButton[kind="date"]:pressed, QPushButton[kind="bar"]:pressed,
+    QPushButton#gridArrow:pressed {{ background: {p.primary_soft}; }}
+    QPushButton[kind="bar"][accent="true"]:pressed {{
+        background: {mix(p.primary, "#000000", 0.18)};
+    }}
+    QPushButton[kind="link"]:pressed {{ color: {p.primary_hover}; }}
     """
 
 

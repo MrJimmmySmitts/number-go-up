@@ -20,6 +20,7 @@ from numbergoup.design import CORNER_M, SPACE_M, SPACE_XS
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf import COMING, OWN_PAGES, built
 from numbergoup.ui_qt.style import rgba, set_kind
+from numbergoup.ui_qt.widgets.glow import Glow
 from numbergoup.wording.arcade import GAME_ICONS, record_note
 
 if TYPE_CHECKING:
@@ -82,6 +83,7 @@ class QuestCard(QFrame):
         row.addLayout(text, 1)
         for label in self.findChildren(QLabel):  # presses reach the card
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.glow: Glow | None = Glow(self, colour, corner=CORNER_M) if self.ready else None
 
     def open_game(self) -> None:
         """Open the game, if it's built."""

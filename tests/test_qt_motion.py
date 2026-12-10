@@ -14,8 +14,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtCore import QPoint
-    from PySide6.QtGui import QColor
+    from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+    from PySide6.QtGui import QColor, QEnterEvent, QMouseEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QWidget
     from qt_fakes import qt_app
@@ -23,6 +23,7 @@ try:
     from numbergoup.ui_qt import motion
     from numbergoup.ui_qt.rewards import float_awards
     from numbergoup.ui_qt.widgets.glide_bar import GlideBar
+    from numbergoup.ui_qt.widgets.glow import HOVER, PRESS, Glow
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -102,6 +103,72 @@ class AnimationLevelTests(unittest.TestCase):
         self.assertIn(motion.system_default(), (Motion.FULL, Motion.REDUCED))
         with mock.patch.object(motion.sys, "platform", "linux"):
             self.assertIs(motion.system_default(), Motion.FULL)
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class GlowTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.app = qt_app()
+        self.addCleanup(motion.set_level, Motion.FULL)
+        self.card = QWidget()
+        self.card.resize(240, 100)
+        self.card.show()
+        self.addCleanup(self.card.deleteLater)
+
+    def send(self, kind: QEvent.Type) -> None:
+        here = QPointF(10, 10)
+        if kind == QEvent.Type.Enter:
+            event: QEvent = QEnterEvent(here, here, here)
+        else:
+            event = QMouseEvent(
+                kind,
+                here,
+                here,
+                Qt.MouseButton.LeftButton,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+        QApplication.sendEvent(self.card, event)
+
+    def test_hover_brightens_and_a_press_more_then_leaving_dims(self) -> None:
+        motion.set_level(Motion.OFF)  # instant, so each step can be read at once
+        glow = Glow(self.card, "#E9B949", corner=12)
+        self.assertEqual(glow.strength, 0)
+        self.send(QEvent.Type.Enter)
+        self.assertEqual(glow.strength, HOVER)
+        self.send(QEvent.Type.MouseButtonPress)
+        self.assertEqual(glow.strength, PRESS)
+        self.send(QEvent.Type.MouseButtonRelease)
+        self.assertEqual(glow.strength, HOVER)
+        QApplication.sendEvent(self.card, QEvent(QEvent.Type.Leave))
+        self.assertEqual(glow.strength, 0)
+
+    def test_a_rare_card_glows_at_rest_and_never_dims_below_it(self) -> None:
+        motion.set_level(Motion.OFF)
+        glow = Glow(self.card, "#E9B949", corner=12, rest=0.5)
+        self.assertEqual(glow.strength, 0.5)
+        QApplication.sendEvent(self.card, QEvent(QEvent.Type.Leave))
+        self.assertEqual(glow.strength, 0.5)
+
+    def test_the_glow_fades_in_when_animations_are_on(self) -> None:
+        for level in (Motion.FULL, Motion.REDUCED):  # light changing isn't movement
+            with self.subTest(level=level.value):
+                motion.set_level(level)
+                glow = Glow(self.card, "#E9B949", corner=12)
+                self.send(QEvent.Type.Enter)
+                self.assertLess(glow.strength, HOVER, "not there at once")
+                for _ in range(100):
+                    QTest.qWait(10)
+                    if glow.strength == HOVER:
+                        break
+                self.assertEqual(glow.strength, HOVER)
+                glow.deleteLater()
+
+    def test_the_glow_covers_its_card_and_lets_presses_through(self) -> None:
+        glow = Glow(self.card, "#E9B949", corner=12)
+        self.card.resize(300, 120)
+        self.assertEqual(glow.geometry(), self.card.rect())
+        self.assertTrue(glow.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents))
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")

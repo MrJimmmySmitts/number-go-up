@@ -147,6 +147,21 @@ Reduced). The rules are in `numbergoup/motion.py`.
 - **Reduced keeps the information**: reward chips still show where the task was,
   without rising; bars still fill, quickly.
 
+### Glow and touch
+
+Glow means something, so it is kept for four things: keyboard focus, high rarity,
+something just earned, and what is under the pointer or pressed. It is painted
+(`ui_qt/widgets/glow.py`), not a Qt graphics effect, which is slow with many on screen:
+light along a card's inside edge, fading inward.
+
+- **Cards** (tasks and Side Quests) glow in the highlight on hover and focus (0.6) and
+  brighter while pressed (1.0). Epic and Legendary tasks glow at rest in their rarity's
+  colour (0.45, 0.65); done and locked cards don't.
+- **Buttons** go a shade lighter on hover and a shade deeper while pressed; anything
+  with keyboard focus has a 1 px outline in the highlight.
+- **Timing**: the glow changes over `SHORT_MS` at Full and Reduced (light changing is
+  not movement) and at once with Animations off; a press's colour is always instant.
+
 ## How it is checked
 
 - `tests/test_design.py`: the tokens sit on the grid and the type scale, the window

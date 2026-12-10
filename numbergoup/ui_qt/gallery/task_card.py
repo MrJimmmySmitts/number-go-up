@@ -31,6 +31,7 @@ from numbergoup.domain.tasks import TaskState
 from numbergoup.games.coin import coin_for
 from numbergoup.palette import rarity_colour, stat_colour, tint
 from numbergoup.ui_qt.widgets.emblem_view import EmblemView
+from numbergoup.ui_qt.widgets.glow import Glow
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 from numbergoup.ui_qt.widgets.pill import Pill
 from numbergoup.wording.coin import coin_text
@@ -46,6 +47,8 @@ CARD_HEIGHT = 112
 """Every card's height: the tile, and room for a two-line title."""
 TILE = 64
 """The emblems' tile, square."""
+RESTING_GLOW = {Rarity.EPIC: 0.45, Rarity.LEGENDARY: 0.65}
+"""How brightly the rarest cards glow untouched, in their rarity's colour."""
 
 
 class TaskCard(QFrame):
@@ -169,6 +172,9 @@ class TaskCard(QFrame):
         bottom.addWidget(glyph)
         text.addLayout(bottom)
         row.addLayout(text, 1)
+        resting = 0.0 if finished or locked else RESTING_GLOW.get(self.task.rarity, 0.0)
+        light = colour if resting else palette.primary
+        self.glow = Glow(self, light, corner=CORNER_M, rest=resting)
 
     @property
     def done(self) -> bool:

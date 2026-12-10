@@ -11,7 +11,7 @@ from numbergoup.design import SMALLEST_TEXT, TITLE_LARGE
 
 
 class LevelBadge(QWidget):
-    """A filled circle with "LV" and the level number."""
+    """A filled circle with "LV" and the level number, in a soft glow of its colour."""
 
     def __init__(self, palette: Palette, *, size: int = 54, parent: QWidget | None = None) -> None:
         """Create the badge at level 1."""
@@ -31,22 +31,25 @@ class LevelBadge(QWidget):
         self.update()
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
-        """Draw the ring, the disc and the text."""
+        """Draw the glow, the disc and the text."""
         palette = self._palette
         size = self.width()
         ring = max(3, size // 18)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(palette.primary_soft))
-        painter.drawEllipse(QRectF(0.5, 0.5, size - 1, size - 1))
+        for step in range(ring):  # the glow: rings fainter towards the outside
+            light = QColor(palette.primary)
+            light.setAlphaF(0.12 + 0.3 * step / ring)
+            painter.setBrush(light)
+            painter.drawEllipse(QRectF(step, step, size - 2 * step, size - 2 * step))
         painter.setBrush(QColor(palette.primary))
         painter.drawEllipse(QRectF(ring, ring, size - 2 * ring, size - 2 * ring))
         small = QFont(self.font())
         small.setPixelSize(SMALLEST_TEXT)
         small.setBold(True)
         painter.setFont(small)
-        painter.setPen(QColor(mix(palette.primary, "#FFFFFF", 0.7)))
+        painter.setPen(QColor(mix(palette.primary, palette.on_primary, 0.75)))
         painter.drawText(
             QRectF(0, size * 0.14, size, size * 0.3), Qt.AlignmentFlag.AlignCenter, "LV"
         )
@@ -54,7 +57,7 @@ class LevelBadge(QWidget):
         big.setPixelSize(TITLE_LARGE.size)
         big.setBold(True)
         painter.setFont(big)
-        painter.setPen(QColor("#FFFFFF"))
+        painter.setPen(QColor(palette.on_primary))
         painter.drawText(
             QRectF(0, size * 0.38, size, size * 0.45),
             Qt.AlignmentFlag.AlignCenter,
