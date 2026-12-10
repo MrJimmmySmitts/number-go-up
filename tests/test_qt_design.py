@@ -6,7 +6,7 @@ import re
 import unittest
 
 from numbergoup.design import CORNERS, SMALLEST_TEXT, TYPE_SCALE
-from numbergoup.palette import DARK, LIGHT
+from numbergoup.palette import THEMES
 
 try:
     from numbergoup.ui_qt.style import (
@@ -29,7 +29,7 @@ class StylesheetTests(unittest.TestCase):
     def sheets(self) -> dict[str, str]:
         """Return every shared stylesheet, in both themes, by name."""
         found = {}
-        for palette in (LIGHT, DARK):
+        for palette in THEMES.values():
             for build in (
                 stylesheet,
                 budget_stylesheet,

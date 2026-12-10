@@ -35,7 +35,7 @@ from numbergoup.catalogue import CATALOGUE
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.tasks import TaskState
-from numbergoup.palette import LIGHT
+from numbergoup.palette import DEFAULT_THEME
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 
@@ -429,14 +429,14 @@ class CelebrationTextTests(unittest.TestCase):
 
         plain = Outcome(xp=10, coin=1, bonus_percent=0, character_level_up=None,
                         new_records=[], rarity=Rarity.COMMON, task=None)  # fmt: skip
-        self.assertIsNone(celebration(plain, LIGHT))
+        self.assertIsNone(celebration(plain, DEFAULT_THEME))
         levelled = Outcome(xp=10, coin=1, bonus_percent=0, character_level_up=3,
                            new_records=["Best day yet"], rarity=Rarity.COMMON,
                            task=None)  # fmt: skip
-        headings, lines, fill = present(celebration(levelled, LIGHT))
+        headings, lines, fill = present(celebration(levelled, DEFAULT_THEME))
         self.assertEqual(headings, ["LEVEL UP", "NEW RECORD"])
         self.assertEqual(lines[1:], ["Best day yet"])
-        self.assertEqual(fill, LIGHT.primary)
+        self.assertEqual(fill, DEFAULT_THEME.primary)
 
 
 if __name__ == "__main__":

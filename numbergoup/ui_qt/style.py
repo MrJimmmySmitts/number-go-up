@@ -44,6 +44,11 @@ def stylesheet(palette: Palette) -> str:
         background: {p.surface}; border: 1px solid {p.border}; border-radius: {CORNER_L}px;
     }}
     QWidget#cardPage {{ background: transparent; }}
+    QFrame#banner {{
+        background: {r.banner}; border: 1px solid {p.border}; border-bottom: 1px solid {p.primary};
+        border-top-left-radius: {CORNER_L}px; border-top-right-radius: {CORNER_L}px;
+    }}
+    QFrame#banner QLabel#heading {{ font-family: {SERIF}; color: {r.accent_text}; }}
     QLabel#appTitle {{ font-family: {SERIF}; font-size: {DISPLAY.size}px; color: {p.text}; }}
     QLabel#heading {{ font-size: {TITLE_MEDIUM.size}px; font-weight: {TITLE_MEDIUM.weight}; }}
     QLabel#subtitle {{ color: {p.muted}; }}

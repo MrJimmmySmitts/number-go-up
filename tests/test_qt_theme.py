@@ -22,7 +22,13 @@ except ImportError:  # the Qt UI is optional
 
 from sealbox.keys import ScryptCost
 
-from numbergoup.palette import BASE_SETTING, THEME_SETTING, Base, base_of, is_light
+from numbergoup.palette import (
+    BACKGROUND_SETTING,
+    HIGHLIGHT_SETTING,
+    Background,
+    Highlight,
+    choices_of,
+)
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 
@@ -56,47 +62,56 @@ class ThemeWindowTests(unittest.TestCase):
         self.addCleanup(dialog.deleteLater)
         return dialog
 
-    def test_a_new_profile_starts_on_midnight(self) -> None:
-        self.assertIs(base_of(self.window.colours), Base.MIDNIGHT)
+    def test_a_new_profile_starts_on_midnight_and_gold(self) -> None:
+        self.assertEqual(choices_of(self.window.colours), (Background.MIDNIGHT, Highlight.GOLD))
 
-    def test_picking_a_base_shows_it_at_once_and_keeps_the_light(self) -> None:
+    def test_picking_a_background_shows_it_at_once_and_keeps_the_highlight(self) -> None:
         dialog = self.dialog()
-        night = not is_light(self.window.colours)
-        dialog.swatches[Base.FOREST].click()
-        self.assertIs(base_of(self.window.colours), Base.FOREST)
-        self.assertEqual(not is_light(self.window.colours), night)
-        self.assertEqual(self.book.setting(BASE_SETTING, ""), "forest")
-        self.assertTrue(dialog.swatches[Base.FOREST].isChecked())
-        self.assertEqual(sum(s.isChecked() for s in dialog.swatches.values()), 1)
+        dialog.highlights[Highlight.EMBER].click()
+        dialog.backgrounds[Background.SEA].click()
+        self.assertEqual(choices_of(self.window.colours), (Background.SEA, Highlight.EMBER))
+        self.assertEqual(self.book.setting(BACKGROUND_SETTING, ""), "sea")
+        self.assertTrue(dialog.backgrounds[Background.SEA].isChecked())
+        self.assertEqual(sum(s.isChecked() for s in dialog.backgrounds.values()), 1)
 
-    def test_night_and_day_keep_the_base(self) -> None:
+    def test_picking_a_highlight_keeps_the_background(self) -> None:
         dialog = self.dialog()
-        dialog.swatches[Base.WINE].click()
-        dialog.day.click()
-        self.assertTrue(is_light(self.window.colours))
-        self.assertEqual(self.book.setting(THEME_SETTING, ""), "light")
-        dialog.night.click()
-        self.assertFalse(is_light(self.window.colours))
-        self.assertIs(base_of(self.window.colours), Base.WINE)
-        self.assertEqual(dialog.chosen, (Base.WINE, True))
+        dialog.backgrounds[Background.VIOLET].click()
+        dialog.highlights[Highlight.ARCANE].click()
+        self.assertEqual(choices_of(self.window.colours), (Background.VIOLET, Highlight.ARCANE))
+        self.assertEqual(self.book.setting(HIGHLIGHT_SETTING, ""), "arcane")
+        self.assertTrue(dialog.highlights[Highlight.ARCANE].isChecked())
+        self.assertEqual(sum(s.isChecked() for s in dialog.highlights.values()), 1)
 
-    def test_the_quick_switch_keeps_the_base_too(self) -> None:
-        self.window.set_theme(Base.OAK, dark=False)
-        self.window.toggle_theme()
-        self.assertFalse(is_light(self.window.colours))
-        self.assertIs(base_of(self.window.colours), Base.OAK)
+    def test_each_swatch_shows_the_theme_it_would_give(self) -> None:
+        dialog = self.dialog()
+        swatch = dialog.highlights[Highlight.MOONLIGHT]
+        self.assertEqual(choices_of(swatch.shows), (Background.MIDNIGHT, Highlight.MOONLIGHT))
+        self.assertFalse(swatch.grab().isNull())
 
     def test_the_theme_is_kept_when_the_profile_opens_again(self) -> None:
-        self.window.set_theme(Base.SLATE, dark=True)
+        self.window.set_theme(Background.OBSIDIAN, Highlight.EMERALD)
         self.window.close()
         self.app.processEvents()
         again = self.open(Book(self.store.unlock(self.profile_id, PASSWORD)))
-        self.assertIs(base_of(again.colours), Base.SLATE)
-        self.assertFalse(is_light(again.colours))
+        self.assertEqual(choices_of(again.colours), (Background.OBSIDIAN, Highlight.EMERALD))
 
-    def test_a_damaged_stored_base_shows_the_default(self) -> None:
-        self.book.set_setting(BASE_SETTING, "lava")
-        self.assertIs(base_of(self.window.colours), Base.MIDNIGHT)
+    def test_damaged_stored_choices_show_the_default(self) -> None:
+        self.book.set_setting(BACKGROUND_SETTING, "lava")
+        self.book.set_setting(HIGHLIGHT_SETTING, ["gold"])
+        self.assertEqual(choices_of(self.window.colours), (Background.MIDNIGHT, Highlight.GOLD))
+
+    def test_every_town_square_panel_has_a_banner_with_its_title(self) -> None:
+        from PySide6.QtWidgets import QFrame, QLabel
+
+        from numbergoup.ui_qt.square.slot import PanelSlot
+
+        slots = self.window.findChildren(PanelSlot)
+        self.assertTrue(slots)
+        for slot in slots:
+            banners = slot.findChildren(QFrame, "banner")
+            self.assertEqual(len(banners), 1, slot.objectName())
+            self.assertTrue(banners[0].findChildren(QLabel, "heading"), slot.objectName())
 
     def test_settings_opens_the_theme_window(self) -> None:
         settings = self.window.title_bar.settings

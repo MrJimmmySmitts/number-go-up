@@ -28,6 +28,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QLineEdit, QPushButton, Q
 from numbergoup.domain.budget import Flow
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.domain.notes import NoteColour
+from numbergoup.palette import Background, Highlight
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.routine import Answer
@@ -148,9 +149,9 @@ def windows(theme: str) -> None:
     window.mini.close()
 
 
-windows("light")
-window.toggle_theme()
-windows("dark")
-window.toggle_theme()
+windows("midnight-gold")
+window.set_theme(Background.VIOLET, Highlight.ARCANE)
+windows("violet-arcane")
+window.set_theme(Background.MIDNIGHT, Highlight.GOLD)
 window.close()
 print("SHOTS_OK", shots)

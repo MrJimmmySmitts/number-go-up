@@ -107,14 +107,6 @@ class QtMainWindowTests(unittest.TestCase):
             "AlloWorld.NumberGoUp"
         )
 
-    def test_theme_toggle_rebuilds_and_is_remembered(self) -> None:
-        self.assertIn("Dark mode", self.settings().theme_action.text())
-        self.settings().theme_action.trigger()
-        self.app.processEvents()
-        self.assertEqual(self.book.setting("theme", None), "dark")
-        self.assertIn("Light mode", self.settings().theme_action.text())
-        self.assertIsNotNone(self.window.panels)
-
     def test_volume_slider_and_sound_toggle(self) -> None:
         settings = self.settings()
         settings.volume.setValue(52)

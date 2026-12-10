@@ -5,12 +5,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from greenhouse.words import note
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_L, SPACE_M, SPACE_XL
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.ui_qt.gallery.card_grid import CardGrid
 from numbergoup.ui_qt.quests.card import CARD_HEIGHT, LEAST_WIDTH, MOST_WIDTH, QuestCard
+from numbergoup.ui_qt.widgets.banner import with_banner
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestsHost
@@ -27,10 +28,10 @@ class SideQuestsPanel(QFrame):
         super().__init__(parent)
         self.host = host
         self.setObjectName("card")
-        box = QVBoxLayout(self)
+        box = QVBoxLayout()
         box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
         box.setSpacing(SPACE_M)
-        top = QHBoxLayout()
+        top = with_banner(self, box)
         top.setSpacing(8)
         heading = QLabel(TITLE)
         heading.setObjectName("heading")
@@ -39,7 +40,6 @@ class SideQuestsPanel(QFrame):
         self._subtitle.setObjectName("small")
         top.addWidget(self._subtitle)
         top.addStretch(1)
-        box.addLayout(top)
         self.gallery = CardGrid(
             least_width=LEAST_WIDTH, most_width=MOST_WIDTH, card_height=CARD_HEIGHT
         )

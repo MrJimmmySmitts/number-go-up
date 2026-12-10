@@ -29,7 +29,7 @@ from numbergoup.games.arcade.scores import GAME, PLAYED, build
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import Entry
 from numbergoup.games.prizes.catalogue import BY_KEY, SLOTS, Slot
-from numbergoup.palette import LIGHT
+from numbergoup.palette import DEFAULT_THEME
 from numbergoup.shelf import PHONE_SHELF, SHELF
 from numbergoup.shelf.snake import CLASSIC, EXPLORE, MODES, SPEC, make, outfit_of, party_of
 
@@ -39,7 +39,7 @@ WORN = {slot: next(c for c in BY_KEY.values() if c.slot is slot) for slot in SLO
 class Recorder:
     """A sketch that notes what it's asked to draw."""
 
-    def __init__(self, colours: Any = LIGHT) -> None:
+    def __init__(self, colours: Any = DEFAULT_THEME) -> None:
         self.colours = colours
         self.marks: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
 

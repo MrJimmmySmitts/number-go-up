@@ -28,6 +28,7 @@ from sealbox.keys import ScryptCost
 from numbergoup.catalogue import CATALOGUE
 from numbergoup.domain.routine import QUESTIONS
 from numbergoup.domain.schedule import EVERY_DAY
+from numbergoup.palette import Background, Highlight
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.routine import Answer, mark_survey_due
@@ -240,7 +241,7 @@ class SurveyTests(unittest.TestCase):
 
     def test_switching_theme_keeps_a_new_profile_on_the_survey(self) -> None:
         self.open(new=True)
-        self.window.toggle_theme()
+        self.window.set_theme(Background.ABYSS, Highlight.ARCANE)
         self.settle()
         self.assertTrue(self.window.survey_open)
         self.assertTrue(present(self.window.pages).survey.first_run)

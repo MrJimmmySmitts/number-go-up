@@ -30,6 +30,7 @@ from sealbox.keys import ScryptCost
 from numbergoup.domain.corner import Corner
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
+from numbergoup.palette import Background, Highlight
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 
@@ -101,7 +102,7 @@ class QtWindowTests(unittest.TestCase):
 
     def test_records_follows_the_theme_and_forgets_itself_when_closed(self) -> None:
         self.window.open_records()
-        self.window.toggle_theme()
+        self.window.set_theme(Background.ABYSS, Highlight.ARCANE)
         self.assertIsNotNone(self.window.records)
         present(self.window.records).close()
         self.settle()

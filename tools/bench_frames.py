@@ -36,7 +36,7 @@ from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa:
 from arcanesupplies.week.day import DAY  # noqa: E402
 from arcanesupplies.week.game import Week  # noqa: E402
 from expeditions.wild.expedition import Expedition  # noqa: E402
-from numbergoup.palette import DARK  # noqa: E402
+from numbergoup.palette import DEFAULT_THEME  # noqa: E402
 from arcadeshell.flet.screen import MARGIN, GameScreen  # noqa: E402
 from arcadekit.core import Control  # noqa: E402
 from arcadeshell.play import Play  # noqa: E402
@@ -53,7 +53,7 @@ ENCODE = configure_encode_object_for_msgpack(BaseControl)
 class Host:
     """Just enough of the phone app for a game screen."""
 
-    colours = DARK
+    colours = DEFAULT_THEME
     page = mock.MagicMock()
     companion = mock.MagicMock()
 

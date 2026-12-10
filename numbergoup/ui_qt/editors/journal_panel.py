@@ -14,6 +14,7 @@ from numbergoup.domain.text import long_date
 from numbergoup.palette import rarity_colour, tint
 from numbergoup.ui_qt.editors.bullet_editor import BulletEditor, BulletRow
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
 from numbergoup.ui_qt.widgets.pill import Pill
 
@@ -95,11 +96,11 @@ class JournalPanel(QFrame):
         self.day = day
         palette = host.colours
         self.setObjectName("card")
-        box = QVBoxLayout(self)
+        box = QVBoxLayout()
         box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
         box.setSpacing(SPACE_M)
 
-        top = QHBoxLayout()
+        top = with_banner(self, box)
         top.setSpacing(SPACE_S)
         heading = QLabel("Bullet journal")
         heading.setObjectName("heading")
@@ -113,7 +114,6 @@ class JournalPanel(QFrame):
         top.addWidget(self._next_tier)
         self.tier_pill = Pill("", palette.muted, palette.track)
         top.addWidget(self.tier_pill)
-        box.addLayout(top)
 
         nav = QFrame()
         nav.setObjectName("nav")

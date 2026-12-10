@@ -27,9 +27,9 @@ from numbergoup.design import CORNER_M, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPA
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import Note, NoteColour
 from numbergoup.domain.text import short_date
-from numbergoup.palette import is_light
 from numbergoup.ui_qt.editors.bullet_editor import BulletEditor, BulletRow
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.icons import dot_icon
 
 if TYPE_CHECKING:
@@ -41,9 +41,9 @@ COLOUR_SETTING = "notes.colour"
 def note_border(colour: NoteColour, palette: Palette) -> str:
     """Return the border colour of a note (the paper itself is a neutral highlight)."""
     return {
-        NoteColour.BLUE: palette.primary,
+        NoteColour.BLUE: "#60A5FA",
         NoteColour.GREEN: palette.green,
-        NoteColour.PINK: "#DB2777" if is_light(palette) else "#F472B6",
+        NoteColour.PINK: "#F472B6",
         NoteColour.PURPLE: palette.purple,
     }[colour]
 
@@ -165,11 +165,11 @@ class NotesPanel(QFrame):
         except ValueError:
             self._colour = NoteColour.BLUE
         self.setObjectName("card")
-        box = QVBoxLayout(self)
+        box = QVBoxLayout()
         box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
         box.setSpacing(SPACE_M)
 
-        top = QHBoxLayout()
+        top = with_banner(self, box)
         top.setSpacing(SPACE_S)
         heading = QLabel("Notes")
         heading.setObjectName("heading")
@@ -183,7 +183,6 @@ class NotesPanel(QFrame):
         save = self._button("Save", self.save, "primary")
         set_kind(save, size="small")
         top.addWidget(save)
-        box.addLayout(top)
 
         body = QHBoxLayout()
         body.setSpacing(SPACE_M)

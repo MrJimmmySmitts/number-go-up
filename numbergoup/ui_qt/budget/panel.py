@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import (
     QFrame,
-    QHBoxLayout,
     QLabel,
     QPushButton,
     QStackedWidget,
@@ -27,6 +26,7 @@ from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.budget.goals import GoalsView
 from numbergoup.ui_qt.budget.money import MoneyView
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.banner import with_banner
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BudgetHost
@@ -57,11 +57,11 @@ class BudgetPanel(QFrame):
         super().__init__(parent)
         self.host = host
         self.setObjectName("card")
-        box = QVBoxLayout(self)
+        box = QVBoxLayout()
         box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
         box.setSpacing(SPACE_S)
 
-        top = QHBoxLayout()
+        top = with_banner(self, box)
         top.setSpacing(SPACE_S)
         self.heading = QLabel("The Coffers")
         self.heading.setObjectName("heading")
@@ -78,7 +78,6 @@ class BudgetPanel(QFrame):
         self.switch_button.clicked.connect(lambda _checked=False: self.toggle())
         top.addWidget(self.new_goal_button)
         top.addWidget(self.switch_button)
-        box.addLayout(top)
 
         self.stack = ShownPageStack()
         self.stack.addWidget(self.goals)

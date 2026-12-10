@@ -27,7 +27,7 @@ import flet as ft
 from numbergoup.design import BODY_MEDIUM, SPACE_S
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
-from numbergoup.palette import DARK, LIGHT
+from numbergoup.palette import DEFAULT_THEME
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_mobile.companion import Companion
 from numbergoup.ui_mobile.paths import phone_data_dir
@@ -55,9 +55,8 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self._sounds.output = self._output
         self._body = ft.Container(expand=True)
         page.title = APP_NAME
-        page.theme = ft.Theme(color_scheme_seed=LIGHT.primary)
-        page.dark_theme = ft.Theme(color_scheme_seed=DARK.primary)
-        page.theme_mode = ft.ThemeMode.SYSTEM
+        page.dark_theme = ft.Theme(color_scheme_seed=DEFAULT_THEME.primary)
+        page.theme_mode = ft.ThemeMode.DARK  # every theme is dark
         page.on_app_lifecycle_state_change = self._lifecycle
         page.add(ft.SafeArea(self._body, expand=True))
 

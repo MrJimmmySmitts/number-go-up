@@ -17,7 +17,7 @@ from numbergoup.domain.progress import progress_for
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, Skill, split_xp
 from numbergoup.emblems import draw_emblem, draw_emblems
-from numbergoup.palette import DARK, LIGHT, stat_colour
+from numbergoup.palette import DEFAULT_THEME, THEMES, stat_colour
 from numbergoup.service.book import Book
 from numbergoup.service.routine import Answer
 from numbergoup.storage.database import Database
@@ -135,15 +135,15 @@ class EmblemTests(unittest.TestCase):
 
     def test_each_emblem_draws_inside_its_square(self) -> None:
         for skill in Skill:
-            sketch = CanvasSketch(Fit(1.0, 0.0, 0.0), DARK)
+            sketch = CanvasSketch(Fit(1.0, 0.0, 0.0), DEFAULT_THEME)
             draw_emblem(sketch, skill, x=10, y=20, size=40, colour="#123456")
             self.assertTrue(sketch.marks, skill)
-            sketch_big = CanvasSketch(Fit(1.0, 0.0, 0.0), DARK)
+            sketch_big = CanvasSketch(Fit(1.0, 0.0, 0.0), DEFAULT_THEME)
             draw_emblem(sketch_big, skill, x=10, y=20, size=80, colour="#123456")
             self.assertEqual(len(sketch.marks), len(sketch_big.marks), "the same at any size")
 
     def test_several_emblems_share_the_space(self) -> None:
-        sketch = CanvasSketch(Fit(1.0, 0.0, 0.0), DARK)
+        sketch = CanvasSketch(Fit(1.0, 0.0, 0.0), DEFAULT_THEME)
         draw_emblems(sketch, (), width=100, height=40, colours=lambda _skill: "#000000")
         self.assertEqual(sketch.marks, [])
         draw_emblems(sketch, (Skill.MIGHT,), width=0, height=40, colours=lambda _s: "#000000")
@@ -154,7 +154,7 @@ class EmblemTests(unittest.TestCase):
         self.assertTrue(sketch.marks)
 
     def test_every_stat_has_its_own_colour_in_each_theme(self) -> None:
-        for palette in (LIGHT, DARK):
+        for palette in THEMES.values():
             colours = {stat_colour(skill, palette) for skill in Skill}
             self.assertEqual(len(colours), len(Skill))
 

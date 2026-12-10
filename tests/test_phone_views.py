@@ -398,10 +398,9 @@ class PhoneAppTests(PhoneTestCase):
         )
         self.assertTrue(finished.wait(5))
         self.assertEqual(results, [7, "failed"])
-        self.page.platform_brightness = ft.Brightness.DARK
-        from numbergoup.palette import DARK
+        from numbergoup.palette import DEFAULT_THEME
 
-        self.assertIs(self.app.colours, DARK)
+        self.assertIs(self.app.colours, DEFAULT_THEME)
 
     @staticmethod
     def raise_user_error() -> None:

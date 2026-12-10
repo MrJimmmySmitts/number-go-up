@@ -10,13 +10,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.quest_board.dialogs import QuestDialog
 from numbergoup.ui_qt.quest_board.files import import_quest
 from numbergoup.ui_qt.quest_board.quest_row import QuestRow
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.wording.quest_board import NO_QUESTS, SUBTITLE, TITLE
 
@@ -36,11 +37,11 @@ class QuestBoardPanel(QFrame):
         self.host = host
         self.compact = False
         self.setObjectName("card")
-        box = QVBoxLayout(self)
+        box = QVBoxLayout()
         box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
         box.setSpacing(8)
 
-        top = QHBoxLayout()
+        top = with_banner(self, box)
         top.setSpacing(SPACE_S)
         self.heading = QLabel(TITLE)
         self.heading.setObjectName("heading")
@@ -55,7 +56,6 @@ class QuestBoardPanel(QFrame):
         self.import_button.setToolTip("Add a quest from a quest file (.quest.md)")
         top.addWidget(self.new_button)
         top.addWidget(self.import_button)
-        box.addLayout(top)
 
         self.list = RowList()
         box.addWidget(self.list, 1)

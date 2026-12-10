@@ -33,6 +33,7 @@ from arcadekit.vector import Vec
 from sealbox.keys import ScryptCost
 
 from numbergoup.games.cabinets import Cabinet
+from numbergoup.palette import Background, Highlight
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 
@@ -243,7 +244,7 @@ class ArcadeTests(unittest.TestCase):
         QTest.keyPress(self.view, Qt.Key.Key_Return)
         self.run_for(0.5)
         self.assertFalse(self.view.grab().isNull())
-        self.window.toggle_theme()
+        self.window.set_theme(Background.ABYSS, Highlight.ARCANE)
         self.app.processEvents()
         self.assertFalse(self.window.game_open, "a new theme rebuilds the window")
         self.window.open_game(Cabinet.SNAKE)

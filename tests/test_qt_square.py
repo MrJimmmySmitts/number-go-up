@@ -19,7 +19,7 @@ try:
     from PySide6.QtWidgets import QApplication, QWidget
     from qt_fakes import qt_app
 
-    from numbergoup.palette import LIGHT
+    from numbergoup.palette import DEFAULT_THEME
     from numbergoup.square.layout import PanelKind
     from numbergoup.ui_qt.gallery.board import GalleryBoard
     from numbergoup.ui_qt.square.grid import SPACING as GRID_SPACING
@@ -29,6 +29,7 @@ except ImportError:  # the Qt UI is optional
 
 from sealbox.keys import ScryptCost
 
+from numbergoup.palette import Background, Highlight
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.square.layout import DEFAULT, LayoutError, Size
@@ -318,7 +319,7 @@ class SquareTests(unittest.TestCase):
     def test_switching_theme_or_to_mini_view_locks_and_keeps_the_layout(self) -> None:
         self.window.set_unlocked(True)
         self.window.square_layout.arranger.choose_size("stats", Size.SMALL)
-        self.window.toggle_theme()
+        self.window.set_theme(Background.ABYSS, Highlight.ARCANE)
         self.app.processEvents()
         self.assertFalse(self.window.unlocked)
         self.assertEqual(self.window.layout_shown.get("stats").size, Size.SMALL)
@@ -348,7 +349,7 @@ class PanelFormTests(unittest.TestCase):
                 self.told.append((short, narrow))
 
         panel = Panel()
-        slot = PanelSlot(PanelKind.NOTES, "notes", panel, lambda _name: [], LIGHT)
+        slot = PanelSlot(PanelKind.NOTES, "notes", panel, lambda _name: [], DEFAULT_THEME)
         self.addCleanup(slot.deleteLater)
         slot.show()  # a hidden widget gets no resize events
         slot.resize(460, 300)

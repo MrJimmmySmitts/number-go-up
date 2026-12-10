@@ -42,7 +42,7 @@ from theforge.court import BrickCourt
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.palette import DARK, LIGHT
+from numbergoup.palette import DEFAULT_THEME, THEMES
 from numbergoup.shelf import BRICKS, MINES, PHONE_SHELF, PINBALL, SNAKE, phone_spec_for
 from numbergoup.ui_mobile.companion import Companion
 
@@ -341,7 +341,7 @@ class CanvasSketchTests(unittest.TestCase):
             (shop, Week(1, tall=True)),
             (shop, Week(1, 7, tall=True)),
         ]
-        for colours in (LIGHT, DARK):
+        for colours in THEMES.values():
             for draw, game in games:
                 sketch = CanvasSketch(Fit.of(game.width, game.height, 360, 640, 8), colours)
                 draw(sketch, game)  # type: ignore[operator]
@@ -355,13 +355,13 @@ class CanvasSketchTests(unittest.TestCase):
 
         game = Lock(1, Size.DOOR)
         game.seals = {(3, 0), (4, 0)}
-        sketch = CanvasSketch(Fit(4.0, 0.0, 0.0), LIGHT)
+        sketch = CanvasSketch(Fit(4.0, 0.0, 0.0), DEFAULT_THEME)
         lock.overview(sketch, game, (0.0, 0.0, 9.0, 14.0))
         boxes = [mark for mark in sketch.marks if mark[0] == RECT and mark[7] is None]
         # The border, then row 0: charged (0-2), sealed (3-4), charged (5-29); then a box a row.
         self.assertEqual(len(boxes), 1 + 3 + 15)
         sealed = boxes[2]
-        self.assertEqual(sealed[6], LIGHT.amber)
+        self.assertEqual(sealed[6], DEFAULT_THEME.amber)
         self.assertAlmostEqual(float(sealed[3] or 0), (2 - 2 * lock.GAP) * 4, places=1)
 
     def test_what_is_out_of_sight_is_left_out(self) -> None:
@@ -369,9 +369,9 @@ class CanvasSketchTests(unittest.TestCase):
         from sketchkit.flet.canvas import CanvasSketch
 
         game = Lock(1, Size.DOOR)
-        whole = CanvasSketch(Fit(40.0, 0.0, 0.0), LIGHT)
+        whole = CanvasSketch(Fit(40.0, 0.0, 0.0), DEFAULT_THEME)
         lock.draw(whole, game)
-        seen = CanvasSketch(Fit(40.0, 0.0, 0.0), LIGHT, (0.0, 0.0, 360.0, 560.0))
+        seen = CanvasSketch(Fit(40.0, 0.0, 0.0), DEFAULT_THEME, (0.0, 0.0, 360.0, 560.0))
         lock.draw(seen, game)
         self.assertLess(len(seen.marks), len(whole.marks) / 2, "a 9 by 14 corner of 30 by 16")
 

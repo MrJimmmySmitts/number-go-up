@@ -28,6 +28,7 @@ from sealbox.keys import ScryptCost
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.games.cabinets import Cabinet
+from numbergoup.palette import Background, Highlight
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.square.layout import Size
@@ -140,7 +141,7 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.assertFalse(self.window.game_open, "Unlock Mode arranges the panels")
         self.window.set_unlocked(False)
         self.window.open_game(Cabinet.MINES)
-        self.window.toggle_theme()
+        self.window.set_theme(Background.ABYSS, Highlight.ARCANE)
         self.app.processEvents()
         self.assertFalse(self.window.game_open)
         self.assertIsNotNone(self.window.panels)
@@ -151,7 +152,7 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.window.open_game(Cabinet.SHED)  # the shed looks again every second
         old = present(self.window.centralWidget())
         self.assertTrue(any(timer.isActive() for timer in old.findChildren(QTimer)))
-        self.window.toggle_theme()
+        self.window.set_theme(Background.ABYSS, Highlight.ARCANE)
         self.assertFalse(any(timer.isActive() for timer in old.findChildren(QTimer)))
         self.window.open_game(Cabinet.SHED)
         current = present(self.window.centralWidget())

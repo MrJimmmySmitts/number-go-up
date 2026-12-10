@@ -21,6 +21,7 @@ from numbergoup.domain.progress import character_title
 from numbergoup.domain.settings import CHARACTER_NAME
 from numbergoup.palette import tint
 from numbergoup.ui_qt.stat_levels import StatLevels
+from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
 from numbergoup.ui_qt.widgets.level_badge import LevelBadge
 from numbergoup.ui_qt.widgets.pill import Pill
@@ -41,6 +42,9 @@ def named(widget: QLabel, name: str) -> QLabel:
     return widget
 
 
+TITLE = "Your Character"
+
+
 class CharacterStrip(QFrame):
     """Level badge, name, streak and XP, with the stats' levels beside them (or under them)."""
 
@@ -54,9 +58,10 @@ class CharacterStrip(QFrame):
 
         # Two groups, each its own size, side by side (stacked when the panel is narrow),
         # and centred as groups in a tall panel instead of stretched apart.
-        self._row = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        self._row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         self._row.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
         self._row.setSpacing(SPACE_XL)
+        with_banner(self, self._row).addWidget(named(QLabel(TITLE), "heading"))
 
         identity = QWidget()
         who = QHBoxLayout(identity)

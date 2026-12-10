@@ -31,7 +31,7 @@ from checks import present
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
-from numbergoup.palette import LIGHT
+from numbergoup.palette import DEFAULT_THEME
 from numbergoup.wording.coin import coin_text
 
 if TYPE_CHECKING:
@@ -81,17 +81,18 @@ class DatePickerTests(WidgetTestCase):
     def picker(self, **options: object) -> DatePicker:
         from numbergoup.ui_qt.widgets.date_picker import DatePicker
 
-        return DatePicker(self.parent, LIGHT, today=TODAY, **options)  # type: ignore[arg-type]
+        return DatePicker(self.parent, DEFAULT_THEME, today=TODAY, **options)  # type: ignore[arg-type]
 
     def test_shows_the_chosen_day_and_shades_highlights(self) -> None:
         from numbergoup.ui_qt.widgets.date_picker import from_qdate, to_qdate
 
         shaded = date(2026, 12, 1)
-        picker = self.picker(selected=shaded, title="Move to", highlights={shaded: LIGHT.green})
+        marks = {shaded: DEFAULT_THEME.green}
+        picker = self.picker(selected=shaded, title="Move to", highlights=marks)
         self.assertEqual(from_qdate(picker.calendar.selectedDate()), shaded)
         self.assertEqual(present(picker.findChild(QLabel)).text(), "Move to")
         background = picker.calendar.dateTextFormat(to_qdate(shaded)).background().color()
-        self.assertNotEqual(background.name(), QColor(LIGHT.surface).name())
+        self.assertNotEqual(background.name(), QColor(DEFAULT_THEME.surface).name())
         today = picker.calendar.dateTextFormat(to_qdate(TODAY))
         self.assertEqual(today.fontWeight(), 700)
 
@@ -119,13 +120,13 @@ class RewardTests(WidgetTestCase):
     def test_nothing_to_celebrate_shows_no_toast(self) -> None:
         from numbergoup.ui_qt.rewards import celebrate
 
-        self.assertIsNone(celebrate(self.parent, outcome(), LIGHT))
+        self.assertIsNone(celebrate(self.parent, outcome(), DEFAULT_THEME))
 
     def test_a_level_up_toast_then_it_goes(self) -> None:
         from numbergoup.ui_qt import rewards
 
         with mock.patch.object(rewards, "TOAST_MS", 30):
-            toast = rewards.celebrate(self.parent, outcome(character_level_up=3), LIGHT)
+            toast = rewards.celebrate(self.parent, outcome(character_level_up=3), DEFAULT_THEME)
             assert toast is not None
             texts = [label.text() for label in toast.findChildren(QLabel)]
             self.assertEqual(texts[0], "LEVEL UP")
@@ -145,16 +146,16 @@ class RewardTests(WidgetTestCase):
 
         task = SimpleNamespace(title="Run a marathon")
         loot = outcome(rarity=Rarity.LEGENDARY, task=task)
-        headings, lines, fill = celebration(loot, LIGHT)  # type: ignore[misc]
+        headings, lines, fill = celebration(loot, DEFAULT_THEME)  # type: ignore[misc]
         self.assertEqual((headings, lines), (["LEGENDARY"], ["Run a marathon"]))
-        self.assertNotEqual(fill, LIGHT.primary)
-        self.assertIsNone(celebration(outcome(rarity=Rarity.LEGENDARY), LIGHT), "no task")
+        self.assertNotEqual(fill, DEFAULT_THEME.primary)
+        self.assertIsNone(celebration(outcome(rarity=Rarity.LEGENDARY), DEFAULT_THEME), "no task")
 
     def test_xp_and_coin_chips_rise_with_a_streak_bonus(self) -> None:
         from numbergoup.ui_qt.rewards import float_awards
 
         earned = outcome(xp=12, coin=1, bonus_percent=20)
-        chips = float_awards(self.parent, QPoint(590, 300), earned, LIGHT)
+        chips = float_awards(self.parent, QPoint(590, 300), earned, DEFAULT_THEME)
         texts = [label.text() for label in chips.findChildren(QLabel)]
         self.assertEqual(texts[:2], ["+12 XP", f"+{coin_text(1)}"])
         self.assertIn("streak +20%", texts)
@@ -188,7 +189,7 @@ class HoldOrbTests(WidgetTestCase):
     def orb(self, **options: object) -> HoldOrb:
         from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 
-        orb = HoldOrb(LIGHT, LIGHT.amber, size=44, parent=self.parent, **options)  # type: ignore[arg-type]
+        orb = HoldOrb(DEFAULT_THEME, DEFAULT_THEME.amber, size=44, parent=self.parent, **options)  # type: ignore[arg-type]
         orb.show()
         return orb
 
@@ -206,7 +207,7 @@ class HoldOrbTests(WidgetTestCase):
         orb.set_done()
         self.assertEqual((orb.done, orb.progress), (True, 0.0))
         done = orb.grab().toImage()
-        self.assertTrue(close_to(done.pixelColor(8, 22), LIGHT.green), "a green disc")
+        self.assertTrue(close_to(done.pixelColor(8, 22), DEFAULT_THEME.green), "a green disc")
         orb.set_progress(0.4)
         orb.reset()
         self.assertEqual(orb.progress, 0.0)
@@ -220,7 +221,7 @@ class Target:
 
         self.task: Any = SimpleNamespace(title="Do the dishes", rarity=Rarity.COMMON)
         self.state: Any = None
-        self.orb = HoldOrb(LIGHT, LIGHT.amber, parent=parent)
+        self.orb = HoldOrb(DEFAULT_THEME, DEFAULT_THEME.amber, parent=parent)
         self.locked = locked
         self.done = done
 

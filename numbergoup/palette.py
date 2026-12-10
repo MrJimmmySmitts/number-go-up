@@ -1,9 +1,9 @@
-"""Number Go Up's colours: the Tavern by Lamplight themes, and rarity and stat colours.
+"""Number Go Up's colours: the banner themes, and rarity and stat colours.
 
-Every theme is lit the same way, by an amber lamp: warm text, an amber accent and
-the same status colours. What changes is the base the light falls on (oak, midnight,
-forest, wine or slate) and whether it's night (Lamplight, dark) or day (Parchment,
-light). The :class:`~sketchkit.palette.Palette` they fill in is sketchkit's.
+A theme is two choices: a very dark, flat background, and a highlight colour that
+the panels' banners, titles, buttons and bars glow in. Text, status, rarity and stat
+colours are the same in every theme. The :class:`~sketchkit.palette.Palette` they
+fill in is sketchkit's.
 
 Pure data and string helpers, so the UI (``ui_qt``, ``ui_mobile``) and tools can use them.
 """
@@ -19,86 +19,103 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 
 
-class Base(str, Enum):
-    """The colour a theme's surfaces are made of, under the same lamplight."""
+class Background(str, Enum):
+    """A theme's background: the window, panels and cards, in flat steps of one dark tone."""
 
-    OAK = "oak"
     MIDNIGHT = "midnight"
-    FOREST = "forest"
-    WINE = "wine"
-    SLATE = "slate"
+    ABYSS = "abyss"
+    VIOLET = "violet"
+    SEA = "sea"
+    OBSIDIAN = "obsidian"
 
     @property
     def label(self) -> str:
-        """Return the base's name as people see it."""
+        """Return the background's name as people see it."""
+        return _BACKGROUND_LABELS[self]
+
+
+class Highlight(str, Enum):
+    """A theme's highlight: the colour its banners, titles, buttons and bars glow in."""
+
+    GOLD = "gold"
+    ARCANE = "arcane"
+    MOONLIGHT = "moonlight"
+    EMERALD = "emerald"
+    EMBER = "ember"
+
+    @property
+    def label(self) -> str:
+        """Return the highlight's name as people see it."""
         return self.value.capitalize()
 
     @property
-    def blurb(self) -> str:
-        """Return a few words on the base's feel."""
-        return _BLURBS[self]
+    def colour(self) -> str:
+        """Return the highlight's colour."""
+        return _HIGHLIGHTS[self]
 
 
-_BLURBS = {
-    Base.OAK: "Warm tavern wood",
-    Base.MIDNIGHT: "Night beyond the window",
-    Base.FOREST: "A lodge among the pines",
-    Base.WINE: "A velvet cellar booth",
-    Base.SLATE: "Plain, quiet stone",
+_BACKGROUND_LABELS = {
+    Background.MIDNIGHT: "Midnight",
+    Background.ABYSS: "Abyss",
+    Background.VIOLET: "Deep violet",
+    Background.SEA: "Deep sea",
+    Background.OBSIDIAN: "Obsidian",
 }
 
-DEFAULT_BASE = Base.MIDNIGHT
+_HIGHLIGHTS = {
+    Highlight.GOLD: "#E9B949",
+    Highlight.ARCANE: "#A98BFF",
+    Highlight.MOONLIGHT: "#8EC5FF",
+    Highlight.EMERALD: "#4FD1A1",
+    Highlight.EMBER: "#FF8A5B",
+}
+
+DEFAULT_BACKGROUND = Background.MIDNIGHT
+DEFAULT_HIGHLIGHT = Highlight.GOLD
 
 
 @dataclass(frozen=True)
-class _Surfaces:
-    """A base's surfaces in one light: the window, panels, pop-ups, wells and outlines."""
+class _Tones:
+    """A background's flat tones: the window, panels and pop-ups or cards."""
 
     bg: str
     surface: str
     raised: str
-    field: str
-    border: str
 
 
-_NIGHT = {  # Lamplight: the dark themes
-    Base.OAK: _Surfaces("#130E0A", "#1F1712", "#2A1F17", "#17110D", "#3A2C21"),
-    Base.MIDNIGHT: _Surfaces("#0B0F17", "#141A25", "#1D2534", "#0F141D", "#2B3446"),
-    Base.FOREST: _Surfaces("#0A110D", "#121C16", "#1A271F", "#0E1611", "#2A3A30"),
-    Base.WINE: _Surfaces("#140A0D", "#201116", "#2C1820", "#180D11", "#3E2530"),
-    Base.SLATE: _Surfaces("#111111", "#1A1918", "#242220", "#151413", "#353230"),
-}
-_DAY = {  # Parchment: the light themes
-    Base.OAK: _Surfaces("#EDE1CC", "#F7EFE1", "#FDF8EE", "#F1E7D6", "#D9C8AE"),
-    Base.MIDNIGHT: _Surfaces("#DFE2E8", "#F2F3F6", "#FBFBFD", "#E8EAEF", "#C8CDD8"),
-    Base.FOREST: _Surfaces("#E1E4D3", "#EEF0E3", "#F9FAF2", "#E6E9DA", "#C9CFB6"),
-    Base.WINE: _Surfaces("#EBDCD8", "#F6EBE8", "#FDF7F5", "#F0E3E0", "#D9C1BB"),
-    Base.SLATE: _Surfaces("#E4E2DF", "#F0EEEB", "#FAF9F7", "#E9E7E3", "#CFCBC5"),
+_TONES = {
+    Background.MIDNIGHT: _Tones("#05070D", "#0B101B", "#111827"),
+    Background.ABYSS: _Tones("#040405", "#0A0A0D", "#111116"),
+    Background.VIOLET: _Tones("#07050D", "#0E0B19", "#151125"),
+    Background.SEA: _Tones("#03080A", "#091316", "#0E1B1F"),
+    Background.OBSIDIAN: _Tones("#070605", "#0F0D0B", "#161311"),
 }
 
-_LAMP = "#F2A541"  # the lamp's amber, as a fill at night
-_LAMP_DAY = "#A9590B"  # deep amber, as a fill by day (white text on it stays readable)
+_TEXT = "#EEE8DD"
+_MUTED = "#B3AC9F"
 
 
-def _night(base: Base) -> Palette:
-    s = _NIGHT[base]
+def _theme(background: Background, highlight: Highlight) -> Palette:
+    t = _TONES[background]
+    light = highlight.colour
+    border = mix(t.raised, light, 0.16)
     return Palette(
-        name=f"{base.value}-dark",
-        bg=s.bg,
-        surface=s.surface,
-        raised=s.raised,
-        field=s.field,
-        track=s.field,
-        border=s.border,
-        shadow=mix(s.bg, "#000000", 0.6),
-        text="#F4E7D4",
-        muted="#CDB89C",
-        faint=mix(s.border, "#CDB89C", 0.35),
-        hover=mix(s.surface, _LAMP, 0.08),
-        primary=_LAMP,
-        primary_hover="#F6B866",
-        on_primary="#2A1806",
-        primary_soft=mix(s.surface, _LAMP, 0.2),
+        name=f"{background.value}-{highlight.value}",
+        bg=t.bg,
+        surface=t.surface,
+        raised=t.raised,
+        field=mix(t.bg, t.surface, 0.5),
+        track=mix(t.raised, "#FFFFFF", 0.04),
+        border=border,
+        shadow="#000000",
+        text=_TEXT,
+        muted=_MUTED,
+        faint=mix(border, _MUTED, 0.35),
+        hover=mix(t.surface, light, 0.08),
+        primary=light,
+        primary_hover=mix(light, "#FFFFFF", 0.18),
+        on_primary=t.bg,
+        primary_soft=mix(t.surface, light, 0.16),
         green="#34D399",
         amber="#FBBF24",
         purple="#C4A5FB",
@@ -106,98 +123,81 @@ def _night(base: Base) -> Palette:
     )
 
 
-def _day(base: Base) -> Palette:
-    s = _DAY[base]
-    return Palette(
-        name=f"{base.value}-light",
-        bg=s.bg,
-        surface=s.surface,
-        raised=s.raised,
-        field=s.field,
-        track=mix(s.field, s.border, 0.4),
-        border=s.border,
-        shadow=mix(s.bg, "#5C3C1C", 0.18),
-        text="#2B1D12",
-        muted="#5E4834",
-        faint=mix(s.border, "#5E4834", 0.3),
-        hover=mix(s.surface, _LAMP_DAY, 0.07),
-        primary=_LAMP_DAY,
-        primary_hover="#8F4A07",
-        on_primary="#FFFFFF",
-        primary_soft=mix(s.surface, _LAMP_DAY, 0.14),
-        green="#04694C",
-        amber="#97440A",
-        purple="#6324C9",
-        red="#B21B1B",
-    )
-
-
-THEMES: dict[tuple[Base, bool], Palette] = {
-    (base, dark): (_night(base) if dark else _day(base)) for base in Base for dark in (True, False)
+THEMES: dict[tuple[Background, Highlight], Palette] = {
+    (background, highlight): _theme(background, highlight)
+    for background in Background
+    for highlight in Highlight
 }
-"""Every theme, by its base and whether it's the dark one."""
+"""Every theme, by its background and highlight."""
 
 
-def theme(base: Base, *, dark: bool) -> Palette:
-    """Return the palette for ``base`` at night (``dark``) or by day."""
-    return THEMES[(base, dark)]
+def theme(background: Background, highlight: Highlight) -> Palette:
+    """Return the palette for ``background`` lit by ``highlight``."""
+    return THEMES[(background, highlight)]
 
 
-THEME_SETTING = "theme"
-"""The stored setting for night or day: ``"dark"`` or ``"light"`` (stays on the device)."""
-BASE_SETTING = "theme.base"
-"""The stored setting for the base: a :class:`Base` value (stays on the device)."""
+BACKGROUND_SETTING = "theme.background"
+"""The stored setting for the background: a :class:`Background` value (stays on the device)."""
+HIGHLIGHT_SETTING = "theme.highlight"
+"""The stored setting for the highlight: a :class:`Highlight` value (stays on the device)."""
 
 
-def base_named(value: object) -> Base:
-    """Return the base a stored setting names, or the default for anything else."""
+def background_named(value: object) -> Background:
+    """Return the background a stored setting names, or the default for anything else."""
     try:
-        return Base(value)
+        return Background(value)
     except ValueError:
-        return DEFAULT_BASE
+        return DEFAULT_BACKGROUND
 
 
-def base_of(palette: Palette) -> Base:
-    """Return the base ``palette`` is made of (the default for a palette not made here)."""
-    return base_named(palette.name.rsplit("-", 1)[0])
+def highlight_named(value: object) -> Highlight:
+    """Return the highlight a stored setting names, or the default for anything else."""
+    try:
+        return Highlight(value)
+    except ValueError:
+        return DEFAULT_HIGHLIGHT
 
 
-def is_light(palette: Palette) -> bool:
-    """Return whether ``palette`` is a day (Parchment, light) theme."""
-    return palette.name.endswith("-light")
+def choices_of(palette: Palette) -> tuple[Background, Highlight]:
+    """Return the background and highlight ``palette`` is made of (the defaults otherwise)."""
+    background, _, highlight = palette.name.partition("-")
+    return background_named(background), highlight_named(highlight)
 
 
-LIGHT = theme(DEFAULT_BASE, dark=False)
-"""The default day theme, for windows shown before a profile is open."""
-DARK = theme(DEFAULT_BASE, dark=True)
-"""The default night theme."""
+DEFAULT_THEME = theme(DEFAULT_BACKGROUND, DEFAULT_HIGHLIGHT)
+"""The default theme, Midnight and Gold, also for windows shown before a profile is open."""
 
 
 def tint(colour: str, palette: Palette) -> str:
     """Return a soft background version of a status colour."""
-    return mix(palette.surface, colour, 0.14 if is_light(palette) else 0.22)
+    return mix(palette.surface, colour, 0.22)
 
 
 def rarity_colour(rarity: Rarity, palette: Palette) -> str:
     """Return the classic loot colour for a rarity, tuned to stay readable."""
-    light = is_light(palette)
-    return {
-        Rarity.COMMON: "#655B4C" if light else "#CFC4B4",
-        Rarity.UNCOMMON: "#0E6A20" if light else "#3FDD5C",
-        Rarity.RARE: "#005AB1" if light else "#3D9BFF",
-        Rarity.EPIC: "#8529C8" if light else "#B866F5",
-        Rarity.LEGENDARY: "#954700" if light else "#FF8C1A",
-    }[rarity]
+    del palette  # every theme is dark, so one set of colours reads on all of them
+    return _RARITY_COLOURS[rarity]
 
 
 def stat_colour(skill: Skill, palette: Palette) -> str:
     """Return a stat's own colour, for its emblem and its level."""
-    light = is_light(palette)
-    return {
-        Skill.MIGHT: "#B11D1D" if light else "#F87171",
-        Skill.VIGOUR: "#AB1D5C" if light else "#F472B6",
-        Skill.WITS: "#1F53C5" if light else "#60A5FA",
-        Skill.HEARTH: "#A3370A" if light else "#FB923C",
-        Skill.SPIRIT: "#7034D5" if light else "#A78BFA",
-        Skill.KINSHIP: "#0D6861" if light else "#2DD4BF",
-    }[skill]
+    del palette  # every theme is dark, so one set of colours reads on all of them
+    return _STAT_COLOURS[skill]
+
+
+_RARITY_COLOURS = {
+    Rarity.COMMON: "#CFC4B4",
+    Rarity.UNCOMMON: "#3FDD5C",
+    Rarity.RARE: "#3D9BFF",
+    Rarity.EPIC: "#B866F5",
+    Rarity.LEGENDARY: "#FF8C1A",
+}
+
+_STAT_COLOURS = {
+    Skill.MIGHT: "#F87171",
+    Skill.VIGOUR: "#F472B6",
+    Skill.WITS: "#60A5FA",
+    Skill.HEARTH: "#FB923C",
+    Skill.SPIRIT: "#A78BFA",
+    Skill.KINSHIP: "#2DD4BF",
+}

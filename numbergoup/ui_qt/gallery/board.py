@@ -28,6 +28,7 @@ from numbergoup.ui_qt.gallery.card_grid import CardGrid
 from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, LEAST_WIDTH, MOST_WIDTH, TaskCard
 from numbergoup.ui_qt.start_fresh import start_fresh
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.icons import dot_icon
 
 if TYPE_CHECKING:
@@ -65,10 +66,10 @@ class GalleryBoard(QFrame):
         self.gallery = CardGrid(
             least_width=LEAST_WIDTH, most_width=MOST_WIDTH, card_height=CARD_HEIGHT
         )
-        box = QVBoxLayout(self)
+        box = QVBoxLayout()
         box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
         box.setSpacing(SPACE_M)
-        top = QHBoxLayout()
+        top = with_banner(self, box)
         top.setSpacing(8)
         self._top = top
         heading = QLabel("Daily tasks" if kind == self.DAILY else "Weekly duties")
@@ -87,7 +88,6 @@ class GalleryBoard(QFrame):
             set_kind(self.more, size="small")
             self.more.setToolTip("More: start fresh with a new set of tasks")
             top.addWidget(self.more)
-        box.addLayout(top)
         self._filters: QWidget | None = None
         if kind == self.DAILY:
             self._filters = QWidget()

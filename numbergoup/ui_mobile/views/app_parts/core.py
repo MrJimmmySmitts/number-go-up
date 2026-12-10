@@ -17,7 +17,7 @@ import flet as ft
 from sketchkit.palette import Palette
 
 from numbergoup.domain.errors import UserError
-from numbergoup.palette import DARK, LIGHT
+from numbergoup.palette import DEFAULT_THEME
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_mobile.companion import Companion
 
@@ -67,8 +67,8 @@ class AppCore:
 
     @property
     def colours(self) -> Palette:
-        """The palette for the phone's light or dark mode."""
-        return DARK if self._page.platform_brightness == ft.Brightness.DARK else LIGHT
+        """The palette (the default theme, Midnight and Gold, until the phone has a choice)."""
+        return DEFAULT_THEME
 
     def toast(self, message: str, *, error: bool = False) -> None:
         """Show ``message`` for a few seconds (in red if it's an ``error``)."""

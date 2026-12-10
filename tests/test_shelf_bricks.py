@@ -31,7 +31,7 @@ from numbergoup.games.arcade.scores import GAME, PLAYED, build
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import Entry
 from numbergoup.games.prizes.catalogue import BY_KEY, SLOTS, Slot
-from numbergoup.palette import LIGHT
+from numbergoup.palette import DEFAULT_THEME
 from numbergoup.shelf import PHONE_SHELF, SHELF
 from numbergoup.shelf.bricks import SPEC, make, smith_of, trim_of
 
@@ -39,7 +39,7 @@ from numbergoup.shelf.bricks import SPEC, make, smith_of, trim_of
 class Recorder:
     """A sketch that notes what it's asked to draw."""
 
-    def __init__(self, colours: Any = LIGHT) -> None:
+    def __init__(self, colours: Any = DEFAULT_THEME) -> None:
         self.colours = colours
         self.marks: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
 
@@ -104,7 +104,7 @@ class TrimTests(unittest.TestCase):
                 used = colours_used(sketch)
                 for slot in (Slot.BALL, Slot.PADDLE, Slot.TRAIL, Slot.SHATTER):
                     self.assertIn(WORN[slot].colour, used, slot.label)
-                self.assertIn(look_of(trim_of(WORN), LIGHT).backdrop, used)
+                self.assertIn(look_of(trim_of(WORN), DEFAULT_THEME).backdrop, used)
 
 
 class SpecTests(unittest.TestCase):

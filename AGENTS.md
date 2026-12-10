@@ -117,7 +117,7 @@ The UI follows Material Design 3's rules in the app's own colours and fonts:
 
 - **Tokens, not numbers.** Sizes come from the spacing grid (4 px), the type scale and
   the corner sizes; colours from `design.roles(palette)`, never a hex in a screen.
-- **Readable.** Text meets WCAG AA in both themes and is never under 11 px; `faint` is
+- **Readable.** Text meets WCAG AA in every theme and is never under 11 px; `faint` is
   for outlines and disabled things, never text to read. `tests/test_design.py` checks
   every text colour on every surface it is written on.
 - **Adaptive.** A layout is chosen by the width it has (`design.window_size`); grids

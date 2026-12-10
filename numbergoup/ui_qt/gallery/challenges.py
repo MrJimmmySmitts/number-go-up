@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_L, SPACE_M, SPACE_XL
 from numbergoup.ui_qt.gallery.card_grid import CardGrid
 from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, LEAST_WIDTH, MOST_WIDTH, TaskCard
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.banner import with_banner
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import ChallengeHost
@@ -33,10 +34,10 @@ class ChallengeStrip(QFrame):
         self.gallery = CardGrid(
             least_width=LEAST_WIDTH, most_width=MOST_WIDTH, card_height=CARD_HEIGHT
         )
-        box = QVBoxLayout(self)
+        box = QVBoxLayout()
         box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
         box.setSpacing(SPACE_M)
-        top = QHBoxLayout()
+        top = with_banner(self, box)
         top.setSpacing(8)
         self._top = top
         heading = QLabel("Challenges")
@@ -51,7 +52,6 @@ class ChallengeStrip(QFrame):
         set_kind(reroll, kind="secondary", size="small")
         reroll.clicked.connect(lambda _checked=False: self._reroll())
         top.addWidget(reroll)
-        box.addLayout(top)
         box.addWidget(self.gallery, 1)
         self.refresh()
 

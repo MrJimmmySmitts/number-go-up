@@ -74,10 +74,15 @@ headlines, the sans (DM Sans) for everything else.
 Screens pick colours by role (`design.roles(palette)`), never by hex. The palettes'
 values are in `numbergoup/palette.py`.
 
-**Tavern by Lamplight.** Every theme is lit by the same amber lamp: the same warm
-text, accent and status colours, on one of five bases (Oak, Midnight, Forest, Wine,
-Slate), by night (dark) or by day (light). That makes ten palettes, and the contrast
-test checks every one; a new base needs only its surfaces, in `_NIGHT` and `_DAY`.
+**Banner themes.** A theme is a dark, flat background (Midnight, Abyss, Deep violet,
+Deep sea, Obsidian) and a highlight (Gold, Arcane, Moonlight, Emerald, Ember): the
+accent is the highlight, and text, status, rarity and stat colours are the same in
+all of them. That makes 25 palettes, and the contrast test checks every one; a new
+background needs only its three tones in `_TONES`, a new highlight only its colour.
+No gradients: depth comes from flat steps of tone (window, panel, card) and lines in
+the highlight. Every Town Square panel opens with a banner (`widgets/banner.py`): its
+title row on `banner` (the panel's colour tinted with the highlight), over a line in
+the highlight, with the title in the serif face.
 
 | Role | For |
 | --- | --- |
@@ -128,14 +133,14 @@ the Town Square gives it: a panel under 600 px wide (compact) shows its narrow f
 
 - `tests/test_design.py`: the tokens sit on the grid and the type scale, the window
   size classes, and **every text colour reads on every surface it is written on**
-  (both themes, the rarities and the stats included).
+  (every theme, the rarities and the stats included).
 - `task audit:design` (a gate, in `task check` and CI): fails on any text size, corner,
   margin or gap that is off the system, or `faint` used for text, by file and line: the
   desktop's stylesheets and layouts line by line, the phone's Flet controls through
   their syntax tree. The UI pass brought both to none; they stay there.
 - `tests/test_qt_design.py`: the shared stylesheets size text in pixels from the type
-  scale and round corners from the corner sizes, in both themes.
-- `task shots`: screenshots of the main windows, light and dark, to look at after a UI
+  scale and round corners from the corner sizes, in every theme.
+- `task shots`: screenshots of the main windows in two themes, to look at after a UI
   change.
 
 A UI change follows these rules; a change to a rule changes this page and the tokens

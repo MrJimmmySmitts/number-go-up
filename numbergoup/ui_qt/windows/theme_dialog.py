@@ -1,4 +1,4 @@
-"""The Theme window (Qt): night or day, and the base the lamplight falls on.
+"""The Theme window (Qt): a background, and the highlight it glows in.
 
 A choice takes effect at once, so the window behind shows what it looks like; the
 window then restyles itself in the new colours.
@@ -12,9 +12,7 @@ from PySide6.QtCore import QEvent, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QEnterEvent, QFont, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QAbstractButton,
-    QButtonGroup,
     QDialog,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -24,70 +22,70 @@ from PySide6.QtWidgets import (
 from sketchkit.palette import Palette
 
 from numbergoup.design import (
-    BODY_SMALL,
     CORNER_M,
     CORNER_S,
     LABEL_LARGE,
-    SPACE_L,
     SPACE_M,
     SPACE_S,
     SPACE_XL,
     SPACE_XS,
     roles,
 )
-from numbergoup.palette import Base, base_of, is_light, theme
+from numbergoup.palette import Background, Highlight, choices_of, theme
 from numbergoup.ui_qt.style import set_kind, stylesheet
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import ThemeHost
 
 TITLE = "Theme"
-NIGHT = "☾  Lamplight · night"
-DAY = "☀  Parchment · day"
-INTRO = "Every theme is lit by the same amber lamp. Pick the time and what it falls on."
-SWATCH = QSize(176, 136)
-PREVIEW_HEIGHT = 72
+INTRO = "Pick a background, and the highlight its banners and buttons glow in."
+SWATCH = QSize(128, 104)
+PREVIEW_HEIGHT = 64
 
 
 def _draw_preview(painter: QPainter, area: QRectF, shown: Palette) -> None:
-    """Draw a tiny window in ``shown``: a panel with two lines of text and a lamp-lit bar."""
+    """Draw a tiny window in ``shown``: a panel with its banner, a line of text and a bar."""
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(shown.bg))
     painter.drawRoundedRect(area, CORNER_S, CORNER_S)
-    panel = area.adjusted(SPACE_M, SPACE_M, -SPACE_M, -SPACE_S)
+    panel = area.adjusted(SPACE_S, SPACE_S, -SPACE_S, -SPACE_S)
     painter.setBrush(QColor(shown.surface))
     painter.setPen(QPen(QColor(shown.border), 1))
     painter.drawRoundedRect(panel, CORNER_S, CORNER_S)
     painter.setPen(Qt.PenStyle.NoPen)
-    left, width = panel.left() + SPACE_S, panel.width() - 2 * SPACE_S
-    painter.setBrush(QColor(shown.text))
-    painter.drawRoundedRect(QRectF(left, panel.top() + SPACE_S, width * 0.55, SPACE_XS), 2, 2)
-    painter.setBrush(QColor(shown.muted))
-    painter.drawRoundedRect(QRectF(left, panel.top() + SPACE_L, width * 0.4, SPACE_XS), 2, 2)
-    bar = QRectF(left, panel.bottom() - SPACE_M, width, SPACE_S - 2)
-    painter.setBrush(QColor(shown.track))
-    painter.drawRoundedRect(bar, 3, 3)
+    banner = QRectF(panel.left() + 1, panel.top() + 1, panel.width() - 2, SPACE_M)
+    painter.setBrush(QColor(roles(shown).banner))
+    painter.drawRect(banner)
     painter.setBrush(QColor(shown.primary))
-    painter.drawRoundedRect(QRectF(bar.left(), bar.top(), bar.width() * 0.62, bar.height()), 3, 3)
+    painter.drawRect(QRectF(banner.left(), banner.bottom(), banner.width(), 1))
+    left, width = panel.left() + SPACE_S, panel.width() - 2 * SPACE_S
+    painter.drawRoundedRect(QRectF(left, banner.top() + SPACE_XS, width * 0.45, SPACE_XS), 2, 2)
+    painter.setBrush(QColor(shown.muted))
+    painter.drawRoundedRect(QRectF(left, banner.bottom() + 6, width * 0.6, SPACE_XS), 2, 2)
+    bar = QRectF(left, panel.bottom() - SPACE_S - 2, width, SPACE_XS)
+    painter.setBrush(QColor(shown.track))
+    painter.drawRoundedRect(bar, 2, 2)
+    painter.setBrush(QColor(shown.primary))
+    painter.drawRoundedRect(QRectF(bar.left(), bar.top(), bar.width() * 0.62, bar.height()), 2, 2)
 
 
-class BaseSwatch(QAbstractButton):
-    """One base to pick: a small picture of it in the current light, with its name."""
+class ThemeSwatch(QAbstractButton):
+    """One choice to pick: a small picture of the theme it gives, with its name."""
 
-    def __init__(self, base: Base, *, dark: bool, chrome: Palette) -> None:
-        """Show ``base`` at night (``dark``) or by day, labelled in ``chrome``'s colours."""
+    def __init__(self, name: str, shows: Palette, *, chrome: Palette) -> None:
+        """Show ``shows`` labelled ``name``, framed in ``chrome``'s colours."""
         super().__init__()
-        self.base = base
-        self.dark = dark
+        self.name = name
+        self.shows = shows
         self.chrome = chrome
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFixedSize(SWATCH)
-        self.setToolTip(f"{base.label}: {base.blurb}")
-        self.setAccessibleName(f"{base.label} base")
+        self.setToolTip(name)
+        self.setAccessibleName(name)
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
-        """Draw the base's window, a panel, a lamp-lit bar and a line of text, then the name."""
+        """Draw the theme's little window, then the name."""
         chrome = roles(self.chrome)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -101,28 +99,17 @@ class BaseSwatch(QAbstractButton):
 
         inner = whole.width() - 2 * SPACE_S
         preview = QRectF(whole.left() + SPACE_S, whole.top() + SPACE_S, inner, PREVIEW_HEIGHT)
-        _draw_preview(painter, preview, theme(self.base, dark=self.dark))
+        _draw_preview(painter, preview, self.shows)
 
-        name_top = preview.bottom() + SPACE_S
         font = QFont(self.font())
         font.setPixelSize(LABEL_LARGE.size)
         font.setWeight(QFont.Weight(LABEL_LARGE.weight))
         painter.setFont(font)
         painter.setPen(QColor(chrome.accent_text if self.isChecked() else chrome.text))
-        painter.drawText(
-            QRectF(whole.left() + SPACE_M, name_top, whole.width() - 2 * SPACE_M, 20),
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            self.base.label,
+        name_area = QRectF(
+            whole.left(), preview.bottom(), whole.width(), whole.bottom() - preview.bottom()
         )
-        font.setPixelSize(BODY_SMALL.size)
-        font.setWeight(QFont.Weight(BODY_SMALL.weight))
-        painter.setFont(font)
-        painter.setPen(QColor(chrome.muted))
-        painter.drawText(
-            QRectF(whole.left() + SPACE_M, name_top + 20, whole.width() - 2 * SPACE_M, 20),
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            self.base.blurb,
-        )
+        painter.drawText(name_area, Qt.AlignmentFlag.AlignCenter, self.name)
         painter.end()
 
     def enterEvent(self, event: QEnterEvent) -> None:  # noqa: N802 - Qt's name
@@ -137,7 +124,7 @@ class BaseSwatch(QAbstractButton):
 
 
 class ThemeDialog(QDialog):
-    """Choose night or day, and one of the bases; each choice shows at once."""
+    """Choose a background and a highlight; each choice shows at once."""
 
     def __init__(self, host: ThemeHost) -> None:
         """Build the window for ``host``, showing its current theme."""
@@ -149,35 +136,26 @@ class ThemeDialog(QDialog):
         self._box.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
         self._box.setSpacing(SPACE_M)
         self._content: QWidget | None = None
-        self.night: QPushButton
-        self.day: QPushButton
-        self.swatches: dict[Base, BaseSwatch] = {}
+        self.backgrounds: dict[Background, ThemeSwatch] = {}
+        self.highlights: dict[Highlight, ThemeSwatch] = {}
         self._fill()
 
-    @property
-    def chosen(self) -> tuple[Base, bool]:
-        """Return the base shown, and whether it's night (from the theme, not the buttons)."""
-        palette = self.host.colours
-        return base_of(palette), not is_light(palette)
-
-    def choose(self, base: Base | None = None, *, dark: bool | None = None) -> None:
-        """Switch to ``base`` and/or night (``dark``), keeping whatever isn't given."""
-        current_base, current_dark = self.chosen
-        base = current_base if base is None else base
-        dark = current_dark if dark is None else dark
-        if (base, dark) == (current_base, current_dark):
+    def choose(
+        self, background: Background | None = None, highlight: Highlight | None = None
+    ) -> None:
+        """Switch to ``background`` and/or ``highlight``, keeping whatever isn't given."""
+        current = choices_of(self.host.colours)
+        wanted = (background or current[0], highlight or current[1])
+        if wanted == current:
             return
-        self.host.set_theme(base, dark=dark)
+        self.host.set_theme(*wanted)
         self._fill()
 
     def _fill(self) -> None:
         palette = self.host.colours
-        dark = not is_light(palette)
+        background, highlight = choices_of(palette)
         self.setStyleSheet(
-            stylesheet(palette)
-            + f" QDialog#page {{ background: {palette.surface}; }}"
-            + f' QPushButton[kind="choice"]:checked {{ background: {palette.primary};'
-            + f" color: {palette.on_primary}; border: 1px solid {palette.primary}; }}"
+            stylesheet(palette) + f" QDialog#page {{ background: {palette.surface}; }}"
         )
         if self._content is not None:
             self._box.removeWidget(self._content)
@@ -196,34 +174,25 @@ class ThemeDialog(QDialog):
         intro.setWordWrap(True)
         column.addWidget(intro)
 
-        light = QLabel("Light")
-        light.setObjectName("tiny")
-        column.addWidget(light)
-        modes = QHBoxLayout()
-        modes.setSpacing(SPACE_S)
-        group = QButtonGroup(content)
-        self.night = self._mode_button(NIGHT, on=dark, group=group)
-        self.night.clicked.connect(lambda _checked=False: self.choose(dark=True))
-        self.day = self._mode_button(DAY, on=not dark, group=group)
-        self.day.clicked.connect(lambda _checked=False: self.choose(dark=False))
-        modes.addWidget(self.night)
-        modes.addWidget(self.day)
-        modes.addStretch(1)
-        column.addLayout(modes)
+        self.backgrounds = {}
+        row = self._row(column, "Background")
+        for option in Background:
+            swatch = ThemeSwatch(option.label, theme(option, highlight), chrome=palette)
+            swatch.setChecked(option is background)
+            swatch.clicked.connect(lambda _checked=False, o=option: self.choose(background=o))
+            self.backgrounds[option] = swatch
+            row.addWidget(swatch)
+        row.addStretch(1)
 
-        bases = QLabel("Base")
-        bases.setObjectName("tiny")
-        column.addWidget(bases)
-        grid = QGridLayout()
-        grid.setSpacing(SPACE_M)
-        self.swatches = {}
-        for index, base in enumerate(Base):
-            swatch = BaseSwatch(base, dark=dark, chrome=palette)
-            swatch.setChecked(base is base_of(palette))
-            swatch.clicked.connect(lambda _checked=False, b=base: self.choose(b))
-            self.swatches[base] = swatch
-            grid.addWidget(swatch, index // 3, index % 3)
-        column.addLayout(grid)
+        self.highlights = {}
+        row = self._row(column, "Highlight")
+        for shade in Highlight:
+            swatch = ThemeSwatch(shade.label, theme(background, shade), chrome=palette)
+            swatch.setChecked(shade is highlight)
+            swatch.clicked.connect(lambda _checked=False, s=shade: self.choose(highlight=s))
+            self.highlights[shade] = swatch
+            row.addWidget(swatch)
+        row.addStretch(1)
 
         close_row = QHBoxLayout()
         close_row.addStretch(1)
@@ -235,11 +204,11 @@ class ThemeDialog(QDialog):
         column.addLayout(close_row)
 
     @staticmethod
-    def _mode_button(text: str, *, on: bool, group: QButtonGroup) -> QPushButton:
-        button = QPushButton(text)
-        set_kind(button, kind="choice")
-        button.setCheckable(True)
-        button.setChecked(on)
-        button.setCursor(Qt.CursorShape.PointingHandCursor)
-        group.addButton(button)
-        return button
+    def _row(column: QVBoxLayout, title: str) -> QHBoxLayout:
+        label = QLabel(title)
+        label.setObjectName("tiny")
+        column.addWidget(label)
+        row = QHBoxLayout()
+        row.setSpacing(SPACE_S)
+        column.addLayout(row)
+        return row

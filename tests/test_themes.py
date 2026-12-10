@@ -1,62 +1,54 @@
-"""The Tavern by Lamplight themes: five bases, by night and day, and the stored choice."""
+"""The banner themes: every background with every highlight, and reading stored choices."""
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from numbergoup.design import luminance
 from numbergoup.palette import (
-    DARK,
-    DEFAULT_BASE,
-    LIGHT,
+    DEFAULT_BACKGROUND,
+    DEFAULT_HIGHLIGHT,
+    DEFAULT_THEME,
     THEMES,
-    Base,
-    base_named,
-    base_of,
-    is_light,
+    Background,
+    Highlight,
+    background_named,
+    choices_of,
+    highlight_named,
     theme,
 )
 
 
 class ThemeTests(unittest.TestCase):
-    def test_every_base_has_a_night_and_a_day_theme(self) -> None:
-        self.assertEqual(len(THEMES), 2 * len(Base))
-        for base in Base:
-            night, day = theme(base, dark=True), theme(base, dark=False)
-            self.assertFalse(is_light(night))
-            self.assertTrue(is_light(day))
-            self.assertIs(base_of(night), base)
-            self.assertIs(base_of(day), base)
-            self.assertLess(luminance(night.bg), luminance(day.bg))
+    def test_every_background_comes_with_every_highlight(self) -> None:
+        self.assertEqual(len(THEMES), len(Background) * len(Highlight))
+        for background in Background:
+            for highlight in Highlight:
+                shown = theme(background, highlight)
+                self.assertEqual(choices_of(shown), (background, highlight))
+                self.assertEqual(shown.primary, highlight.colour)
 
-    def test_the_bases_look_different(self) -> None:
-        for dark in (True, False):
-            backgrounds = {theme(base, dark=dark).bg for base in Base}
-            self.assertEqual(len(backgrounds), len(Base))
+    def test_backgrounds_differ_and_highlights_differ(self) -> None:
+        backgrounds = {theme(b, DEFAULT_HIGHLIGHT).bg for b in Background}
+        self.assertEqual(len(backgrounds), len(Background))
+        self.assertEqual(len({h.colour for h in Highlight}), len(Highlight))
 
-    def test_every_theme_shares_the_lamp(self) -> None:
-        for dark in (True, False):
-            accents = {theme(base, dark=dark).primary for base in Base}
-            self.assertEqual(len(accents), 1, "the same amber lamp on every base")
+    def test_a_background_is_flat_steps_of_one_dark_tone(self) -> None:
+        for background in Background:
+            shown = theme(background, DEFAULT_HIGHLIGHT)
+            steps = [int(colour[1:], 16) for colour in (shown.bg, shown.surface, shown.raised)]
+            self.assertEqual(steps, sorted(steps), "the window, then panels, then cards")
 
-    def test_midnight_is_the_default(self) -> None:
-        self.assertIs(DEFAULT_BASE, Base.MIDNIGHT)
-        self.assertIs(LIGHT, theme(Base.MIDNIGHT, dark=False))
-        self.assertIs(DARK, theme(Base.MIDNIGHT, dark=True))
+    def test_the_default_is_midnight_and_gold(self) -> None:
+        self.assertIs(DEFAULT_BACKGROUND, Background.MIDNIGHT)
+        self.assertIs(DEFAULT_HIGHLIGHT, Highlight.GOLD)
+        self.assertIs(DEFAULT_THEME, theme(Background.MIDNIGHT, Highlight.GOLD))
 
-    def test_a_stored_base_that_isnt_one_falls_back_to_the_default(self) -> None:
-        self.assertIs(base_named("forest"), Base.FOREST)
-        for odd in ("", "FOREST", "lava", None, 3, ["oak"], "oak'; DROP TABLE settings; --"):
-            self.assertIs(base_named(odd), DEFAULT_BASE, repr(odd))
-
-    def test_every_base_has_a_short_name_and_blurb(self) -> None:
-        for base in Base:
-            self.assertTrue(base.label[0].isupper())
-            self.assertLessEqual(len(base.blurb), 24, base.blurb)
+    def test_stored_names_are_read_safely(self) -> None:
+        self.assertIs(background_named("sea"), Background.SEA)
+        self.assertIs(highlight_named("ember"), Highlight.EMBER)
+        for odd in ("", "lava", None, 3, ["gold"], "GOLD", "midnight'; DROP TABLE"):
+            self.assertIs(background_named(odd), DEFAULT_BACKGROUND, repr(odd))
+            self.assertIs(highlight_named(odd), DEFAULT_HIGHLIGHT, repr(odd))
 
 
 if __name__ == "__main__":

@@ -6,10 +6,11 @@ import functools
 from typing import TYPE_CHECKING
 
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QWidget
+from PySide6.QtWidgets import QBoxLayout, QFrame, QLabel, QMenu, QPushButton, QWidget
 
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.banner import with_banner
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import RoutineHost
@@ -28,10 +29,10 @@ class RoutinePanel(QFrame):
         super().__init__(parent)
         self.host = host
         self.setObjectName("card")
-        box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        box = QBoxLayout(QBoxLayout.Direction.TopToBottom)
         box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
         box.setSpacing(8)
-        top = QHBoxLayout()
+        top = with_banner(self, box)
         top.setSpacing(8)
         heading = QLabel("Add tasks")
         heading.setObjectName("heading")
@@ -40,7 +41,6 @@ class RoutinePanel(QFrame):
         self._subtitle.setObjectName("faint")
         top.addWidget(self._subtitle)
         top.addStretch(1)
-        box.addLayout(top)
         self._blurb = QLabel(BLURB)
         self._blurb.setObjectName("small")
         self._blurb.setWordWrap(True)

@@ -13,7 +13,7 @@ from sketchkit.palette import Palette
 
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
-from numbergoup.palette import LIGHT
+from numbergoup.palette import DEFAULT_THEME
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
@@ -32,7 +32,7 @@ class QtSession:
         store: ProfileStore,
         *,
         legacy: Iterable[Path] | None = None,
-        palette: Palette = LIGHT,
+        palette: Palette = DEFAULT_THEME,
     ) -> None:
         """Show the login window for ``store``'s profiles.
 

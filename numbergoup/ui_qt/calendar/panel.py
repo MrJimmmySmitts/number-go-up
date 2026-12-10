@@ -11,12 +11,13 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.calendar.event_dialog import EventDialog
 from numbergoup.ui_qt.calendar.upcoming import UpcomingList
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.banner import with_banner
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CalendarHost
@@ -34,11 +35,11 @@ class CalendarPanel(QFrame):
         self.host = host
         self.compact = False
         self.setObjectName("card")
-        box = QVBoxLayout(self)
+        box = QVBoxLayout()
         box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
         box.setSpacing(8)
 
-        top = QHBoxLayout()
+        top = with_banner(self, box)
         top.setSpacing(SPACE_S)
         self.heading = QLabel("Calendar")
         self.heading.setObjectName("heading")
@@ -53,7 +54,6 @@ class CalendarPanel(QFrame):
         self.full_button.setToolTip("Open the month, to plan days and write notes on them")
         top.addWidget(self.add_button)
         top.addWidget(self.full_button)
-        box.addLayout(top)
 
         self.upcoming = UpcomingList()
         self.upcoming.opened.connect(self.open_day)

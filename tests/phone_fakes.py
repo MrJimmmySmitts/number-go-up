@@ -13,7 +13,7 @@ import flet as ft
 
 from numbergoup.domain.errors import UserError
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.palette import LIGHT
+from numbergoup.palette import DEFAULT_THEME
 from numbergoup.ui_mobile.companion import Companion
 
 
@@ -24,7 +24,7 @@ class FakeHost:
     Background work runs at once, on the caller's thread.
     """
 
-    colours = LIGHT
+    colours = DEFAULT_THEME
 
     def __init__(self, companion: Companion) -> None:
         self.companion = companion

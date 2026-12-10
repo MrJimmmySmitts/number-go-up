@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 from sketchkit.palette import Palette
 
 from numbergoup.domain.constants import APP_NAME
-from numbergoup.palette import LIGHT
+from numbergoup.palette import DEFAULT_THEME
 from numbergoup.profiles import (
     MAX_PROFILE_NAME_LENGTH,
     MIN_PASSWORD_LENGTH,
@@ -68,7 +68,7 @@ class LoginWindow(QWidget):
         store: ProfileStore,
         *,
         import_from: OldData | None = None,
-        palette: Palette = LIGHT,
+        palette: Palette = DEFAULT_THEME,
         confirm: Callable[[str], bool] | None = None,
         taker: Callable[[], ProfileTaker] | None = None,
     ) -> None:
