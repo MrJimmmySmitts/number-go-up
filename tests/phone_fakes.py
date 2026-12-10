@@ -84,7 +84,7 @@ class FakeHost:
 def children(node: object) -> list[object]:
     """Return a control's child controls."""
     found: list[object] = []
-    for name in ("content", "controls", "title", "trailing", "actions"):
+    for name in ("content", "controls", "title", "subtitle", "leading", "trailing", "actions"):
         child = getattr(node, name, None)
         for item in child if isinstance(child, list) else [child]:
             if item is not None and not isinstance(item, str):

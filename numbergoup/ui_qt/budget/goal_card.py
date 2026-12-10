@@ -14,29 +14,10 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout
 
 from numbergoup.domain.goals import Goal, GoalProgress
-from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.budget import goal_figures, share_text
 
 BAR_STEPS = 1000
-
-
-def progress_figures(progress: GoalProgress) -> str:
-    """Return how far along a goal is, such as ``1,240.00 of 3,000.00``."""
-    return f"{format_amount(progress.saved)} of {format_amount(progress.goal.target)}"
-
-
-def pace_text(progress: GoalProgress, today: date) -> str:
-    """Return what's still to do, such as ``1,760.00 to go · 251.43 a month to Jun 2027``."""
-    if progress.reached:
-        return "Reached!"
-    to_go = f"{format_amount(progress.left)} to go"
-    monthly = progress.monthly(today)
-    due = progress.goal.due
-    if monthly is None or due is None:
-        return to_go
-    if due < today:
-        return f"{to_go} · its day has passed"
-    return f"{to_go} · {format_amount(monthly)} a month to reach it by {due:%b %Y}"
 
 
 class GoalCard(QFrame):
@@ -66,7 +47,7 @@ class GoalCard(QFrame):
         top.setSpacing(8)
         self.name = QLabel(goal.name)
         self.name.setObjectName("goalName")
-        self.share = QLabel(f"{round(progress.share * 100)}%")
+        self.share = QLabel(share_text(progress))
         self.share.setObjectName("goalShare")
         self.add_button = QPushButton("+ Add")
         set_kind(self.add_button, kind="secondary", size="small")
@@ -85,7 +66,7 @@ class GoalCard(QFrame):
         set_kind(self.bar, reached=progress.reached)
         box.addWidget(self.bar)
 
-        self.figures = QLabel(f"{progress_figures(progress)}  ·  {pace_text(progress, today)}")
+        self.figures = QLabel(goal_figures(progress, today))
         self.figures.setObjectName("small")
         self.figures.setWordWrap(True)
         box.addWidget(self.figures)

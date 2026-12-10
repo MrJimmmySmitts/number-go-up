@@ -30,6 +30,7 @@ except ImportError:  # the phone UI is optional on the desktop
 
 from sealbox.keys import ScryptCost
 
+from numbergoup.domain.budget import Flow
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
 from numbergoup.profiles import ProfileStore
@@ -165,6 +166,33 @@ class CompanionTests(unittest.TestCase):
 
         self.phone.undo(dishes.id)
         self.assertNotIn(DISHES, [item.title for item in self.phone.today().done])
+
+    def test_the_calendar_and_budget_sync_both_ways(self) -> None:
+        self.pair_and_unlock()
+        self.desktop.calendar.add_event(TODAY, "Guild meeting", "19:00")
+        holiday = self.desktop.goals.add_goal("Holiday", "3000")
+        self.phone.sync()
+        self.assertTrue(self.synced.wait(10))
+        (day,) = self.phone.upcoming()
+        self.assertEqual([e.title for e in day.events], ["Guild meeting"])
+        (goal,) = self.phone.goals()
+        self.phone.put_towards(goal.goal.id, "250")
+        self.phone.record(Flow.INCOME, "Wages", "3,200")
+        self.phone.add_event(date(2026, 12, 5), "Market day")
+        self.phone.add_day_note(TODAY, "Bring the forms")
+        self.synced.clear()
+        self.phone.sync()
+        self.assertTrue(self.synced.wait(10))
+        self.assertEqual(self.desktop.goals.progress()[0].saved, 25000)
+        self.assertEqual(self.desktop.goals.growth().free, 320000 - 25000)
+        self.assertEqual(
+            [n.text for n in self.desktop.calendar.on(TODAY).notes], ["Bring the forms"]
+        )
+        upcoming = [e.title for d in self.desktop.calendar.upcoming() for e in d.events]
+        self.assertEqual(upcoming, ["Guild meeting", "Market day"])
+        self.desktop.goals.delete_goal(holiday.id)
+        self.phone.sync()
+        self.assertEqual(self.phone.goals(), [])
 
     def test_sync_falls_back_to_the_last_address_that_worked(self) -> None:
         self.pair_and_unlock()

@@ -24,11 +24,10 @@ try:
 
     from numbergoup.ui_qt.budget import entries as entries_module
     from numbergoup.ui_qt.budget import plan as plan_module
-    from numbergoup.ui_qt.budget.entries import NO_ENTRIES
-    from numbergoup.ui_qt.budget.month import NO_PLAN
     from numbergoup.ui_qt.budget.panel import BudgetPanel
     from numbergoup.ui_qt.budget.rows import LineRow
     from numbergoup.ui_qt.widgets.date_picker import DatePicker
+    from numbergoup.wording.budget import NO_ENTRIES, NO_PLAN
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 

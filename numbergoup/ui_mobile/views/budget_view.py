@@ -1,0 +1,52 @@
+"""The Budget tab: savings goals first, and the money in and out a tap away.
+
+A Goals / Money switch at the top turns between
+:class:`~numbergoup.ui_mobile.views.goals_view.GoalsPart` (goals, and what the
+month leaves free to grow) and
+:class:`~numbergoup.ui_mobile.views.money_view.MoneyPart` (the month against
+the plan, its entries, and the plan), as the desktop's panel does.
+"""
+
+from __future__ import annotations
+
+import flet as ft
+
+from numbergoup.ui_mobile.views.goals_view import GoalsPart
+from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.money_view import MoneyPart
+
+TITLE = "Budget"
+GOALS, MONEY = "goals", "money"
+
+
+class BudgetScreen:
+    """The Budget tab; :meth:`refresh` redraws it from the open profile."""
+
+    def __init__(self, host: ScreenHost) -> None:
+        """Build the (empty) screen, on the goals."""
+        self.host = host
+        self.view = GOALS
+        self.goals = GoalsPart(host, self.refresh)
+        self.money = MoneyPart(host, self.refresh)
+        self.list = ft.ListView(expand=True, spacing=10, padding=16)
+        self.control = self.list
+
+    def refresh(self) -> None:
+        """Redraw the view showing."""
+        switch = ft.SegmentedButton(
+            segments=[
+                ft.Segment(value=GOALS, label="Goals"),
+                ft.Segment(value=MONEY, label="Money"),
+            ],
+            selected=[self.view],
+            show_selected_icon=False,
+        )
+        switch.on_change = lambda _e: self.show_view(switch.selected[0])
+        part = self.money if self.view == MONEY else self.goals
+        self.list.controls = [switch, *part.controls()]
+        self.host.page.update()
+
+    def show_view(self, view: str) -> None:
+        """Show the goals or the money."""
+        self.view = MONEY if view == MONEY else GOALS
+        self.refresh()

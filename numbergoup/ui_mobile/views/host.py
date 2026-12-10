@@ -14,6 +14,18 @@ if TYPE_CHECKING:
     from numbergoup.ui_mobile.companion import Companion
 
 
+class Tab(Protocol):
+    """A tab of the open profile's screens: its control, and how to redraw it."""
+
+    @property
+    def control(self) -> ft.Control:
+        """What the tab shows."""
+        ...
+
+    def refresh(self) -> None:
+        """Redraw it from the open profile."""
+
+
 class ScreenHost(Protocol):
     """The app, as a screen sees it."""
 
@@ -65,7 +77,7 @@ class ScreenHost(Protocol):
         """Go to adding the open profile to a computer."""
 
     def show_main(self, tab: int = 0) -> None:
-        """Go to the open profile's screens, on tab ``tab`` (Town Square, Side Quests, Records)."""
+        """Go to the open profile's screens, on tab ``tab`` (from 0, the Town Square)."""
 
     def show_game(self, cabinet: Cabinet) -> None:
         """Open ``cabinet``'s game, full screen (Side Quests' Play)."""

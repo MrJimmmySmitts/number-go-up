@@ -1,9 +1,9 @@
 """Which screen the phone app shows: login, linking, making or giving a profile, the tabs, a game.
 
 :class:`Screens` is the part of the app that swaps what's on the page, with its
-top and bottom bars: the profile screens have none, the open profile's three
-tabs (Town Square, Side Quests, Records) have both, and a game has a back arrow to
-Side Quests. Leaving a game stops its clock. The top bar shows the coin there
+top and bottom bars: the profile screens have none, the open profile's five
+tabs (Town Square, Calendar, Budget, Side Quests, Records) have both, and a game
+has a back arrow to Side Quests. Leaving a game stops its clock. The top bar shows the coin there
 is to spend, as the desktop's title bar does.
 """
 
@@ -17,6 +17,10 @@ from numbergoup.domain.constants import APP_NAME
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf import built, phone_spec_for
 from numbergoup.ui_mobile.views.app_parts.core import AppCore
+from numbergoup.ui_mobile.views.budget_view import TITLE as BUDGET
+from numbergoup.ui_mobile.views.budget_view import BudgetScreen
+from numbergoup.ui_mobile.views.calendar_view import TITLE as CALENDAR
+from numbergoup.ui_mobile.views.calendar_view import CalendarScreen
 from numbergoup.ui_mobile.views.create_view import create_screen
 from numbergoup.ui_mobile.views.game_view import game_screen
 from numbergoup.ui_mobile.views.give_view import give_screen
@@ -30,7 +34,7 @@ from numbergoup.ui_mobile.views.square_view import TITLE as TOWN_SQUARE
 from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 from numbergoup.wording.coin import coin_text
 
-QUESTS = 1  # the Side Quests tab
+QUESTS = 3  # the Side Quests tab
 COIN_TIP = "Coin: every finished task earns it"  # as on the desktop
 
 
@@ -101,7 +105,13 @@ class Screens(AppCore):
         profile = self._companion.profile
         self._start_sounds()
         self._start_syncing()
-        self._screens = [TownSquareScreen(self), SideQuestsScreen(self), RecordsScreen(self)]
+        self._screens = [
+            TownSquareScreen(self),
+            CalendarScreen(self),
+            BudgetScreen(self),
+            SideQuestsScreen(self),
+            RecordsScreen(self),
+        ]
         self._coin = ft.Text("", tooltip=COIN_TIP, weight=ft.FontWeight.W_600)
         self._page.appbar = ft.AppBar(
             title=ft.Text(profile.name if profile else APP_NAME),
@@ -128,6 +138,8 @@ class Screens(AppCore):
         self._page.navigation_bar = ft.NavigationBar(
             destinations=[
                 ft.NavigationBarDestination(icon=ft.Icons.HOLIDAY_VILLAGE, label=TOWN_SQUARE),
+                ft.NavigationBarDestination(icon=ft.Icons.CALENDAR_MONTH, label=CALENDAR),
+                ft.NavigationBarDestination(icon=ft.Icons.SAVINGS, label=BUDGET),
                 ft.NavigationBarDestination(icon=ft.Icons.SPORTS_ESPORTS, label=SIDE_QUESTS),
                 ft.NavigationBarDestination(icon=ft.Icons.EMOJI_EVENTS, label="Records"),
             ],

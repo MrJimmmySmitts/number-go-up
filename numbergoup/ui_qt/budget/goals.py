@@ -21,11 +21,10 @@ from numbergoup.ui_qt.budget.goal_dialog import GoalDialog
 from numbergoup.ui_qt.budget.growth import GrowthStrip
 from numbergoup.ui_qt.budget.money_dialog import MoneyDialog
 from numbergoup.ui_qt.budget.rows import RowList, faint
+from numbergoup.wording.budget import NO_GOALS
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BudgetHost
-
-NO_GOALS = "Set a goal to grow towards: a holiday, a laptop, a rainy-day fund."
 
 
 class GoalsView(QWidget):

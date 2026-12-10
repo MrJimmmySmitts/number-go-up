@@ -13,8 +13,10 @@ Each concern is its own part in :mod:`numbergoup.ui_mobile.companion_parts`:
 :class:`~numbergoup.ui_mobile.companion_parts.open_profile.OpenProfile` (the
 profiles and the lock, which the others build on),
 :class:`~numbergoup.ui_mobile.companion_parts.linking.Linking`,
-:class:`~numbergoup.ui_mobile.companion_parts.everyday.Everyday` and
-:class:`~numbergoup.ui_mobile.companion_parts.games.Games`. This class joins
+:class:`~numbergoup.ui_mobile.companion_parts.everyday.Everyday`,
+:class:`~numbergoup.ui_mobile.companion_parts.games.Games`,
+:class:`~numbergoup.ui_mobile.companion_parts.diary.Diary` (the Calendar) and
+:class:`~numbergoup.ui_mobile.companion_parts.purse.Purse` (the Budget). This class joins
 them and sets up what they share.
 """
 
@@ -30,12 +32,14 @@ from sealbox.keys import ScryptCost
 from numbergoup.games.ledger import utc_now
 from numbergoup.profiles import ProfileStore
 from numbergoup.sync.discovery import BROADCAST, DISCOVERY_PORT
+from numbergoup.ui_mobile.companion_parts.diary import Diary
 from numbergoup.ui_mobile.companion_parts.everyday import Everyday
 from numbergoup.ui_mobile.companion_parts.games import Games
 from numbergoup.ui_mobile.companion_parts.linking import Linking
+from numbergoup.ui_mobile.companion_parts.purse import Purse
 
 
-class Companion(Linking, Everyday, Games):
+class Companion(Linking, Everyday, Games, Diary, Purse):
     """The phone's profiles, the open one, and pairing and syncing it."""
 
     def __init__(

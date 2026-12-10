@@ -20,26 +20,10 @@ from PySide6.QtWidgets import (
 )
 
 from numbergoup.domain.budget import BudgetLine, Category, Entry, Flow
-from numbergoup.domain.money import format_amount
-from numbergoup.domain.text import short_date
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.budget import category_text, entry_text, line_figures
 
 BAR_STEPS = 1000
-
-
-def line_figures(line: BudgetLine) -> str:
-    """Return a line's figures, such as ``120.00 of 400.00 · 280.00 left``."""
-    so_far = f"{format_amount(line.actual)} of {format_amount(line.planned)}"
-    if not line.in_plan:
-        return f"{format_amount(line.actual)} · not in the plan"
-    if line.flow is Flow.INCOME:
-        more = -line.left
-        tail = f"{format_amount(more)} more" if more > 0 else f"{format_amount(line.left)} to come"
-    else:
-        tail = f"{format_amount(line.left)} left" if line.left >= 0 else (
-            f"{format_amount(-line.left)} over"
-        )  # fmt: skip
-    return f"{so_far} · {tail}"
 
 
 class LineRow(QWidget):
@@ -94,19 +78,6 @@ class CategoryRow(_MenuRow):
         """Show ``category``; a right-click calls ``menu`` with the point and the category."""
         super().__init__(category_text(category), lambda at: menu(at, self.category))
         self.category = category
-
-
-def entry_text(entry: Entry) -> str:
-    """Return how an entry reads, such as ``Sat 5 Dec   -120.50   Groceries · market``."""
-    sign = "+" if entry.flow is Flow.INCOME else "−"
-    note = f" · {entry.note}" if entry.note else ""
-    amount = f"{sign}{format_amount(entry.amount)}"
-    return f"{short_date(entry.day)}   {amount}   {entry.category}{note}"
-
-
-def category_text(category: Category) -> str:
-    """Return how a planned category reads, such as ``Groceries · 400.00 a month``."""
-    return f"{category.name} · {format_amount(category.amount)} a month"
 
 
 class RowList(QScrollArea):

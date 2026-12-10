@@ -264,10 +264,10 @@ class PhoneAppTests(PhoneTestCase):
         self.assertEqual(coin.value, coin_text(0), "the coin in the top bar")
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         self.companion.complete(dishes.task_id)
-        self.app._tab(1)
+        self.app._tab(3)
         self.assertIn(SUBTITLE, self.shown())
         self.assertNotEqual(coin.value, coin_text(0), "redrawn with each tab")
-        self.app._tab(2)
+        self.app._tab(4)
         self.assertIn("Tasks logged", self.shown())
         self.app._tab(9)  # no such tab: it stays on Records
         self.assertIn("Tasks logged", self.shown())

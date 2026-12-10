@@ -12,30 +12,12 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
-from numbergoup.domain.budget import MAX_NOTE_LENGTH, Category, Flow, MonthBudget
-from numbergoup.domain.money import format_amount
+from numbergoup.domain.budget import MAX_NOTE_LENGTH, Category, MonthBudget
 from numbergoup.ui_qt.budget.rows import LineRow, RowList, faint
+from numbergoup.wording.budget import NO_PLAN, left_text, totals_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BudgetHost
-
-NO_PLAN = "Nothing planned yet: add your income and spending under Plan."
-
-
-def left_text(month: MonthBudget) -> str:
-    """Return what's left this month, such as ``1,960.00 left`` (or ``40.00 over``)."""
-    if month.left < 0:
-        return f"{format_amount(-month.left)} over"
-    return f"{format_amount(month.left)} left"
-
-
-def totals_text(month: MonthBudget) -> str:
-    """Return the month's income and spending against the plan, on one line."""
-    parts = []
-    for flow, word in ((Flow.INCOME, "In"), (Flow.SPENDING, "Out")):
-        actual, planned = format_amount(month.actual(flow)), format_amount(month.planned(flow))
-        parts.append(f"{word} {actual} of {planned}")
-    return " · ".join(parts)
 
 
 class MonthView(QWidget):

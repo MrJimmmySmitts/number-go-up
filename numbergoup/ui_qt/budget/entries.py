@@ -13,11 +13,10 @@ from numbergoup.domain.budget import Entry, MonthBudget
 from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.budget.rows import EntryRow, RowList, faint
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
+from numbergoup.wording.budget import NO_ENTRIES
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BudgetHost
-
-NO_ENTRIES = "No money in or out this month yet."
 
 
 class EntriesView(QWidget):

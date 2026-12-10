@@ -230,8 +230,9 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
        pinned by its release tag (v0.1.0). The app's own Storefront rules and drawing
        (and so the app's `drawing` layer) are gone; `shelf/store` makes its games.
 6. **The phone** (built): the Town Square, the Adventurer's Board and Side
-   Quests on Android. The Calendar and the Budget stay off the phone while they're set
-   aside on the desktop; their data keeps syncing. Decided 2026-12-08:
+   Quests on Android. The Calendar and the Budget stayed off the phone while they were set
+   aside on the desktop; both came to it on 2026-12-10 as tabs of their own (five tabs:
+   Town Square, Calendar, Budget, Side Quests, Records), with all the desktop's panels do. Decided 2026-12-08:
    - **Three tabs: Town Square, Side Quests, Records** (they were Today, Tavern and
      Records).
    - **Town Square**: the character's level, today's journal and quick add, as the Today

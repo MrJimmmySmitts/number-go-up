@@ -23,9 +23,9 @@ try:
 
     from numbergoup.ui_qt.budget import goals as goals_module
     from numbergoup.ui_qt.budget.goal_dialog import NO_DAY, GoalDialog
-    from numbergoup.ui_qt.budget.goals import NO_GOALS
     from numbergoup.ui_qt.budget.money_dialog import MoneyDialog
     from numbergoup.ui_qt.budget.panel import BudgetPanel
+    from numbergoup.wording.budget import NO_GOALS
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 

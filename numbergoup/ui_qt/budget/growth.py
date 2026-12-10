@@ -15,14 +15,7 @@ from numbergoup.domain.budget import Flow
 from numbergoup.domain.goals import Growth
 from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.style import set_kind
-
-
-def growth_figures(growth: Growth) -> str:
-    """Return the month's money on one line, such as ``In 3,200.00 · Out 2,140.00``."""
-    parts = [f"In {format_amount(growth.income)}", f"Out {format_amount(growth.spending)}"]
-    if growth.set_aside:
-        parts.append(f"To goals {format_amount(growth.set_aside)}")
-    return " · ".join(parts)
+from numbergoup.wording.budget import growth_figures
 
 
 def free_text(growth: Growth) -> str:
