@@ -17,11 +17,18 @@ try:
     from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
     from PySide6.QtGui import QColor, QEnterEvent, QMouseEvent
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QLabel, QWidget
+    from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMenu, QWidget
     from qt_fakes import qt_app
 
     from numbergoup.ui_qt import motion
     from numbergoup.ui_qt.rewards import float_awards
+    from numbergoup.ui_qt.transitions import (
+        WindowFades,
+        changing,
+        fade_in,
+        fade_out,
+        stagger_in,
+    )
     from numbergoup.ui_qt.widgets.count_up import CountUp
     from numbergoup.ui_qt.widgets.glide_bar import GlideBar
     from numbergoup.ui_qt.widgets.glow import HOVER, PRESS, Glow
@@ -234,6 +241,99 @@ class RewardMomentTests(unittest.TestCase):
         badge.flourish()
         self.assertTrue(self.wait_until(lambda: badge.flare > 0))
         self.assertTrue(self.wait_until(lambda: badge.flare == 0), "and settles back")
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class TransitionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.app = qt_app()
+        self.addCleanup(motion.set_level, Motion.FULL)
+        self.page = QWidget()
+        self.page.resize(400, 200)
+        self.page.show()
+        self.addCleanup(self.page.deleteLater)
+
+    def wait_until(self, ready) -> bool:  # type: ignore[no-untyped-def]
+        for _ in range(150):
+            if ready():
+                return True
+            QTest.qWait(10)
+        return bool(ready())
+
+    def test_with_animations_off_a_change_just_happens(self) -> None:
+        motion.set_level(Motion.OFF)
+        with changing(self.page, 1) as cover:
+            self.assertIsNone(cover)
+
+    def test_a_forward_page_turn_slides_the_old_look_away_at_full(self) -> None:
+        with changing(self.page, 1) as cover:
+            assert cover is not None
+        self.assertEqual(cover.geometry(), self.page.rect(), "it covers the page at first")
+        self.assertTrue(cover.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents))
+        self.assertTrue(self.wait_until(lambda: cover.x() < 0), "slides left")
+        gone: list[bool] = []
+        cover.destroyed.connect(lambda: gone.append(True))
+        self.assertTrue(self.wait_until(lambda: (QApplication.sendPostedEvents(), gone)[1]))
+
+    def test_at_reduced_the_old_look_fades_without_moving(self) -> None:
+        motion.set_level(Motion.REDUCED)
+        with changing(self.page, -1) as cover:
+            assert cover is not None
+        QTest.qWait(80)
+        self.assertEqual(cover.x(), 0)
+
+    def test_a_hidden_widget_changes_without_a_cover(self) -> None:
+        hidden = QWidget()
+        self.addCleanup(hidden.deleteLater)
+        with changing(hidden) as cover:
+            self.assertIsNone(cover)
+
+    def test_a_failed_change_takes_its_cover_away(self) -> None:
+        with self.assertRaises(ValueError), changing(self.page) as cover:
+            raise ValueError
+        gone: list[bool] = []
+        assert cover is not None
+        cover.destroyed.connect(lambda: gone.append(True))
+        self.assertTrue(self.wait_until(lambda: (QApplication.sendPostedEvents(), gone)[1]))
+
+    def test_windows_fade_in_unless_animations_are_off(self) -> None:
+        window = QDialog()
+        self.addCleanup(window.deleteLater)
+        self.assertIsNotNone(fade_in(window))
+        motion.set_level(Motion.OFF)
+        self.assertIsNone(fade_in(window))
+
+    def test_only_windows_and_dialogs_fade_in(self) -> None:
+        fades = WindowFades()
+        self.app.installEventFilter(fades)
+        self.addCleanup(self.app.removeEventFilter, fades)
+        dialog, menu = QDialog(), QMenu()
+        self.addCleanup(dialog.deleteLater)
+        self.addCleanup(menu.deleteLater)
+        with mock.patch("numbergoup.ui_qt.transitions.fade_in") as fading:
+            dialog.show()
+            menu.popup(QPoint(10, 10))
+        fading.assert_called_once_with(dialog)
+        dialog.close()
+        menu.close()
+
+    def test_fading_out_then_closing(self) -> None:
+        window = QWidget()
+        self.addCleanup(window.deleteLater)
+        done: list[bool] = []
+        self.assertTrue(fade_out(window, lambda: done.append(True)))
+        self.assertTrue(self.wait_until(lambda: done))
+        motion.set_level(Motion.OFF)
+        self.assertFalse(fade_out(window, lambda: done.append(True)), "Off: close at once")
+
+    def test_panels_fade_in_one_after_another_and_lose_the_fade_after(self) -> None:
+        panels = [QWidget(self.page) for _ in range(3)]
+        stagger_in(panels)
+        self.assertTrue(all(panel.graphicsEffect() is not None for panel in panels))
+        self.assertTrue(self.wait_until(lambda: all(p.graphicsEffect() is None for p in panels)))
+        motion.set_level(Motion.OFF)
+        stagger_in(panels)
+        self.assertTrue(all(panel.graphicsEffect() is None for panel in panels))
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")

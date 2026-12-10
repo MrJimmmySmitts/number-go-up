@@ -12,6 +12,7 @@ from numbergoup.ui_qt.quest_board.page import QuestPage
 from numbergoup.ui_qt.routine.survey import SurveyPage
 from numbergoup.ui_qt.shed.page import ShedPage
 from numbergoup.ui_qt.square.grid import SquareGrid, SquareView
+from numbergoup.ui_qt.transitions import changing
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import PagesHost
@@ -64,15 +65,17 @@ class SquarePages(QStackedWidget):
     def show_page(self, page: Page) -> None:
         """Show ``page`` in place of the panels."""
         self._leave_game(page)
-        self.setCurrentWidget(page)
-        page.opened()
+        with changing(self):
+            self.setCurrentWidget(page)
+            page.opened()
 
     def show_panels(self) -> bool:
         """Go back to the panels; return whether another page was showing."""
         if self.currentIndex() == 0:
             return False
         self._leave_game()
-        self.setCurrentIndex(0)
+        with changing(self):
+            self.setCurrentIndex(0)
         return True
 
     def _leave_game(self, going_to: QWidget | None = None) -> None:

@@ -26,6 +26,7 @@ from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.budget.goals import GoalsView
 from numbergoup.ui_qt.budget.money import MoneyView
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.transitions import changing
 from numbergoup.ui_qt.widgets.banner import with_banner
 
 if TYPE_CHECKING:
@@ -108,7 +109,8 @@ class BudgetPanel(QFrame):
 
     def show_goals(self) -> None:
         """Show the goals."""
-        self.stack.setCurrentWidget(self.goals)
+        with changing(self.stack):
+            self.stack.setCurrentWidget(self.goals)
         self.stack.updateGeometry()  # its size follows the page on show
         self.switch_button.setText("Money ›")
         self.switch_button.setToolTip("Money in and out, and the monthly plan")
@@ -118,7 +120,8 @@ class BudgetPanel(QFrame):
 
     def show_money(self) -> None:
         """Show the money in and out."""
-        self.stack.setCurrentWidget(self.money)
+        with changing(self.stack):
+            self.stack.setCurrentWidget(self.money)
         self.stack.updateGeometry()  # its size follows the page on show
         self.switch_button.setText("‹ Goals")
         self.switch_button.setToolTip("Back to the goals")

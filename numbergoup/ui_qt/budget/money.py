@@ -28,6 +28,7 @@ from numbergoup.ui_qt.budget.entries import EntriesView
 from numbergoup.ui_qt.budget.month import MonthView
 from numbergoup.ui_qt.budget.plan import PlanView
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.transitions import changing
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BudgetHost
@@ -111,8 +112,9 @@ class MoneyView(QWidget):
         """Show the view ``key`` (``month``, ``entries`` or ``plan``)."""
         self.view = key
         self.switches[key].setChecked(True)
-        self.stack.setCurrentWidget(self._views[key])
-        self.refresh()
+        with changing(self.stack):
+            self.stack.setCurrentWidget(self._views[key])
+            self.refresh()
 
     def step(self, by: int) -> None:
         """Go ``by`` months on."""

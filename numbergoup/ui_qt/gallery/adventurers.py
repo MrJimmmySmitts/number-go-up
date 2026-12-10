@@ -18,6 +18,7 @@ from numbergoup.square.stored import BOARD_VIEWS
 from numbergoup.ui_qt.gallery.board import GalleryBoard
 from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.transitions import changing
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.gallery.task_card import TaskCard
@@ -113,7 +114,8 @@ class AdventurersBoard(QStackedWidget):
             self.views[key].refresh()
         self._stale.discard(key)
         self.view_key = key
-        self.setCurrentWidget(self.views[key])
+        with changing(self):
+            self.setCurrentWidget(self.views[key])
         for switch in self._switches:
             switch.show_view(key)
 

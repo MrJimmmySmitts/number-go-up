@@ -176,6 +176,24 @@ light along a card's inside edge, fading inward.
   With Animations off none of them run; the chips, sound, toast and status line still
   say what was earned.
 
+### Transitions
+
+`ui_qt/transitions.py` holds them all, so each screen only says what changes.
+
+- **Pages and views**: `changing(widget, direction)` wraps a change. A picture of the
+  old look is laid over the widget, the change happens underneath, and the picture
+  goes: sliding a quarter of the way and fading for a page turn (task and Side Quests
+  pages) at Full, fading for a switch with no direction (the Coffers' Goals and
+  Money, its Month, Entries and Plan, a full page such as the Calendar or a quest
+  opening in the panels' place). It costs one picture, not a redraw of every frame.
+- **Windows and dialogs** fade in as they open (`WindowFades`, installed on the
+  application; not menus or tooltips). The main window fades out when you close it
+  yourself; when the app closes it (to lock or switch profile) it doesn't wait.
+- **The Town Square's panels** fade in one after another (40 ms apart) when a profile
+  opens, and lose the fade once in.
+- **At each level**: sliding only at Full; fading at Full and, short, at Reduced;
+  nothing with Animations off.
+
 ## How it is checked
 
 - `tests/test_design.py`: the tokens sit on the grid and the type scale, the window

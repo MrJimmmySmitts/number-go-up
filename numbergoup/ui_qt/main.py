@@ -21,6 +21,7 @@ from numbergoup.storage.old_data import find_old_data
 from numbergoup.ui_qt.app import MainWindow
 from numbergoup.ui_qt.app_icon import use_app_icon
 from numbergoup.ui_qt.phone_link import PhoneLink
+from numbergoup.ui_qt.transitions import WindowFades
 from numbergoup.ui_qt.windows.login import LoginWindow
 
 
@@ -71,6 +72,8 @@ def run(folder: Path, *, legacy: Iterable[Path] | None = None) -> int:
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME)
     use_app_icon()
+    fades = WindowFades(app)  # every window and dialog fades in as it opens
+    app.installEventFilter(fades)
     try:
         session = QtSession(ProfileStore(folder), legacy=legacy)
     except (UserError, OSError, sqlite3.Error) as error:

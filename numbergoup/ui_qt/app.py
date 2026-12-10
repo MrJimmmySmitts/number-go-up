@@ -65,6 +65,7 @@ from numbergoup.ui_qt.motion import stored_level
 from numbergoup.ui_qt.phone_link import PhoneLink
 from numbergoup.ui_qt.square.music_controls import MUSIC_SETTING, MUSIC_VOLUME_SETTING
 from numbergoup.ui_qt.square.title_bar import TitleBar
+from numbergoup.ui_qt.transitions import fade_out, stagger_in
 from numbergoup.ui_qt.windows.mini import MiniWindow
 from numbergoup.ui_qt.windows.records import RecordsWindow
 from numbergoup.ui_qt.windows.theme_dialog import ThemeDialog
@@ -88,6 +89,7 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         """
         super().__init__()
         self._book = book
+        self._fading_out = False
         self.sounds = SoundPlayer(
             book.data_folder / "sounds",
             bool(book.setting("sound", True)),
@@ -185,6 +187,8 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         self.setCentralWidget(page)
         if old is not None:
             retire(old)
+        else:  # the profile has just opened: its panels come in one after another
+            stagger_in(list(self.panels.grid.slots.values()))
         self._render_summary()
         self._refresh_quests()
 
@@ -221,7 +225,16 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         keep_maximised(self, event)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
-        """Save the layout if it's unlocked, then close the profile's database."""
+        """Save the layout if it's unlocked, then close the profile's database.
+
+        When the person closes the window themselves it fades out first (the app
+        closing it, to lock or switch profile, doesn't wait).
+        """
+        if event.spontaneous() and not self._fading_out and self.isVisible():
+            self._fading_out = fade_out(self, self.close)
+            if self._fading_out:
+                event.ignore()
+                return
         self.set_unlocked(False)
         self.save_pending()
         self.music.stop()

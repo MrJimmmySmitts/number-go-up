@@ -477,7 +477,8 @@ yet.
 ## Animations
 Settings ▸ **Animations** chooses how much the desktop moves: **Full**, **Reduced**
 (nothing travels or grows; colour changes and bars filling stay, made short) or **Off**
-(everything shows its end at once). Cards glow in the highlight under the pointer and
+(everything shows its end at once). Pages slide and views fade as they change, windows fade in, and the panels fade in one
+after another when a profile opens. Cards glow in the highlight under the pointer and
 brighter while pressed, Epic and Legendary tasks glow at rest, and buttons go deeper
 when pressed. It is kept per device; without a choice it follows
 Windows' "Animation effects" (off gives Reduced). The rules are in

@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_M, SPACE_S
 from numbergoup.ui_qt.gallery.dots import PageDots
+from numbergoup.ui_qt.transitions import changing
 
 GAP = SPACE_M
 LEAST_HEIGHT = 72
@@ -130,9 +131,15 @@ class CardGrid(QWidget):
         self.show_page(self.current + direction)
 
     def show_page(self, page: int) -> None:
-        """Show ``page`` (kept within the pages there are)."""
-        self.current = min(max(page, 0), self.pages - 1)
-        self._place()
+        """Show ``page`` (kept within the pages there are), sliding from the one before."""
+        page = min(max(page, 0), self.pages - 1)
+        direction = (page > self.current) - (page < self.current)
+        self.current = page
+        if not direction:
+            self._place()
+            return
+        with changing(self.area, direction):
+            self._place()
 
     def row_height(self) -> int:
         """Return how tall each card is now: its own height, or its share of what there is."""
