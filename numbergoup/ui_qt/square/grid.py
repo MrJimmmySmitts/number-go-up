@@ -7,6 +7,13 @@ so a cell's rectangle is plain arithmetic. When the panels reach below the
 visible rows the grid grows taller and :class:`SquareView` scrolls it. In
 Unlock Mode it outlines the empty cells; while a panel is dragged it adds one
 spare row (to drop it into) and shows where it would land.
+
+In a narrow window (the grid under :data:`STACK_BELOW` wide, as on a small laptop with
+its display scaled up) four columns would squeeze every panel, so the panels stack in
+one column instead, each the full width and as tall as its rows, in reading order (by
+row, then column), and the view scrolls. The saved layout is unchanged, and Unlock Mode
+shows the grid again (the panels are covered then, so nothing is cut off) so they can
+still be moved.
 """
 
 from __future__ import annotations
@@ -23,6 +30,7 @@ from numbergoup.ui_qt.square.slot import PanelSlot
 
 SPACING = 14
 MIN_ROW_HEIGHT = 190  # a one-row panel's compact form fits in this
+STACK_BELOW = 960  # narrower than this, the panels stack in one column
 
 
 class _DropMark(QWidget):
@@ -125,7 +133,15 @@ class SquareGrid(QWidget):
             self._visible_height = height
             self._place()
 
+    @property
+    def stacked(self) -> bool:
+        """Return whether the panels are stacked in one column (a narrow window)."""
+        return self._layout is not None and not self._unlocked and self.width() < STACK_BELOW
+
     def _place(self) -> None:
+        if self.stacked:
+            self._stack()
+            return
         rows = self.rows
         self.setFixedHeight(rows * self.row_height + (rows - 1) * SPACING)
         if self._layout is not None:
@@ -133,6 +149,21 @@ class SquareGrid(QWidget):
                 slot = self.slots.get(placement.name)
                 if slot is not None:
                     slot.setGeometry(self.area(placement))
+        self.update()
+
+    def _stack(self) -> None:
+        """Place the panels one under another, each the full width and its rows tall."""
+        assert self._layout is not None
+        top = 0
+        for placement in sorted(self._layout, key=lambda p: (p.row, p.column)):
+            slot = self.slots.get(placement.name)
+            if slot is None:
+                continue
+            rows = placement.size.rows
+            height = rows * self.row_height + (rows - 1) * SPACING
+            slot.setGeometry(0, top, self.width(), height)
+            top += height + SPACING
+        self.setFixedHeight(max(top - SPACING, 0))
         self.update()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name

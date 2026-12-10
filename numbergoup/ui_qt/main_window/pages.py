@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QStackedWidget, QWidget
 
 from numbergoup.ui_qt.arcade.page import ArcadePage
@@ -37,6 +38,21 @@ class SquarePages(QStackedWidget):
         """A quest from the Quest Board."""
         for page in (self.game, self.shed, self.survey, self.calendar, self.quest):
             self.addWidget(page)
+        self.currentChanged.connect(lambda _index: self.updateGeometry())
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt's name
+        """Return the page on show's smallest size, not the largest of every page.
+
+        A stack normally asks for room for all its pages, so the full calendar (which
+        needs the most) would keep the window wide even while the panels show.
+        """
+        current = self.currentWidget()
+        return current.minimumSizeHint() if current is not None else super().minimumSizeHint()
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt's name
+        """Return the page on show's size."""
+        current = self.currentWidget()
+        return current.sizeHint() if current is not None else super().sizeHint()
 
     def showing(self, page: QWidget) -> bool:
         """Return whether ``page`` is the one showing."""

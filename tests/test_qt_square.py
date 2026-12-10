@@ -106,6 +106,45 @@ class SquareTests(unittest.TestCase):
             middle = grid.mapToGlobal(grid.area(placement).center())
             self.assertIs(self.window.layout_shown.at(*grid.cell_at(middle)), placement)
 
+    def test_a_narrow_window_stacks_the_panels_in_one_column(self) -> None:
+        from numbergoup.ui_qt.square.grid import SPACING, STACK_BELOW
+
+        grid = present(self.window.panels).grid
+        self.window.resize(STACK_BELOW - 100, 800)
+        self.app.processEvents()
+        self.assertLess(grid.width(), STACK_BELOW)
+        self.assertTrue(grid.stacked)
+        order = sorted(self.window.layout_shown, key=lambda p: (p.row, p.column))
+        top = 0
+        for placement in order:
+            with self.subTest(panel=placement.name):
+                rect = self.slot(placement.name).geometry()
+                self.assertEqual((rect.x(), rect.y()), (0, top), "one under another")
+                self.assertEqual(rect.width(), grid.width(), "the full width")
+                rows = placement.size.rows
+                self.assertEqual(rect.height(), rows * grid.row_height + (rows - 1) * SPACING)
+                top += rect.height() + SPACING
+        self.assertEqual(grid.height(), top - SPACING, "tall enough to scroll to the last")
+
+        grid.set_unlocked(True)  # Unlock Mode shows the grid, so panels can still move
+        self.assertFalse(grid.stacked)
+        first = order[1]
+        self.assertEqual(self.slot(first.name).geometry(), grid.area(first))
+        grid.set_unlocked(False)
+        self.window.resize(1900, 1000)  # wide again: the grid comes back
+        self.app.processEvents()
+        self.assertFalse(grid.stacked)
+        self.assertEqual(self.slot(first.name).geometry(), grid.area(first))
+
+    def test_a_hidden_page_doesnt_hold_the_window_wide(self) -> None:
+        pages = present(self.window.pages)
+        panels = pages.currentWidget().minimumSizeHint().width()
+        self.assertEqual(pages.minimumSizeHint().width(), panels)
+        self.assertLess(panels, pages.calendar.minimumSizeHint().width(), "the calendar is wider")
+        pages.show_page(pages.calendar)
+        self.app.processEvents()
+        self.assertEqual(pages.minimumSizeHint().width(), pages.calendar.minimumSizeHint().width())
+
     def test_rows_are_a_quarter_of_the_screen_and_the_grid_grows_to_scroll(self) -> None:
         grid = present(self.window.panels).grid
         view = grid.parentWidget().parentWidget()  # viewport, then the scroll area

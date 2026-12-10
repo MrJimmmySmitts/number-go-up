@@ -123,6 +123,13 @@ first (the status line and Records have it too), then the buttons show only thei
 symbols, with their names in tooltips and for screen readers. So the window is never
 wider than a small or scaled screen because of the bar's words.
 
+Below about 1000 px (the grid under 960 px, `STACK_BELOW` in `ui_qt/square/grid.py`),
+four columns would squeeze every panel, so the Town Square stacks its panels in one
+column: each the full width and as tall as its rows, in reading order, scrolling. The
+saved layout doesn't change, and Unlock Mode shows the grid again so panels can still
+be moved. The pages that take the panels' place size the window only while they show,
+so the full calendar, the widest, doesn't hold a narrow window wide.
+
 - **Grids of cards** fill rows from the left, and the cards widen to share the row's
   width evenly, between a smallest and a largest width. They keep one height. A grid
   pages or scrolls only when the cards really overflow.

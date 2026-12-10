@@ -29,8 +29,10 @@ If a package is missing, the app says which and how to install it.
 ## The Town Square
 After you log in, the app opens maximised on **The Town Square**, its home page; **Mini
 view** swaps to a small always-on-top window and back. The title bar shows your coin and
-has Records, Unlock Mode, Settings (sound, volume, music, light or dark, Link a phone) and
-Mini view. (The plan for the Town Square is in [docs/town-square.md](docs/town-square.md).)
+has Records, Unlock Mode, Settings (sound, volume, music, Theme, Animations, Link a phone)
+and Mini view; in a narrow window the buttons show only their symbols. Below about
+1000 px wide the panels stack in one column and scroll. (The plan for the Town Square is in
+[docs/town-square.md](docs/town-square.md).)
 
 The panels (Character, Add tasks, the Adventurer's Board, Bullet journal, Notes and Side
 Quests) sit on a grid 4 columns wide; 4 rows fill the screen, and the square scrolls when
