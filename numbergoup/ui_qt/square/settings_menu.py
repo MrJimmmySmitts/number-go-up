@@ -21,6 +21,7 @@ from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.palette import DARK
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, clamp_volume
+from numbergoup.ui_qt.square.music_controls import MusicControls
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
@@ -65,6 +66,7 @@ class SettingsButton(QPushButton):
         slider = QWidgetAction(menu)
         slider.setDefaultWidget(row)
         menu.addAction(slider)
+        self.music = MusicControls(host, menu)
         menu.addSeparator()
 
         dark = host.colours is DARK

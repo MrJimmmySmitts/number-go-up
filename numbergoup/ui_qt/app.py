@@ -33,6 +33,7 @@ from PySide6.QtWidgets import QMainWindow, QWidget
 from sketchkit.palette import Palette
 
 from numbergoup.domain.constants import APP_NAME
+from numbergoup.music import DEFAULT_MUSIC_VOLUME, MusicPlayer
 from numbergoup.palette import DARK, LIGHT
 from numbergoup.service.book import Book
 from numbergoup.sound import MAX_VOLUME, SoundPlayer
@@ -52,6 +53,7 @@ from numbergoup.ui_qt.main_window.task_actions import TaskActions
 from numbergoup.ui_qt.main_window.unlocking import Unlocking
 from numbergoup.ui_qt.main_window.window_slot import WindowSlot
 from numbergoup.ui_qt.phone_link import PhoneLink
+from numbergoup.ui_qt.square.music_controls import MUSIC_SETTING, MUSIC_VOLUME_SETTING
 from numbergoup.ui_qt.square.title_bar import TitleBar
 from numbergoup.ui_qt.windows.mini import MiniWindow
 from numbergoup.ui_qt.windows.records import RecordsWindow
@@ -80,6 +82,11 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
             bool(book.setting("sound", True)),
             book.setting("sound.volume", MAX_VOLUME),
         )
+        self.music = MusicPlayer(
+            bool(book.setting(MUSIC_SETTING, True)),
+            book.setting(MUSIC_VOLUME_SETTING, DEFAULT_MUSIC_VOLUME),
+        )
+        self.music.start()  # the town theme, quietly, while the profile is open
         self.day_watch = DayWatch(self, book, self._new_day)
         self.panels: SquarePanels | None = None
         self.pages: SquarePages | None = None
@@ -200,6 +207,7 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         """Save the layout if it's unlocked, then close the profile's database."""
         self.set_unlocked(False)
         self.save_pending()
+        self.music.stop()
         self.phones.stop()  # before the database closes
         self._records.discard()
         self._mini.discard()

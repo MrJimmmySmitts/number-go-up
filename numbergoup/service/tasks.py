@@ -86,7 +86,9 @@ class TaskService:
             return False
         if not words:
             return True
-        haystack = " ".join([task.title, task.category.label, task.rarity.value]).casefold()
+        haystack = " ".join(
+            [task.title, task.category.label, task.category.words, task.rarity.value]
+        ).casefold()
         return all(word in haystack for word in words)
 
     def find(

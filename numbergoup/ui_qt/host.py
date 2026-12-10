@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from numbergoup.domain.categories import Category
     from numbergoup.domain.tasks import TaskState
     from numbergoup.games.cabinets import Cabinet
+    from numbergoup.music import MusicPlayer
     from numbergoup.service.book import Book
     from numbergoup.sound import SoundPlayer
     from numbergoup.square.layout import PanelKind
@@ -219,11 +220,16 @@ class FullVersion(Protocol):
 
 
 class SettingsHost(HasBook, Coloured, Feedback, FullVersion, Protocol):
-    """What the Settings menu uses (sound, volume, theme, phones, the full version)."""
+    """What the Settings menu uses (sound, volume, music, theme, phones, the full version)."""
 
     @property
     def sounds(self) -> SoundPlayer:
         """The sound effects player."""
+        ...
+
+    @property
+    def music(self) -> MusicPlayer:
+        """The town theme's player."""
         ...
 
     @property

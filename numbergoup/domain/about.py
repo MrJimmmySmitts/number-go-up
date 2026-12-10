@@ -20,6 +20,10 @@ def title_text() -> str:
     return f"{APP_NAME} {VERSION}"
 
 
+MUSIC_CREDIT = "“Town Theme” by cynicmusic.com, pixelsphere.org"
+"""Who made the town theme, as its maker asks to be credited."""
+
+
 def about_lines() -> list[str]:
     """Return what About says under the title, one paragraph a line."""
     return [
@@ -29,4 +33,5 @@ def about_lines() -> list[str]:
         " own devices, encrypted, and sync only over your Wi-Fi.",
         f"Privacy policy: {PRIVACY_URL}",
         f"Source code: {SOURCE_URL}",
+        f"Music: {MUSIC_CREDIT}",
     ]

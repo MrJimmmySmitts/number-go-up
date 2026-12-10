@@ -35,6 +35,11 @@ class Category(str, Enum):
         return _CATEGORY_LABELS[self]
 
     @property
+    def words(self) -> str:
+        """Return more words a search for it may use, such as ``fitness`` for Health."""
+        return _CATEGORY_WORDS.get(self, "")
+
+    @property
     def glyph(self) -> str:
         """Return a small picture for it (an emoji), for a task card's corner."""
         return _CATEGORY_GLYPHS[self]
@@ -50,25 +55,42 @@ class Category(str, Enum):
 
 _CATEGORY_LABELS = {
     Category.SELF_CARE: "Self-care",
-    Category.FITNESS: "Health & fitness",
+    Category.FITNESS: "Health",
     Category.HOUSEWORK: "Housework",
-    Category.COOKING: "Cooking & food",
-    Category.GARDEN: "Garden & outdoors",
+    Category.COOKING: "Cooking",
+    Category.GARDEN: "Garden",
     Category.PETS: "Pets",
-    Category.WORK: "Work & career",
-    Category.BUSINESS: "Freelance & business",
-    Category.LEARNING: "Learning & study",
-    Category.CODING: "Coding & tech",
+    Category.WORK: "Work",
+    Category.BUSINESS: "Freelance",
+    Category.LEARNING: "Learning",
+    Category.CODING: "Coding",
     Category.CREATIVE: "Creative",
-    Category.SOCIAL: "Social & family",
+    Category.SOCIAL: "Social",
     Category.MONEY: "Money",
-    Category.ADMIN: "Admin & errands",
+    Category.ADMIN: "Admin",
     Category.MINDFULNESS: "Mindfulness",
-    Category.HOBBIES: "Hobbies & play",
-    Category.COMMUNITY: "Community & giving",
-    Category.ADVENTURE: "Adventure & travel",
-    Category.MAINTENANCE: "Maintenance & DIY",
+    Category.HOBBIES: "Hobbies",
+    Category.COMMUNITY: "Community",
+    Category.ADVENTURE: "Adventure",
+    Category.MAINTENANCE: "Maintenance",
     Category.OTHER: "Other",
+}
+
+_CATEGORY_WORDS = {
+    Category.SELF_CARE: "self care",
+    Category.FITNESS: "fitness exercise",
+    Category.COOKING: "food",
+    Category.GARDEN: "outdoors",
+    Category.WORK: "career job",
+    Category.BUSINESS: "business",
+    Category.LEARNING: "study",
+    Category.CODING: "tech programming",
+    Category.SOCIAL: "family friends",
+    Category.ADMIN: "errands",
+    Category.HOBBIES: "play",
+    Category.COMMUNITY: "giving volunteering",
+    Category.ADVENTURE: "travel",
+    Category.MAINTENANCE: "diy repairs",
 }
 
 _CATEGORY_GLYPHS = {

@@ -210,6 +210,38 @@ class QtStatTests(unittest.TestCase):
         self.assertIn("level, stats, XP, coin and Records stay", text)
         self.assertIn("1 task ", fresh_module.warning(1))
 
+    # ----- category names and the music -----
+
+    def test_category_names_show_whole_in_menus_and_old_words_still_find_them(self) -> None:
+        for category in Category:
+            self.assertNotIn("&", category.label, "Qt would hide it as a shortcut marker")
+        found = {state.task.category for state in self.book.tasks.find("fitness")}
+        self.assertIn(Category.FITNESS, found)
+        self.assertEqual(Category.FITNESS.label, "Health")
+
+    def test_the_settings_menu_switches_the_music_and_sets_its_volume(self) -> None:
+        from numbergoup.music import DEFAULT_MUSIC_VOLUME
+        from numbergoup.ui_qt.square.settings_menu import SettingsButton
+
+        settings = present(next(iter(self.window.findChildren(SettingsButton)), None))
+        music = self.window.music
+        self.assertEqual(music.volume, DEFAULT_MUSIC_VOLUME)
+        self.assertTrue(music.enabled)
+        self.assertEqual(settings.music.action.text(), "♫  Music on")
+        settings.music.action.trigger()
+        self.assertFalse(music.enabled)
+        self.assertFalse(self.book.setting("music", True))
+        self.assertEqual(settings.music.action.text(), "♫  Music off")
+        settings.music.volume.setValue(60)
+        self.assertTrue(music.enabled, "turning it up switches it back on")
+        self.assertEqual(music.volume, 60)
+        self.assertEqual(self.book.setting("music.volume", 0), 60)
+        settings.music.volume.setValue(0)
+        self.assertFalse(settings.music.on)
+        settings.music.action.trigger()
+        self.assertTrue(settings.music.on, "back on, at a quiet level")
+        self.assertGreater(music.volume, 0)
+
     # ----- the survey's ideas -----
 
     def test_a_wide_survey_shows_more_columns_of_ideas(self) -> None:

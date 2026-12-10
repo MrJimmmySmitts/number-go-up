@@ -47,6 +47,7 @@ LAYERS = {
     "profiles": 4,
     "service": 4,
     "sound": 4,
+    "music": 5,
     "wording": 5,
     "shelf": 7,
     "ui_qt": 8,
