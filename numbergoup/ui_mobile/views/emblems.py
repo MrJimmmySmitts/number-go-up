@@ -9,6 +9,7 @@ from sketchkit.flet.canvas import CanvasSketch
 from sketchkit.flet.shapes import make_all
 from sketchkit.palette import Palette, mix
 
+from numbergoup.design import CORNER_M, SPACE_S, SPACE_XS
 from numbergoup.domain.progress import Progress
 from numbergoup.domain.skills import Skill
 from numbergoup.emblems import draw_emblems
@@ -61,10 +62,10 @@ def stat_chips(stats: dict[Skill, Progress], colours: Palette) -> ft.Control:
                     spacing=4,
                     tight=True,
                 ),
-                padding=ft.Padding.symmetric(horizontal=8, vertical=3),
-                border_radius=10,
+                padding=ft.Padding.symmetric(horizontal=SPACE_S, vertical=SPACE_XS),
+                border_radius=CORNER_M,
                 bgcolor=colours.surface,
                 tooltip=f"{skill.label}: {skill.blurb}",
             )
         )
-    return ft.Row(chips, wrap=True, spacing=6, run_spacing=6)
+    return ft.Row(chips, wrap=True, spacing=SPACE_S, run_spacing=SPACE_S)

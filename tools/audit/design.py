@@ -1,15 +1,17 @@
-"""List the desktop UI's sizes and colours that are off the design system: ``python tools/audit/design.py``.
+"""List the UI's sizes and colours that are off the design system: ``python tools/audit/design.py``.
 
 ``docs/design.md`` sets the rules and ``numbergoup/design.py`` holds the tokens: text
 sizes from the type scale and none under 11 px, corners from the corner sizes,
 margins and gaps on the 4 px grid, and ``faint`` never as the colour of text that has
-to be read. This scans the Qt code's stylesheets and layout calls and lists what
-breaks them, by file, so the UI pass can drive the count to nothing. It only advises
-(exit 0); ``--strict`` exits 1 if it found any.
+to be read. This scans the desktop's (Qt) stylesheets and layout calls line by line,
+and the phone's (Flet) controls through their syntax tree, since a control's
+arguments span lines, and lists what breaks the rules, by file. ``--strict`` exits 1
+if it found any (``task check`` runs it so).
 """
 
 from __future__ import annotations
 
+import ast
 import re
 import sys
 from collections import Counter
@@ -21,6 +23,9 @@ sys.path.insert(0, str(ROOT))
 from numbergoup.design import CORNERS, GRID, SMALLEST_TEXT, TYPE_SCALE  # noqa: E402 - after the path
 
 SOURCES = ROOT / "numbergoup" / "ui_qt"
+PHONE = ROOT / "numbergoup" / "ui_mobile"
+PADDINGS = {"all", "only", "symmetric"}
+"""``ft.Padding``'s constructors, whose numbers are spacing too."""
 POINTS_TO_PIXELS = 4 / 3
 """Qt's points at 96 dpi: 9 pt is 12 px."""
 
@@ -70,6 +75,48 @@ def problems(line: str) -> list[str]:
     return found
 
 
+def _number(node: ast.expr) -> float | None:
+    """Return ``node``'s value if it is a number written in the code."""
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return float(node.value)
+    return None
+
+
+def _name(node: ast.expr) -> str:
+    """Return a called thing's last name: ``Text`` for ``ft.Text``."""
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return node.id if isinstance(node, ast.Name) else ""
+
+
+def _off_grid(value: float) -> bool:
+    return value % GRID != 0
+
+
+def phone_problems(call: ast.Call) -> list[tuple[int, str]]:
+    """Return the design rules one Flet call breaks, with their line numbers."""
+    found: list[tuple[int, str]] = []
+    name = _name(call.func)
+    for keyword in call.keywords:
+        value = _number(keyword.value)
+        line = keyword.value.lineno
+        if keyword.arg in ("size", "text_size") and name in ("Text", "TextField"):
+            if value is not None and (problem := font_problem(value)):
+                found.append((line, problem))
+        elif keyword.arg == "border_radius" and value is not None and value not in CORNERS:
+            found.append((line, f"corner {value:g} px is off the corner sizes"))
+        elif keyword.arg in ("spacing", "run_spacing", "padding") and value is not None:
+            if _off_grid(value):
+                found.append((line, f"{keyword.arg} {value:g} is off the 4 px grid"))
+        elif keyword.arg == "color" and name == "Text" and _name(keyword.value) == "faint":
+            found.append((line, "faint used as a text colour (use muted)"))
+    if name in PADDINGS and _name(getattr(call.func, "value", call.func)) == "Padding":
+        numbers = [_number(arg) for arg in [*call.args, *(k.value for k in call.keywords)]]
+        if any(value is not None and _off_grid(value) for value in numbers):
+            found.append((call.lineno, "padding is off the 4 px grid"))
+    return found
+
+
 def scan() -> dict[Path, list[tuple[int, str]]]:
     """Return each file's broken rules, with their line numbers."""
     report: dict[Path, list[tuple[int, str]]] = {}
@@ -78,6 +125,16 @@ def scan() -> dict[Path, list[tuple[int, str]]]:
         found = [
             (number, problem) for number, line in enumerate(lines, 1) for problem in problems(line)
         ]
+        if found:
+            report[path] = found
+    for path in sorted(PHONE.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        found = sorted(
+            problem
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            for problem in phone_problems(node)
+        )
         if found:
             report[path] = found
     return report

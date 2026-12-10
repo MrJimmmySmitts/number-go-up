@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import flet as ft
 
+from numbergoup.design import BODY_LARGE, BODY_MEDIUM, CORNER_M
 from numbergoup.domain.errors import UserError
 from numbergoup.wording.licence import (
     KEY_HINT,
@@ -31,13 +32,13 @@ def view_only(host: ScreenHost, feature: Feature, control: ft.Control) -> ft.Con
         content=ft.Row(
             [
                 ft.Icon(ft.Icons.LOCK_OUTLINE, size=18),
-                ft.Text(locked_text(feature), size=13, expand=True),
+                ft.Text(locked_text(feature), size=BODY_MEDIUM.size, expand=True),
                 ft.TextButton("Unlock", on_click=lambda _event: host.show_licence()),
             ],
             spacing=8,
         ),
         bgcolor=host.colours.primary_soft,
-        border_radius=10,
+        border_radius=CORNER_M,
         padding=ft.Padding.symmetric(horizontal=12, vertical=4),
         margin=ft.Margin.only(left=8, right=8, top=8),
     )
@@ -47,7 +48,7 @@ def view_only(host: ScreenHost, feature: Feature, control: ft.Control) -> ft.Con
 def licence_screen(host: ScreenHost) -> ft.Control:
     """Return the Full version screen: what it adds, and a key to paste (or the one kept)."""
     companion = host.companion
-    summary = ft.Text("", size=15)
+    summary = ft.Text("", size=BODY_LARGE.size)
     key = ft.TextField(label="Licence key", hint_text=KEY_HINT, multiline=True, min_lines=2)
     message = ft.Text("", color=host.colours.muted)
     unlock = ft.FilledButton("Unlock", icon=ft.Icons.LOCK_OPEN)

@@ -14,6 +14,7 @@ from datetime import date
 import flet as ft
 from sketchkit.palette import Palette
 
+from numbergoup.design import BODY_MEDIUM, CORNER_M, LABEL_SMALL, SPACE_S, roles
 from numbergoup.domain.calendar import CalendarDay, day_label
 from numbergoup.domain.day_notes import DayNote
 from numbergoup.domain.events import Event
@@ -88,8 +89,17 @@ def _cell(
     return ft.Container(
         content=ft.Column(
             [
-                ft.Text(str(day.day.day), size=13, color=colour, weight=ft.FontWeight.W_600),
-                ft.Text(cell_dots(day), size=9, color=colour if chosen else colours.primary),
+                ft.Text(
+                    str(day.day.day),
+                    size=BODY_MEDIUM.size,
+                    color=colour,
+                    weight=ft.FontWeight.W_600,
+                ),
+                ft.Text(
+                    cell_dots(day),
+                    size=LABEL_SMALL.size,
+                    color=colour if chosen else roles(colours).accent_text,
+                ),
             ],
             spacing=0,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -97,7 +107,7 @@ def _cell(
         expand=1,
         height=48,
         alignment=ft.Alignment.CENTER,
-        border_radius=10,
+        border_radius=CORNER_M,
         bgcolor=colours.primary if chosen else None,
         border=ft.Border.all(1, colours.primary) if day.day == today and not chosen else None,
         on_click=lambda _e, d=day.day: pick(d),
@@ -125,7 +135,7 @@ class DaySection:
             capitalization=ft.TextCapitalization.SENTENCES,
         )  # fmt: skip
         self.note_field.on_submit = lambda _e: add_note(self.note_field.value or "")
-        self.control = ft.Column(spacing=6)
+        self.control = ft.Column(spacing=SPACE_S)
 
     def show(self, day: CalendarDay, today: date) -> None:
         """Show ``day``, named from ``today``."""
@@ -144,12 +154,18 @@ class DaySection:
         if not day.planned:
             rows.append(ft.Text(NO_EVENTS, color=colours.muted))
         rows.append(self.note_field)
-        rows += [ft.Text(f"○  {title}", color=colours.muted, size=13) for title in day.due]
-        rows += [ft.Text(f"✓  {title}", size=13) for title in day.done]
+        rows += [
+            ft.Text(f"○  {title}", color=colours.muted, size=BODY_MEDIUM.size) for title in day.due
+        ]
+        rows += [ft.Text(f"✓  {title}", size=BODY_MEDIUM.size) for title in day.done]
         if day.bullets:
             plural = "s" if day.bullets != 1 else ""
             rows.append(
-                ft.Text(f"✎  {day.bullets} journal bullet{plural}", color=colours.muted, size=13)
+                ft.Text(
+                    f"✎  {day.bullets} journal bullet{plural}",
+                    color=colours.muted,
+                    size=BODY_MEDIUM.size,
+                )
             )
         self.control.controls = rows
 
@@ -166,12 +182,12 @@ def _line(mark: str, text: str, colours: Palette, tapped: Callable[[], None]) ->
     return ft.Container(
         content=ft.Row(
             [
-                ft.Text(mark, size=12, color=colours.primary, width=56),
+                ft.Text(mark, size=12, color=roles(colours).accent_text, width=56),
                 ft.Text(text, expand=True),
             ]
         ),
-        padding=ft.Padding.symmetric(horizontal=10, vertical=8),
-        border_radius=10,
+        padding=ft.Padding.symmetric(horizontal=SPACE_S, vertical=8),
+        border_radius=CORNER_M,
         bgcolor=colours.surface,
         border=ft.Border.all(1, colours.border),
         on_click=lambda _e: tapped(),

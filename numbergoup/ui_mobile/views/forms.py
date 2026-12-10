@@ -14,6 +14,7 @@ from typing import Any
 
 import flet as ft
 
+from numbergoup.design import SPACE_S
 from numbergoup.domain.text import short_date
 from numbergoup.ui_mobile.views.host import ScreenHost
 
@@ -153,6 +154,6 @@ def name_chips(names: Iterable[str], target: ft.TextField, page: ft.Page) -> ft.
             for name in names
         ],
         wrap=True,
-        spacing=6,
-        run_spacing=6,
+        spacing=SPACE_S,
+        run_spacing=SPACE_S,
     )

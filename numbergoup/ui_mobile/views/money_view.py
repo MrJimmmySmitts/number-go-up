@@ -14,6 +14,7 @@ from datetime import date
 
 import flet as ft
 
+from numbergoup.design import CORNER_XS
 from numbergoup.domain.budget import BudgetLine, Category, Entry, Flow, MonthBudget
 from numbergoup.domain.calendar import month_start, shift_month
 from numbergoup.domain.text import short_date
@@ -114,7 +115,7 @@ class MoneyPart:
                     color=colours.red if over else colour,
                     bgcolor=colours.track,
                     bar_height=6,
-                    border_radius=3,
+                    border_radius=CORNER_XS,
                 ),
                 ft.Text(line_figures(line), size=12, color=colours.muted),
             ],

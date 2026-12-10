@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import flet as ft
 
+from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, SPACE_XS, roles
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.quest_board import QuestState, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
@@ -38,7 +39,7 @@ class QuestBoardScreen:
         self.host = host
         self.open: int | None = None
         """The quest shown, or ``None`` for the list."""
-        self.list = ft.ListView(expand=True, spacing=10, padding=16)
+        self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
         self.control = self.list
 
     def refresh(self) -> None:
@@ -71,7 +72,7 @@ class QuestBoardScreen:
 
     def _card(self, state: QuestState) -> ft.Control:
         colours = self.host.colours
-        colour = colours.green if state.finished else colours.primary
+        colour = colours.green if state.finished else roles(colours).accent_text
         return ft.Container(
             content=ft.Column(
                 [
@@ -88,8 +89,8 @@ class QuestBoardScreen:
                 ],
                 spacing=8,
             ),
-            padding=14,
-            border_radius=14,
+            padding=SPACE_M,
+            border_radius=CORNER_M,
             bgcolor=colours.surface,
             border=ft.Border.all(1, colours.green if state.finished else colours.border),
             on_click=lambda _e, quest_id=state.quest.id: self.show_quest(quest_id),
@@ -109,7 +110,7 @@ class QuestBoardScreen:
 
     def _quest(self, state: QuestState) -> list[ft.Control]:
         colours = self.host.colours
-        colour = colours.green if state.finished else colours.primary
+        colour = colours.green if state.finished else roles(colours).accent_text
         top = ft.Row(
             [
                 ft.TextButton(f"‹ {ALL_QUESTS}", on_click=lambda _e: self.show_quest(None)),
@@ -171,7 +172,7 @@ class QuestBoardScreen:
                         data=step.id,
                     ),
                     ft.Container(
-                        ft.Column(words, spacing=2, tight=True),
+                        ft.Column(words, spacing=SPACE_XS, tight=True),
                         expand=True,
                         on_click=lambda _e, s=step: StepForm(
                             self.host, state, self.refresh, s
@@ -180,8 +181,8 @@ class QuestBoardScreen:
                 ],
                 vertical_alignment=ft.CrossAxisAlignment.START,
             ),
-            padding=ft.Padding.symmetric(horizontal=6, vertical=4),
-            border_radius=10,
+            padding=ft.Padding.symmetric(horizontal=SPACE_S, vertical=4),
+            border_radius=CORNER_M,
             bgcolor=colours.surface,
         )
 

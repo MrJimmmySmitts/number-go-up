@@ -10,6 +10,7 @@ from __future__ import annotations
 import flet as ft
 from greenhouse.words import note as greenhouse_note
 
+from numbergoup.design import BODY_LARGE, CORNER_M, SPACE_M, SPACE_S, SPACE_XS, TITLE_LARGE
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf import built
 from numbergoup.ui_mobile.quests import SideQuests
@@ -26,13 +27,13 @@ class SideQuestsScreen:
     def __init__(self, host: ScreenHost) -> None:
         """Build the (empty) screen; call :meth:`refresh` to fill it."""
         self.host = host
-        self.control = ft.ListView(expand=True, spacing=10, padding=16)
+        self.control = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
 
     def refresh(self) -> None:
         """Redraw everything from the open profile."""
         quests = self.host.companion.side_quests()
         self.control.controls = [
-            ft.Text(TITLE, size=20, weight=ft.FontWeight.W_700),
+            ft.Text(TITLE, size=TITLE_LARGE.size, weight=ft.FontWeight.W_700),
             ft.Text(SUBTITLE, size=12, color=self.host.colours.muted),
             *(self._game(cabinet, quests) for cabinet in Cabinet),
         ]
@@ -45,12 +46,14 @@ class SideQuestsScreen:
         words = ft.Column(
             [
                 ft.Text(
-                    f"{GAME_ICONS[cabinet]} {cabinet.label}", size=15, weight=ft.FontWeight.W_600
+                    f"{GAME_ICONS[cabinet]} {cabinet.label}",
+                    size=BODY_LARGE.size,
+                    weight=ft.FontWeight.W_600,
                 ),
                 ft.Text(cabinet.blurb, size=12, color=colours.muted),
-                ft.Text(note, size=11, color=colours.faint),
+                ft.Text(note, size=11, color=colours.muted),
             ],
-            spacing=2,
+            spacing=SPACE_XS,
             expand=True,
         )
         play = ft.FilledButton(
@@ -60,8 +63,8 @@ class SideQuestsScreen:
         )
         return ft.Container(
             content=ft.Row([words, play], vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            padding=14,
-            border_radius=14,
+            padding=SPACE_M,
+            border_radius=CORNER_M,
             bgcolor=colours.surface,
             border=ft.Border.all(1, colours.border),
         )

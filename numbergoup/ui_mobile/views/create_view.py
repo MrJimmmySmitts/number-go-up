@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import flet as ft
 
+from numbergoup.design import BODY_LARGE, TITLE_LARGE
 from numbergoup.profiles import MAX_PROFILE_NAME_LENGTH, MIN_PASSWORD_LENGTH
 from numbergoup.ui_mobile.views.host import ScreenHost
 
@@ -55,7 +56,7 @@ def create_screen(host: ScreenHost) -> ft.Control:
         ft.Text(
             "Everything in a profile is encrypted with its password, and stays on this"
             " phone unless you add it to a computer.",
-            size=15,
+            size=BODY_LARGE.size,
         ),
         name,
         password,
@@ -84,10 +85,12 @@ def show_recovery_key(host: ScreenHost, body: ft.Column, code: str) -> None:
         ft.Text(
             "If you forget your password, this key is the only way back into your data. Write"
             " it down or keep it in a password manager. It won't be shown again.",
-            size=15,
+            size=BODY_LARGE.size,
         ),
         ft.Container(
-            content=ft.Text(code, size=20, weight=ft.FontWeight.W_700, selectable=True),
+            content=ft.Text(
+                code, size=TITLE_LARGE.size, weight=ft.FontWeight.W_700, selectable=True
+            ),
             padding=16,
             border_radius=12,
             bgcolor=host.colours.primary_soft,

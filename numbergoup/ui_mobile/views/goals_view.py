@@ -14,6 +14,7 @@ from datetime import date
 
 import flet as ft
 
+from numbergoup.design import BODY_MEDIUM, CORNER_M, SPACE_M, SPACE_S, roles
 from numbergoup.domain.budget import Flow
 from numbergoup.domain.goals import Goal, GoalProgress, Growth
 from numbergoup.domain.money import format_amount
@@ -50,7 +51,7 @@ class GoalsPart:
     def _card(self, progress: GoalProgress, today: date) -> ft.Control:
         colours = self.host.colours
         goal = progress.goal
-        colour = colours.green if progress.reached else colours.primary
+        colour = colours.green if progress.reached else roles(colours).accent_text
         return ft.Container(
             content=ft.Column(
                 [
@@ -76,8 +77,8 @@ class GoalsPart:
                 ],
                 spacing=8,
             ),
-            padding=14,
-            border_radius=14,
+            padding=SPACE_M,
+            border_radius=CORNER_M,
             bgcolor=colours.surface,
             border=ft.Border.all(1, colours.green if progress.reached else colours.border),
             on_click=lambda _e, g=goal: self.change(g),
@@ -105,7 +106,7 @@ class GoalsPart:
                     ft.Text(growth_figures(growth), size=12, color=colours.muted),
                     ft.Row(
                         [
-                            ft.Text(FREE_TO_GROW, size=13),
+                            ft.Text(FREE_TO_GROW, size=BODY_MEDIUM.size),
                             ft.Text(
                                 format_amount(growth.free),
                                 size=24,
@@ -130,10 +131,10 @@ class GoalsPart:
                         run_spacing=8,
                     ),
                 ],
-                spacing=6,
+                spacing=SPACE_S,
             ),
-            padding=14,
-            border_radius=14,
+            padding=SPACE_M,
+            border_radius=CORNER_M,
             bgcolor=colours.primary_soft,
         )
 

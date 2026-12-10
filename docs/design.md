@@ -124,8 +124,9 @@ the Town Square gives it.
   size classes, and **every text colour reads on every surface it is written on**
   (both themes, the rarities and the stats included).
 - `task audit:design` (a gate, in `task check` and CI): fails on any text size, corner,
-  margin or gap in the desktop UI that is off the system, or `faint` used for text, by
-  file and line. The UI pass brought it to none; it stays there.
+  margin or gap that is off the system, or `faint` used for text, by file and line: the
+  desktop's stylesheets and layouts line by line, the phone's Flet controls through
+  their syntax tree. The UI pass brought both to none; they stay there.
 - `tests/test_qt_design.py`: the shared stylesheets size text in pixels from the type
   scale and round corners from the corner sizes, in both themes.
 - `task shots`: screenshots of the main windows, light and dark, to look at after a UI

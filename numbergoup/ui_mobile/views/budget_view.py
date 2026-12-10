@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import flet as ft
 
+from numbergoup.design import SPACE_S
 from numbergoup.ui_mobile.views.goals_view import GoalsPart
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.money_view import MoneyPart
@@ -28,7 +29,7 @@ class BudgetScreen:
         self.view = GOALS
         self.goals = GoalsPart(host, self.refresh)
         self.money = MoneyPart(host, self.refresh)
-        self.list = ft.ListView(expand=True, spacing=10, padding=16)
+        self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
         self.control = self.list
 
     def refresh(self) -> None:

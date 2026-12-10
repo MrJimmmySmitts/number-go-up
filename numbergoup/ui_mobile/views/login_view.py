@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import flet as ft
 
+from numbergoup.design import BODY_LARGE, DISPLAY, TITLE_MEDIUM
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.profiles import Profile
 from numbergoup.ui_mobile.views.host import ScreenHost
@@ -15,7 +16,7 @@ def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> f
     ``profile_id`` is chosen first (the one just linked or locked), else the first.
     """
     profiles = host.companion.profiles()
-    title = ft.Text(APP_NAME, size=30, weight=ft.FontWeight.W_700)
+    title = ft.Text(APP_NAME, size=DISPLAY.size, weight=ft.FontWeight.W_700)
     if not profiles:
         return _column(
             [
@@ -23,7 +24,7 @@ def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> f
                 ft.Text(
                     "Level up by doing real-life tasks, and keep a journal. Make a profile"
                     " here, or link to Number Go Up on your computer and sync over Wi-Fi.",
-                    size=15,
+                    size=BODY_LARGE.size,
                 ),
                 ft.FilledButton(
                     "Create a profile",
@@ -88,7 +89,9 @@ def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> f
     button.on_click = unlock
     password.on_submit = unlock
     heading = profiles[0].name if len(profiles) == 1 else "Unlock a profile"
-    return _column([title, ft.Text(heading, size=18), picker, password, button, status, more])
+    return _column(
+        [title, ft.Text(heading, size=TITLE_MEDIUM.size), picker, password, button, status, more]
+    )
 
 
 def _column(controls: list[ft.Control]) -> ft.Control:

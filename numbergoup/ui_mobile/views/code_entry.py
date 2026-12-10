@@ -8,6 +8,7 @@ from typing import Any
 
 import flet as ft
 
+from numbergoup.design import BODY_LARGE, TITLE_LARGE
 from numbergoup.ui_mobile.views.host import ScreenHost
 
 
@@ -35,7 +36,7 @@ def code_screen(host: ScreenHost, entry: CodeEntry) -> ft.Control:
         hint_text="ABCDE-FGHJK",
         capitalization=ft.TextCapitalization.CHARACTERS,
         autofocus=True,
-        text_size=20,
+        text_size=TITLE_LARGE.size,
     )
     address = ft.TextField(label="Computer's address (optional)", hint_text="192.168.1.20")
     status = ft.Text("", color=host.colours.muted)
@@ -59,7 +60,7 @@ def code_screen(host: ScreenHost, entry: CodeEntry) -> ft.Control:
         content=ft.Column(
             [
                 ft.Text(entry.title, size=24, weight=ft.FontWeight.W_700),
-                ft.Text(entry.steps, size=15),
+                ft.Text(entry.steps, size=BODY_LARGE.size),
                 code,
                 button,
                 status,

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import flet as ft
 
+from numbergoup.design import BODY_MEDIUM, SPACE_S
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.palette import DARK, LIGHT
@@ -65,9 +66,9 @@ class PhoneApp(Screens, Syncing, SoundButton):
         dialog = ft.AlertDialog(
             title=ft.Text(title_text()),
             content=ft.Column(
-                [ft.Text(line, size=13, selectable=True) for line in about_lines()],
+                [ft.Text(line, size=BODY_MEDIUM.size, selectable=True) for line in about_lines()],
                 tight=True,
-                spacing=10,
+                spacing=SPACE_S,
             ),
             actions=[ft.TextButton("Close", on_click=lambda _e: self._page.pop_dialog())],
         )

@@ -14,6 +14,7 @@ from typing import Any
 
 import flet as ft
 
+from numbergoup.design import BODY_MEDIUM, SPACE_S
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.prizes.collection import Collection
 from numbergoup.ui_mobile.views.host import ScreenHost
@@ -44,7 +45,7 @@ class PrizesPopup:
         self.summary = ft.Text("", size=16, weight=ft.FontWeight.W_600)
         self.held = ft.Text("", size=14)
         self.open_button = ft.FilledButton("Open a box", on_click=lambda _e: self.open_box())
-        self.rows = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, height=360)
+        self.rows = ft.Column(spacing=SPACE_S, scroll=ft.ScrollMode.AUTO, height=360)
         self.buttons: dict[str, ft.OutlinedButton] = {}  # by cosmetic key
         self.dialog = ft.AlertDialog(
             title=ft.Text(f"{cabinet.label} prizes"),
@@ -127,6 +128,6 @@ class PrizesPopup:
             width=SWATCH, height=SWATCH, bgcolor=choice.cosmetic.colour, border_radius=4
         )
         return ft.Row(
-            [swatch, ft.Text(choice.text, size=13, expand=True), button],
+            [swatch, ft.Text(choice.text, size=BODY_MEDIUM.size, expand=True), button],
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )

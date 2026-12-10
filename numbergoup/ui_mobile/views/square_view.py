@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import flet as ft
 
+from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, TITLE_LARGE
 from numbergoup.domain.progress import Outcome
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_mobile.board import DAILY, WEEKLY, WeekDuty
@@ -59,7 +60,7 @@ class TownSquareScreen:
     def __init__(self, host: ScreenHost) -> None:
         """Build the (empty) screen; call :meth:`refresh` to fill it."""
         self.host = host
-        self.list = ft.ListView(expand=True, spacing=10, padding=16)
+        self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
         self.journal_field = ft.TextField(
             hint_text="Add to today's journal", dense=True,
             capitalization=ft.TextCapitalization.SENTENCES, on_submit=self._add_journal,
@@ -147,7 +148,7 @@ class TownSquareScreen:
                 [
                     ft.Text(
                         f"Level {today.level}  ·  {today.title}",
-                        size=20,
+                        size=TITLE_LARGE.size,
                         weight=ft.FontWeight.W_700,
                     ),
                     ft.ProgressBar(
@@ -180,10 +181,10 @@ class TownSquareScreen:
                     *bullets,
                     self.journal_field,
                 ],
-                spacing=6,
+                spacing=SPACE_S,
             ),
-            padding=14,
-            border_radius=14,
+            padding=SPACE_M,
+            border_radius=CORNER_M,
             bgcolor=colours.surface,
             border=ft.Border.all(1, colours.border),
         )

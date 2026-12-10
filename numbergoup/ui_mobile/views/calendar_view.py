@@ -13,6 +13,7 @@ from datetime import date
 
 import flet as ft
 
+from numbergoup.design import SPACE_S, roles
 from numbergoup.domain.calendar import CalendarDay, day_label, month_start, shift_month
 from numbergoup.domain.day_notes import DayNote
 from numbergoup.domain.events import Event
@@ -86,7 +87,7 @@ class CalendarScreen:
                     day_label(day.day, today).upper(),
                     size=11,
                     weight=ft.FontWeight.W_700,
-                    color=colours.primary if day.day == today else colours.muted,
+                    color=roles(colours).accent_text if day.day == today else colours.muted,
                 )
             )
             controls += [
@@ -100,11 +101,11 @@ class CalendarScreen:
         return ft.Container(
             content=ft.Row(
                 [
-                    ft.Text(mark, size=12, color=colours.primary, width=56),
+                    ft.Text(mark, size=12, color=roles(colours).accent_text, width=56),
                     ft.Text(text, expand=True),
                 ]
             ),
-            padding=ft.Padding.symmetric(horizontal=12, vertical=10),
+            padding=ft.Padding.symmetric(horizontal=12, vertical=SPACE_S),
             border_radius=12,
             bgcolor=colours.surface,
             border=ft.Border.all(1, colours.border),

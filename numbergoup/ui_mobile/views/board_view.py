@@ -12,6 +12,7 @@ from collections.abc import Callable
 import flet as ft
 from sketchkit.palette import Palette
 
+from numbergoup.design import BODY_LARGE, CORNER_M, LABEL_SMALL, SPACE_M, SPACE_S, SPACE_XS, roles
 from numbergoup.square.stored import BOARD_VIEWS
 from numbergoup.ui_mobile.board import VIEW_NAMES, WeekDuty
 from numbergoup.ui_mobile.views.hold import subtitle
@@ -37,8 +38,8 @@ def view_switch(view: str, on_choose: Callable[[str], None]) -> ft.SegmentedButt
 def badge(text: str, colour: str) -> ft.Control:
     """Return a duty's small badge (``TODAY``, ``THU``, ``MISSED MON``)."""
     return ft.Container(
-        content=ft.Text(text, size=10, weight=ft.FontWeight.W_700, color=colour),
-        padding=ft.Padding.symmetric(horizontal=8, vertical=3),
+        content=ft.Text(text, size=LABEL_SMALL.size, weight=ft.FontWeight.W_700, color=colour),
+        padding=ft.Padding.symmetric(horizontal=SPACE_S, vertical=SPACE_XS),
         border_radius=8,
         border=ft.Border.all(1, colour),
     )
@@ -47,7 +48,7 @@ def badge(text: str, colour: str) -> ft.Control:
 def badge_colour(duty: WeekDuty, colours: Palette) -> str:
     """Return a duty's badge colour: today's in the main colour, missed in red, later muted."""
     if not duty.due:
-        return colours.primary
+        return roles(colours).accent_text
     return colours.red if duty.badge.startswith("MISSED") else colours.muted
 
 
@@ -60,18 +61,18 @@ def waiting_row(
             [
                 ft.Column(
                     [
-                        ft.Text(duty.task.title, size=15, color=colours.muted),
-                        ft.Text(subtitle(duty.task), size=12, color=colours.faint),
+                        ft.Text(duty.task.title, size=BODY_LARGE.size, color=colours.muted),
+                        ft.Text(subtitle(duty.task), size=12, color=colours.muted),
                     ],
-                    spacing=2,
+                    spacing=SPACE_XS,
                     expand=True,
                 ),
                 badge(duty.badge, badge_colour(duty, colours)),
             ],
-            spacing=14,
+            spacing=SPACE_M,
         ),
-        padding=ft.Padding.symmetric(horizontal=14, vertical=10),
-        border_radius=14,
+        padding=ft.Padding.symmetric(horizontal=SPACE_M, vertical=SPACE_S),
+        border_radius=CORNER_M,
         border=ft.Border.all(1, colours.border),
         on_click=lambda _event: on_tap(duty),
     )

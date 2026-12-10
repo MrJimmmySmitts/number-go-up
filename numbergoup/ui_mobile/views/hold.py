@@ -9,6 +9,7 @@ from collections.abc import Callable
 import flet as ft
 from sketchkit.palette import Palette
 
+from numbergoup.design import BODY_LARGE, CORNER_M, SPACE_M, SPACE_S, SPACE_XS
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_mobile.today import TodayTask
 from numbergoup.ui_mobile.views.emblems import emblem_canvas
@@ -90,18 +91,18 @@ def hold_row(
                 ring,
                 ft.Column(
                     [
-                        ft.Text(item.title, size=15, weight=ft.FontWeight.W_600),
+                        ft.Text(item.title, size=BODY_LARGE.size, weight=ft.FontWeight.W_600),
                         ft.Text(subtitle(item), size=12, color=colour),
                     ],
-                    spacing=2,
+                    spacing=SPACE_XS,
                     expand=True,
                 ),
                 *_pictures(item, colours),
             ],
-            spacing=14,
+            spacing=SPACE_M,
         ),
-        padding=ft.Padding.symmetric(horizontal=14, vertical=10),
-        border_radius=14,
+        padding=ft.Padding.symmetric(horizontal=SPACE_M, vertical=SPACE_S),
+        border_radius=CORNER_M,
         bgcolor=colours.surface,
         border=ft.Border.all(1, colours.border),
     )
