@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XXL
 from numbergoup.domain.routine import DEFAULT_WEEKDAY, Plan, Question
 from numbergoup.service.routine import Added
 from numbergoup.ui_qt.routine.answers import AnswerList
@@ -76,7 +77,7 @@ class SurveyPage(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(12)
         top = QHBoxLayout()
-        top.setSpacing(14)
+        top.setSpacing(SPACE_M)
         self.back_to_square = QPushButton("‹ The Town Square")
         set_kind(self.back_to_square, kind="secondary")
         self.back_to_square.setToolTip("Back to the Town Square (Esc)")
@@ -92,8 +93,8 @@ class SurveyPage(QWidget):
         card = QFrame()
         card.setObjectName("card")
         card_box = QVBoxLayout(card)
-        card_box.setContentsMargins(28, 22, 28, 18)
-        card_box.setSpacing(10)
+        card_box.setContentsMargins(SPACE_XXL, SPACE_XL, SPACE_XXL, SPACE_L)
+        card_box.setSpacing(SPACE_S)
         scroll = QScrollArea()
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidgetResizable(True)
@@ -102,7 +103,7 @@ class SurveyPage(QWidget):
         inner.setObjectName("cardPage")
         body = QVBoxLayout(inner)
         body.setContentsMargins(0, 0, 8, 0)
-        body.setSpacing(10)
+        body.setSpacing(SPACE_S)
         self.welcome = named(QLabel(WELCOME), "subtitle")
         self.welcome.setWordWrap(True)
         body.addWidget(self.welcome)
@@ -131,13 +132,13 @@ class SurveyPage(QWidget):
         self.answers = AnswerList()
         self.answers.changed.connect(self._paint_ideas)
         body.addWidget(self.answers)
-        body.addSpacing(6)
+        body.addSpacing(SPACE_S)
         self.ideas_heading = named(QLabel("IDEAS  ·  pick any that fit"), "tiny")
         body.addWidget(self.ideas_heading)
         self._ideas_holder = QWidget()
         self._ideas = QGridLayout(self._ideas_holder)
         self._ideas.setContentsMargins(0, 0, 0, 0)
-        self._ideas.setSpacing(6)
+        self._ideas.setSpacing(SPACE_S)
         body.addWidget(self._ideas_holder)
         body.addStretch(1)
         scroll.setWidget(inner)

@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from numbergoup.design import SPACE_S, SPACE_XL
 from numbergoup.domain.budget import MAX_NAME_LENGTH, MAX_NOTE_LENGTH, Flow
 from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.style import set_kind, stylesheet
@@ -43,14 +44,14 @@ class MoneyDialog(QDialog):
             stylesheet(palette) + f" QDialog#page {{ background: {palette.surface}; }}"
         )
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 16, 18, 16)
-        box.setSpacing(10)
+        box.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
+        box.setSpacing(SPACE_S)
         label = QLabel("MONEY IN" if income else "MONEY OUT")
         label.setObjectName("tiny")
         box.addWidget(label)
 
         row = QHBoxLayout()
-        row.setSpacing(6)
+        row.setSpacing(SPACE_S)
         self.category = QComboBox()
         self.category.setEditable(True)
         self.category.setMinimumWidth(200)

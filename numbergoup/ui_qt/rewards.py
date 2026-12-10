@@ -6,6 +6,7 @@ from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, QTimer
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from sketchkit.palette import Palette, mix
 
+from numbergoup.design import SMALLEST_TEXT, SPACE_M, SPACE_XL, SPACE_XS
 from numbergoup.domain.progress import Outcome, character_title
 from numbergoup.domain.rarity import Rarity
 from numbergoup.palette import rarity_colour, tint
@@ -85,12 +86,12 @@ def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | 
         " QLabel { color: #FFFFFF; background: transparent; }"
     )
     box = QVBoxLayout(toast)
-    box.setContentsMargins(26, 12, 26, 12)
-    box.setSpacing(2)
+    box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
+    box.setSpacing(SPACE_XS)
     heading = QLabel("  ·  ".join(headings))
     heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
     heading.setStyleSheet(
-        f"color: {mix(fill, '#FFFFFF', 0.75)}; font-size: 8pt; font-weight: 700;"
+        f"color: {mix(fill, '#FFFFFF', 0.75)}; font-size: {SMALLEST_TEXT}px; font-weight: 700;"
     )
     box.addWidget(heading)
     for line in lines:

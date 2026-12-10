@@ -8,6 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QMenu, QSlider, QWidget, QWidgetAction
 
+from numbergoup.design import SPACE_L, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, clamp_volume
 from numbergoup.ui_qt.style import set_kind
 
@@ -29,8 +30,8 @@ class MusicControls:
         menu.addAction(self.action)
         row = QWidget()
         line = QHBoxLayout(row)
-        line.setContentsMargins(24, 4, 16, 6)
-        line.setSpacing(10)
+        line.setContentsMargins(SPACE_XL, SPACE_XS, SPACE_L, SPACE_S)
+        line.setSpacing(SPACE_S)
         label = QLabel("Music")
         label.setObjectName("small")
         line.addWidget(label)

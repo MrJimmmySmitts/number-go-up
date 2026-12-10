@@ -11,6 +11,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QVBoxLayout
 
+from numbergoup.design import SPACE_M, SPACE_S
 from numbergoup.domain.quest_board import QuestState
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.elided import ElidedLabel
@@ -32,7 +33,7 @@ class QuestRow(QFrame):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip("Open the quest")
         box = QVBoxLayout(self)
-        box.setContentsMargins(14, 8, 14, 8)
+        box.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
         box.setSpacing(4)
 
         top = QHBoxLayout()

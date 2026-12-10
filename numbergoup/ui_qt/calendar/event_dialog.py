@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 
+from numbergoup.design import SPACE_S, SPACE_XL
 from numbergoup.domain.constants import MAX_TITLE_LENGTH
 from numbergoup.domain.text import long_date
 from numbergoup.ui_qt.style import set_kind, stylesheet
@@ -36,8 +37,8 @@ class EventDialog(QDialog):
             stylesheet(palette) + f" QDialog#page {{ background: {palette.surface}; }}"
         )
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 16, 18, 16)
-        box.setSpacing(10)
+        box.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
+        box.setSpacing(SPACE_S)
         label = QLabel("NEW EVENT")
         label.setObjectName("tiny")
         box.addWidget(label)
@@ -48,7 +49,7 @@ class EventDialog(QDialog):
         box.addWidget(self.title_field)
 
         when = QHBoxLayout()
-        when.setSpacing(6)
+        when.setSpacing(SPACE_S)
         self.day_button = QPushButton("")
         set_kind(self.day_button, kind="picker")
         self.day_button.setToolTip("Pick the day")

@@ -11,6 +11,7 @@ from datetime import date
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from numbergoup.design import SPACE_S
 from numbergoup.domain.calendar import WEEKS_SHOWN, CalendarDay
 from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.ui_qt.calendar.day_cell import DayCell
@@ -26,9 +27,9 @@ class MonthBoard(QWidget):
         super().__init__(parent)
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(6)
+        box.setSpacing(SPACE_S)
         names = QHBoxLayout()
-        names.setSpacing(6)
+        names.setSpacing(SPACE_S)
         for name in WEEKDAY_NAMES:
             label = QLabel(name.upper())
             label.setObjectName("tiny")
@@ -37,7 +38,7 @@ class MonthBoard(QWidget):
             names.addWidget(label, 1)
         box.addLayout(names)
         grid = QGridLayout()
-        grid.setSpacing(6)
+        grid.setSpacing(SPACE_S)
         self.cells: list[DayCell] = []
         for index in range(WEEKS_SHOWN * 7):
             cell = DayCell()

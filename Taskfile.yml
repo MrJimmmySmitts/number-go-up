@@ -105,6 +105,7 @@ tasks:
       - task: types
       - task: audit:refs
       - task: audit:dead
+      - task: audit:design
       - task: audit:bandit
       - task: test
 
@@ -207,8 +208,8 @@ tasks:
     cmds: ["{{.PYTHON}} tools/audit/run.py coverage"]
 
   audit:design:
-    desc: "Audit (advisory): sizes and colours off the design system (docs/design.md)"
-    cmds: ["{{.PYTHON}} tools/audit/design.py"]
+    desc: "Audit: sizes and colours off the design system (docs/design.md); none may be"
+    cmds: ["{{.PYTHON}} tools/audit/design.py --strict"]
 
   audit:structure:
     desc: "Audit (advisory): long modules, big classes, C-rated functions"
@@ -301,6 +302,7 @@ tasks:
       - task: audit:dead
       - task: audit:complexity
       - task: audit:deps
+      - task: audit:design
       - task: audit:bandit
 
   ci:security:

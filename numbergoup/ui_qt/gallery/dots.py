@@ -8,6 +8,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
+from numbergoup.design import SPACE_S
 from numbergoup.ui_qt.style import set_kind
 
 MOST_DOTS = 10
@@ -26,7 +27,7 @@ class PageDots(QWidget):
         self.setFixedHeight(HEIGHT)  # kept even when empty, so the row never jumps
         self._row = QHBoxLayout(self)
         self._row.setContentsMargins(0, 0, 0, 0)
-        self._row.setSpacing(6)
+        self._row.setSpacing(SPACE_S)
         self._row.addStretch(1)
         self.count = QLabel("")
         self.count.setObjectName("pageCount")

@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.text import short_date
@@ -53,11 +54,11 @@ class RecordsWindow(QWidget):
         self.setObjectName("page")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(14, 14, 14, 14)
+        outer.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
         self._card = QFrame()
         self._card.setObjectName("card")
         card = QVBoxLayout(self._card)
-        card.setContentsMargins(18, 16, 18, 16)
+        card.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
         self._scroll = QScrollArea()
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setWidgetResizable(True)
@@ -87,8 +88,8 @@ class RecordsWindow(QWidget):
         holder = QWidget()
         holder.setObjectName("galleryInner")
         column = QVBoxLayout(holder)
-        column.setContentsMargins(0, 0, 6, 0)
-        column.setSpacing(6)
+        column.setContentsMargins(0, 0, SPACE_S, 0)
+        column.setSpacing(SPACE_S)
         self._column = column
 
         def when(day: date | None) -> str:
@@ -112,16 +113,16 @@ class RecordsWindow(QWidget):
              f"{records.by_rarity[Rarity.LEGENDARY]} legendary"),
         ]  # fmt: skip
         grid = QGridLayout()
-        grid.setSpacing(10)
+        grid.setSpacing(SPACE_S)
         for index, (title, value, unit, detail) in enumerate(cards):
             tile = QFrame()
             tile.setObjectName("tile")
             tile.setStyleSheet(
                 f"QFrame#tile {{ background: {palette.field}; border: 1px solid {palette.border};"
-                f" border-radius: 14px; }}"
+                f" border-radius: {CORNER_M}px; }}"
             )
             box = QVBoxLayout(tile)
-            box.setContentsMargins(14, 10, 14, 10)
+            box.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
             box.setSpacing(0)
             box.addWidget(label(title, "tiny"))
             line = QHBoxLayout()
@@ -215,7 +216,7 @@ class RecordsWindow(QWidget):
 
     def _bar_row(self, name: str, count: int, most: int, colour: str) -> None:
         row = QHBoxLayout()
-        row.setSpacing(10)
+        row.setSpacing(SPACE_S)
         title = label(name, style=f"color: {colour}; font-weight: 600; font-size: 9pt;")
         title.setFixedWidth(150)
         row.addWidget(title)

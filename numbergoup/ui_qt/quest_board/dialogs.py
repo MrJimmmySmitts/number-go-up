@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from numbergoup.design import SPACE_S, SPACE_XL
 from numbergoup.domain.quest_board import (
     MAX_QUEST_TITLE,
     MAX_STAGE,
@@ -46,8 +47,8 @@ class _Window(QDialog):
             stylesheet(palette) + f" QDialog#page {{ background: {palette.surface}; }}"
         )
         self.box = QVBoxLayout(self)
-        self.box.setContentsMargins(18, 16, 18, 16)
-        self.box.setSpacing(10)
+        self.box.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
+        self.box.setSpacing(SPACE_S)
         label = QLabel(title.upper())
         label.setObjectName("tiny")
         self.box.addWidget(label)

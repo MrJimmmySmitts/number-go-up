@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QFrame, QLabel, QLayout, QScrollArea, QVBoxLayout, QWidget
 
+from numbergoup.design import SPACE_S
+
 
 class RowList(QScrollArea):
     """A scrolling column of rows, replaced all at once."""
@@ -20,7 +22,7 @@ class RowList(QScrollArea):
         holder.setObjectName("cardPage")
         self._box = QVBoxLayout(holder)
         self._box.setContentsMargins(0, 0, 0, 0)
-        self._box.setSpacing(6)
+        self._box.setSpacing(SPACE_S)
         self._box.addStretch(1)
         self._box.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)  # scroll, never squeeze
         self.setWidget(holder)

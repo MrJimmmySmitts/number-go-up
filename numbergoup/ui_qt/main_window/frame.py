@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
+from numbergoup.design import SPACE_M
 from numbergoup.ui_qt.style import stylesheet
 
 if TYPE_CHECKING:
@@ -23,7 +24,7 @@ def styled_page(palette: Palette) -> tuple[QWidget, QVBoxLayout]:
     page.setStyleSheet(stylesheet(palette))
     column = QVBoxLayout(page)
     column.setContentsMargins(24, 16, 24, 8)
-    column.setSpacing(14)
+    column.setSpacing(SPACE_M)
     return page, column
 
 

@@ -20,7 +20,7 @@ from numbergoup.ui_qt.gallery.dots import PageDots
 GAP = SPACE_M
 LEAST_HEIGHT = 72
 """The shortest a card is squeezed to when its panel is shorter than a card."""
-GIVE = SPACE_M
+GIVE = SPACE_S
 """How much shorter than its height a card may be made, so one more row fits."""
 WHEEL_NOTCH = 120
 

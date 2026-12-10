@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_XS
 from numbergoup.domain.budget import BudgetLine, Category, Entry, Flow
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.wording.budget import category_text, entry_text, line_figures
@@ -32,7 +33,7 @@ class LineRow(QWidget):
         self.line = line
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(2)
+        box.setSpacing(SPACE_XS)
         self.name = QLabel(line.name)
         self.figures = QLabel(line_figures(line))
         self.figures.setObjectName("small")

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
+from numbergoup.design import SPACE_S
 from numbergoup.domain.budget import MAX_NOTE_LENGTH, Category, MonthBudget
 from numbergoup.ui_qt.budget.rows import LineRow
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
@@ -31,7 +32,7 @@ class MonthView(QWidget):
         self.day = host.book.today()
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(6)
+        box.setSpacing(SPACE_S)
         self.left = QLabel("")
         self.left.setObjectName("budgetLeft")
         self.totals = QLabel("")
@@ -43,7 +44,7 @@ class MonthView(QWidget):
         box.addWidget(self.lines, 1)
 
         adding = QHBoxLayout()
-        adding.setSpacing(6)
+        adding.setSpacing(SPACE_S)
         self.category = QComboBox()
         self.category.setToolTip("The category the money comes in or goes out under")
         self.amount = QLineEdit()

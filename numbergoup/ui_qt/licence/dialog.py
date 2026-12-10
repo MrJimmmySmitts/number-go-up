@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from numbergoup.design import SPACE_S, SPACE_XL
 from numbergoup.domain.errors import UserError
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.wording.licence import (
@@ -46,8 +47,8 @@ class LicenceDialog(QDialog):
             stylesheet(palette) + f" QDialog#page {{ background: {palette.surface}; }}"
         )
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 16, 18, 16)
-        box.setSpacing(10)
+        box.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
+        box.setSpacing(SPACE_S)
         heading = QLabel(TITLE.upper())
         heading.setObjectName("tiny")
         box.addWidget(heading)

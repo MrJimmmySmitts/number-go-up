@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.text import short_date
 from numbergoup.sync.pairing import format_code
@@ -73,13 +74,13 @@ class LinkWindow(QWidget):
         self.restyle()
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(14, 14, 14, 14)
+        outer.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
         card_frame = QFrame()
         card_frame.setObjectName("card")
         outer.addWidget(card_frame)
         card = QVBoxLayout(card_frame)
-        card.setContentsMargins(22, 18, 22, 18)
-        card.setSpacing(10)
+        card.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
+        card.setSpacing(SPACE_S)
         card.addWidget(label("Link a phone", "heading"))
         card.addWidget(
             label(
@@ -120,7 +121,7 @@ class LinkWindow(QWidget):
         linked.setSpacing(8)
         linked.addWidget(label("Linked phones", "strong"))
         self.devices = QVBoxLayout()
-        self.devices.setSpacing(6)
+        self.devices.setSpacing(SPACE_S)
         linked.addLayout(self.devices)
         linked.addStretch(1)
         linked.addWidget(

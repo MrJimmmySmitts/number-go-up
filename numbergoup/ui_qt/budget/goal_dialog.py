@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 
+from numbergoup.design import SPACE_S, SPACE_XL
 from numbergoup.domain.budget import MAX_NAME_LENGTH
 from numbergoup.domain.goals import Goal
 from numbergoup.domain.money import format_amount
@@ -39,8 +40,8 @@ class GoalDialog(QDialog):
             stylesheet(palette) + f" QDialog#page {{ background: {palette.surface}; }}"
         )
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 16, 18, 16)
-        box.setSpacing(10)
+        box.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
+        box.setSpacing(SPACE_S)
         label = QLabel("CHANGE THE GOAL" if goal else "NEW GOAL")
         label.setObjectName("tiny")
         box.addWidget(label)
@@ -55,7 +56,7 @@ class GoalDialog(QDialog):
         box.addWidget(self.target_field)
 
         when = QHBoxLayout()
-        when.setSpacing(6)
+        when.setSpacing(SPACE_S)
         self.day_button = QPushButton("")
         set_kind(self.day_button, kind="picker")
         self.day_button.setToolTip(

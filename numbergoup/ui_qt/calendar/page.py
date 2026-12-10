@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from numbergoup.design import SPACE_M, SPACE_XL
 from numbergoup.domain.calendar import month_start, shift_month
 from numbergoup.ui_qt.calendar.agenda import DayAgenda
 from numbergoup.ui_qt.calendar.board import MonthBoard
@@ -87,7 +88,7 @@ class CalendarPage(QWidget):
         card = QFrame()
         card.setObjectName("card")
         box = QVBoxLayout(card)
-        box.setContentsMargins(16, 14, 16, 14)
+        box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
         return card, box
 
     def opened(self) -> None:

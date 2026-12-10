@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QWidgetAction,
 )
 
+from numbergoup.design import SPACE_L, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.palette import DARK
@@ -48,8 +49,8 @@ class SettingsButton(QPushButton):
 
         row = QWidget()
         line = QHBoxLayout(row)
-        line.setContentsMargins(24, 4, 16, 6)
-        line.setSpacing(10)
+        line.setContentsMargins(SPACE_XL, SPACE_XS, SPACE_L, SPACE_S)
+        line.setSpacing(SPACE_S)
         label = QLabel("Volume")
         label.setObjectName("small")
         line.addWidget(label)

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.quest_board.dialogs import QuestDialog
 from numbergoup.ui_qt.quest_board.files import import_quest
 from numbergoup.ui_qt.quest_board.quest_row import QuestRow
@@ -36,11 +37,11 @@ class QuestBoardPanel(QFrame):
         self.compact = False
         self.setObjectName("card")
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 12, 18, 12)
+        box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
         box.setSpacing(8)
 
         top = QHBoxLayout()
-        top.setSpacing(6)
+        top.setSpacing(SPACE_S)
         self.heading = QLabel(TITLE)
         self.heading.setObjectName("heading")
         self.subtitle = QLabel(SUBTITLE)

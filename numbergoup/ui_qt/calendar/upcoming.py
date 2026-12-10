@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_S, SPACE_XS
 from numbergoup.domain.calendar import CalendarDay, day_label
 from numbergoup.ui_qt.widgets.elided import ElidedLabel
 
@@ -46,8 +47,8 @@ class UpcomingLine(QFrame):
         )  # scroll, never squeeze
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         row = QHBoxLayout(self)
-        row.setContentsMargins(10, 5, 10, 5)
-        row.setSpacing(10)
+        row.setContentsMargins(SPACE_S, SPACE_XS, SPACE_S, SPACE_XS)
+        row.setSpacing(SPACE_S)
         self.mark = QLabel(mark)
         self.mark.setObjectName("upcomingMark")
         self.mark.setFixedWidth(52)

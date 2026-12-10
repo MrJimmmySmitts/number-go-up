@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import CORNER_S, SPACE_M, SPACE_S, SPACE_XS
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.corner import Corner
 from numbergoup.domain.progress import character_title
@@ -64,13 +65,13 @@ class MiniRow(QFrame):
         colour = rarity_colour(self.task.rarity, palette)
         self.setObjectName("miniRow")
         self.setStyleSheet(
-            f"QFrame#miniRow {{ background: transparent; border-radius: 10px; }}"
+            f"QFrame#miniRow {{ background: transparent; border-radius: {CORNER_S}px; }}"
             f" QFrame#miniRow:hover {{ background: {palette.hover}; }}"
         )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         row = QHBoxLayout(self)
-        row.setContentsMargins(6, 5, 6, 5)
-        row.setSpacing(10)
+        row.setContentsMargins(SPACE_S, SPACE_XS, SPACE_S, SPACE_XS)
+        row.setSpacing(SPACE_S)
         self.orb = HoldOrb(palette, colour, size=20)
         row.addWidget(self.orb, alignment=Qt.AlignmentFlag.AlignTop)
         column = QVBoxLayout()
@@ -141,7 +142,7 @@ class MiniWindow(QWidget):
         self._status_timer.setSingleShot(True)
         self._status_timer.timeout.connect(self._clear_status)
         self._layout = QVBoxLayout(self)
-        self._layout.setContentsMargins(14, 14, 14, 14)
+        self._layout.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
         self._layout.setSpacing(8)
         self._content: QWidget | None = None
         self.rebuild()
@@ -162,7 +163,7 @@ class MiniWindow(QWidget):
 
         top = QHBoxLayout()
         heading = QVBoxLayout()
-        heading.setSpacing(2)
+        heading.setSpacing(SPACE_XS)
         heading.addWidget(named(QLabel("Today"), "heading"))
         self._level = named(QLabel(""), "small")
         heading.addWidget(self._level)
@@ -178,7 +179,7 @@ class MiniWindow(QWidget):
         box.addLayout(top)
 
         controls = QHBoxLayout()
-        controls.setSpacing(6)
+        controls.setSpacing(SPACE_S)
         self._top_button = QPushButton("")
         self._top_button.clicked.connect(lambda _checked=False: self.toggle_on_top())
         controls.addWidget(self._top_button)
@@ -191,7 +192,7 @@ class MiniWindow(QWidget):
 
         card = named(QFrame(), "card")
         inside = QVBoxLayout(card)
-        inside.setContentsMargins(10, 8, 10, 8)
+        inside.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
         self._scroll = QScrollArea()
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setWidgetResizable(True)
@@ -244,7 +245,7 @@ class MiniWindow(QWidget):
             if not states:
                 continue
             title = named(QLabel(heading), "tiny")
-            title.setContentsMargins(6, 8, 0, 2)
+            title.setContentsMargins(SPACE_S, SPACE_S, 0, SPACE_XS)
             column.addWidget(title)
             for state in states:
                 column.addWidget(MiniRow(self.host, state))

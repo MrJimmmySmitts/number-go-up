@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from sketchkit.palette import Palette
 
 from numbergoup.catalogue import guess_category
+from numbergoup.design import CORNER_S, SMALLEST_TEXT, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES, describe_schedule
@@ -35,13 +36,13 @@ def toggle_style(on: bool, colour: str, palette: Palette) -> str:
     if on:
         return (
             f"QPushButton {{ background: {tint(colour, palette)}; color: {colour};"
-            f" border: 1px solid {colour}; border-radius: 8px; padding: 3px 7px;"
-            f" font-size: 8pt; font-weight: 700; }}"
+            f" border: 1px solid {colour}; border-radius: {CORNER_S}px; padding: 4px 8px;"
+            f" font-size: {SMALLEST_TEXT}px; font-weight: 700; }}"
         )
     return (
-        f"QPushButton {{ background: {palette.surface}; color: {palette.faint};"
-        f" border: 1px solid {palette.border}; border-radius: 8px; padding: 3px 7px;"
-        f" font-size: 8pt; font-weight: 700; }}"
+        f"QPushButton {{ background: {palette.surface}; color: {palette.muted};"
+        f" border: 1px solid {palette.border}; border-radius: {CORNER_S}px; padding: 4px 8px;"
+        f" font-size: {SMALLEST_TEXT}px; font-weight: 700; }}"
         f" QPushButton:hover {{ background: {palette.hover}; }}"
     )
 
@@ -67,8 +68,8 @@ class NewTaskDialog(QDialog):
         self._skills: tuple[Skill, ...] | None = None  # None: guessed from the title
 
         box = QVBoxLayout(self)
-        box.setContentsMargins(18, 16, 18, 16)
-        box.setSpacing(10)
+        box.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
+        box.setSpacing(SPACE_S)
         box.addWidget(self._named(QLabel("NEW TASK"), "tiny"))
         self.title_box = QLineEdit(title)
         self.title_box.setPlaceholderText("What's the task?")
@@ -78,7 +79,7 @@ class NewTaskDialog(QDialog):
         box.addWidget(self.title_box)
 
         pickers = QHBoxLayout()
-        pickers.setSpacing(6)
+        pickers.setSpacing(SPACE_S)
         self._category_button = self._button("", self._choose_category, "picker")
         pickers.addWidget(self._category_button)
         self._rarity_button = self._button("", self._choose_rarity, "picker")
@@ -87,7 +88,7 @@ class NewTaskDialog(QDialog):
         box.addLayout(pickers)
 
         stats = QHBoxLayout()
-        stats.setSpacing(3)
+        stats.setSpacing(SPACE_XS)
         stats.addWidget(self._named(QLabel("Trains"), "small"))
         stats.addSpacing(4)
         self._stat_buttons: dict[Skill, QPushButton] = {}
@@ -101,7 +102,7 @@ class NewTaskDialog(QDialog):
         box.addLayout(stats)
 
         days = QHBoxLayout()
-        days.setSpacing(3)
+        days.setSpacing(SPACE_XS)
         days.addWidget(self._named(QLabel("Repeats"), "small"))
         days.addSpacing(4)
         self._day_buttons: dict[int, QPushButton] = {}
@@ -110,7 +111,7 @@ class NewTaskDialog(QDialog):
             button.clicked.connect(functools.partial(self.toggle_day, 1 << index))
             days.addWidget(button)
             self._day_buttons[1 << index] = button
-        days.addSpacing(6)
+        days.addSpacing(SPACE_S)
         self._every_day = QPushButton("Every day")
         self._every_day.clicked.connect(lambda _checked=False: self.toggle_every_day())
         days.addWidget(self._every_day)

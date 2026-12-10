@@ -123,9 +123,11 @@ the Town Square gives it.
 - `tests/test_design.py`: the tokens sit on the grid and the type scale, the window
   size classes, and **every text colour reads on every surface it is written on**
   (both themes, the rarities and the stats included).
-- `task audit:design` (advisory, part of `task audit`): lists the desktop UI's text
-  sizes, corners, margins and gaps that are off the system, and `faint` used for text,
-  by file and line. The UI pass drives it to nothing, panel by panel.
+- `task audit:design` (a gate, in `task check` and CI): fails on any text size, corner,
+  margin or gap in the desktop UI that is off the system, or `faint` used for text, by
+  file and line. The UI pass brought it to none; it stays there.
+- `tests/test_qt_design.py`: the shared stylesheets size text in pixels from the type
+  scale and round corners from the corner sizes, in both themes.
 - `task shots`: screenshots of the main windows, light and dark, to look at after a UI
   change.
 

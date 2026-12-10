@@ -11,6 +11,7 @@ from collections.abc import Callable
 
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
+from numbergoup.design import SPACE_M, SPACE_S
 from numbergoup.domain.budget import Flow
 from numbergoup.domain.goals import Growth
 from numbergoup.domain.money import format_amount
@@ -31,7 +32,7 @@ class GrowthStrip(QFrame):
         super().__init__()
         self.setObjectName("growthStrip")
         box = self.box = QVBoxLayout(self)
-        box.setContentsMargins(14, 10, 14, 10)
+        box.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
         box.setSpacing(4)
         self.month = QLabel("")
         self.month.setObjectName("tiny")
@@ -42,7 +43,7 @@ class GrowthStrip(QFrame):
         box.addWidget(self.figures)
 
         row = QHBoxLayout()
-        row.setSpacing(6)
+        row.setSpacing(SPACE_S)
         self.caption = QLabel("Free to grow")
         self.caption.setObjectName("small")
         self.free = QLabel("")

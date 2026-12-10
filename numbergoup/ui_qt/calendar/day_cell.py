@@ -14,6 +14,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from numbergoup.design import SPACE_S, SPACE_XS
 from numbergoup.domain.calendar import CalendarDay
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.elided import ElidedLabel
@@ -59,8 +60,8 @@ class DayCell(QFrame):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMinimumSize(60, 56)
         box = QVBoxLayout(self)
-        box.setContentsMargins(8, 6, 8, 6)
-        box.setSpacing(2)
+        box.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
+        box.setSpacing(SPACE_XS)
         top = QHBoxLayout()
         top.setSpacing(4)
         self.number = QLabel("")

@@ -19,6 +19,7 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 from sketchkit.palette import Palette
 
+from numbergoup.design import SPACE_M
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.wording.arcade import GAME_ICONS
@@ -69,7 +70,7 @@ class ShedPage(QWidget):
         outer.setSpacing(12)
 
         top = QHBoxLayout()
-        top.setSpacing(14)
+        top.setSpacing(SPACE_M)
         self.back = QPushButton("‹ The Town Square")
         set_kind(self.back, kind="secondary")
         self.back.setToolTip("Back to the Town Square (Esc)")

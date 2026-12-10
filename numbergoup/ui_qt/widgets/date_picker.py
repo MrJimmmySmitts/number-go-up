@@ -10,6 +10,8 @@ from PySide6.QtGui import QColor, QTextCharFormat
 from PySide6.QtWidgets import QCalendarWidget, QDialog, QLabel, QVBoxLayout, QWidget
 from sketchkit.palette import Palette, mix
 
+from numbergoup.design import CORNER_M, SPACE_S
+
 
 def to_qdate(day: date) -> QDate:
     """Convert a date for Qt."""
@@ -39,10 +41,10 @@ class DatePicker(QDialog):
         self.picked: date | None = None
         self.setStyleSheet(
             f"QDialog {{ background: {colours.surface}; border: 1px solid {colours.border};"
-            f" border-radius: 10px; }}"
+            f" border-radius: {CORNER_M}px; }}"
         )
         box = QVBoxLayout(self)
-        box.setContentsMargins(10, 8, 10, 10)
+        box.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
         if title:
             label = QLabel(title)
             label.setObjectName("tiny")

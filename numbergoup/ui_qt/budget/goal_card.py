@@ -13,6 +13,7 @@ from datetime import date
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout
 
+from numbergoup.design import SPACE_M, SPACE_S
 from numbergoup.domain.goals import Goal, GoalProgress
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.wording.budget import goal_figures, share_text
@@ -40,7 +41,7 @@ class GoalCard(QFrame):
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda at: menu(self.mapToGlobal(at), goal))
         box = self.box = QVBoxLayout(self)
-        box.setContentsMargins(14, 10, 14, 10)
+        box.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
         box.setSpacing(4)
 
         top = QHBoxLayout()

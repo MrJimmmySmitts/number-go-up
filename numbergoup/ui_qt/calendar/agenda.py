@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_S
 from numbergoup.domain.calendar import CalendarDay, day_label
 from numbergoup.domain.constants import MAX_TITLE_LENGTH
 from numbergoup.domain.events import Event
@@ -51,8 +52,8 @@ class EventRow(QFrame):
         self.entry = event
         self.setObjectName("eventRow")
         row = QHBoxLayout(self)
-        row.setContentsMargins(10, 6, 10, 6)
-        row.setSpacing(10)
+        row.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
+        row.setSpacing(SPACE_S)
         self.time = QLabel(event.time or "All day")
         self.time.setObjectName("upcomingMark")
         self.time.setFixedWidth(52)
@@ -84,7 +85,7 @@ class DayAgenda(QScrollArea):
         holder = QWidget()
         holder.setObjectName("cardPage")
         box = QVBoxLayout(holder)
-        box.setContentsMargins(0, 0, 6, 0)
+        box.setContentsMargins(0, 0, SPACE_S, 0)
         box.setSpacing(8)
         self.when = QLabel("")
         self.when.setObjectName("tiny")
@@ -99,7 +100,7 @@ class DayAgenda(QScrollArea):
         self._events.setSpacing(4)
         box.addLayout(self._events)
         adding = QHBoxLayout()
-        adding.setSpacing(6)
+        adding.setSpacing(SPACE_S)
         self.time_field = QLineEdit()
         self.time_field.setPlaceholderText("Time")
         self.time_field.setToolTip("Such as 9:30 or 7pm; empty for all day")

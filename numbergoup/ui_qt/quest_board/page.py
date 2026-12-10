@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_M, SPACE_XL
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.quest_board import QuestState, Step
 from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StepDialog
@@ -75,7 +76,7 @@ class QuestPage(QWidget):
         card = QFrame()
         card.setObjectName("card")
         box = QVBoxLayout(card)
-        box.setContentsMargins(18, 14, 18, 14)
+        box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
         box.setSpacing(8)
         self.summary = QLabel("")
         self.summary.setObjectName("subtitle")

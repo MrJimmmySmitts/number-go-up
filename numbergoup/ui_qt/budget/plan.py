@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_S
 from numbergoup.domain.budget import MAX_NAME_LENGTH, Category, Flow
 from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.budget.rows import CategoryRow
@@ -48,12 +49,12 @@ class PlanView(QWidget):
         self.host = host
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(6)
+        box.setSpacing(SPACE_S)
         self.list = RowList()
         box.addWidget(self.list, 1)
 
         adding = QHBoxLayout()
-        adding.setSpacing(6)
+        adding.setSpacing(SPACE_S)
         self.name = QLineEdit()
         self.name.setPlaceholderText("Add a category…")
         self.name.setMaxLength(MAX_NAME_LENGTH)

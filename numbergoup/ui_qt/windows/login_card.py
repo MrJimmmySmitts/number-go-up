@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_S, SPACE_XL
 from numbergoup.profiles import MAX_PASSWORD_LENGTH
 from numbergoup.ui_qt.style import set_kind
 
@@ -52,7 +53,7 @@ class LoginCard(QFrame):
         shadow.setColor(QColor(palette.shadow))
         self.setGraphicsEffect(shadow)
         self._layout = QVBoxLayout(self)
-        self._layout.setContentsMargins(24, 22, 24, 22)
+        self._layout.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
         self._page: QWidget | None = None
         self._message: QLabel | None = None
 
@@ -65,7 +66,7 @@ class LoginCard(QFrame):
         self._page.setObjectName("cardPage")
         body = QVBoxLayout(self._page)
         body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(10)
+        body.setSpacing(SPACE_S)
         self._layout.addWidget(self._page)
         heading = named(QLabel(title), "heading")
         body.addWidget(heading)
@@ -73,7 +74,7 @@ class LoginCard(QFrame):
             line = named(QLabel(subtitle), "subtitle")
             line.setWordWrap(True)
             body.addWidget(line)
-        body.addSpacing(6)
+        body.addSpacing(SPACE_S)
         self._message = None
         return body
 
@@ -154,7 +155,7 @@ def field(
 
     toggle.clicked.connect(lambda _checked=False: flip())
     row = QHBoxLayout()
-    row.setSpacing(6)
+    row.setSpacing(SPACE_S)
     row.addWidget(box, 1)
     row.addWidget(toggle)
     body.addLayout(row)

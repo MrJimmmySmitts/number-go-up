@@ -125,9 +125,8 @@ CHECKS = [
     ),
     Check(
         "design",
-        "Sizes and colours off the design system, in the desktop UI (advisory)",
+        "Sizes and colours off the design system, in the desktop UI",
         (step("python", "tools/audit/design.py", "--strict"),),
-        gate=False,
     ),
     Check(
         "security-notes",

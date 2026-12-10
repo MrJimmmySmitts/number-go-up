@@ -89,7 +89,7 @@ class TaskCard(QFrame):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
         row = QHBoxLayout(self)
-        row.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
+        row.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
         row.setSpacing(SPACE_M)
         # The leading tile: what the task trains, on its first stat's tint.
         lead = stat_colour(self.task.skills[0], palette) if self.task.skills else colour

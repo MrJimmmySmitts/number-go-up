@@ -12,6 +12,7 @@ from collections.abc import Callable
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
+from numbergoup.design import SPACE_S, SPACE_XS
 from numbergoup.domain.quest_board import Step
 from numbergoup.ui_qt.style import set_kind
 
@@ -33,8 +34,8 @@ class StepRow(QFrame):
         self.customContextMenuRequested.connect(lambda at: menu(self.mapToGlobal(at), step))
         self.setToolTip("Right-click to change or delete")
         row = QHBoxLayout(self)
-        row.setContentsMargins(10, 6, 10, 6)
-        row.setSpacing(10)
+        row.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
+        row.setSpacing(SPACE_S)
         self.box = QCheckBox()
         self.box.setChecked(step.done is not None)
         self.box.setToolTip("Done" if step.done else "Tick it off")
@@ -42,7 +43,7 @@ class StepRow(QFrame):
         row.addWidget(self.box, 0, Qt.AlignmentFlag.AlignTop)
 
         words = QVBoxLayout()
-        words.setSpacing(2)
+        words.setSpacing(SPACE_XS)
         self.title = QLabel(step.title)
         self.title.setObjectName("stepTitle")
         self.title.setTextFormat(Qt.TextFormat.PlainText)

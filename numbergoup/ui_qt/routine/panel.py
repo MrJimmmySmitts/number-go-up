@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QWidget
 
+from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
@@ -28,7 +29,7 @@ class RoutinePanel(QFrame):
         self.host = host
         self.setObjectName("card")
         box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
-        box.setContentsMargins(18, 12, 18, 12)
+        box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
         box.setSpacing(8)
         top = QHBoxLayout()
         top.setSpacing(8)
@@ -46,7 +47,7 @@ class RoutinePanel(QFrame):
         box.addWidget(self._blurb)
 
         self._buttons = QBoxLayout(QBoxLayout.Direction.LeftToRight)
-        self._buttons.setSpacing(6)
+        self._buttons.setSpacing(SPACE_S)
         self.survey = QPushButton("Routine survey")
         set_kind(self.survey, kind="primary", size="small")
         self.survey.setToolTip("Go through every question")

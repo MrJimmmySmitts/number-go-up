@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from numbergoup.design import SPACE_S
 from numbergoup.domain.calendar import month_start, shift_month
 from numbergoup.ui_qt.budget.entries import EntriesView
 from numbergoup.ui_qt.budget.month import MonthView
@@ -49,7 +50,7 @@ class MoneyView(QWidget):
         box.setSpacing(8)
 
         top = QHBoxLayout()
-        top.setSpacing(6)
+        top.setSpacing(SPACE_S)
         self.back = self._button("‹", lambda: self.step(-1), "arrow")
         self.title = QLabel("")
         self.title.setObjectName("small")

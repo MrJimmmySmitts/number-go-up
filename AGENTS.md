@@ -122,8 +122,8 @@ The UI follows Material Design 3's rules in the app's own colours and fonts:
   every text colour on every surface it is written on.
 - **Adaptive.** A layout is chosen by the width it has (`design.window_size`); grids
   fill their rows evenly and content sizes to itself instead of stretching.
-- **Checked.** `task audit:design` lists what is still off the system; a UI change
-  doesn't add to it.
+- **Checked.** `task audit:design`, in `task check` and CI, fails on anything off the
+  system: a size, corner, margin or gap not from the tokens, or `faint` as text.
 
 ## Security standards
 
@@ -219,10 +219,10 @@ The rules:
 | deps | gate | imports match declared packages, app and each library (deptry) |
 | security | gate | no known CVEs in the pinned packages (pip-audit; online), no unsafe code pattern of medium risk or more (bandit) |
 | perf | gate | phone frame budgets |
+| design | gate | text sizes, corners, margins and gaps off the design system, `faint` as text |
 | coverage | gate | the tests pass and cover enough |
 | structure | advisory | long modules, big classes, C-rated functions |
 | tests-only | advisory | app functions, methods and classes only the tests use: test hooks, or bloat |
-| design | advisory | text sizes, corners, margins and gaps off the design system, `faint` as text |
 | security-notes | advisory | bandit's low-risk notes: asserts, `random` in games, commands in the tools |
 
 For an audit by request, run `task audit`, then report by area:
