@@ -25,9 +25,10 @@ from checks import present
 from sealbox.keys import ScryptCost
 
 from numbergoup.domain.constants import DATABASE_NAME
-from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore, find_unencrypted_data
+from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
+from numbergoup.storage.old_data import find_old_data
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.windows.login import LoginWindow
@@ -113,7 +114,7 @@ class QtLoginTests(unittest.TestCase):
         old = Book(Database(self.folder / DATABASE_NAME))
         old.journal.add(old.today(), "from before")
         old.close()
-        self.start(import_from=find_unencrypted_data(self.folder, legacy=[]))
+        self.start(import_from=find_old_data(self.folder, legacy=[]))
         self.assertIn("Create your profile", self.visible_texts())
         self.fill("Jim", "correct horse", "correct horsf")
         self.press("Create profile")
@@ -134,6 +135,46 @@ class QtLoginTests(unittest.TestCase):
         self.assertFalse(book.routine.due, "imported data has its tasks: no routine survey")
         self.assertFalse((self.folder / DATABASE_NAME).exists())
         self.assertEqual(len(key.replace("-", "").replace("\n", "")), 32)
+
+    def daybook(self) -> Path:
+        path = self.folder / "Daybook" / "daybook.db"
+        path.parent.mkdir()
+        old = Book(Database(path))
+        old.journal.add(old.today(), "from Daybook")
+        old.close()
+        return path
+
+    def create_first(self, *, bring: bool) -> None:
+        self.assertIn("Create your profile", self.visible_texts())
+        box = next(b for b in self.window.findChildren(QCheckBox) if b.isVisible())
+        self.assertEqual(box.text(), "Bring in my tasks, journal and notes from Daybook")
+        self.assertTrue(box.isChecked(), "offered, ticked to start with")
+        box.setChecked(bring)
+        self.fill("Jim", "correct horse", "correct horse")
+        self.press("Create profile")
+        next(b for b in self.window.findChildren(QCheckBox) if b.isVisible()).setChecked(True)
+
+    def test_daybook_comes_in_when_asked_then_its_files_can_go(self) -> None:
+        daybook = self.daybook()
+        self.start(import_from=find_old_data(self.folder, legacy=[daybook]))
+        self.create_first(bring=True)
+        self.answers.append(True)  # delete Daybook's copy
+        self.press("Continue")
+        self.assertEqual(self.answers, [], "the question was asked")
+        book = Book(self.opened[0])
+        self.assertEqual([e.text for e in book.journal.entries_on(book.today())], ["from Daybook"])
+        self.assertFalse(daybook.parent.exists(), "Daybook's unencrypted copy is gone")
+
+    def test_daybook_stays_out_when_unticked(self) -> None:
+        daybook = self.daybook()
+        self.start(import_from=find_old_data(self.folder, legacy=[daybook]))
+        self.create_first(bring=False)
+        self.press("Continue")  # no question about Daybook's files: answers is empty
+        book = Book(self.opened[0])
+        self.assertEqual(book.journal.entries_on(book.today()), [])
+        self.assertTrue(book.routine.due, "a fresh profile starts with the routine survey")
+        self.assertTrue(daybook.exists())
+        self.assertIsNotNone(find_old_data(self.folder, legacy=[daybook]), "offered again")
 
     def test_unlock_reports_a_wrong_password_then_opens(self) -> None:
         self.make_profile()

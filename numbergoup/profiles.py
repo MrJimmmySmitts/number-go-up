@@ -21,8 +21,6 @@ import json
 import re
 import secrets
 import shutil
-import sqlite3
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,14 +28,13 @@ from sealbox.keys import KeyFile, ScryptCost, data_context
 from sealbox.seal import DecryptionError, Sealer
 
 from numbergoup.domain.clock import new_device_id
-from numbergoup.domain.constants import DATABASE_NAME, LEGACY_JSON_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.text import clean_text, now_text
 from numbergoup.sealing import FORMAT
 from numbergoup.storage.database import Database
 from numbergoup.storage.files import restrict_permissions, write_atomically
-from numbergoup.storage.legacy import adopt_legacy_database, legacy_database_paths
 from numbergoup.storage.lock import ProfileLock
+from numbergoup.storage.old_data import OldData, discard_copy, mark_imported, prepare_import
 from numbergoup.sync import peers
 from numbergoup.sync.pairing import LinkBundle
 
@@ -72,21 +69,6 @@ def check_new_password(password: str) -> None:
         raise UserError(f"Passwords need at least {MIN_PASSWORD_LENGTH} characters.")
     if len(password) > MAX_PASSWORD_LENGTH:
         raise UserError("That password is too long.")
-
-
-def find_unencrypted_data(folder: Path, legacy: Iterable[Path] | None = None) -> Path | None:
-    """Return the pre-profiles database to import, gathering older Daybook data first.
-
-    Daybook's database (looked for in ``legacy``, by default where Daybook kept
-    it) is copied, never moved, into ``folder``, and Daybook's JSON file is
-    read into it, as earlier versions did on first run.
-    """
-    path = folder / DATABASE_NAME
-    with contextlib.suppress(OSError, sqlite3.Error):
-        adopt_legacy_database(path, legacy_database_paths() if legacy is None else legacy)
-    if not path.exists() and (folder / LEGACY_JSON_NAME).is_file():
-        Database(path).close()  # creating it imports the JSON
-    return path if path.is_file() else None
 
 
 class ProfileStore:
@@ -126,13 +108,15 @@ class ProfileStore:
     # ----- creating and opening -----
 
     def create(
-        self, name: str, password: str, *, import_from: Path | None = None
+        self, name: str, password: str, *, import_from: OldData | None = None
     ) -> tuple[Database, str]:
         """Make a profile and open it. Returns the database and the recovery code.
 
-        With ``import_from``, that unencrypted database becomes the profile's
-        data, and once the encrypted copy is checked the original and its
-        unencrypted backups are deleted.
+        With ``import_from``, that data from before profiles becomes the profile's
+        data. Once the encrypted copy is checked, the unencrypted copy in the data
+        folder and its backups are deleted (Daybook's own files are left for the
+        person to decide on: :func:`~numbergoup.storage.old_data.remove_daybook_files`),
+        and Daybook's data is marked as brought in, so it isn't offered again.
         """
         name = clean_text(name, "Profile name", MAX_PROFILE_NAME_LENGTH)
         existing = self.profiles()
@@ -148,7 +132,14 @@ class ProfileStore:
             keys, data_key, code = KeyFile.create(profile.id, password, self._cost, FORMAT)
             self._write_keys(keys)
             if import_from is not None:
-                self._import(import_from, self._sealer(profile.id, data_key), folder)
+                source = prepare_import(self.folder, import_from)
+                try:
+                    self._import(source, self._sealer(profile.id, data_key), folder)
+                except BaseException:
+                    if import_from.daybook:
+                        discard_copy(source)  # Daybook's original is still there
+                    raise
+                mark_imported(self.folder, import_from)
             self._write_registry([*existing, profile])
         except BaseException:
             shutil.rmtree(folder, ignore_errors=True)

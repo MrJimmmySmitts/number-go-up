@@ -32,12 +32,17 @@ from numbergoup.profiles import (
     REGISTRY_NAME,
     SEALED_DATABASE_NAME,
     ProfileStore,
-    find_unencrypted_data,
 )
 from numbergoup.sealing import FORMAT
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.storage.lock import ProfileLock
+from numbergoup.storage.old_data import (
+    IMPORTED_MARKER,
+    OldData,
+    find_old_data,
+    remove_daybook_files,
+)
 
 CHEAP = ScryptCost(n=2**10)
 TODAY = date(2026, 12, 2)
@@ -235,16 +240,17 @@ class ProfileTests(TempFolder):
         old.close()
         backups = self.folder / "backups"
         self.assertTrue(list(backups.glob("*.db")))
-        self.assertEqual(find_unencrypted_data(self.folder, legacy=[]), source)
+        found = find_old_data(self.folder, legacy=[])
+        self.assertEqual(found, OldData(source, daybook=False))
 
-        database, _ = self.store.create("Jim", "correct horse", import_from=source)
+        database, _ = self.store.create("Jim", "correct horse", import_from=found)
         self.assertEqual(database.notice, IMPORTED_NOTICE)
         book = Book(database, clock=lambda: TODAY)
         self.assertEqual([e.text for e in book.journal.entries_on(TODAY)], ["from before"])
         book.close()
         self.assertFalse(source.exists())
         self.assertEqual(list(backups.glob("*.db")), [])
-        self.assertIsNone(find_unencrypted_data(self.folder, legacy=[]))
+        self.assertIsNone(find_old_data(self.folder, legacy=[]))
 
 
 class ProfileProblemTests(TempFolder):
@@ -338,37 +344,114 @@ class ProfileProblemTests(TempFolder):
             mock.patch.object(Sealer, "unseal", return_value=b"something else"),
             self.assertRaisesRegex(UserError, "encrypted safely"),
         ):
-            self.store.create("Sam", "correct horse", import_from=source)
+            self.store.create("Sam", "correct horse", import_from=OldData(source, daybook=False))
         self.assertTrue(source.exists(), "the original is kept")
         self.assertEqual([p.name for p in self.store.profiles()], ["Jim"])
 
 
 class StartUpTests(TempFolder):
-    def test_old_json_data_is_turned_into_a_database_to_import(self) -> None:
-        (self.folder / LEGACY_JSON_NAME).write_text(
-            json.dumps({"entries": [{"day": "2026-12-01", "text": "kept"}]}), encoding="utf-8"
-        )
-        found = find_unencrypted_data(self.folder, legacy=[])
-        self.assertEqual(found, self.folder / DATABASE_NAME)
-        book = Book(Database(present(found)), clock=lambda: TODAY)
-        self.assertEqual([e.text for e in book.journal.entries_on(date(2026, 12, 1))], ["kept"])
+    def setUp(self) -> None:
+        super().setUp()
+        self.store = ProfileStore(self.folder, cost=CHEAP)
+        self.daybook = self.folder / "Daybook" / "daybook.db"
+        self.daybook.parent.mkdir()
+
+    def make_daybook(self, text: str = "from Daybook") -> None:
+        old = Book(Database(self.daybook), clock=lambda: TODAY)
+        old.journal.add(TODAY, text)
+        old.close()
+
+    def journal(self, database: Database) -> list[str]:
+        book = Book(database, clock=lambda: TODAY)
+        texts = [e.text for e in book.journal.entries_on(TODAY)]
         book.close()
+        return texts
 
-    def test_copies_old_daybook_data_for_import(self) -> None:
-        daybook = self.folder / "Daybook" / "daybook.db"
-        daybook.parent.mkdir()
-        Database(daybook).close()
-        found = find_unencrypted_data(self.folder, legacy=[daybook])
-        self.assertEqual(found, self.folder / DATABASE_NAME)
-        self.assertTrue(daybook.exists(), "the Daybook original is left alone")
+    def test_old_json_data_is_brought_in_only_when_asked(self) -> None:
+        json_file = self.folder / LEGACY_JSON_NAME
+        json_file.write_text(
+            json.dumps({"entries": [{"day": TODAY.isoformat(), "text": "kept"}]}),
+            encoding="utf-8",
+        )
+        found = find_old_data(self.folder, legacy=[])
+        self.assertEqual(found, OldData(json_file, daybook=False))
+        self.assertFalse((self.folder / DATABASE_NAME).exists(), "finding copies nothing")
+        database, _ = self.store.create("Jim", "correct horse", import_from=found)
+        self.assertEqual(self.journal(database), ["kept"])
 
-    def test_finds_nothing_to_import_in_an_empty_folder(self) -> None:
-        self.assertIsNone(find_unencrypted_data(self.folder, legacy=[]))
+    def test_daybook_is_found_without_copying_and_brought_in_once(self) -> None:
+        self.make_daybook()
+        found = find_old_data(self.folder, legacy=[self.daybook])
+        self.assertEqual(found, OldData(self.daybook, daybook=True))
+        self.assertEqual(present(found).origin, "Daybook")
+        self.assertFalse((self.folder / DATABASE_NAME).exists(), "finding copies nothing")
+
+        database, _ = self.store.create("Jim", "correct horse", import_from=found)
+        self.assertEqual(self.journal(database), ["from Daybook"])
+        self.assertTrue(self.daybook.exists(), "Daybook's original is the person's to delete")
+        self.assertFalse((self.folder / DATABASE_NAME).exists(), "the plain copy is gone")
+        self.assertTrue((self.folder / IMPORTED_MARKER).exists())
+
+        profile = self.store.profiles()[0]
+        self.store.delete(profile.id, "correct horse")
+        self.assertIsNone(
+            find_old_data(self.folder, legacy=[self.daybook]),
+            "starting again from no profiles doesn't bring Daybook back",
+        )
+
+    def test_a_profile_made_without_it_leaves_daybook_to_offer_again(self) -> None:
+        self.make_daybook()
+        database, _ = self.store.create("Jim", "correct horse")
+        self.assertEqual(self.journal(database), [])
+        self.assertFalse((self.folder / IMPORTED_MARKER).exists())
+        self.assertEqual(len(list(self.folder.glob("*.db"))), 0, "nothing was copied")
+
+    def test_damaged_daybook_data_is_refused_and_leaves_nothing_behind(self) -> None:
+        self.daybook.write_bytes(b"not a database, or SELECT 1; DROP TABLE tasks" * 50)
+        found = present(find_old_data(self.folder, legacy=[self.daybook]))
+        with self.assertRaises(UserError):
+            self.store.create("Jim", "correct horse", import_from=found)
+        self.assertEqual(self.store.profiles(), [])
+        self.assertFalse((self.folder / DATABASE_NAME).exists())
+        self.assertFalse((self.folder / IMPORTED_MARKER).exists())
+        self.assertTrue(self.daybook.exists())
+
+    def test_a_daybook_import_that_fails_removes_its_plain_copy(self) -> None:
+        self.make_daybook()
+        found = present(find_old_data(self.folder, legacy=[self.daybook]))
+        with (
+            mock.patch.object(Sealer, "unseal", return_value=b"something else"),
+            self.assertRaisesRegex(UserError, "encrypted safely"),
+        ):
+            self.store.create("Jim", "correct horse", import_from=found)
+        self.assertFalse((self.folder / DATABASE_NAME).exists())
+        self.assertFalse((self.folder / IMPORTED_MARKER).exists())
+        self.assertTrue(self.daybook.exists())
+
+    def test_removing_daybook_files_keeps_anything_else(self) -> None:
+        self.make_daybook()
+        folder = self.daybook.parent
+        for name in ("daybook.sqlite3", "daybook.json.imported"):
+            (folder / name).write_text("old", encoding="utf-8")
+        (folder / "sounds").mkdir()
+        (folder / "sounds" / "ding.wav").write_bytes(b"RIFF")
+        (folder / "letter.txt").write_text("mine", encoding="utf-8")
+        old = OldData(self.daybook, daybook=True)
+        self.assertEqual(remove_daybook_files(old), 3)
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["letter.txt"])
+        (folder / "letter.txt").unlink()
+        self.make_daybook()
+        remove_daybook_files(old)
+        self.assertFalse(folder.exists(), "an emptied folder goes too")
+
+    def test_finds_nothing_in_an_empty_folder(self) -> None:
+        self.assertIsNone(find_old_data(self.folder, legacy=[]))
 
     def test_finds_the_unencrypted_database(self) -> None:
         Database(self.folder / DATABASE_NAME).close()
         self.assertEqual(
-            find_unencrypted_data(self.folder, legacy=[]), self.folder / DATABASE_NAME
+            find_old_data(self.folder, legacy=[self.daybook]),
+            OldData(self.folder / DATABASE_NAME, daybook=False),
         )
 
 

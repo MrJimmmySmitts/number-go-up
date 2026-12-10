@@ -14,9 +14,10 @@ from sketchkit.palette import Palette
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.palette import LIGHT
-from numbergoup.profiles import ProfileStore, find_unencrypted_data
+from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
+from numbergoup.storage.old_data import find_old_data
 from numbergoup.ui_qt.app import MainWindow
 from numbergoup.ui_qt.app_icon import use_app_icon
 from numbergoup.ui_qt.phone_link import PhoneLink
@@ -35,11 +36,12 @@ class QtSession:
     ) -> None:
         """Show the login window for ``store``'s profiles.
 
-        ``legacy`` is where to look for old Daybook data to import (default: where
-        Daybook kept it; pass ``[]`` to skip).
+        ``legacy`` is where to look for old Daybook data the first profile can bring in
+        (default: where Daybook kept it; pass ``[]`` to skip). Nothing is copied unless
+        the person asks.
         """
         self.store = store
-        import_from = None if store.profiles() else find_unencrypted_data(store.folder, legacy)
+        import_from = None if store.profiles() else find_old_data(store.folder, legacy)
         self.login = LoginWindow(store, import_from=import_from, palette=palette)
         self.login.opened.connect(self._open)
         self.window: MainWindow | None = None

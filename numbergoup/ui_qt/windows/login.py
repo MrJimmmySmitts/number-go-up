@@ -1,7 +1,7 @@
 """The profile picker and login.
 
 Over :class:`~numbergoup.profiles.ProfileStore`: pick a profile and unlock
-it, create one (the first takes over any unencrypted data), see the one-time
+it, create one (the first can bring in data from before profiles, if asked), see the one-time
 recovery key, reset a forgotten password with that key, change the password,
 delete the profile, or add a profile made on a phone (it shows a code the phone
 types; see :mod:`numbergoup.ui_qt.profile_taker`). When a profile is unlocked,
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable
-from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QGuiApplication
@@ -40,6 +39,7 @@ from numbergoup.profiles import (
 )
 from numbergoup.service.routine import mark_survey_due
 from numbergoup.storage.database import Database
+from numbergoup.storage.old_data import OldData, remove_daybook_files
 from numbergoup.ui_qt.profile_taker import ProfileTaker
 from numbergoup.ui_qt.style import stylesheet
 from numbergoup.ui_qt.windows.busy import BusyRunner
@@ -67,15 +67,16 @@ class LoginWindow(QWidget):
         self,
         store: ProfileStore,
         *,
-        import_from: Path | None = None,
+        import_from: OldData | None = None,
         palette: Palette = LIGHT,
         confirm: Callable[[str], bool] | None = None,
         taker: Callable[[], ProfileTaker] | None = None,
     ) -> None:
         """Show the picker (or, with no profiles yet, the first-profile form).
 
-        ``import_from`` is an unencrypted database that the first profile takes
-        over. ``confirm`` asks a yes/no question (a dialog by default).
+        ``import_from`` is data from before profiles that the first profile can
+        bring in, if the person ticks the box. ``confirm`` asks a yes/no question (a
+        dialog by default).
         ``taker`` makes what listens for a phone's profile (tests listen on localhost).
         """
         super().__init__()
@@ -84,6 +85,7 @@ class LoginWindow(QWidget):
         self._import_from = import_from
         self._confirm = confirm or self._ask
         self._pending: Database | None = None
+        self._daybook: OldData | None = None  # brought in: offer to delete its files
         self._runner = BusyRunner(self._say)
         self.card = LoginCard(palette)
         self.take = PhoneTake(
@@ -146,23 +148,23 @@ class LoginWindow(QWidget):
     def show_create(self) -> None:
         """Ask for a new profile's name and password."""
         first = not self.store.profiles()
-        if first and self._import_from is not None:
-            note = (
-                "Your existing tasks, journal and notes will move into this profile "
-                "and be encrypted with its password."
-            )
-        else:
-            note = "Everything in a profile is encrypted with its password."
+        note = "Everything in a profile is encrypted with its password."
         body = self._reset("Create your profile" if first else "New profile", note)
         name = self._field(body, "Your name", max_length=MAX_PROFILE_NAME_LENGTH)
         password = self._field(body, f"Password ({MIN_PASSWORD_LENGTH}+ characters)", secret=True)
         again = self._field(body, "Password again", secret=True)
+        old = self._import_from if first else None
+        bring = None
+        if old is not None:
+            bring = QCheckBox(f"Bring in my tasks, journal and notes from {old.origin}")
+            bring.setChecked(True)
+            body.addWidget(bring)
 
         def create() -> None:
             if password.text() != again.text():
                 self._say("The passwords don't match.", error=True)
                 return
-            import_from = self._import_from if first else None
+            import_from = old if bring is not None and bring.isChecked() else None
 
             def work() -> None:
                 database, code = self.store.create(
@@ -170,6 +172,7 @@ class LoginWindow(QWidget):
                 )
                 if import_from is not None:
                     self._import_from = None
+                    self._daybook = import_from if import_from.daybook else None
                 else:
                     mark_survey_due(database)  # it starts with the routine survey
                 self.show_recovery_code(database, code)
@@ -218,6 +221,7 @@ class LoginWindow(QWidget):
             if not saved.isChecked():
                 self._say("Tick the box once you've saved your recovery key.", error=True)
                 return
+            self._offer_to_remove_daybook()
             self._open(database)
 
         button(body, "Continue", done)
@@ -334,6 +338,16 @@ class LoginWindow(QWidget):
             self._pending.close()
             self._pending = None
         super().closeEvent(event)
+
+    def _offer_to_remove_daybook(self) -> None:
+        """Ask once whether to delete Daybook's unencrypted files, now its data is in."""
+        old, self._daybook = self._daybook, None
+        if old is not None and self._confirm(
+            "Your Daybook data is now in this profile, encrypted. Daybook's own copy is "
+            f"still in {old.source.parent}, unencrypted.\n\n"
+            "Delete Daybook's copy? This can't be undone."
+        ):
+            remove_daybook_files(old)
 
     def _ask(self, question: str) -> bool:
         answer = QMessageBox.warning(
