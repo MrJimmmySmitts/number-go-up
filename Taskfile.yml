@@ -260,6 +260,16 @@ tasks:
         silent: true
       - "{{.PYTHON}} tools/build_android.py {{.CLI_ARGS}}"
 
+  phone:password:
+    desc: Save the upload key's password once, encrypted for this Windows account (for task phone)
+    interactive: true
+    cmds: ["powershell -NoProfile -ExecutionPolicy Bypass -File tools/phone_build.ps1 -SavePassword"]
+
+  phone:
+    desc: Build the signed phone app and install it over the app on the plugged-in phone
+    interactive: true
+    cmds: ['powershell -NoProfile -ExecutionPolicy Bypass -File tools/phone_build.ps1 -Python "{{.PYTHON}}" {{.CLI_ARGS}}']
+
   check:android:
     desc: Check the newest Android build against the Play Store's 16 KB page rule
     cmds: ["{{.PYTHON}} tools/check_android_build.py {{.CLI_ARGS}}"]

@@ -70,8 +70,10 @@ The tasks set `NUMBERGOUP_SILENT=1`. Set it yourself for anything else you run (
 script, a one-off test), so nothing plays sounds. Tests also run with
 `QT_QPA_PLATFORM=offscreen`, so no windows open.
 
-On Windows, `task build:android` needs an administrator's PowerShell (Flutter makes
-symlinks); the desktop build doesn't. Use full paths in the 32-bit PowerShell.
+On Windows, `task build:android` needs Developer Mode or an administrator's PowerShell
+(Flutter makes symlinks); the desktop build doesn't. `task phone` builds the signed APK
+and installs it on the plugged-in phone, with the signing password saved once by
+`task phone:password` (DPAPI-encrypted in the home folder, never in the repository). Use full paths in the 32-bit PowerShell.
 
 ## Code standards
 

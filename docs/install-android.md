@@ -119,6 +119,22 @@ update must be signed with the same key.
    For the Play Store, add `--aab`: it builds an Android App Bundle in `mobile/build/aab`
    instead of an APK.
 
+### Your own phone, without typing the password each time
+
+With Developer Mode on, this runs in any PowerShell, administrator or not:
+
+```powershell
+task phone:password
+task phone
+```
+
+`task phone:password` asks for the upload key's password once, checks that it opens
+`numbergoup-upload.jks`, and saves it as `numbergoup-signing.secret` in your home folder,
+encrypted with Windows' DPAPI: only your Windows account on this computer can read it.
+`task phone` then builds the release APK for `arm64-v8a` and installs it over the app on
+the plugged-in phone (`adb install -r`, so the phone's profiles stay). Add `-- -NoInstall`
+to build only. Run `task phone:password` again if the password changes.
+
 ### Building on GitHub
 
 The release workflow (`.github/workflows/release.yml`) builds the signed APK for each

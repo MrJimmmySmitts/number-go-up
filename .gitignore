@@ -30,6 +30,7 @@ mobile/src/arcanesupplies/
 *.jks
 *.pem
 numbergoup-licence-*
+*.secret
 *.keystore
 # the desktop build (tools/build_desktop.py)
 dist/
