@@ -18,16 +18,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QPushButton
     from qt_fakes import choosing, qt_app
     from shiboken6 import isValid
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from checks import add_default_tasks, of_type, present
+from checks import add_default_tasks, of_type, present, unlock
 from sealbox.keys import ScryptCost
 
 from numbergoup.domain.corner import Corner
+from numbergoup.domain.notes import NoteColour
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.palette import Background, Highlight
@@ -178,10 +179,10 @@ class QtWindowTests(unittest.TestCase):
             self.settle()
         self.settle()
         self.assertTrue(self.book.tasks.find(row.task.title)[0].done_today)
-        QTest.keyClicks(mini.quick_add, "Feed the fish")
-        mini.add()
+        QTest.keyClicks(mini.tasks.quick_add, "Feed the fish")
+        mini.tasks.add()
         self.assertTrue(self.book.tasks.find("Feed the fish"))
-        self.assertEqual(mini.quick_add.text(), "")
+        self.assertEqual(mini.tasks.quick_add.text(), "")
 
     def test_mini_controls_are_remembered_and_full_view_returns(self) -> None:
         self.window.open_mini()
@@ -211,35 +212,119 @@ class QtWindowTests(unittest.TestCase):
     def test_mini_views_are_the_phones_and_remembered(self) -> None:
         self.window.open_mini()
         mini = present(self.window.mini)
-        self.assertEqual(mini.view(), "daily")
+        self.assertEqual(mini.tasks.view(), "daily")
         self.assertTrue(mini.rows(), "daily tasks are listed")
-        mini.choose("challenges")
+        mini.tasks.choose("challenges")
         self.assertEqual(self.book.setting("mini.board.view", None), "challenges")
         challenges = {state.task.title for state in self.book.challenges.today()}
         self.assertEqual({row.task.title for row in mini.rows()}, challenges)
-        mini.new_set()
+        mini.tasks.new_set()
         self.assertIn("challenges", mini.status.text())
-        mini.choose("duties")
-        self.assertEqual(mini.view(), "duties", "Weekly")
-        mini.choose("nonsense")
-        self.assertEqual(mini.view(), "daily", "anything else is Daily")
+        mini.tasks.choose("duties")
+        self.assertEqual(mini.tasks.view(), "duties", "Weekly")
+        mini.tasks.choose("nonsense")
+        self.assertEqual(mini.tasks.view(), "daily", "anything else is Daily")
 
-    def test_mini_adds_to_the_journal_and_undoes(self) -> None:
+    def test_mini_undoes_a_task(self) -> None:
         self.log("Make the bed")
         self.window.open_mini()
         mini = present(self.window.mini)
-        QTest.keyClicks(mini.journal_field, "Slept well")
-        mini.add_journal()
-        texts = [entry.text for entry in self.book.journal.entries_on(self.book.today())]
-        self.assertEqual(texts, ["Slept well"])
-        self.assertEqual(mini.journal_field.text(), "")
-        mini.journal_field.setText("   ")
-        mini.add_journal()
-        self.assertEqual(len(self.book.journal.entries_on(self.book.today())), 1)
         done = [item for item in today_of(self.book).done if item.title == "Make the bed"]
-        mini.undo(done[0])
+        mini.tasks.undo(done[0])
         self.settle()
         self.assertFalse(self.book.tasks.find("Make the bed")[0].done_today)
+
+    def test_mini_icons_show_each_page_and_remember_it(self) -> None:
+        from numbergoup.ui_qt.budget.panel import BudgetPanel
+        from numbergoup.ui_qt.calendar.panel import CalendarPanel
+        from numbergoup.ui_qt.editors.journal_panel import JournalPanel
+        from numbergoup.ui_qt.editors.notes_panel import NotesPanel
+        from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
+        from numbergoup.ui_qt.windows.mini_tabs import KEYS, TASKS
+
+        self.addCleanup(unlock(self.book))
+        self.window.open_mini()
+        mini = present(self.window.mini)
+        self.assertEqual(mini.page, TASKS, "Tasks first")
+        self.assertEqual(list(mini.tabs.buttons), list(KEYS))
+        self.assertEqual(KEYS[:2], ("tasks", "notes"), "the two used most come first")
+        kinds = {
+            "notes": NotesPanel,
+            "journal": JournalPanel,
+            "calendar": CalendarPanel,
+            "quest-board": QuestBoardPanel,
+            "coffers": BudgetPanel,
+        }
+        for key, kind in kinds.items():
+            mini.tabs.buttons[key].click()
+            self.settle()
+            self.assertIsInstance(mini.stack.currentWidget(), kind, key)
+            self.assertTrue(mini.tabs.buttons[key].isChecked())
+        self.assertEqual(self.book.setting("mini.page", None), "coffers")
+        mini.full.click()
+        self.settle()
+        self.window.open_mini()
+        again = present(self.window.mini)
+        self.assertIsInstance(again.stack.currentWidget(), BudgetPanel, "remembered")
+
+    def test_a_note_written_in_mini_is_saved_and_shows_in_full_view(self) -> None:
+        from numbergoup.ui_qt.editors.notes_panel import NotesPanel
+
+        self.window.open_mini()
+        mini = present(self.window.mini)
+        mini.show_page("notes")
+        notes = mini.stack.currentWidget()
+        self.assertIsInstance(notes, NotesPanel)
+        assert isinstance(notes, NotesPanel)
+        QTest.keyClicks(notes._title, "Shopping")
+        mini.show_page("tasks")  # going to another page saves it
+        self.assertEqual([note.title for note in self.book.notes.all()], ["Shopping"])
+        self.book.notes.save(self.book.notes.all()[0].id, "Shopping list", [], NoteColour.BLUE)
+        mini.show_page("notes")
+        saved = notes.saved_cards()
+        self.assertEqual([card.note.title for card in saved], ["Shopping list"])
+        self.assertTrue(saved[0].isVisibleTo(notes), "saved notes show under the note")
+        mini.full.click()
+        self.settle()
+        self.assertEqual(
+            [card.note.title for card in present(self.window.panels).notes.saved_cards()],
+            ["Shopping list"],
+        )
+
+    def test_a_bullet_written_in_mini_is_kept_when_it_closes(self) -> None:
+        from numbergoup.ui_qt.editors.journal_panel import JournalPanel
+
+        self.window.open_mini()
+        mini = present(self.window.mini)
+        mini.show_page("journal")
+        journal = mini.stack.currentWidget()
+        assert isinstance(journal, JournalPanel)
+        journal.editor.add_at_end()
+        QTest.keyClicks(journal.editor.rows[-1].text, "Slept well")
+        mini.full.click()  # closing saves it at once, without waiting for the pause
+        self.settle()
+        texts = [entry.text for entry in self.book.journal.entries_on(self.book.today())]
+        self.assertEqual(texts, ["Slept well"])
+
+    def test_the_calendar_goes_to_full_view_and_locked_pages_offer_the_unlock(self) -> None:
+        from numbergoup.ui_qt.budget.panel import BudgetPanel
+
+        self.window.open_mini()  # a new profile has the free version: the Coffers are locked
+        mini = present(self.window.mini)
+        mini.show_page("coffers")
+        page = mini.stack.currentWidget()
+        self.assertNotIsInstance(page, BudgetPanel)
+        button = next(b for b in page.findChildren(QPushButton) if b.text() == "Unlock…")
+        with mock.patch.object(self.window, "open_licence") as open_licence:
+            button.click()
+        open_licence.assert_called_once()
+        self.addCleanup(unlock(self.book))
+        self.assertIsInstance(mini.stack.currentWidget(), BudgetPanel)
+        with mock.patch.object(self.window, "open_calendar") as open_calendar:
+            mini.panel_host.open_calendar()
+        open_calendar.assert_called_once()
+        self.assertIsNone(self.window.mini, "the full calendar is in the full window")
+        self.assertTrue(self.window.isVisible())
 
 
 if __name__ == "__main__":

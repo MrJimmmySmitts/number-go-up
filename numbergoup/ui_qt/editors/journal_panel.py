@@ -10,7 +10,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.design import CORNER_M, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XS
-from numbergoup.domain.text import long_date
+from numbergoup.domain.text import long_date, short_date
 from numbergoup.palette import rarity_colour, tint
 from numbergoup.ui_qt.editors.bullet_editor import BulletEditor, BulletRow
 from numbergoup.ui_qt.style import set_kind
@@ -96,6 +96,7 @@ class JournalPanel(QFrame):
         self.host = host
         self.book = host.book
         self.day = day
+        self._narrow = False
         palette = host.colours
         self.setObjectName("card")
         box = QVBoxLayout()
@@ -155,6 +156,8 @@ class JournalPanel(QFrame):
         self._hint.setVisible(not short and not narrow)
         self._count.setVisible(not narrow)
         self._next_tier.setVisible(not narrow)
+        self._narrow = narrow  # the date is shorter, so it fits
+        self._date.setText(self._date_text())
 
     # ----- showing a day -----
 
@@ -165,10 +168,13 @@ class JournalPanel(QFrame):
             ((entry.id, entry.text) for entry in entries),
             "Add a bullet…" if entries else "Start writing…",
         )
-        self._date.setText(long_date(self.day))
+        self._date.setText(self._date_text())
         on_today = self.day == self.book.today()
         self._today.setEnabled(not on_today)
         self.update_count()
+
+    def _date_text(self) -> str:
+        return short_date(self.day) if self._narrow else long_date(self.day)
 
     def update_count(self) -> None:
         """Refresh the bullet count and the day's tier."""

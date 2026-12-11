@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction, QContextMenuEvent, QMouseEvent
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -186,6 +187,7 @@ class NotesPanel(QFrame):
 
         body = QHBoxLayout()
         body.setSpacing(SPACE_M)
+        self._body = body
         self._paper = QFrame()
         self._paper.setObjectName("paper")
         paper = QVBoxLayout(self._paper)
@@ -229,9 +231,15 @@ class NotesPanel(QFrame):
         return button
 
     def fit_to(self, *, short: bool, narrow: bool) -> None:
-        """Show the compact form when the panel is one row tall or one column wide."""
-        del short  # the paper and the list share a row either way
-        self._side.setVisible(not narrow)
+        """Fit the saved notes to the shape: beside the note, under it, or (small) not at all.
+
+        Wide, they sit on the right. Narrow but tall (the mini window), they go under the
+        note; narrow and one row tall, there's no room, so they hide.
+        """
+        self._body.setDirection(
+            QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight
+        )
+        self._side.setVisible(not (narrow and short))
 
     # ----- note life cycle -----
 
@@ -257,6 +265,11 @@ class NotesPanel(QFrame):
         self._dirty = False
         self._paint()
         self.refresh_list()
+
+    def reload(self) -> None:
+        """Show the open note as it's saved now (changed in another window), or a blank one."""
+        saved = {note.id: note for note in self.book.notes.all()}
+        self.load(saved.get(self._note_id) if self._note_id is not None else None)
 
     def new_note(self) -> None:
         """Keep the current note, then start a blank one."""

@@ -101,6 +101,8 @@ class Refreshing:
             self.panels.apply_locks()
         elif topic == TOPIC_QUESTS:
             self._refresh_quest_board()
+        if self.mini is not None:
+            self.mini.changed(topic)
 
     def refresh(self, *, animate: bool = True) -> None:
         """Redraw everything that depends on logged tasks and XP."""
@@ -179,6 +181,12 @@ class Refreshing:
         """Save journal bullets and any unsaved note now."""
         if self.panels is not None:
             self._journal_day = self.panels.save_pending()
+
+    def reload_editors(self) -> None:
+        """Show the journal and the open note as saved (after the mini window changed them)."""
+        if self.panels is not None:
+            self.panels.journal.show_entries()
+            self.panels.notes.reload()
 
     # ----- showing a day -----
 

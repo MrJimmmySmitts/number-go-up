@@ -39,6 +39,9 @@ class SideWindows:
         def call(self, operation: Callable[..., T], *args: Any) -> T | None:
             """Run a data operation, reporting problems (the window itself)."""
 
+        def reload_editors(self) -> None:
+            """Show the journal and note as saved (the window itself)."""
+
         def save_pending(self) -> None:
             """Save what's typed (:class:`~numbergoup.ui_qt.main_window.refreshing.Refreshing`)."""
 
@@ -97,9 +100,11 @@ class SideWindows:
         """Close the small window and bring back the full one."""
         mini = self._mini.take()
         if mini is not None:
+            mini.save_pending()
             self.call(self.book.set_setting, "mini.size", mini.size_text())
             mini.hide()
             mini.deleteLater()
+            self.reload_editors()  # what the mini window wrote or saved
         self.showMaximized()
         self.raise_()
         self.refresh(animate=False)
@@ -108,6 +113,7 @@ class SideWindows:
         """Quit from the mini window: keep its size, then close the full window too."""
         mini = self._mini.take()
         if mini is not None:
+            mini.save_pending()
             self.call(self.book.set_setting, "mini.size", mini.size_text())
             mini.deleteLater()
         self.close()
