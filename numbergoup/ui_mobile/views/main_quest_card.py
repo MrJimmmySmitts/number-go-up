@@ -15,7 +15,7 @@ from numbergoup.design import CORNER_M, SPACE_M, SPACE_XS, roles
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import Step
 from numbergoup.ui_mobile.views.host import ScreenHost
-from numbergoup.wording.quest_board import FINISHED, MAIN_QUEST, share_text, step_xp
+from numbergoup.wording.quest_board import MAIN_QUEST, share_text, step_xp, told
 
 
 def main_quest_card(host: ScreenHost, done: Callable[[], None]) -> ft.Control | None:
@@ -65,10 +65,6 @@ def main_quest_card(host: ScreenHost, done: Callable[[], None]) -> ft.Control | 
 def _tick(host: ScreenHost, step: Step, done: Callable[[], None]) -> None:
     earned: list[Outcome] = []
     if host.attempt(lambda: earned.append(host.companion.tick_step(step.id))):
-        outcome = earned[0]
-        host.sounds.reward(outcome)
-        said = f"{step.title}: +{outcome.xp} XP"
-        if outcome.quest_milestone is not None:
-            said += f". {FINISHED[outcome.quest_milestone]}"
-        host.toast(said)
+        host.sounds.reward(earned[0])
+        host.toast(told(step.title, earned[0]))
     done()

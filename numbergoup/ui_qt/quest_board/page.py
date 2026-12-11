@@ -48,10 +48,10 @@ from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.wording.quest_board import (
-    FINISHED,
     MAIN_QUEST,
     NO_STEPS,
     SEALED_HINT,
+    milestone_text,
     progress_text,
     stage_text,
 )
@@ -262,7 +262,7 @@ class QuestPage(QWidget):
         colours = self.host.colours
         reward(self, origin, outcome, colours, self.host.sounds, big=finishes is not None)
         if finishes is not None:
-            self.host.say(FINISHED[finishes], seconds=4)
+            self.host.say(milestone_text(outcome), seconds=4)
 
     def toggle_main(self) -> None:
         """Make this the Main Quest, or stop it being one."""

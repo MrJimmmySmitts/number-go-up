@@ -22,7 +22,6 @@ from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.quest_forms import QuestForm, StageForm, StepForm
 from numbergoup.wording.quest_board import (
     CHECKPOINT,
-    FINISHED,
     MAIN_QUEST,
     NO_STEPS,
     linked,
@@ -30,6 +29,7 @@ from numbergoup.wording.quest_board import (
     progress_text,
     share_text,
     stage_text,
+    told,
 )
 
 NO_QUESTS_HERE = (
@@ -263,12 +263,8 @@ class QuestBoardScreen:
                 earned.append(companion.tick_step(step.id))
 
             if self.host.attempt(tick):
-                outcome = earned[0]
-                self.host.sounds.reward(outcome)
-                said = f"{step.title}: +{outcome.xp} XP"
-                if outcome.quest_milestone is not None:
-                    said += f". {FINISHED[outcome.quest_milestone]}"
-                self.host.toast(said)
+                self.host.sounds.reward(earned[0])
+                self.host.toast(told(step.title, earned[0]))
         else:
             self.host.attempt(lambda: companion.untick_step(step.id))
         self.refresh()

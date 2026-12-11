@@ -125,6 +125,13 @@ class QuestState:
         return bool(self.total) and self.done == self.total
 
     @property
+    def finished_on(self) -> date | None:
+        """Return the day its last step was ticked off, once it's finished."""
+        if not self.finished:
+            return None
+        return max(step.done for step in self.steps if step.done is not None)
+
+    @property
     def next_step(self) -> Step | None:
         """Return the first step still to do, or ``None``."""
         return next((step for step in self.steps if step.done is None), None)

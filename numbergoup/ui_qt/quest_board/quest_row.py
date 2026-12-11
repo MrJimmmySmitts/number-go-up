@@ -62,7 +62,11 @@ class QuestRow(QFrame):
                     f"+{quest_bonus(state.total)} XP for the whole quest",
                 ),
                 hint="Click to open it.",
-                flavour="Every great journey is a list of small steps.",
+                flavour=(
+                    "A trophy for the hall."
+                    if state.finished
+                    else "Every great journey is a list of small steps."
+                ),
             )
         )
         box = QVBoxLayout(self)

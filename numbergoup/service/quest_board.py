@@ -38,6 +38,7 @@ from numbergoup.domain.quest_file import (
 from numbergoup.domain.quest_stages import StageSetting, clean_track
 from numbergoup.domain.settings import MAIN_QUEST
 from numbergoup.service.hub import TOPIC_QUESTS, TOPIC_TASKS, Hub
+from numbergoup.service.prizes import PrizeService
 from numbergoup.service.progress import ProgressService
 from numbergoup.storage.quest_board import QuestStore
 
@@ -45,10 +46,16 @@ from numbergoup.storage.quest_board import QuestStore
 class QuestBoardService:
     """Keeps the quests on the Quest Board, and what ticking their steps earns."""
 
-    def __init__(self, hub: Hub, progress: ProgressService) -> None:
-        """Work with ``hub``; ``progress`` says what a ticked step earned."""
+    def __init__(
+        self, hub: Hub, progress: ProgressService, prizes: PrizeService | None = None
+    ) -> None:
+        """Work with ``hub``; ``progress`` says what a ticked step earned.
+
+        Finishing a quest earns a prize box from ``prizes``, if given.
+        """
         self._hub = hub
         self._progress = progress
+        self._prizes = prizes
         self._store = QuestStore(hub.database)
 
     # ----- reading -----
@@ -209,8 +216,17 @@ class QuestBoardService:
         earned = self.quest(state.quest.id).xp - state.xp
         outcome = self._progress.outcome(snapshot, earned, 0, None, None)
         milestone = finishes or ("checkpoint" if step.gate else None)
+        name = state.quest.title if finishes == "quest" else step.stage
+        box = None
+        if finishes == "quest" and self._prizes is not None:
+            box = self._prizes.earn_quest_box(state.quest.uid)
         self._notify_xp(0, earned)
-        return replace(outcome, quest_milestone=milestone)
+        return replace(
+            outcome,
+            quest_milestone=milestone,
+            milestone_name=name if milestone else "",
+            prize_box=box.label if box is not None else "",
+        )
 
     def untick(self, step_id: int) -> None:
         """Put a done step back to do, taking back what it earned."""

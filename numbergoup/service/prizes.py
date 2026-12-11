@@ -2,12 +2,13 @@
 
 Every change is an entry in the games' ledger
 (:mod:`numbergoup.games.prizes.collection`), so prizes sync like coin. A box is
-earned only by playing (a room cleared in Snake's levels, a good blade at the
-forge); nothing is bought with coin or money.
+earned by playing (a room cleared in Snake's levels, a good blade at the forge)
+or by finishing a quest (once per quest); nothing is bought with coin or money.
 """
 
 from __future__ import annotations
 
+import hashlib
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -16,7 +17,7 @@ from datetime import datetime, timedelta
 from numbergoup.domain.errors import UserError
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.ledger import utc_now
-from numbergoup.games.prizes.catalogue import SHARDS, Cosmetic, Slot, pick
+from numbergoup.games.prizes.catalogue import SHARDS, Cosmetic, Slot, has_prizes, pick
 from numbergoup.games.prizes.collection import (
     BOX,
     BUY,
@@ -34,6 +35,19 @@ from numbergoup.service.hub import TOPIC_PRIZES, Hub
 from numbergoup.storage.ledger import LedgerStore
 
 TICK = timedelta(microseconds=1)
+QUEST = "quest"
+"""The key, in a box's entry, of the quest whose finishing earned it."""
+PRIZED = tuple(cabinet for cabinet in Cabinet if has_prizes(cabinet))
+"""The games with prizes to win, in order: a quest's box is one of theirs."""
+
+
+def quest_cabinet(quest_uid: str) -> Cabinet:
+    """Return the game whose box finishing the quest ``quest_uid`` earns.
+
+    It's picked from the quest's uid, so every device picks the same.
+    """
+    digest = hashlib.sha256(quest_uid.encode("utf-8")).digest()
+    return PRIZED[digest[0] % len(PRIZED)]
 
 
 @dataclass(frozen=True)
@@ -72,6 +86,22 @@ class PrizeService:
         """Note a box earned in ``cabinet``; return how many of its boxes wait to be opened."""
         self._add(BOX, box_data(cabinet))
         return self.collection().boxes_for(cabinet)
+
+    def earn_quest_box(self, quest_uid: str) -> Cabinet | None:
+        """Note the box finishing the quest ``quest_uid`` earns; return its game.
+
+        A quest earns one box, ever: ``None`` if it has already (finished, undone
+        and finished again).
+        """
+        earned = any(
+            entry.action == BOX and entry.data.get(QUEST) == quest_uid
+            for entry in self._store.entries(GAME)
+        )
+        if earned:
+            return None
+        cabinet = quest_cabinet(quest_uid)
+        self._add(BOX, {**box_data(cabinet), QUEST: quest_uid})
+        return cabinet
 
     def open_box(self, cabinet: Cabinet) -> Opened:
         """Open one of ``cabinet``'s boxes; return what it held.

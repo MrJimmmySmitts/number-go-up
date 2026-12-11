@@ -124,6 +124,10 @@ class Outcome:
     """Whether it finished every task on Daily tasks for today."""
     quest_milestone: str | None = None
     """What a ticked quest step finished: ``"quest"``, ``"stage"`` or ``"checkpoint"``."""
+    milestone_name: str = ""
+    """The stage (or quest) a quest step finished, named in the celebration."""
+    prize_box: str = ""
+    """The game whose prize box finishing a quest earned (its label), if one was."""
 
     @property
     def celebrated(self) -> bool:
@@ -133,5 +137,6 @@ class Outcome:
             or self.new_records
             or self.critical
             or self.board_cleared
+            or self.quest_milestone in ("stage", "quest")
             or self.rarity in (Rarity.EPIC, Rarity.LEGENDARY)
         )

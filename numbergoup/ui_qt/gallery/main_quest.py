@@ -21,7 +21,7 @@ from numbergoup.ui_qt.rewards import reward
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.elided import ElidedLabel
 from numbergoup.ui_qt.widgets.tip import card
-from numbergoup.wording.quest_board import FINISHED, MAIN_QUEST, share_text, step_xp
+from numbergoup.wording.quest_board import MAIN_QUEST, milestone_text, share_text, step_xp
 
 if TYPE_CHECKING:
     from numbergoup.domain.quest_board import QuestState, Step
@@ -95,7 +95,7 @@ class MainQuestStrip(QFrame):
         host = self.host
         reward(page, origin, outcome, host.colours, host.sounds, big=milestone is not None)
         if milestone is not None:
-            host.say(FINISHED[milestone], seconds=4)
+            host.say(milestone_text(outcome), seconds=4)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Open the quest's page on a left click."""

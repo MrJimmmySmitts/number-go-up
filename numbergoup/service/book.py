@@ -73,12 +73,12 @@ class Book:
         self.calendar = CalendarService(self._hub)
         self.budget = BudgetService(self._hub)
         self.goals = GoalService(self._hub)
-        self.quest_board = QuestBoardService(self._hub, self.progress)
         self.coin = CoinService(self._hub)
         self.licence = LicenceService(self._hub)
         self.arcade = ArcadeService(self._hub, now)
         self.shed = ShedService(self._hub, self.arcade.level, now)
         self.prizes = PrizeService(self._hub, now)
+        self.quest_board = QuestBoardService(self._hub, self.progress, self.prizes)
 
     @property
     def notice(self) -> str | None:

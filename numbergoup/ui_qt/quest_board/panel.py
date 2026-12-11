@@ -19,7 +19,7 @@ from numbergoup.ui_qt.quest_board.quest_row import QuestRow
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
-from numbergoup.wording.quest_board import NO_QUESTS, SUBTITLE, TITLE
+from numbergoup.wording.quest_board import NO_QUESTS, SUBTITLE, TITLE, trophies_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestBoardHost
@@ -96,6 +96,7 @@ class QuestBoardPanel(QFrame):
     def refresh(self) -> None:
         """Redraw the quests from the profile."""
         board = self.host.book.quest_board.board()
+        self.subtitle.setText(trophies_text(board))
         if self.compact:
             board = board[:SMALL_QUESTS]
         main = self.host.book.quest_board.main()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import GATE_BONUS, STEP_XP, QuestState, Stage, Step
 
 TITLE = "Quest Board"
@@ -31,10 +32,18 @@ def progress_text(state: QuestState) -> str:
 
 def next_text(state: QuestState) -> str:
     """Return what's next, such as ``Next: Call the council``, or that it's finished."""
-    if state.finished:
-        return "Finished!"
+    if state.finished_on is not None:
+        return f"🏆 Finished {state.finished_on.day} {state.finished_on:%b %Y}"
     step = state.next_step
     return NO_STEPS if step is None else f"Next: {step.title}"
+
+
+def trophies_text(states: list[QuestState]) -> str:
+    """Return the trophies won, such as ``🏆 2 quests finished``, or the board's subtitle."""
+    won = sum(state.finished for state in states)
+    if not won:
+        return SUBTITLE
+    return f"🏆 {won} quest finished" if won == 1 else f"🏆 {won} quests finished"
 
 
 def stage_text(stage: Stage) -> str:
@@ -55,12 +64,34 @@ def stage_text(stage: Stage) -> str:
 CHECKPOINT = "Checkpoint"
 MAIN_QUEST = "Main Quest"
 SEALED_HINT = "Sealed until the checkpoint before it is cleared."
-FINISHED = {
-    "checkpoint": "Checkpoint cleared: the next stage is open.",
-    "stage": "Chapter complete: its bonus XP is yours.",
-    "quest": "Quest complete! Its bonus XP is yours.",
-}
-"""What's said when ticking a step clears a checkpoint or finishes a stage or the quest."""
+
+
+def milestone_text(outcome: Outcome) -> str:
+    """Return what's said when a ticked step clears a checkpoint or finishes a stage or quest.
+
+    Such as ``Chapter complete: M0 Groundwork. Its bonus XP is yours.``; empty when
+    it finished nothing.
+    """
+    name = outcome.milestone_name
+    if outcome.quest_milestone == "checkpoint":
+        return "Checkpoint cleared: the next stage is open."
+    if outcome.quest_milestone == "stage":
+        return (
+            f"Chapter complete: {name}. Its bonus XP is yours."
+            if name
+            else ("Chapter complete: its bonus XP is yours.")
+        )
+    if outcome.quest_milestone == "quest":
+        box = f", and a prize box for {outcome.prize_box}" if outcome.prize_box else ""
+        return f"Quest complete: {name}! Its bonus XP is yours{box}."
+    return ""
+
+
+def told(title: str, outcome: Outcome) -> str:
+    """Return the line said when a step is ticked: what it earned, and any milestone."""
+    said = f"{title}: +{outcome.xp} XP"
+    milestone = milestone_text(outcome)
+    return f"{said}. {milestone}" if milestone else said
 
 
 def step_xp(step: Step) -> int:

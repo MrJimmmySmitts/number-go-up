@@ -36,7 +36,6 @@ from sealbox.keys import ScryptCost
 
 from numbergoup.domain.quest_board import STAGE_BONUS, STEP_XP
 from numbergoup.ui_mobile.companion import Companion
-from numbergoup.wording.quest_board import FINISHED
 
 THURSDAY = date(2026, 12, 10)
 PASSWORD = "correct horse battery"  # a test profile's password
@@ -100,7 +99,8 @@ class QuestBoardTabTests(unittest.TestCase):
         fire(box.on_change, ft.Event("change", box))
         self.assertEqual(
             self.host.toasts[-1],
-            f"Book a mentor session: +{STEP_XP + STAGE_BONUS} XP. {FINISHED['stage']}",
+            f"Book a mentor session: +{STEP_XP + STAGE_BONUS} XP. "
+            "Chapter complete: Advice. Its bonus XP is yours.",
         )
         self.assertEqual(self.companion.quest(quest_id).xp, before + STEP_XP + STAGE_BONUS)
         self.assertIn("1 of 2 steps · 55 XP earned", self.shown())
