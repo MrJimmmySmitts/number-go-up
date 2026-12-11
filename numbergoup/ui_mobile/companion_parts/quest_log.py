@@ -11,6 +11,7 @@ from datetime import date
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState
+from numbergoup.domain.quest_forge import Answers
 from numbergoup.licensing import Feature
 from numbergoup.service.book import Book
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
@@ -39,6 +40,10 @@ class QuestLog(OpenProfile):
     def set_main_quest(self, quest_id: int | None) -> None:
         """Make the quest ``quest_id`` the Main Quest (``None``: no Main Quest)."""
         self._change(lambda book: book.quest_board.set_main(quest_id))
+
+    def forge_quest(self, answers: Answers) -> QuestState:
+        """Add the quest the Quest Forge makes from ``answers``."""
+        return self._change(lambda book: book.quest_board.forge(answers))
 
     def add_from_tome(self, key: str) -> QuestState:
         """Add the Quest Tome's quest ``key``."""

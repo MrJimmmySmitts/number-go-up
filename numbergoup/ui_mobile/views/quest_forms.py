@@ -1,7 +1,8 @@
 """The Quest Board tab's pop-up forms: a quest, a step, and a stage's settings.
 
 A quest has a title and what it's for; a step its words, whether it's a
-checkpoint, and your notes on it; a stage a day to reach it by and a track.
+checkpoint, and your notes on it; a stage a day to reach it by and a track. The
+Quest Forge asks its five questions and makes a quest from the answers.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from numbergoup.domain.quest_board import (
     Stage,
     Step,
 )
+from numbergoup.domain.quest_forge import Answers, Kind, Pace, Start
 from numbergoup.domain.quest_stages import MAX_TRACK
 from numbergoup.ui_mobile.views.forms import DayButton, Form, field, name_chips
 from numbergoup.ui_mobile.views.host import ScreenHost
@@ -185,3 +187,64 @@ class StageForm:
         self.host.companion.set_stage(
             self.state.quest.id, self.stage.name, self.day.day, self.track.value or ""
         )
+
+
+def _choices(label: str, options: list[str], value: int = 0) -> ft.Dropdown:
+    return ft.Dropdown(
+        label=label,
+        value=str(value),
+        options=[ft.DropdownOption(key=str(n), text=text) for n, text in enumerate(options)],
+        dense=True,
+    )
+
+
+class ForgeForm:
+    """The Quest Forge: five questions, then a quest made from the answers."""
+
+    def __init__(
+        self, host: ScreenHost, done: Callable[[], None], opened: Callable[[int], None]
+    ) -> None:
+        """Build the form; the forged quest is passed to ``opened``."""
+        self.host = host
+        self.opened = opened
+        self.goal = _limited("1. What's the goal?", "", MAX_QUEST_TITLE)
+        self.kind = _choices("2. What kind of goal?", [kind.label for kind in Kind])
+        self.by = DayButton(host, None, optional=True)
+        self.start = _choices("4. How far along?", [start.label for start in Start])
+        self.pace = _choices(
+            "5. Time a week", [pace.label for pace in Pace], list(Pace).index(Pace.STEADY)
+        )
+        self.form = Form(
+            host,
+            "Quest Forge",
+            [
+                self.goal,
+                self.kind,
+                ft.Text("3. By when? (optional)"),
+                self.by.control,
+                self.start,
+                self.pace,
+            ],
+            self.save,
+            done=done,
+        )
+
+    def show(self) -> None:
+        """Pop it up."""
+        self.form.show()
+
+    def answers(self) -> Answers:
+        """Return what's been answered."""
+        return Answers(
+            self.goal.value or "",
+            list(Kind)[int(self.kind.value or 0)],
+            list(Start)[int(self.start.value or 0)],
+            list(Pace)[int(self.pace.value or 0)],
+            self.by.day,
+        )
+
+    def save(self) -> None:
+        """Forge the quest and open it."""
+        made = self.host.companion.forge_quest(self.answers())
+        self.host.toast(f"Forged “{made.quest.title}”: {made.total} steps.")
+        self.opened(made.quest.id)

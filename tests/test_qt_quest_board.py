@@ -22,6 +22,7 @@ try:
     from qt_fakes import choosing, qt_app
 
     from numbergoup.ui_qt.quest_board import files as files_module
+    from numbergoup.ui_qt.quest_board import forge as forge_module
     from numbergoup.ui_qt.quest_board import page as page_module
     from numbergoup.ui_qt.quest_board import tome as tome_module
     from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StageDialog, StepDialog
@@ -224,6 +225,23 @@ class QuestBoardTests(unittest.TestCase):
             self.panel.open_tome()  # closed without adding: nothing opens
         self.assertFalse(self.window.quest_open)
         self.assertEqual(len(self.panel.rows()), 1)
+
+    def test_the_forge_previews_the_plan_and_forges_it(self) -> None:
+        dialog = forge_module.ForgeDialog(self.window)
+        self.assertFalse(dialog.forge_button.isEnabled(), "no goal yet")
+        self.assertIn("goal", dialog.preview.toPlainText())
+        dialog.goal.setText("Open a bakery stall")
+        dialog.pace.setCurrentIndex(2)  # more than five hours: a week a stage
+        self.assertTrue(dialog.forge_button.isEnabled())
+        self.assertIn("Shape the idea · by 17 Dec 2026", dialog.preview.toPlainText())
+        dialog.set_by(THURSDAY)  # not after today
+        self.assertFalse(dialog.forge_button.isEnabled())
+        dialog.set_by(None)
+        dialog.forge_button.click()
+        self.app.processEvents()
+        self.assertIsNotNone(dialog.made)
+        self.assertIn("Forged the quest “Open a bakery stall”", self.status())
+        self.assertEqual(self.book.quest_board.board()[0].quest.title, "Open a bakery stall")
 
     def test_exporting_writes_a_quest_file(self) -> None:
         quest_id = self.import_cart()

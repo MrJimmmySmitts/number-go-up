@@ -1,7 +1,8 @@
 """The Quest Board panel (Qt): the quests under way, and ways to start or import one.
 
 Each quest is a row with a bar of steps done and what's next; clicking it opens
-its page in the panels' place. **+ Quest** starts one by hand; **Tome** adds a
+its page in the panels' place. **+ Quest** starts one by hand; **Forge** makes
+one from a goal and five answers; **Tome** adds a
 ready-made one from the Quest Tome; **Import** adds one from a quest file
 (``.quest.md``) or an HTML guide. One cell
 small, the panel shows only the first few quests.
@@ -16,13 +17,14 @@ from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout, QWidget
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.quest_board.dialogs import QuestDialog
 from numbergoup.ui_qt.quest_board.files import import_quest
+from numbergoup.ui_qt.quest_board.forge import ForgeDialog
 from numbergoup.ui_qt.quest_board.quest_row import QuestRow
 from numbergoup.ui_qt.quest_board.tome import TomeDialog
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.ui_qt.widgets.tip import card
-from numbergoup.wording.quest_board import NO_QUESTS, SUBTITLE, TITLE, TOME, trophies_text
+from numbergoup.wording.quest_board import FORGE, NO_QUESTS, SUBTITLE, TITLE, TOME, trophies_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestBoardHost
@@ -54,10 +56,14 @@ class QuestBoardPanel(QFrame):
         top.addWidget(self.subtitle)
         top.addStretch(1)
         self.new_button = self._button("+ Quest", self.new_quest, "primary")
+        self.forge_button = self._button("⚒ Forge", self.open_forge, "secondary")
         self.tome_button = self._button("📜 Tome", self.open_tome, "secondary")
         self.import_button = self._button("Import", self.import_file, "secondary")
         for button, (title, line, flavour) in (
             (self.new_button, ("New quest", "Start one by hand, step by step", "")),
+            (self.forge_button, (
+                FORGE, "Five questions make a plan for any goal", "Strike while it's hot."
+            )),
             (self.tome_button, (TOME, "Add a ready-made quest", "Dog-eared, but wise.")),
             (self.import_button, (
                 "Import", "From a quest file (.quest.md) or an HTML guide", ""
@@ -89,6 +95,12 @@ class QuestBoardPanel(QFrame):
     def new_quest(self) -> None:
         """Ask for a new quest's title, start it and open it."""
         dialog = QuestDialog(self.host)
+        if dialog.exec() and dialog.made is not None:
+            self.host.open_quest(dialog.made)
+
+    def open_forge(self) -> None:
+        """Open the Quest Forge; open the quest forged in it."""
+        dialog = ForgeDialog(self.host)
         if dialog.exec() and dialog.made is not None:
             self.host.open_quest(dialog.made)
 

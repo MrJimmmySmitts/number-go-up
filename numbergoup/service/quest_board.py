@@ -36,6 +36,7 @@ from numbergoup.domain.quest_file import (
     read_quest_file,
     write_quest,
 )
+from numbergoup.domain.quest_forge import Answers, forge
 from numbergoup.domain.quest_guide import GUIDE_SUFFIXES, MAX_GUIDE_BYTES, read_guide
 from numbergoup.domain.quest_stages import StageSetting, clean_track
 from numbergoup.domain.settings import MAIN_QUEST
@@ -143,6 +144,14 @@ class QuestBoardService:
         except OSError as error:
             raise QuestFileError(f"That file can't be read ({error.strerror}).") from None
         return self._add(read_guide(data) if guide else read_quest_file(data))
+
+    def preview(self, answers: Answers) -> QuestPlan:
+        """Return the plan the Quest Forge makes from ``answers`` today, without adding it."""
+        return forge(answers, self._hub.today())
+
+    def forge(self, answers: Answers) -> QuestState:
+        """Add the quest the Quest Forge makes from ``answers``."""
+        return self._add(self.preview(answers))
 
     def add_from_tome(self, key: str) -> QuestState:
         """Add the Quest Tome's quest ``key`` (see :mod:`numbergoup.quest_tome`)."""

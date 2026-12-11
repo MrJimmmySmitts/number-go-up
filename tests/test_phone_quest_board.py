@@ -27,7 +27,7 @@ try:
         NO_QUESTS_HERE,
         QuestBoardScreen,
     )
-    from numbergoup.ui_mobile.views.quest_forms import QuestForm, StageForm, StepForm
+    from numbergoup.ui_mobile.views.quest_forms import ForgeForm, QuestForm, StageForm, StepForm
     from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
@@ -210,6 +210,18 @@ class QuestBoardTabTests(unittest.TestCase):
         self.assertFalse(self.screen.tome_open)
         self.assertIsNotNone(self.screen.open, "the new quest opens")
         self.assertIn(tome()[0].plan.title, self.shown())
+
+    def test_the_forge_makes_a_quest_and_opens_it(self) -> None:
+        form = ForgeForm(self.host, self.screen.refresh, self.screen.show_quest)
+        form.form.save()
+        self.assertIn("goal", self.host.toasts[-1], "no goal: refused")
+        form.goal.value = "Learn the guitar"
+        form.kind.value = "1"  # learn a skill
+        form.form.save()
+        self.assertIsNotNone(self.screen.open)
+        shown = self.shown()
+        self.assertIn("Learn the guitar", shown)
+        self.assertTrue(any("SET UP" in text for text in shown))
 
 
 if __name__ == "__main__":

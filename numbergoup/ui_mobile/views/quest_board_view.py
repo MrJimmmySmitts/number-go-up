@@ -1,13 +1,14 @@
 """The Quest Board tab: the quests, and one quest's steps to tick off.
 
 The tab lists each quest as a card (steps done, a bar, what's next) with **New
-quest** and the **Quest Tome** (ready-made quests to add); tapping a card opens
-it in the tab: what it's for, how far along, then each stage's steps with a box
-to tick. Ticking says what it earned (a step in a stage sealed by a checkpoint
-can't be ticked yet); tapping a step's words changes it, its notes, or deletes
-it, and tapping a stage's heading sets its day and track. Web addresses in a
-step's details open in the browser. **All quests** goes back. Quest files and
-guides are imported on the computer and reach the phone by syncing.
+quest**, the **Quest Forge** (a plan from five answers) and the **Quest Tome**
+(ready-made quests to add); tapping a card opens it in the tab: what it's for,
+how far along, then each stage's steps with a box to tick. Ticking says what it
+earned (a step in a stage sealed by a checkpoint can't be ticked yet); tapping a
+step's words changes it, its notes, or deletes it, and tapping a stage's heading
+sets its day and track. Web addresses in a step's details open in the browser.
+**All quests** goes back. Quest files and guides are imported on the computer
+and reach the phone by syncing.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState, Stage, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
-from numbergoup.ui_mobile.views.quest_forms import QuestForm, StageForm, StepForm
+from numbergoup.ui_mobile.views.quest_forms import ForgeForm, QuestForm, StageForm, StepForm
 from numbergoup.ui_mobile.views.quest_tome_view import tome_controls
 from numbergoup.wording.quest_board import (
     CHECKPOINT,
@@ -94,9 +95,14 @@ class QuestBoardScreen:
         tome = ft.OutlinedButton(
             "📜 Quest Tome", on_click=lambda _e: self.show_tome(), data="tome"
         )
+        forge = ft.OutlinedButton(
+            "⚒ Quest Forge",
+            on_click=lambda _e: ForgeForm(self.host, self.refresh, self.show_quest).show(),
+            data="forge",
+        )
         cards = [self._card(state) for state in self.host.companion.quests()]
         empty = [ft.Text(NO_QUESTS_HERE, color=self.host.colours.muted)]
-        return [*(cards or empty), ft.Row([new, tome], wrap=True)]
+        return [*(cards or empty), ft.Row([new, forge, tome], wrap=True)]
 
     def _card(self, state: QuestState) -> ft.Control:
         colours = self.host.colours

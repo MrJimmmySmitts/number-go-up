@@ -54,6 +54,16 @@ def plan_text(plan: QuestPlan) -> str:
     return f"{steps} in {stages} stage" + ("" if stages == 1 else "s")
 
 
+def plan_outline(plan: QuestPlan) -> str:
+    """Return a plan as plain lines: each stage (and its day), then its steps."""
+    lines = [plan.title, plan_text(plan), ""]
+    for stage in plan.stages:
+        due = stage.setting.due
+        lines.append(f"{stage.name} · by {due.day} {due:%b %Y}" if due else stage.name)
+        lines += [f"  {'⚑' if step.gate else '•'} {step.title}" for step in stage.steps]
+    return "\n".join(lines)
+
+
 def stage_text(stage: Stage) -> str:
     """Return a stage's heading with its count and settings.
 
@@ -69,6 +79,11 @@ def stage_text(stage: Stage) -> str:
     return ("🔒 " if stage.sealed else "") + " · ".join(parts)
 
 
+FORGE = "Quest Forge"
+FORGE_HINT = (
+    "Five questions, and the Forge makes a plan: stages with days to reach them by, each "
+    "ending in a checkpoint. It's made here, offline; change any of it after."
+)
 TOME = "Quest Tome"
 TOME_HINT = (
     "Ready-made quests for big jobs many people share. Add one to make it yours: change, add "
