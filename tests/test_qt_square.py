@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from checks import of_type, present
+from checks import present
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -21,7 +21,6 @@ try:
 
     from numbergoup.palette import DEFAULT_THEME
     from numbergoup.square.layout import PanelKind
-    from numbergoup.ui_qt.gallery.board import GalleryBoard
     from numbergoup.ui_qt.square.grid import SPACING as GRID_SPACING
     from numbergoup.ui_qt.square.slot import PanelSlot, is_narrow
 except ImportError:  # the Qt UI is optional
@@ -86,18 +85,17 @@ class SquareTests(unittest.TestCase):
         grid = present(self.window.panels).grid
         board, journal = self.slot("board").geometry(), self.slot("journal").geometry()
         self.assertLess(board.right(), journal.left(), "the board on the left, the journal right")
-        stats, routine = self.slot("stats").geometry(), self.slot("routine").geometry()
+        stats = self.slot("stats").geometry()
         self.assertEqual((stats.top(), stats.left()), (0, 0), "the character, top left")
-        self.assertEqual((routine.top(), routine.right()), (0, grid.width() - 1), "Add tasks")
+        board_of_quests = self.slot("quest-board").geometry()
+        self.assertEqual(
+            (board_of_quests.top(), board_of_quests.right()), (0, grid.width() - 1), "top right"
+        )
         quests, calendar = self.slot("taproom").geometry(), self.slot("calendar").geometry()
         self.assertEqual(quests.right(), grid.width() - 1)
         self.assertLess(quests.bottom(), calendar.top(), "the Calendar below the rest")
-        board_of_quests = self.slot("quest-board").geometry()
-        self.assertLess(calendar.bottom(), board_of_quests.top(), "the Quest Board below it")
-        self.assertEqual(
-            (board_of_quests.left(), board_of_quests.bottom()), (0, grid.height() - 1)
-        )
-        self.assertEqual(grid.rows, 6)
+        self.assertEqual((calendar.left(), calendar.bottom()), (0, grid.height() - 1))
+        self.assertEqual(grid.rows, 5)
 
     def test_every_panel_sits_in_its_cells(self) -> None:
         grid = present(self.window.panels).grid
@@ -159,14 +157,14 @@ class SquareTests(unittest.TestCase):
                 grid.height(), rows * grid.row_height + (rows - 1) * GRID_SPACING, msg
             )
 
-        check(6, "six rows")
+        check(5, "five rows")
         self.window.set_unlocked(True)
-        self.window.square_layout.arranger.choose_size("quest-board", Size.LONG)  # a row taller
+        self.window.square_layout.arranger.choose_size("budget", Size.LONG)  # a row taller
         self.app.processEvents()
-        check(7, "taller: it scrolls")
-        self.window.square_layout.arranger.choose_size("quest-board", Size.WIDE)
+        check(6, "taller: it scrolls")
+        self.window.square_layout.arranger.choose_size("budget", Size.WIDE)
         self.app.processEvents()
-        check(6, "the emptied row goes")
+        check(5, "the emptied row goes")
 
     def test_the_title_bar_fits_a_narrow_window(self) -> None:
         from PySide6.QtCore import QSize
@@ -205,7 +203,7 @@ class SquareTests(unittest.TestCase):
         self.assertIn("Lock layout", self.window.title_bar.unlock.text())
         self.assertTrue(self.window.title_bar.reset.isVisible())
         self.assertEqual(
-            present(self.window.panels).grid.rows, 6, "no spare row until a panel is dragged"
+            present(self.window.panels).grid.rows, 5, "no spare row until a panel is dragged"
         )
 
         self.window.square_layout.arranger.choose_size("stats", Size.SMALL)
@@ -246,7 +244,7 @@ class SquareTests(unittest.TestCase):
 
     def test_a_bigger_panel_traded_in_pushes_others_down(self) -> None:
         self.window.set_unlocked(True)
-        self.drag("routine", onto="board")  # 2x1 onto 2x2
+        self.drag("quest-board", onto="board")  # 2x1 onto 2x2
         layout = self.window.layout_shown
         self.assertEqual(layout.get("board").size, Size.SQUARE, "keeps its size")
         self.assertEqual((layout.get("board").column, layout.get("board").row), (2, 0))
@@ -262,13 +260,13 @@ class SquareTests(unittest.TestCase):
         grid, cover = present(self.window.panels).grid, self.slot("notes").cover
         notes = self.window.layout_shown.get("notes")
         cover.drag_started.emit(grid.mapToGlobal(grid.area(notes).center()))
-        self.assertEqual(grid.rows, 7, "a spare row to drop into")
-        cover.drag_moved.emit(grid.mapToGlobal(grid.cell_rect(0, 6).center()))
+        self.assertEqual(grid.rows, 6, "a spare row to drop into")
+        cover.drag_moved.emit(grid.mapToGlobal(grid.cell_rect(0, 5).center()))
         self.assertTrue(grid._mark.isVisible() and grid._mark.fits)
-        self.assertEqual(grid._mark.geometry(), grid.cell_rect(0, 6, 2, 1))
-        cover.drag_ended.emit(grid.mapToGlobal(grid.cell_rect(0, 6).center()))
-        self.assertEqual(self.window.layout_shown.get("notes").row, 6)
-        self.assertEqual(grid.rows, 7, "its row stays; the spare one goes")
+        self.assertEqual(grid._mark.geometry(), grid.cell_rect(0, 5, 2, 1))
+        cover.drag_ended.emit(grid.mapToGlobal(grid.cell_rect(0, 5).center()))
+        self.assertEqual(self.window.layout_shown.get("notes").row, 5)
+        self.assertEqual(grid.rows, 6, "its row stays; the spare one goes")
 
     def test_dragging_the_corner_snaps_to_a_size(self) -> None:
         self.window.set_unlocked(True)
@@ -296,14 +294,14 @@ class SquareTests(unittest.TestCase):
         QTest.mouseClick(cover, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         QTest.mouseClick(cover, Qt.MouseButton.RightButton, pos=QPoint(20, 20))
         self.assertEqual(self.window.layout_shown.get("notes"), before, "a click isn't a drag")
-        drop = cover.mapFromGlobal(grid.mapToGlobal(grid.cell_rect(0, 6).center()))
+        drop = cover.mapFromGlobal(grid.mapToGlobal(grid.cell_rect(0, 5).center()))
         QTest.mousePress(cover, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         QTest.mouseMove(cover, QPoint(22, 21))  # under the threshold: not yet a drag
-        self.assertEqual(grid.rows, 6)
+        self.assertEqual(grid.rows, 5)
         QTest.mouseMove(cover, drop)
-        self.assertEqual(grid.rows, 7, "dragging: a spare row to drop into")
+        self.assertEqual(grid.rows, 6, "dragging: a spare row to drop into")
         QTest.mouseRelease(cover, Qt.MouseButton.LeftButton, pos=drop)
-        self.assertEqual(self.window.layout_shown.get("notes").row, 6)
+        self.assertEqual(self.window.layout_shown.get("notes").row, 5)
 
     def test_a_real_mouse_drag_on_the_corner_resizes(self) -> None:
         from PySide6.QtCore import QPoint, Qt
@@ -367,10 +365,13 @@ class SquareTests(unittest.TestCase):
 
     def test_small_sizes_show_the_compact_panels(self) -> None:
         self.window.set_unlocked(True)
-        daily = of_type(present(self.window.panels).boards[0].view, GalleryBoard)
-        self.assertTrue(daily._filters.isVisibleTo(daily), "Square: search shown")
-        self.window.square_layout.arranger.choose_size("board", Size.WIDE)
-        self.assertFalse(daily._filters.isVisibleTo(daily), "one row: no search")
+        board = present(self.window.panels).board
+        self.assertTrue(board.tools.isVisibleTo(board), "Square: the tools shown")
+        self.window.square_layout.arranger.choose_size("board", Size.SMALL)
+        self.app.processEvents()
+        self.assertLess(board.columns, 3, "one cell: no room for the tools")
+        self.assertFalse(board.tools.isVisibleTo(board))
+        self.assertTrue(board.tasks.isVisibleTo(board), "the list always shows")
         self.window.square_layout.arranger.choose_size("notes", Size.SMALL)
         notes = present(self.window.panels).notes
         slot = present(self.window.panels).grid.slots["notes"]
