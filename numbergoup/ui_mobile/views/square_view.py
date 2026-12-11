@@ -61,7 +61,7 @@ class TownSquareScreen:
         """Build the (empty) screen; call :meth:`refresh` to fill it."""
         self.host = host
         self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
-        self.rows = SteadyRows(self.list)  # (so a redraw keeps the reader's place)
+        self.rows = SteadyRows(self.list)  # (a redraw sends only what changed)
         self.journal_field = ft.TextField(
             hint_text=ADD_JOURNAL, dense=True,
             capitalization=ft.TextCapitalization.SENTENCES, on_submit=self._add_journal,

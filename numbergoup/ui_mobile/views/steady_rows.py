@@ -1,12 +1,13 @@
-"""A scrolling list's rows that keep the reader's place when the screen is redrawn.
+"""A scrolling list's rows, kept when the screen is redrawn.
 
 A screen redraws by building its controls afresh. Put straight into a
-``ListView``, every row is a new control: Flet sends the phone all of them, and
-the list, its rows above the reader all gone, starts again from the top (choosing
-Weeklies halfway down the Town Square went back to the character). Here the
-list's rows are kept, one for each place in the list, and a redraw changes only
-what is inside each, so the list keeps its place and Flet sends only what
-changed.
+``ListView``, every row is a new control, and Flet sends the phone all of them
+(choosing Weeklies on the Town Square sent 9.5 KB). Here the list's rows are
+kept, one for each place in the list, and a redraw changes only what is inside
+each, so Flet sends only what changed (under 0.5 KB).
+
+The list keeping its place on a tap is the app's doing: it holds each screen in
+a container of its own (see ``app_parts.screens``).
 """
 
 from __future__ import annotations

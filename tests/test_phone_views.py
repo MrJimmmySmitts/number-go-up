@@ -306,6 +306,27 @@ class PhoneAppTests(PhoneTestCase):
         self.app.show_link()
         self.assertIn("Link to a computer", self.shown())
 
+    def test_a_tap_on_a_screen_leaves_its_holder_alone(self) -> None:
+        # Flet's AnimatedSwitcher builds what it holds afresh, with a new key,
+        # whenever that changes, and a screen it held itself told it of each
+        # change to its rows: Weeklies, Challenges, any tap went to the top.
+        from numbergoup.pocket.board import WEEKLY
+
+        profile_id = self.make_profile()
+        self.companion.unlock(profile_id, PASSWORD)
+        self.app.start()
+        holder = self.app._body.content
+        square = self.app._screens[0]
+        assert isinstance(holder, ft.Container)
+        self.assertIs(holder.content, square.control, "held, never the switcher's own")
+        switch = find(square.control, ft.SegmentedButton, data="list")
+        switch.selected = [WEEKLY]
+        fire(switch.on_change)
+        self.app._redraw()  # (as when a sync brings something in)
+        self.assertIs(self.app._body.content, holder, "the same holder: the place is kept")
+        self.app._tab(1)
+        self.assertIsNot(self.app._body.content, holder, "another tab: a new one, faded in")
+
     def test_sync_messages_and_the_app_going_away_and_back(self) -> None:
         self.app.sync()  # no profile open: nothing to do
         self.companion.unlock(self.make_profile(), PASSWORD)

@@ -31,7 +31,7 @@ class BudgetScreen:
         self.goals = GoalsPart(host, self.refresh)
         self.money = MoneyPart(host, self.refresh)
         self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
-        self.rows = SteadyRows(self.list)  # (so a redraw keeps the reader's place)
+        self.rows = SteadyRows(self.list)  # (a redraw sends only what changed)
         self.control = self.list
 
     def refresh(self) -> None:

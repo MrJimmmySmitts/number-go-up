@@ -78,7 +78,7 @@ class PhoneLicenceTests(unittest.TestCase):
         ]:
             self.app._tab(tab)
             self.assertIn(locked_text(feature), self.shown())
-            column = of_type(self.app._body.content, ft.Column)
+            column = of_type(of_type(self.app._body.content, ft.Container).content, ft.Column)
             self.assertTrue(column.controls[1].disabled, "its controls are off; it can be read")
         self.app._tab(0)
         self.assertFalse(any("full version" in text for text in self.shown()))

@@ -91,7 +91,13 @@ class Screens(AppCore):
             self._game = None
         ms = duration(MEDIUM_MS, self._motion)
         self._body.duration = self._body.reverse_duration = ms
-        self._body.content = control
+        shown = self._body.content
+        if not (isinstance(shown, ft.Container) and shown.content is control):
+            # The switcher builds what it holds afresh (a new key) whenever that
+            # changes, and a screen it held itself told it of every change to its
+            # rows: the list went back to the top at each tap. A holder of its
+            # own never changes, so only a new screen does that (and fades in).
+            self._body.content = ft.Container(control, expand=True)
         self._page.update()
 
     def _show_bare(self, control: ft.Control) -> None:

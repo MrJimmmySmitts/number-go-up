@@ -53,7 +53,7 @@ class QuestBoardScreen:
         self.tome_open = False
         """Whether the Quest Tome is shown (in place of the list)."""
         self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
-        self.rows = SteadyRows(self.list)  # (so ticking a step keeps the reader's place)
+        self.rows = SteadyRows(self.list)  # (a tick sends only what changed)
         self._showing: tuple[int | None, bool] | None = None
         self.control = self.list
 

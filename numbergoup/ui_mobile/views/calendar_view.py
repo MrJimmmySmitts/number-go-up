@@ -43,7 +43,7 @@ class CalendarScreen:
         self.picked: date | None = None  # the month's picked day (today until one is picked)
         self.first: date | None = None  # the month shown
         self.list = ft.ListView(expand=True, spacing=8, padding=16)
-        self.rows = SteadyRows(self.list)  # (so a redraw keeps the reader's place)
+        self.rows = SteadyRows(self.list)  # (a redraw sends only what changed)
         self.day = DaySection(
             host.colours,
             open_event=self.open_event,

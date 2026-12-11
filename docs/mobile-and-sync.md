@@ -167,10 +167,12 @@ later, on the same Wi-Fi:
   `records_view`, and `app` (the shell: the coin, Sync and Lock in the top bar, the Town
   Square, Calendar, Coffers, Quest Board, Side Quests and Records along the bottom). `hold` is the
   press-and-hold row; its ring fills over the same time as on the desktop. Screens take a
-  small `views.host.ScreenHost`, as on the desktop. A scrolling screen fills its list through
-  `steady_rows.SteadyRows`, which keeps the list's rows and changes only what is inside them,
-  so a redraw (choosing Weeklies, ticking a step) keeps the reader's place and sends only
-  what changed.
+  small `views.host.ScreenHost`, as on the desktop. The app holds each screen in a container of
+  its own inside the fading `AnimatedSwitcher`: Flet builds what the switcher holds afresh
+  whenever that changes, and a screen held directly told it of every change to its rows, so
+  each tap (Weeklies, Challenges) sent the list back to the top. A scrolling screen fills its
+  list through `steady_rows.SteadyRows`, which keeps the list's rows and changes only what is
+  inside them, so a redraw sends only what changed.
 - **No toolkit below the screens:** `ui_mobile/companion.py` holds the profiles, the open one,
   pairing and syncing, and runs every use of the open profile under one lock (a sync runs on
   its own thread). `pocket/today.py` and `ui_mobile/quests.py` turn a `Book` into what the screens show. Both are
