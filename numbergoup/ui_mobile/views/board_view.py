@@ -1,4 +1,4 @@
-"""The Adventurer's Board's own controls on the phone: the view switch and a duty not due today.
+"""The Bounty Board's own controls on the phone: its switches and a duty not due today.
 
 The Town Square (:mod:`~numbergoup.ui_mobile.views.square_view`) puts these
 above and among its task rows; the rows that can be done are hold rows
@@ -13,17 +13,23 @@ import flet as ft
 from sketchkit.palette import Palette
 
 from numbergoup.design import BODY_LARGE, CORNER_M, LABEL_SMALL, SPACE_M, SPACE_S, SPACE_XS, roles
-from numbergoup.pocket.board import VIEW_NAMES, WeekDuty
+from numbergoup.pocket.board import WeekDuty
 from numbergoup.pocket.words import NEW_SET, NEW_SET_TIP, subtitle
-from numbergoup.square.stored import BOARD_VIEWS
 
 
-def view_switch(view: str, on_choose: Callable[[str], None]) -> ft.SegmentedButton:
-    """Return the Daily / Weekly / Challenges switch, on ``view``; choosing calls ``on_choose``."""
+def choice_switch(
+    names: dict[str, str], chosen: str, on_choose: Callable[[str], None], data: str
+) -> ft.SegmentedButton:
+    """Return a switch between ``names`` (key to label), on ``chosen``.
+
+    Choosing one calls ``on_choose`` with its key; ``data`` names the switch
+    (``list`` or ``side``).
+    """
     switch = ft.SegmentedButton(
-        segments=[ft.Segment(value=key, label=VIEW_NAMES[key]) for key in BOARD_VIEWS],
-        selected=[view],
+        segments=[ft.Segment(value=key, label=label) for key, label in names.items()],
+        selected=[chosen],
         show_selected_icon=False,
+        data=data,
     )
     switch.on_change = lambda _event: on_choose(switch.selected[0])
     return switch

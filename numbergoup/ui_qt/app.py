@@ -2,10 +2,10 @@
 
 The title bar (:mod:`~numbergoup.ui_qt.square.title_bar`) has Records, Unlock Mode,
 Settings (sound, volume, theme, linking a phone) and Mini view, and the coin. The panels
-(the character strip, Add tasks, the Adventurer's Board, the journal, notes and
-Side Quests, the board and Side Quests perhaps more than once) sit in a grid laid out by
-the profile's saved :class:`~numbergoup.square.layout.Layout`; Unlock Mode moves,
-resizes, adds and removes them. The task panels use press-and-hold to complete, with
+(the character strip, the Bounty Board, the journal, notes, Side Quests and the rest,
+each at most once) sit in a grid laid out by the profile's saved
+:class:`~numbergoup.square.layout.Layout`; Unlock Mode moves, resizes, takes away and
+puts back them. The Bounty Board uses press-and-hold to complete, with
 rewards and a task menu. It also opens the Records window, the new-task dialog and Mini
 view. A game's page takes the panels' place until Back or Esc, and so does the routine
 survey (a new profile opens on it).

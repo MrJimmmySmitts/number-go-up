@@ -1,10 +1,12 @@
-"""The phone's Adventurer's Board, as plain data (no toolkit): its views, the week, the challenges.
+"""The phone's Bounty Board, as plain data (no toolkit): its lists, the week, the challenges.
 
-The board has the desktop's three views (:data:`~numbergoup.square.stored.BOARD_VIEWS`),
-shown as Daily, Weekly and Challenges. Daily is today's duties and daily tasks (from
-:class:`~numbergoup.pocket.today.Today`); this module reads the other two from a
-:class:`Book`: the week's duties not yet done, marked as the desktop marks them, and
-the day's challenges, the same set as the desktop's.
+The phone stacks the desktop's columns: the Main Quest or the challenges (two
+sides, :data:`SIDES`), then a list of Dailies or Weeklies (:data:`LISTS`). The
+dailies are today's duties and daily tasks (from
+:class:`~numbergoup.pocket.today.Today`); this module reads the rest from a
+:class:`Book`: the week's duties not yet done, marked as the desktop marks them,
+and the day's challenges, the same set as the desktop's. The mini window still
+shows the older three views (:data:`~numbergoup.square.stored.BOARD_VIEWS`).
 """
 
 from __future__ import annotations
@@ -20,12 +22,29 @@ from numbergoup.square.stored import BOARD_VIEWS
 DAILY, WEEKLY, CHALLENGES = BOARD_VIEWS
 VIEW_NAMES = dict(zip(BOARD_VIEWS, ("Daily", "Weekly", "Challenges"), strict=True))
 VIEW_SETTING = "phone.board.view"
-"""The phone's own view, so the desktop's boards keep theirs (settings stay on their device)."""
+"""The phone's own list, so the desktop keeps its own (settings stay on their device)."""
+LISTS = (DAILY, WEEKLY)
+LIST_NAMES = {DAILY: "Dailies", WEEKLY: "Weeklies"}
+QUEST = "quest"
+SIDES = (QUEST, CHALLENGES)
+SIDE_NAMES = {QUEST: "Quest", CHALLENGES: "Challenges"}
+SIDE_SETTING = "phone.board.side"
+"""What the phone shows above the list while there's a Main Quest: it, or the challenges."""
 
 
 def view_or_daily(stored: object) -> str:
     """Return ``stored`` if it names a view, else Daily (a stored setting is checked)."""
     return stored if isinstance(stored, str) and stored in BOARD_VIEWS else DAILY
+
+
+def list_or_daily(stored: object) -> str:
+    """Return ``stored`` if it names a list, else Dailies (the old Challenges view too)."""
+    return stored if isinstance(stored, str) and stored in LISTS else DAILY
+
+
+def side_or_quest(stored: object) -> str:
+    """Return ``stored`` if it names a side, else the Main Quest."""
+    return stored if isinstance(stored, str) and stored in SIDES else QUEST
 
 
 @dataclass(frozen=True)
@@ -41,7 +60,7 @@ class WeekDuty:
 
 @dataclass(frozen=True)
 class Board:
-    """The Weekly and Challenges views."""
+    """The Weeklies and the challenges."""
 
     week: list[WeekDuty]
     any_duties: bool
@@ -61,7 +80,7 @@ def duty_marks(day: date, today: date) -> tuple[str, str]:
 
 
 def board_of(book: Book) -> Board:
-    """Read the board's Weekly and Challenges views from ``book``."""
+    """Read the board's Weeklies and challenges from ``book``."""
     today = book.today()
     duties = book.tasks.weekly_duties()
     week = [

@@ -137,6 +137,11 @@ class QuestState:
         return next((step for step in self.steps if step.done is None), None)
 
     @property
+    def current_stage(self) -> Stage | None:
+        """Return the first stage with a step still to do, or ``None`` once it's finished."""
+        return next((stage for stage in self.stages if not stage.finished), None)
+
+    @property
     def xp(self) -> int:
         """Return the XP it has earned so far."""
         return quest_xp(self.stages)

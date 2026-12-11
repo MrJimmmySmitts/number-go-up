@@ -1,10 +1,11 @@
-"""The Town Square tab: level and XP, today's journal, quick add, and the Adventurer's Board.
+"""The Town Square tab: level and XP, today's journal, and the Bounty Board.
 
-The board has the desktop's Daily / Weekly / Challenges switch (the daily view
-starting with the Main Quest's next step, if there is one), and the phone
-remembers its view on its own. Tasks that can be done now are held to complete;
-a weekly duty due another day is shown with its badge, as on the desktop. Done
-today stays at the foot, with Undo.
+The board stacks the desktop's columns: the Main Quest's stage (with a switch
+to the challenges) or, with no Main Quest, the challenges; then a Dailies /
+Weeklies switch over the list, with boxes to add a task and to find one in the
+list. The phone remembers its own list and side. Tasks that can be done now are
+held to complete; a weekly duty due another day is shown with its badge, as on
+the desktop. Done today stays at the foot, with Undo.
 """
 
 from __future__ import annotations
@@ -14,24 +15,33 @@ from sketchkit.palette import Palette
 
 from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, TITLE_LARGE, TITLE_SMALL, roles
 from numbergoup.domain.progress import Outcome
+from numbergoup.domain.quest_board import QuestState
 from numbergoup.palette import rarity_colour
-from numbergoup.pocket.board import DAILY, WEEKLY, WeekDuty
+from numbergoup.pocket.board import (
+    CHALLENGES,
+    DAILY,
+    LIST_NAMES,
+    SIDE_NAMES,
+    WeekDuty,
+)
 from numbergoup.pocket.today import Today, TodayTask
 from numbergoup.pocket.words import (
     ADD_JOURNAL,
     ADD_TASK,
     ALL_DONE_DAILY,
     ALL_DONE_DUTIES,
+    FIND_TASK,
     NO_CHALLENGES,
     NO_DUTIES,
+    NOTHING_FOUND,
     outcome_text,
     summary_text,
 )
 from numbergoup.ui_mobile.views.board_view import (
     badge,
     badge_colour,
+    choice_switch,
     new_set_button,
-    view_switch,
     waiting_row,
 )
 from numbergoup.ui_mobile.views.emblems import stat_chips
@@ -40,6 +50,7 @@ from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.main_quest_card import main_quest_card
 
 TITLE = "Town Square"
+BOARD = "Bounty Board"
 
 
 class TownSquareScreen:
@@ -57,49 +68,68 @@ class TownSquareScreen:
             hint_text=ADD_TASK, dense=True, prefix_icon=ft.Icons.ADD,
             capitalization=ft.TextCapitalization.SENTENCES, on_submit=self._quick_add,
         )  # fmt: skip
+        self.find_field = ft.TextField(
+            hint_text=FIND_TASK, dense=True, prefix_icon=ft.Icons.SEARCH,
+            on_change=lambda _event: self.refresh(),
+        )  # fmt: skip
         self.control = self.list
 
     def refresh(self) -> None:
         """Redraw everything from the open profile."""
         companion = self.host.companion
         today = companion.today()
-        view = companion.board_view()
+        listed = companion.board_list()
         controls: list[ft.Control] = [
             self._character(today),
             self._journal(today),
+            _heading(BOARD, self.host.colours),
+            *self._quest_or_challenges(),
+            choice_switch(LIST_NAMES, listed, self._choose_list, "list"),
             self.add_field,
-            view_switch(view, self._choose),
+            self.find_field,
         ]
-        if view == DAILY:
-            controls += self._daily(today)
-        elif view == WEEKLY:
-            controls += self._weekly()
-        else:
-            controls += self._challenges()
+        controls += self._daily(today) if listed == DAILY else self._weekly()
         if today.done:
             controls.append(_heading("Done today", self.host.colours))
             controls += [self._done_row(item) for item in today.done]
         self.list.controls = controls
         self.host.page.update()
 
-    # ----- the board's views -----
+    # ----- the board -----
+
+    def _quest_or_challenges(self) -> list[ft.Control]:
+        """Return the Main Quest's card (with the switch), or the challenges."""
+        companion = self.host.companion
+        state: QuestState | None = companion.main_quest()
+        if state is None:
+            return self._challenges()
+        side = companion.board_side()
+        switch = choice_switch(SIDE_NAMES, side, self._choose_side, "side")
+        if side == CHALLENGES:
+            return [switch, *self._challenges()]
+        return [switch, main_quest_card(self.host, state, self.refresh)]
+
+    def _found(self, item: TodayTask) -> bool:
+        """Return whether ``item``'s title has every word typed in the find box."""
+        title = item.title.casefold()
+        return all(word in title for word in (self.find_field.value or "").casefold().split())
 
     def _daily(self, today: Today) -> list[ft.Control]:
-        card = main_quest_card(self.host, self.refresh)
-        controls: list[ft.Control] = [card] if card is not None else []
         if not today.duties and not today.daily:
-            return [*controls, self._note(ALL_DONE_DAILY)]
+            return [self._note(ALL_DONE_DAILY)]
+        controls: list[ft.Control] = []
         for heading, items in (("Duties today", today.duties), ("Daily", today.daily)):
-            if items:
+            if found := [item for item in items if self._found(item)]:
                 controls.append(_heading(heading, self.host.colours))
-                controls += [self._held(item) for item in items]
-        return controls
+                controls += [self._held(item) for item in found]
+        return controls or [self._note(NOTHING_FOUND)]
 
     def _weekly(self) -> list[ft.Control]:
         board = self.host.companion.board()
         if not board.week:
             return [self._note(ALL_DONE_DUTIES if board.any_duties else NO_DUTIES)]
-        return [self._duty(duty) for duty in board.week]
+        rows = [self._duty(duty) for duty in board.week if self._found(duty.task)]
+        return rows or [self._note(NOTHING_FOUND)]
 
     def _challenges(self) -> list[ft.Control]:
         board = self.host.companion.board()
@@ -204,8 +234,12 @@ class TownSquareScreen:
             self.host.sounds.stop()
         self.refresh()
 
-    def _choose(self, view: str) -> None:
-        self.host.companion.set_board_view(view)
+    def _choose_list(self, key: str) -> None:
+        self.host.companion.set_board_list(key)
+        self.refresh()
+
+    def _choose_side(self, side: str) -> None:
+        self.host.companion.set_board_side(side)
         self.refresh()
 
     def _new_set(self) -> None:

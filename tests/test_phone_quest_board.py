@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     import flet as ft
-    from phone_fakes import FakeHost, check, fire, texts, walk
+    from phone_fakes import FakeHost, check, find, fire, texts, walk
 
     from numbergoup.ui_mobile.views.quest_board_view import (
         ALL_QUESTS,
@@ -193,6 +193,16 @@ class QuestBoardTabTests(unittest.TestCase):
         fire(done.on_click)
         self.assertEqual(self.companion.quest(quest_id).done, 1)
         self.host.sounds.reward.assert_called()
+        self.assertIn("Order the credit reports", texts(square.control))
+        side = find(square.control, ft.SegmentedButton, data="side")
+        self.assertEqual(side.selected, ["quest"])
+        side.selected = ["challenges"]
+        fire(side.on_change)
+        self.assertNotIn("Order the credit reports", texts(square.control), "a peek instead")
+        self.assertEqual(self.companion.board_side(), "challenges")
+        side = find(square.control, ft.SegmentedButton, data="side")
+        side.selected = ["quest"]
+        fire(side.on_change)
         self.assertIn("Order the credit reports", texts(square.control))
         self.screen.show_quest(quest_id)
         fire(self.with_data("main").on_click)

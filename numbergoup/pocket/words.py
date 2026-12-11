@@ -14,6 +14,8 @@ NO_CHALLENGES = "No challenges left today. Deal a new set for more."
 NEW_SET = "New set"
 NEW_SET_TIP = "Deal a new set of today's challenges"
 ADD_TASK = "Add a task"
+FIND_TASK = "Find in the list"
+NOTHING_FOUND = "Nothing in the list has those words."
 ADD_JOURNAL = "Add to today's journal"
 
 

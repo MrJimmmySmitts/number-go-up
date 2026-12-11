@@ -31,10 +31,16 @@ from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.row_list import RowList
 from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.ui_qt.widgets.view_switch import ViewSwitch
-from numbergoup.wording.quest_board import MAIN_QUEST, milestone_text, share_text, step_xp
+from numbergoup.wording.quest_board import (
+    MAIN_QUEST,
+    milestone_text,
+    share_text,
+    stage_text,
+    step_xp,
+)
 
 if TYPE_CHECKING:
-    from numbergoup.domain.quest_board import QuestState, Stage, Step
+    from numbergoup.domain.quest_board import QuestState, Step
     from numbergoup.ui_qt.host import BoardHost
 
 QUEST, CHALLENGES = "quest", "challenges"
@@ -46,11 +52,6 @@ SIDE_TIPS = {
 BAR_STEPS = 1000
 ALL_DONE = "Every challenge done today.\nA new set comes at midnight."
 NONE_YET = "No challenges today.\nAdd a few tasks and some will be picked."
-
-
-def current_stage(state: QuestState) -> Stage | None:
-    """Return the first stage with a step still to do, or ``None`` once it's finished."""
-    return next((stage for stage in state.stages if not stage.finished), None)
 
 
 class StepRow(QFrame):
@@ -189,15 +190,13 @@ class QuestColumn(QWidget):
         self.quest_title.setText(f"{MAIN_QUEST.upper()} · {state.quest.title}  ›")
         self.bar.setValue(round(state.fraction * BAR_STEPS))
         self.bar.setToolTip(share_text(state))
-        stage = current_stage(state)
+        stage = state.current_stage
         if stage is None:
             self.stage_label.setText(f"{share_text(state)}  ·  every step done")
             self.steps.show_rows([])
             return
         open_steps = [step for step in stage.steps if step.done is None]
-        done = len(stage.steps) - len(open_steps)
-        name = stage.name or "The quest"
-        self.stage_label.setText(f"{name}  ·  {done} of {len(stage.steps)} done")
+        self.stage_label.setText(stage_text(stage))
         self.steps.show_rows([StepRow(self, step) for step in open_steps])
 
     def _show_challenges(self) -> None:

@@ -31,9 +31,15 @@ from numbergoup.domain.skills import DEFAULT_SKILL
 from numbergoup.pocket.board import (
     CHALLENGES,
     DAILY,
+    LISTS,
+    QUEST,
+    SIDE_SETTING,
+    SIDES,
     VIEW_SETTING,
     WEEKLY,
     duty_marks,
+    list_or_daily,
+    side_or_quest,
     view_or_daily,
 )
 from numbergoup.service.book import Book
@@ -104,6 +110,11 @@ class DutyMarksTests(unittest.TestCase):
         for hostile in (None, 3, "", "weekly'; DROP TABLE tasks;--", ["daily"], "x" * 10_000):
             with self.subTest(hostile=hostile):
                 self.assertEqual(view_or_daily(hostile), DAILY)
+                self.assertEqual(list_or_daily(hostile), DAILY)
+                self.assertEqual(side_or_quest(hostile), QUEST)
+        self.assertEqual([list_or_daily(key) for key in LISTS], list(LISTS))
+        self.assertEqual(list_or_daily(CHALLENGES), DAILY, "the old view reads as the dailies")
+        self.assertEqual([side_or_quest(side) for side in SIDES], list(SIDES))
 
 
 class CompanionBoardTests(BoardTestCase):
@@ -140,17 +151,24 @@ class CompanionBoardTests(BoardTestCase):
         done = [i.task_id for i in self.companion.today().done]
         self.assertEqual(done.count(challenge.task_id), 1)
 
-    def test_the_view_is_the_phones_own(self) -> None:
-        self.assertEqual(self.companion.board_view(), DAILY, "at first")
-        self.companion.set_board_view(WEEKLY)
-        self.assertEqual(self.companion.board_view(), WEEKLY)
-        self.assertFalse(is_shared(VIEW_SETTING), "the desktop's boards keep their own")
+    def test_the_list_and_side_are_the_phones_own(self) -> None:
+        self.assertEqual(self.companion.board_list(), DAILY, "at first")
+        self.assertEqual(self.companion.board_side(), QUEST)
+        self.companion.set_board_list(WEEKLY)
+        self.companion.set_board_side(CHALLENGES)
+        self.assertEqual(self.companion.board_list(), WEEKLY)
+        self.assertEqual(self.companion.board_side(), CHALLENGES)
+        self.assertFalse(is_shared(VIEW_SETTING) or is_shared(SIDE_SETTING), "the phone's own")
         self.assertEqual(self.changes, 0, "nothing to sync")
-        self.companion.set_board_view("nonsense")
-        self.assertEqual(self.companion.board_view(), DAILY)
+        self.companion.set_board_list("nonsense")
+        self.companion.set_board_side("nonsense")
+        self.assertEqual(self.companion.board_list(), DAILY)
+        self.assertEqual(self.companion.board_side(), QUEST)
         with self.on_the_computer() as book:
             book.set_setting(VIEW_SETTING, {"view": "challenges"})  # damaged
-        self.assertEqual(self.companion.board_view(), DAILY)
+            book.set_setting(SIDE_SETTING, "'; DROP TABLE settings; --")
+        self.assertEqual(self.companion.board_list(), DAILY)
+        self.assertEqual(self.companion.board_side(), QUEST)
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
@@ -163,31 +181,61 @@ class BoardScreenTests(BoardTestCase):
         self.square = TownSquareScreen(self.host)
         self.square.refresh()
 
-    def choose(self, view: str) -> None:
-        switch = find(self.square.control, ft.SegmentedButton)
-        switch.selected = [view]
+    def switch(self, name: str) -> ft.SegmentedButton:
+        return find(self.square.control, ft.SegmentedButton, data=name)
+
+    def choose(self, name: str, key: str) -> None:
+        switch = self.switch(name)
+        switch.selected = [key]
         fire(switch.on_change)
 
-    def test_the_switch_starts_on_daily_and_remembers(self) -> None:
-        switch = find(self.square.control, ft.SegmentedButton)
+    def test_the_board_stacks_challenges_then_the_dailies(self) -> None:
+        shown = texts(self.square.control)
+        self.assertIn("Bounty Board", shown)
+        for item in self.companion.board().challenges:
+            self.assertIn(item.title, shown)
+        with self.assertRaises(AssertionError):
+            self.switch("side")  # no Main Quest: the challenges only
+        switch = self.switch("list")
         self.assertEqual(switch.selected, [DAILY])
-        labels = [segment.label for segment in switch.segments]
-        self.assertEqual(labels, ["Daily", "Weekly", "Challenges"])
-        self.assertIn("Daily", texts(self.square.control))
-        self.choose(CHALLENGES)
+        self.assertEqual([segment.label for segment in switch.segments], ["Dailies", "Weeklies"])
+        self.choose("list", WEEKLY)
         from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 
         again = TownSquareScreen(self.host)
         again.refresh()
-        self.assertEqual(find(again.control, ft.SegmentedButton).selected, [CHALLENGES])
+        self.assertEqual(find(again.control, ft.SegmentedButton, data="list").selected, [WEEKLY])
+        check(again.control)
+
+    def test_the_find_box_narrows_the_list(self) -> None:
+        today = self.companion.today()
+        title = (today.daily or today.duties)[0].title
+        self.square.find_field.value = title.upper()
+        fire(self.square.find_field.on_change)
+        held = [n for n in walk(self.square.control) if isinstance(n, ft.GestureDetector)]
+        challenges = len(self.companion.board().challenges)
+        self.assertGreaterEqual(len(held) - challenges, 1)
+        self.assertLess(len(held) - challenges, len(today.daily) + len(today.duties))
+        self.square.find_field.value = "zzqx juggling"
+        fire(self.square.find_field.on_change)
+        from numbergoup.pocket.words import NOTHING_FOUND
+
+        self.assertIn(NOTHING_FOUND, texts(self.square.control))
+        self.choose("list", WEEKLY)
+        self.assertIn(NOTHING_FOUND, texts(self.square.control))
+        self.square.find_field.value = "mow"
+        fire(self.square.find_field.on_change)
+        self.assertIn("Mow", texts(self.square.control))
+        self.assertNotIn("Bins out", texts(self.square.control))
 
     def test_weekly_holds_only_todays(self) -> None:
-        self.choose(WEEKLY)
+        self.choose("list", WEEKLY)
         shown = texts(self.square.control)
         for badge in ("TODAY", "SAT", "MISSED MON"):
             self.assertIn(badge, shown)
         held = [n for n in walk(self.square.control) if isinstance(n, ft.GestureDetector)]
-        self.assertEqual(len(held), 1, "only today's duty is held")
+        challenges = len(self.companion.board().challenges)
+        self.assertEqual(len(held) - challenges, 1, "only today's duty is held")
         waiting = [
             n for n in walk(self.square.control) if isinstance(n, ft.Container) and n.on_click
         ]
@@ -199,7 +247,7 @@ class BoardScreenTests(BoardTestCase):
     def test_weekly_with_nothing_waiting_or_no_duties(self) -> None:
         from numbergoup.pocket.words import ALL_DONE_DUTIES, NO_DUTIES
 
-        self.choose(WEEKLY)
+        self.choose("list", WEEKLY)
         with self.on_the_computer() as book:
             for duty in book.tasks.weekly_duties():
                 book.tasks.set_schedule(duty.task.id, weekday_bit(TODAY))
@@ -216,7 +264,6 @@ class BoardScreenTests(BoardTestCase):
     def test_challenges_held_and_a_new_set(self) -> None:
         from numbergoup.pocket.words import NEW_SET, NO_CHALLENGES
 
-        self.choose(CHALLENGES)
         shown = texts(self.square.control)
         for item in self.companion.board().challenges:
             self.assertIn(item.title, shown)

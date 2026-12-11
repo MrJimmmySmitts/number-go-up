@@ -148,12 +148,13 @@ later, on the same Wi-Fi:
 - **Screens (`ui_mobile/views/`):** `login_view` (a welcome screen with no profiles, else
   the password), `link_view` (type the code; the computer's address if it can't be found),
   `square_view` (the Town Square: level and XP, today's journal with a line to add to it,
-  quick add, and the Adventurer's Board with the desktop's Daily / Weekly / Challenges
-  switch: today's duties and daily tasks, the week's duties marked Today, their day or
-  Missed, or today's challenges with New set; tasks that can be done now are pressed and
-  held, each with its XP and coin; what's done today stays at the foot with Undo; the
-  phone keeps its own view), `board_view` (the switch, badges and a duty due another
-  day), `calendar_view` (the Calendar: Coming up, the next two weeks' events and day notes by
+  and the Bounty Board, its desktop columns stacked: the Main Quest's stage with Done on
+  each step (and a switch to the challenges), or today's challenges with New set; then a
+  Dailies / Weeklies switch, quick add and a box to find in the list: today's duties and
+  daily tasks, or the week's duties marked Today, their day or Missed; tasks that can be
+  done now are pressed and held, each with its XP and coin; what's done today stays at
+  the foot with Undo; the phone keeps its own list and side), `board_view` (the
+  switches, badges and a duty due another day), `calendar_view` (the Calendar: Coming up, the next two weeks' events and day notes by
   day, or the month, a grid of days with dots, whose picked day lists and adds events and
   notes, each tapped to change or delete, and its duties and tasks done; `calendar_month`,
   `event_form`), `budget_view` (the Coffers: Goals, a card each with + Add, New goal, and the
@@ -173,8 +174,8 @@ later, on the same Wi-Fi:
   tested without Flet.
 - **Finding the computer to sync:** a broadcast first, then the last address that worked (kept
   in the device-only setting `sync.computer`, first set from pairing).
-- **Not yet:** notes and boards beyond the Adventurer's Board (they sync and keep, but the
-  phone doesn't show them yet). The Calendar and Coffers came to the phone on 2026-12-10, with
+- **Not yet:** notes (they sync and keep, but the phone doesn't show them yet) and the
+  routine survey, so the Bounty Board's tools on the phone are quick add and find. The Calendar and Coffers came to the phone on 2026-12-10, with
   everything the desktop's panels do (the companion's `diary` and `purse` parts).
 - **Tried on the emulator (2026-12-03):** pairing by typing the code (with the address, as an
   emulator can't hear the computer's broadcasts), unlocking, press and hold, a journal line,

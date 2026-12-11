@@ -1,7 +1,7 @@
 """The everyday screens' actions: the Town Square and its board, Records, the journal, sound.
 
 :class:`Everyday` is the part of the companion the Town Square and Records screens
-and the top bar's sound button use: what they show, the board's view and a new set
+and the top bar's sound button use: what they show, the board's list and side, a new set
 of challenges, completing and undoing tasks, adding one or a journal bullet, and the
 open profile's sound setting.
 """
@@ -11,7 +11,14 @@ from __future__ import annotations
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
-from numbergoup.pocket.board import VIEW_SETTING, Board, board_of, view_or_daily
+from numbergoup.pocket.board import (
+    SIDE_SETTING,
+    VIEW_SETTING,
+    Board,
+    board_of,
+    list_or_daily,
+    side_or_quest,
+)
 from numbergoup.pocket.today import Today, records_of, today_of
 from numbergoup.service.book import Book
 from numbergoup.sound import MAX_VOLUME, clamp_volume
@@ -70,13 +77,21 @@ class Everyday(OpenProfile):
         """Return the board's Weekly and Challenges views."""
         return self._with_book(board_of)
 
-    def board_view(self) -> str:
-        """Return the board's view on this phone (one of ``BOARD_VIEWS``), at first Daily."""
-        return self._with_book(lambda book: view_or_daily(book.setting(VIEW_SETTING, None)))
+    def board_list(self) -> str:
+        """Return the board's list on this phone (one of ``LISTS``), at first the Dailies."""
+        return self._with_book(lambda book: list_or_daily(book.setting(VIEW_SETTING, None)))
 
-    def set_board_view(self, view: str) -> None:
-        """Remember ``view`` as the board's view on this phone (anything else reads as Daily)."""
-        self._with_book(lambda book: book.set_setting(VIEW_SETTING, view_or_daily(view)))
+    def set_board_list(self, key: str) -> None:
+        """Remember ``key`` as the board's list on this phone (anything else: the Dailies)."""
+        self._with_book(lambda book: book.set_setting(VIEW_SETTING, list_or_daily(key)))
+
+    def board_side(self) -> str:
+        """Return what shows above the list while there's a Main Quest (one of ``SIDES``)."""
+        return self._with_book(lambda book: side_or_quest(book.setting(SIDE_SETTING, None)))
+
+    def set_board_side(self, side: str) -> None:
+        """Remember ``side`` above the list on this phone (anything else: the Main Quest)."""
+        self._with_book(lambda book: book.set_setting(SIDE_SETTING, side_or_quest(side)))
 
     def new_challenges(self) -> None:
         """Deal a new set of today's challenges (the computer deals the same set)."""

@@ -66,6 +66,15 @@ class QuestRulesTests(unittest.TestCase):
         self.assertEqual([(s.name, [x.id for x in s.steps]) for s in stages],
                          [("A", [1, 4]), ("B", [2, 3])])  # fmt: skip
 
+    def test_the_current_stage_is_the_first_with_a_step_to_do(self) -> None:
+        quest = Quest(0, "q", "q", "")
+        steps = [step(1, "A", 1, THURSDAY), step(2, "B", 2), step(3, "C", 3)]
+        current = QuestState(quest, group_steps(steps)).current_stage
+        self.assertEqual(current.name if current else None, "B")
+        done = [step(1, "A", 1, THURSDAY), step(2, "B", 2, THURSDAY)]
+        self.assertIsNone(QuestState(quest, group_steps(done)).current_stage, "finished")
+        self.assertIsNone(QuestState(quest, ()).current_stage, "no steps yet")
+
     def test_xp_for_steps_finished_stages_and_the_whole_quest(self) -> None:
         stages = group_steps([step(1, "A", 1, THURSDAY), step(2, "B", 2)])
         self.assertEqual(quest_xp(stages), STEP_XP + STAGE_BONUS)
