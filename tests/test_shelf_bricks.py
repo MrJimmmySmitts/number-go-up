@@ -1,4 +1,4 @@
-"""Tests for Brick Breaker on the shelf: The Forge, with the app's level, cosmetics and prizes.
+"""Tests for The Forge on the shelf (once Brick Breaker): the app's level, cosmetics, prizes.
 
 The forge's own rules and drawing are tested in the-forge; these test what the
 app brings to it.
@@ -114,6 +114,11 @@ class SpecTests(unittest.TestCase):
         self.assertIs(SPEC.draw, FORGE_SPEC.draw)
         self.assertEqual(SPEC.controls, FORGE_SPEC.controls)
         self.assertEqual(CLASSIC, variants.CLASSIC, "the classic's key is the app's")
+
+    def test_it_is_called_the_forge_but_keeps_the_old_key(self) -> None:
+        self.assertEqual(SPEC.name, "The Forge")
+        self.assertEqual(SPEC.key, "bricks", "the scores and prizes noted before stay its")
+        self.assertNotIn("brick", Cabinet.BRICKS.blurb.lower())
 
     def test_the_help_speaks_of_the_character_not_the_forges_own_levels(self) -> None:
         help_text = " ".join(SPEC.touch_help)

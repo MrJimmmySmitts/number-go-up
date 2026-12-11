@@ -1,4 +1,4 @@
-"""Tests for Brick Breaker's page: the mouse, serving, losing balls and the best score."""
+"""Tests for The Forge's page: the mouse, serving, losing balls and the best score."""
 
 from __future__ import annotations
 

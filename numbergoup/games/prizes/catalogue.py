@@ -143,7 +143,7 @@ CATALOGUE = tuple(
     for cabinet, items in ((Cabinet.SNAKE, _SNAKE), (Cabinet.BRICKS, _BRICKS))
     for slot, key, name, rarity, colour in items
 )
-"""Every cosmetic, by game: Snake's and Brick Breaker's so far."""
+"""Every cosmetic, by game: Expeditions' and The Forge's so far."""
 BY_KEY = {cosmetic.key: cosmetic for cosmetic in CATALOGUE}
 
 

@@ -11,7 +11,7 @@ from numbergoup.service.arcade import Finished
 GAME_ICONS = {
     Cabinet.SNAKE: "🧭",
     Cabinet.MINES: "🔐",
-    Cabinet.BRICKS: "🧱",
+    Cabinet.BRICKS: "⚒️",
     Cabinet.PINBALL: "⚔️",
     Cabinet.SHED: "🪴",
     Cabinet.STORE: "🔮",

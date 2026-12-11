@@ -1,8 +1,8 @@
-"""Brick Breaker's spec: The Forge (its own game, imported), in the app's cabinet (no toolkit).
+"""The Forge's spec: its own game, imported, in the app's cabinet (no toolkit).
 
 The rules, the drawing, the keys and the touches are The Forge's
-(:data:`theforge.spec.SPEC`); the app keeps Brick Breaker's cabinet (its key,
-name and icon, so the scores noted before stay its), and brings its own
+(:data:`theforge.spec.SPEC`); the app keeps the cabinet that was Brick Breaker's
+(its key, so the scores noted before stay its), and brings its own
 smith: the character's level, rather than the forge's own progress, and the
 cosmetics worn as the trim. A blade Fine or better earns a prize box.
 """
@@ -28,7 +28,7 @@ from numbergoup.shelf.named import named
 
 
 def trim_of(worn: Mapping[Slot, Cosmetic]) -> Trim:
-    """Return the forge's trim: the colour of each of Brick Breaker's cosmetics worn."""
+    """Return the forge's trim: the colour of each of The Forge's cosmetics worn."""
 
     def colour(slot: Slot) -> str | None:
         return worn[slot].colour if slot in worn else None
@@ -73,4 +73,4 @@ SPEC: GameSpec[Bricks | Forge] = replace(
     prizes=fine_blades,
     touch_help=TOUCH_HELP,
 )
-"""The Forge as Brick Breaker: a box for each blade Fine or better."""
+"""The Forge in its cabinet (once Brick Breaker's): a box for each blade Fine or better."""
