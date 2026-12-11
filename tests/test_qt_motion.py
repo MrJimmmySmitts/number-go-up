@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+    from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
     from PySide6.QtGui import QColor, QEnterEvent, QMouseEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMenu, QWidget
@@ -270,10 +270,15 @@ class TransitionTests(unittest.TestCase):
             assert cover is not None
         self.assertEqual(cover.geometry(), self.page.rect(), "it covers the page at first")
         self.assertTrue(cover.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents))
-        self.assertTrue(self.wait_until(lambda: cover.x() < 0), "slides left")
+        # Watch it as it goes: on a busy machine the slide can end (and the cover be
+        # deleted) before a later look would see it.
+        moved: list[int] = []
+        watcher = MoveWatcher(moved)
+        cover.installEventFilter(watcher)
         gone: list[bool] = []
         cover.destroyed.connect(lambda: gone.append(True))
         self.assertTrue(self.wait_until(lambda: (QApplication.sendPostedEvents(), gone)[1]))
+        self.assertTrue(moved and min(moved) < 0, "slides left")
 
     def test_at_reduced_the_old_look_fades_without_moving(self) -> None:
         motion.set_level(Motion.REDUCED)
@@ -378,6 +383,23 @@ class AnimationSettingTests(unittest.TestCase):
         with mock.patch.object(motion, "system_default", return_value=Motion.FULL):
             self.window()
             self.assertIs(motion.level(), Motion.FULL)
+
+
+if "PySide6" in sys.modules:
+
+    class MoveWatcher(QObject):
+        """Write down where a widget moves to, as it moves."""
+
+        def __init__(self, moved: list[int]) -> None:
+            """Add each new x position to ``moved``."""
+            super().__init__()
+            self._moved = moved
+
+        def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+            """Note a move; never stop the event."""
+            if event.type() == QEvent.Type.Move and isinstance(watched, QWidget):
+                self._moved.append(watched.x())
+            return False
 
 
 if __name__ == "__main__":
