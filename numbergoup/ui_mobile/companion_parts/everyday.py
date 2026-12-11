@@ -11,11 +11,11 @@ from __future__ import annotations
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
+from numbergoup.pocket.board import VIEW_SETTING, Board, board_of, view_or_daily
+from numbergoup.pocket.today import Today, records_of, today_of
 from numbergoup.service.book import Book
 from numbergoup.sound import MAX_VOLUME, clamp_volume
-from numbergoup.ui_mobile.board import VIEW_SETTING, Board, board_of, view_or_daily
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
-from numbergoup.ui_mobile.today import Today, records_of, today_of
 
 SOUND_SETTING = "sound"  # as on the desktop
 VOLUME_SETTING = "sound.volume"

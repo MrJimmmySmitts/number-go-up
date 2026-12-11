@@ -2,7 +2,7 @@
 
 The board has the desktop's three views (:data:`~numbergoup.square.stored.BOARD_VIEWS`),
 shown as Daily, Weekly and Challenges. Daily is today's duties and daily tasks (from
-:class:`~numbergoup.ui_mobile.today.Today`); this module reads the other two from a
+:class:`~numbergoup.pocket.today.Today`); this module reads the other two from a
 :class:`Book`: the week's duties not yet done, marked as the desktop marks them, and
 the day's challenges, the same set as the desktop's.
 """
@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from datetime import date
 
 from numbergoup.domain.schedule import WEEKDAY_NAMES
+from numbergoup.pocket.today import TodayTask, item_of
 from numbergoup.service.book import Book
 from numbergoup.square.stored import BOARD_VIEWS
-from numbergoup.ui_mobile.today import TodayTask, item_of
 
 DAILY, WEEKLY, CHALLENGES = BOARD_VIEWS
 VIEW_NAMES = dict(zip(BOARD_VIEWS, ("Daily", "Weekly", "Challenges"), strict=True))

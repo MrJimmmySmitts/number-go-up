@@ -33,6 +33,7 @@ from sealbox.keys import ScryptCost
 from numbergoup.domain.budget import Flow
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
+from numbergoup.pocket.today import TodayTask, records_of, today_of
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
@@ -43,7 +44,6 @@ from numbergoup.ui_mobile.companion import Companion
 from numbergoup.ui_mobile.companion_parts.linking import parse_address
 from numbergoup.ui_mobile.companion_parts.open_profile import COMPUTER_SETTING
 from numbergoup.ui_mobile.paths import OVERRIDE_VARIABLE, phone_data_dir
-from numbergoup.ui_mobile.today import TodayTask, records_of, today_of
 
 TODAY = date(2026, 12, 3)
 PASSWORD = "correct horse battery"  # a test profile's password
@@ -366,10 +366,10 @@ class ScreenTests(unittest.TestCase):
 
     def test_messages(self) -> None:
         from numbergoup.domain.progress import Outcome
+        from numbergoup.pocket.words import outcome_text, subtitle
         from numbergoup.sync.session import SyncResult
         from numbergoup.ui_mobile.views.app_parts.syncing import sync_text
-        from numbergoup.ui_mobile.views.hold import hold_row, subtitle
-        from numbergoup.ui_mobile.views.square_view import outcome_text
+        from numbergoup.ui_mobile.views.hold import hold_row
 
         item = TodayTask(1, "Run", Rarity.RARE, 40, 3, False)
         self.assertEqual(subtitle(item), "Rare  ·  +40 XP  ·  🪙 6  ·  ▲ 3")

@@ -31,6 +31,7 @@ from numbergoup.domain.corner import Corner
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.palette import Background, Highlight
+from numbergoup.pocket.today import today_of
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 
@@ -182,7 +183,7 @@ class QtWindowTests(unittest.TestCase):
         self.assertTrue(self.book.tasks.find("Feed the fish"))
         self.assertEqual(mini.quick_add.text(), "")
 
-    def test_mini_controls_are_remembered_and_closing_returns(self) -> None:
+    def test_mini_controls_are_remembered_and_full_view_returns(self) -> None:
         self.window.open_mini()
         mini = present(self.window.mini)
         start = mini.corner
@@ -191,11 +192,54 @@ class QtWindowTests(unittest.TestCase):
         self.assertIsInstance(Corner(self.book.setting("mini.corner", None)), Corner)
         mini.toggle_on_top()
         self.assertFalse(self.book.setting("mini.on_top", None))
-        mini.close()
+        mini.full.click()
         self.settle()
         self.assertIsNone(self.window.mini)
         self.assertTrue(self.window.isVisible())
         self.assertRegex(self.book.setting("mini.size", ""), r"^\d+x\d+$")
+
+    def test_closing_the_mini_window_quits(self) -> None:
+        self.window.open_mini()
+        mini = present(self.window.mini)
+        with mock.patch.object(self.window, "close") as closed:
+            mini.close()
+            self.settle()
+        closed.assert_called_once_with()
+        self.assertIsNone(self.window.mini)
+        self.assertRegex(self.book.setting("mini.size", ""), r"^\d+x\d+$")
+
+    def test_mini_views_are_the_phones_and_remembered(self) -> None:
+        self.window.open_mini()
+        mini = present(self.window.mini)
+        self.assertEqual(mini.view(), "daily")
+        self.assertTrue(mini.rows(), "daily tasks are listed")
+        mini.choose("challenges")
+        self.assertEqual(self.book.setting("mini.board.view", None), "challenges")
+        challenges = {state.task.title for state in self.book.challenges.today()}
+        self.assertEqual({row.task.title for row in mini.rows()}, challenges)
+        mini.new_set()
+        self.assertIn("challenges", mini.status.text())
+        mini.choose("duties")
+        self.assertEqual(mini.view(), "duties", "Weekly")
+        mini.choose("nonsense")
+        self.assertEqual(mini.view(), "daily", "anything else is Daily")
+
+    def test_mini_adds_to_the_journal_and_undoes(self) -> None:
+        self.log("Make the bed")
+        self.window.open_mini()
+        mini = present(self.window.mini)
+        QTest.keyClicks(mini.journal_field, "Slept well")
+        mini.add_journal()
+        texts = [entry.text for entry in self.book.journal.entries_on(self.book.today())]
+        self.assertEqual(texts, ["Slept well"])
+        self.assertEqual(mini.journal_field.text(), "")
+        mini.journal_field.setText("   ")
+        mini.add_journal()
+        self.assertEqual(len(self.book.journal.entries_on(self.book.today())), 1)
+        done = [item for item in today_of(self.book).done if item.title == "Make the bed"]
+        mini.undo(done[0])
+        self.settle()
+        self.assertFalse(self.book.tasks.find("Make the bed")[0].done_today)
 
 
 if __name__ == "__main__":

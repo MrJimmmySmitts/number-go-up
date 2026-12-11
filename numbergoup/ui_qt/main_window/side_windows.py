@@ -57,6 +57,10 @@ class SideWindows:
         def raise_(self) -> None:
             """Bring the window to the front (Qt)."""
 
+        def close(self) -> bool:
+            """Close the window (Qt)."""
+            raise NotImplementedError
+
     # ----- Records -----
 
     @property
@@ -99,6 +103,14 @@ class SideWindows:
         self.showMaximized()
         self.raise_()
         self.refresh(animate=False)
+
+    def quit_from_mini(self) -> None:
+        """Quit from the mini window: keep its size, then close the full window too."""
+        mini = self._mini.take()
+        if mini is not None:
+            self.call(self.book.set_setting, "mini.size", mini.size_text())
+            mini.deleteLater()
+        self.close()
 
     # ----- "Link a phone" -----
 

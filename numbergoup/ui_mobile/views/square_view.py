@@ -14,12 +14,19 @@ from sketchkit.palette import Palette
 from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, TITLE_LARGE, TITLE_SMALL, roles
 from numbergoup.domain.progress import Outcome
 from numbergoup.palette import rarity_colour
-from numbergoup.ui_mobile.board import DAILY, WEEKLY, WeekDuty
-from numbergoup.ui_mobile.today import Today, TodayTask
-from numbergoup.ui_mobile.views.board_view import (
+from numbergoup.pocket.board import DAILY, WEEKLY, WeekDuty
+from numbergoup.pocket.today import Today, TodayTask
+from numbergoup.pocket.words import (
+    ADD_JOURNAL,
+    ADD_TASK,
+    ALL_DONE_DAILY,
     ALL_DONE_DUTIES,
     NO_CHALLENGES,
     NO_DUTIES,
+    outcome_text,
+    summary_text,
+)
+from numbergoup.ui_mobile.views.board_view import (
     badge,
     badge_colour,
     new_set_button,
@@ -29,30 +36,8 @@ from numbergoup.ui_mobile.views.board_view import (
 from numbergoup.ui_mobile.views.emblems import stat_chips
 from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
-from numbergoup.wording.coin import coin_text
 
 TITLE = "Town Square"
-ALL_DONE_DAILY = "Everything's done for today."
-
-
-def outcome_text(item: TodayTask, outcome: Outcome) -> str:
-    """Return the message after completing a task, such as ``Run: +40 XP · +🪙 4``."""
-    message = f"{item.title}: +{outcome.xp} XP"
-    if outcome.coin:
-        message += f"  ·  +{coin_text(outcome.coin)}"
-    if outcome.character_level_up:
-        message += f"  ·  Level {outcome.character_level_up}!"
-    return message
-
-
-def summary_text(today: Today) -> str:
-    """Return the line under the level bar."""
-    parts = [f"{today.into:,} / {today.needed:,} XP"]
-    if today.done_count or today.xp_today:
-        parts.append(f"{today.done_count} done today, +{today.xp_today:,} XP")
-    if today.streak:
-        parts.append(f"▲ {today.streak}-day streak")
-    return "  ·  ".join(parts)
 
 
 class TownSquareScreen:
@@ -63,11 +48,11 @@ class TownSquareScreen:
         self.host = host
         self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
         self.journal_field = ft.TextField(
-            hint_text="Add to today's journal", dense=True,
+            hint_text=ADD_JOURNAL, dense=True,
             capitalization=ft.TextCapitalization.SENTENCES, on_submit=self._add_journal,
         )  # fmt: skip
         self.add_field = ft.TextField(
-            hint_text="Add a task", dense=True, prefix_icon=ft.Icons.ADD,
+            hint_text=ADD_TASK, dense=True, prefix_icon=ft.Icons.ADD,
             capitalization=ft.TextCapitalization.SENTENCES, on_submit=self._quick_add,
         )  # fmt: skip
         self.control = self.list

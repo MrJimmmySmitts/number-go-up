@@ -1,4 +1,15 @@
-"""The small always-on-top window (Qt): today's remaining tasks, hold to complete, quick add."""
+"""The mini window (Qt): the phone's Town Square on the desktop, plus a way back to full view.
+
+The mini window and the phone show the same screen, read from the same data
+(:mod:`numbergoup.pocket`), so what works on one works the same on the other: a top
+bar with the profile and its coin, the character (level, XP bar, today, the stats),
+today's journal with a box to add to it, a box to add a task, the board's Daily /
+Weekly / Challenges switch, rows held to complete, and Done today with Undo.
+
+What the phone doesn't need: **Full view**, back to the full window; and, under ⋮,
+pinning on top and the corner of the screen it sits in. Its close button quits the
+app, like the full window's.
+"""
 
 from __future__ import annotations
 
@@ -7,41 +18,74 @@ import re
 from typing import TYPE_CHECKING, TypeVar
 
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer
-from PySide6.QtGui import QCloseEvent, QEnterEvent, QGuiApplication, QMouseEvent
+from PySide6.QtGui import QCloseEvent, QGuiApplication
 from PySide6.QtWidgets import (
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMenu,
+    QProgressBar,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
-from numbergoup.design import CORNER_S, SPACE_M, SPACE_S, SPACE_XS
+from numbergoup.design import (
+    CORNER_L,
+    CORNER_M,
+    SPACE_M,
+    SPACE_S,
+    SPACE_XS,
+    TITLE_LARGE,
+    TITLE_SMALL,
+    roles,
+)
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.corner import Corner
-from numbergoup.domain.progress import character_title
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
-from numbergoup.domain.tasks import TaskState
-from numbergoup.games.coin import coin_for
-from numbergoup.palette import rarity_colour
+from numbergoup.domain.skills import DEFAULT_SKILL, Skill, suggest_skills
+from numbergoup.palette import rarity_colour, stat_colour
+from numbergoup.pocket.board import DAILY, WEEKLY, board_of, view_or_daily
+from numbergoup.pocket.today import Today, TodayTask, today_of
+from numbergoup.pocket.words import (
+    ADD_JOURNAL,
+    ADD_TASK,
+    ALL_DONE_DAILY,
+    ALL_DONE_DUTIES,
+    NEW_SET,
+    NEW_SET_TIP,
+    NO_CHALLENGES,
+    NO_DUTIES,
+    summary_text,
+)
+from numbergoup.ui_qt.character import CHARACTER_NAME, DEFAULT_NAME
+from numbergoup.ui_qt.gallery.adventurers import ViewSwitch
 from numbergoup.ui_qt.style import set_kind, stylesheet
-from numbergoup.ui_qt.widgets.glide_bar import GlideBar
-from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
+from numbergoup.ui_qt.widgets.emblem_view import EmblemView
+from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.windows.mini_rows import MiniRow, badge, done_row, waiting_row
 from numbergoup.wording.coin import coin_text
 
 if TYPE_CHECKING:
+    from numbergoup.domain.tasks import TaskState
+    from numbergoup.pocket.board import WeekDuty
     from numbergoup.ui_qt.host import MiniHost
 
-DEFAULT_SIZE = QSize(330, 560)
+DEFAULT_SIZE = QSize(380, 720)
+"""About a phone's shape."""
 MARGIN = 12
 STATUS_MS = 6000
 SIZE_SETTING = "mini.size"
 ON_TOP_SETTING = "mini.on_top"
 CORNER_SETTING = "mini.corner"
+VIEW_SETTING = "mini.board.view"
+"""The mini window's own board view, as the phone keeps its own."""
+FULL_VIEW = "⤢ Full view"
+STATS_A_ROW = 3
 W = TypeVar("W", bound=QWidget)
 
 
@@ -51,72 +95,8 @@ def named(widget: W, name: str) -> W:
     return widget
 
 
-class MiniRow(QFrame):
-    """A compact task row; hold it to complete the task."""
-
-    def __init__(self, host: MiniHost, state: TaskState) -> None:
-        """Build the row for ``state``."""
-        super().__init__()
-        palette = host.colours
-        self.host = host
-        self.state = state
-        self.task = state.task
-        self.locked: str | None = None
-        colour = rarity_colour(self.task.rarity, palette)
-        self.setObjectName("miniRow")
-        self.setStyleSheet(
-            f"QFrame#miniRow {{ background: transparent; border-radius: {CORNER_S}px; }}"
-            f" QFrame#miniRow:hover {{ background: {palette.hover}; }}"
-        )
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        row = QHBoxLayout(self)
-        row.setContentsMargins(SPACE_S, SPACE_XS, SPACE_S, SPACE_XS)
-        row.setSpacing(SPACE_S)
-        self.orb = HoldOrb(palette, colour, size=20)
-        row.addWidget(self.orb, alignment=Qt.AlignmentFlag.AlignTop)
-        column = QVBoxLayout()
-        column.setSpacing(0)
-        title = QLabel(self.task.title)
-        title.setWordWrap(True)
-        title.setStyleSheet(
-            f"color: {palette.text if self.task.rarity is Rarity.COMMON else colour};"
-        )
-        column.addWidget(title)
-        coin = coin_text(coin_for(self.task.rarity))
-        extra = f"   ▲ {state.streak}" if state.streak >= 2 else ""
-        column.addWidget(named(QLabel(f"+{state.reward} XP  {coin}{extra}"), "tiny"))
-        row.addLayout(column, 1)
-
-    @property
-    def done(self) -> bool:
-        """Return whether the task is done today."""
-        return self.state.done_today or self.orb.done
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Start charging."""
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.host.begin_hold(self)
-        event.accept()
-
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Let go."""
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.host.end_hold(self)
-        event.accept()
-
-    def enterEvent(self, event: QEnterEvent) -> None:  # noqa: N802 - Qt's name
-        """Hint that it can be held."""
-        self.orb.set_hover(True)
-        super().enterEvent(event)
-
-    def leaveEvent(self, event: object) -> None:  # noqa: N802 - Qt's name
-        """Stop hinting."""
-        self.orb.set_hover(False)
-        super().leaveEvent(event)  # type: ignore[arg-type]
-
-
 class MiniWindow(QWidget):
-    """A small window listing what's left today, with a quick-add box."""
+    """The phone's Town Square in a small window beside your work."""
 
     def __init__(self, host: MiniHost) -> None:
         """Create the window (the caller shows it) and place it in its corner."""
@@ -124,7 +104,7 @@ class MiniWindow(QWidget):
         self.host = host
         self._book = host.book
         self.setWindowTitle(f"{APP_NAME} mini")
-        self.setMinimumSize(270, 300)
+        self.setMinimumSize(320, 420)
         self.setObjectName("page")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         saved = self._book.setting(SIZE_SETTING, "")
@@ -142,8 +122,8 @@ class MiniWindow(QWidget):
         self._status_timer.setSingleShot(True)
         self._status_timer.timeout.connect(self._clear_status)
         self._layout = QVBoxLayout(self)
-        self._layout.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
-        self._layout.setSpacing(8)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setSpacing(0)
         self._content: QWidget | None = None
         self.rebuild()
 
@@ -159,105 +139,236 @@ class MiniWindow(QWidget):
         content = QWidget()
         box = QVBoxLayout(content)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(8)
-
-        top = QHBoxLayout()
-        heading = QVBoxLayout()
-        heading.setSpacing(SPACE_XS)
-        heading.addWidget(named(QLabel("Today"), "heading"))
-        self._level = named(QLabel(""), "small")
-        heading.addWidget(self._level)
-        self._bar = GlideBar(palette.primary, palette.border, width=150, height=5)
-        self._bar.setFixedWidth(150)
-        heading.addWidget(self._bar)
-        top.addLayout(heading)
-        top.addStretch(1)
-        full = QPushButton("Full view")
-        set_kind(full, kind="primary", size="small")
-        full.clicked.connect(lambda _checked=False: self.host.close_mini())
-        top.addWidget(full, alignment=Qt.AlignmentFlag.AlignTop)
-        box.addLayout(top)
-
-        controls = QHBoxLayout()
-        controls.setSpacing(SPACE_S)
-        self._top_button = QPushButton("")
-        self._top_button.clicked.connect(lambda _checked=False: self.toggle_on_top())
-        controls.addWidget(self._top_button)
-        self._corner_button = QPushButton("")
-        set_kind(self._corner_button, kind="ghost")
-        self._corner_button.clicked.connect(lambda _checked=False: self.cycle_corner())
-        controls.addWidget(self._corner_button)
-        controls.addStretch(1)
-        box.addLayout(controls)
-
-        card = named(QFrame(), "card")
-        inside = QVBoxLayout(card)
-        inside.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
+        box.setSpacing(0)
+        box.addWidget(self._top_bar())
         self._scroll = QScrollArea()
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setWidgetResizable(True)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.viewport().setAutoFillBackground(False)
-        inside.addWidget(self._scroll)
-        box.addWidget(card, 1)
-
-        self._status = named(QLabel(""), "status")
-        box.addWidget(self._status)
+        box.addWidget(self._scroll, 1)
+        self.status = named(QLabel(""), "status")
+        self.status.setContentsMargins(SPACE_M, SPACE_XS, SPACE_M, SPACE_S)
+        box.addWidget(self.status)
+        self.journal_field = QLineEdit()
+        self.journal_field.setPlaceholderText(ADD_JOURNAL)
+        self.journal_field.returnPressed.connect(self.add_journal)
         self.quick_add = QLineEdit()
-        self.quick_add.setPlaceholderText("Quick add a daily task")
+        self.quick_add.setPlaceholderText(f"＋  {ADD_TASK}")
         self.quick_add.returnPressed.connect(self.add)
-        box.addWidget(self.quick_add)
         self._layout.addWidget(content)
         self._content = content
-        self._paint_controls()
         self.refresh()
+
+    def _top_bar(self) -> QWidget:
+        """The phone's top bar: the profile's name, its coin, **Full view** and ⋮."""
+        palette = self.host.colours
+        bar = named(QFrame(), "miniBar")
+        bar.setStyleSheet(
+            f"QFrame#miniBar {{ background: {palette.surface};"
+            f" border-bottom: 1px solid {palette.border}; }}"
+        )
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(SPACE_M, SPACE_S, SPACE_S, SPACE_S)
+        row.setSpacing(SPACE_S)
+        name = QLabel(str(self._book.setting(CHARACTER_NAME, DEFAULT_NAME)))
+        name.setStyleSheet(f"font-size: {TITLE_SMALL.size}px; font-weight: 600;")
+        row.addWidget(name, 1)
+        self.coin = QLabel("")
+        self.coin.setStyleSheet(f"font-weight: 600; color: {palette.amber};")
+        row.addWidget(self.coin)
+        self.full = QPushButton(FULL_VIEW)
+        set_kind(self.full, kind="primary", size="small")
+        self.full.setToolTip(tip(palette, "Full view", "Back to the Town Square, full size."))
+        self.full.clicked.connect(lambda _checked=False: self.host.close_mini())
+        row.addWidget(self.full)
+        self.more = QPushButton("⋮")
+        set_kind(self.more, kind="ghost", size="small")
+        self.more.setToolTip(tip(palette, "More", "Pin on top, and where the window sits."))
+        self.more.clicked.connect(lambda _checked=False: self._more_menu())
+        row.addWidget(self.more)
+        return bar
 
     def refresh(self) -> None:
         """Redraw from the current data."""
         book, palette = self._book, self.host.colours
-        character = book.progress.character()
-        streak = book.progress.records().current_streak
-        self._level.setText(
-            f"Level {character.level} {character_title(character.level)}"
-            + (f"  ·  ▲ {streak}-day streak" if streak else "")
-        )
-        self._bar.set(character.fraction)
+        today = today_of(book)
+        self.coin.setText(coin_text(book.coin.balance()))
+        self.coin.setToolTip(tip(palette, "Coin", "Every task you finish earns coin."))
+        states = {state.task.id: state for state in book.tasks.states()}
         holder = named(QWidget(), "galleryInner")
         column = QVBoxLayout(holder)
-        column.setContentsMargins(0, 0, 4, 0)
-        column.setSpacing(0)
-        journal = book.journal.state()
-        line = (
-            f"Journal: {journal.bullets} bullets · {journal.tier.label}"
-            if journal.tier
-            else "Journal: nothing written yet today"
-        )
-        colour = rarity_colour(journal.tier, palette) if journal.tier else palette.faint
-        journal_label = QLabel(line)
-        journal_label.setStyleSheet(
-            f"color: {colour}; font-weight: 600; font-size: 9pt; padding: 6px;"
-        )
-        column.addWidget(journal_label)
-        today = book.today()
-        duties = [d.state for d in book.tasks.weekly_duties() if d.day == today and not d.done]
-        daily = [state for state in book.tasks.daily() if not state.done_today]
-        for heading, states in (("DUTIES TODAY", duties), ("DAILY", daily)):
-            if not states:
-                continue
-            title = named(QLabel(heading), "tiny")
-            title.setContentsMargins(SPACE_S, SPACE_S, 0, SPACE_XS)
-            column.addWidget(title)
-            for state in states:
-                column.addWidget(MiniRow(self.host, state))
-        if not duties and not daily:
-            done = named(QLabel("Everything's done for today."), "faint")
-            done.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-            column.addWidget(done)
+        column.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
+        column.setSpacing(SPACE_S)
+        column.addWidget(self._character(today))
+        column.addWidget(self._journal(today))
+        column.addWidget(self.quick_add)
+        view = self.view()
+        switch = ViewSwitch(view)
+        for button in switch.buttons.values():  # share the width, whatever it is
+            button.setMinimumWidth(0)
+            button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        switch.chosen.connect(self.choose)
+        column.addWidget(switch)
+        if view == DAILY:
+            rows = self._daily(today, states)
+        elif view == WEEKLY:
+            rows = self._weekly(states)
+        else:
+            rows = self._challenges(states)
+        for row in rows:
+            column.addWidget(row)
+        if today.done:
+            column.addWidget(self._heading("Done today"))
+            for item in today.done:
+                column.addWidget(done_row(item, palette, self.undo))
         column.addStretch(1)
+        # The two fields live on between redraws (what's typed stays): the new page has
+        # taken them already, so the old one can go.
         old = self._scroll.takeWidget()
         self._scroll.setWidget(holder)
         if old is not None:
             old.deleteLater()
+
+    # ----- the parts, as the phone has them -----
+
+    def _character(self, today: Today) -> QWidget:
+        palette = self.host.colours
+        card = named(QFrame(), "miniCharacter")
+        card.setStyleSheet(
+            f"QFrame#miniCharacter {{ background: {palette.primary_soft};"
+            f" border-radius: {CORNER_L}px; }}"
+        )
+        box = QVBoxLayout(card)
+        box.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
+        box.setSpacing(SPACE_S)
+        level = QLabel(f"Level {today.level}  ·  {today.title}")
+        level.setStyleSheet(f"font-size: {TITLE_LARGE.size}px; font-weight: 700;")
+        level.setWordWrap(True)
+        box.addWidget(level)
+        bar = named(QProgressBar(), "goal")
+        bar.setTextVisible(False)
+        bar.setRange(0, 1000)
+        bar.setValue(round(today.fraction * 1000))
+        bar.setToolTip(
+            tip(
+                palette,
+                f"{today.into:,} / {today.needed:,} XP",
+                f"{today.needed - today.into:,} more to level {today.level + 1}.",
+            )
+        )
+        box.addWidget(bar)
+        summary = named(QLabel(summary_text(today)), "small")
+        summary.setWordWrap(True)
+        box.addWidget(summary)
+        if today.stats:
+            chips = QGridLayout()  # three to a row, so they fit a narrow window
+            chips.setSpacing(SPACE_XS)
+            for index, skill in enumerate(Skill):
+                chip = self._stat_chip(skill, today.stats[skill].level)
+                chips.addWidget(chip, index // STATS_A_ROW, index % STATS_A_ROW)
+            box.addLayout(chips)
+        return card
+
+    def _stat_chip(self, skill: Skill, level: int) -> QWidget:
+        palette = self.host.colours
+        chip = named(QFrame(), "miniStat")
+        chip.setStyleSheet(
+            f"QFrame#miniStat {{ background: {palette.surface}; border-radius: {CORNER_M}px; }}"
+        )
+        chip.setToolTip(
+            tip(palette, f"{skill.label} · level {level}", f"Trained by {skill.blurb}.")
+        )
+        row = QHBoxLayout(chip)
+        row.setContentsMargins(SPACE_S, SPACE_XS, SPACE_S, SPACE_XS)
+        row.setSpacing(SPACE_XS)
+        emblem = EmblemView(palette, (skill,))
+        emblem.setFixedSize(16, 16)
+        emblem.setMinimumHeight(16)
+        emblem.setToolTip("")
+        row.addWidget(emblem)
+        words = QLabel(f"{skill.short} {level}")
+        words.setStyleSheet(
+            f"background: transparent; font-weight: 700; color: {stat_colour(skill, palette)};"
+        )
+        row.addWidget(words)
+        return chip
+
+    def _journal(self, today: Today) -> QWidget:
+        palette = self.host.colours
+        card = named(QFrame(), "card")
+        box = QVBoxLayout(card)
+        box.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
+        box.setSpacing(SPACE_S)
+        tier = today.journal_tier
+        heading = QLabel(f"Journal  ·  {tier.label}" if tier else "Journal")
+        colour = rarity_colour(tier, palette) if tier else palette.muted
+        heading.setStyleSheet(f"font-weight: 600; color: {colour};")
+        box.addWidget(heading)
+        for text in today.journal:
+            bullet = QLabel(f"•  {text}")
+            bullet.setWordWrap(True)
+            bullet.setTextFormat(Qt.TextFormat.PlainText)
+            box.addWidget(bullet)
+        box.addWidget(self.journal_field)
+        return card
+
+    def _heading(self, text: str) -> QLabel:
+        """A section's banner, as the phone's: the name in the highlight over a line of it."""
+        palette = self.host.colours
+        label = QLabel(text)
+        label.setStyleSheet(
+            f"color: {palette.primary}; background: {roles(palette).banner};"
+            f" border-bottom: 1px solid {palette.primary}; font-size: {TITLE_SMALL.size}px;"
+            f" font-weight: 600; padding: {SPACE_S}px {SPACE_M}px;"
+            f" border-top-left-radius: {CORNER_M}px; border-top-right-radius: {CORNER_M}px;"
+        )
+        return label
+
+    def _note(self, text: str) -> QLabel:
+        label = named(QLabel(text), "small")
+        label.setWordWrap(True)
+        return label
+
+    def _held(self, item: TodayTask, states: dict[int, TaskState]) -> list[QWidget]:
+        state = states.get(item.task_id)
+        return [] if state is None else [MiniRow(self.host, item, state)]
+
+    def _daily(self, today: Today, states: dict[int, TaskState]) -> list[QWidget]:
+        if not today.duties and not today.daily:
+            return [self._note(ALL_DONE_DAILY)]
+        rows: list[QWidget] = []
+        for heading, items in (("Duties today", today.duties), ("Daily", today.daily)):
+            if items:
+                rows.append(self._heading(heading))
+                for item in items:
+                    rows += self._held(item, states)
+        return rows
+
+    def _weekly(self, states: dict[int, TaskState]) -> list[QWidget]:
+        board = board_of(self._book)
+        if not board.week:
+            return [self._note(ALL_DONE_DUTIES if board.any_duties else NO_DUTIES)]
+        palette = self.host.colours
+        rows: list[QWidget] = []
+        for duty in board.week:
+            if duty.due:
+                rows.append(waiting_row(duty, palette, self.not_yet))
+            else:
+                rows.append(badge(duty.badge, palette.primary, palette))
+                rows += self._held(duty.task, states)
+        return rows
+
+    def _challenges(self, states: dict[int, TaskState]) -> list[QWidget]:
+        board = board_of(self._book)
+        rows: list[QWidget] = []
+        for item in board.challenges:
+            rows += self._held(item, states)
+        new_set = QPushButton(f"🎲  {NEW_SET}")
+        set_kind(new_set, kind="secondary", size="small")
+        new_set.setToolTip(tip(self.host.colours, NEW_SET, NEW_SET_TIP))
+        new_set.clicked.connect(lambda _checked=False: self.new_set())
+        return [*(rows or [self._note(NO_CHALLENGES)]), new_set]
 
     def rows(self) -> list[MiniRow]:
         """Return the task rows showing now."""
@@ -266,22 +377,65 @@ class MiniWindow(QWidget):
 
     # ----- actions -----
 
+    def view(self) -> str:
+        """Return the board's view in this window (one of the three), at first Daily."""
+        return view_or_daily(self._book.setting(VIEW_SETTING, None))
+
+    def choose(self, view: str) -> None:
+        """Switch the board to ``view`` and remember it."""
+        self.host.call(self._book.set_setting, VIEW_SETTING, view_or_daily(view))
+        self.refresh()
+
     def _clear_status(self) -> None:
-        self._status.setText("")
+        self.status.setText("")
 
     def say(self, message: str, *, error: bool = False) -> None:
-        """Show a short message under the list."""
-        self._status.setText(message)
-        set_kind(self._status, error=error)
+        """Show a short message at the foot, as the phone's toast."""
+        self.status.setText(message)
+        set_kind(self.status, error=error)
         self._status_timer.start(STATUS_MS)
 
     def add(self) -> None:
-        """Add the quick-add text as a common daily task."""
+        """Add the quick-add text as a common daily task, guessing its stats (as the phone)."""
         text = self.quick_add.text()
         skills = suggest_skills(text) or (DEFAULT_SKILL,)
         if self.host.call(self._book.tasks.add, text, Rarity.COMMON, skills) is not None:
             self.quick_add.clear()
             self.say("Added.")
+
+    def add_journal(self) -> None:
+        """Add the journal box's text as a bullet on today's journal."""
+        text = self.journal_field.text().strip()
+        if not text:
+            return
+        book = self._book
+        entries = book.journal.entries_on(book.today())
+        after = entries[-1].id if entries else None
+        if self.host.call(book.journal.add, book.today(), text, after) is not None:
+            self.journal_field.clear()
+
+    def undo(self, item: TodayTask) -> None:
+        """Take back today's completion of ``item``."""
+        self.host.undo_task(item.task_id)
+
+    def new_set(self) -> None:
+        """Deal a new set of today's challenges."""
+        if self.host.call(self._book.challenges.reroll) is not None:
+            self.say("A new set of challenges.")
+
+    def not_yet(self, duty: WeekDuty) -> None:
+        """Say why a duty can't be done today."""
+        self.say(f"{duty.task.title} {duty.due}.")
+
+    def _more_menu(self) -> None:
+        menu = QMenu(self)
+        pin = menu.addAction("Pin on top")
+        pin.setCheckable(True)
+        pin.setChecked(self.on_top)
+        pin.triggered.connect(lambda _checked=False: self.toggle_on_top())
+        corner = menu.addAction(f"Position: {self.corner.label}")
+        corner.triggered.connect(lambda _checked=False: self.cycle_corner())
+        menu.exec(self.more.mapToGlobal(self.more.rect().bottomLeft()))
 
     def toggle_on_top(self) -> None:
         """Pin the window above others, or not."""
@@ -289,7 +443,6 @@ class MiniWindow(QWidget):
         self.host.call(self._book.set_setting, ON_TOP_SETTING, self.on_top)
         self._apply_on_top()
         self.show()
-        self._paint_controls()
 
     def _apply_on_top(self) -> None:
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, self.on_top)
@@ -298,17 +451,7 @@ class MiniWindow(QWidget):
         """Move to the next corner of the screen (or leave it where it is)."""
         self.corner = self.corner.next()
         self.host.call(self._book.set_setting, CORNER_SETTING, self.corner.value)
-        self._paint_controls()
         self.place_in_corner()
-
-    def _paint_controls(self) -> None:
-        if self.on_top:
-            self._top_button.setText("✓  Pinned on top")
-            set_kind(self._top_button, kind="secondary", size="small")
-        else:
-            self._top_button.setText("Pin on top")
-            set_kind(self._top_button, kind="ghost", size="")
-        self._corner_button.setText(f"Position: {self.corner.label}")
 
     def place_in_corner(self) -> None:
         """Move to the chosen corner of the screen."""
@@ -329,6 +472,6 @@ class MiniWindow(QWidget):
         return f"{self.width()}x{self.height()}"
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
-        """Closing the mini window brings back the full one."""
+        """Closing the mini window quits the app, as closing the full one does."""
         super().closeEvent(event)
-        self.host.close_mini()
+        self.host.quit_from_mini()

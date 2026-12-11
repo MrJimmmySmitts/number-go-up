@@ -1,0 +1,46 @@
+"""The pocket view's words: what the phone's Town Square and the mini window both say."""
+
+from __future__ import annotations
+
+from numbergoup.domain.progress import Outcome
+from numbergoup.pocket.today import Today, TodayTask
+from numbergoup.wording.coin import coin_text
+
+ALL_DONE_DAILY = "Everything's done for today."
+NO_DUTIES = "No weekly duties yet. Give a task its days on the computer."
+ALL_DONE_DUTIES = "All caught up on this week's duties."
+NO_CHALLENGES = "No challenges left today. Deal a new set for more."
+NEW_SET = "New set"
+NEW_SET_TIP = "Deal a new set of today's challenges"
+ADD_TASK = "Add a task"
+ADD_JOURNAL = "Add to today's journal"
+
+
+def subtitle(item: TodayTask) -> str:
+    """Return a task row's second line, such as ``Rare · +40 XP · 🪙 4 · MGT · ▲ 3``."""
+    parts = [item.rarity.label, f"+{item.reward} XP", coin_text(item.coin)]
+    if item.skills:
+        parts.append(" ".join(skill.short for skill in item.skills))
+    if item.streak:
+        parts.append(f"▲ {item.streak}")
+    return "  ·  ".join(parts)
+
+
+def summary_text(today: Today) -> str:
+    """Return the line under the level bar."""
+    parts = [f"{today.into:,} / {today.needed:,} XP"]
+    if today.done_count or today.xp_today:
+        parts.append(f"{today.done_count} done today, +{today.xp_today:,} XP")
+    if today.streak:
+        parts.append(f"▲ {today.streak}-day streak")
+    return "  ·  ".join(parts)
+
+
+def outcome_text(item: TodayTask, outcome: Outcome) -> str:
+    """Return the message after completing a task, such as ``Run: +40 XP · +🪙 4``."""
+    message = f"{item.title}: +{outcome.xp} XP"
+    if outcome.coin:
+        message += f"  ·  +{coin_text(outcome.coin)}"
+    if outcome.character_level_up:
+        message += f"  ·  Level {outcome.character_level_up}!"
+    return message

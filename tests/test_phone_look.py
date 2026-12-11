@@ -32,9 +32,9 @@ from numbergoup.palette import (
     Highlight,
     theme,
 )
+from numbergoup.pocket.today import TodayTask
 from numbergoup.service.book import Book
 from numbergoup.ui_mobile.companion import Companion
-from numbergoup.ui_mobile.today import TodayTask
 
 TODAY = date(2026, 12, 3)
 PASSWORD = "correct horse battery"  # a test profile's password

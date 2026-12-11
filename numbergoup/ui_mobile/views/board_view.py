@@ -13,15 +13,9 @@ import flet as ft
 from sketchkit.palette import Palette
 
 from numbergoup.design import BODY_LARGE, CORNER_M, LABEL_SMALL, SPACE_M, SPACE_S, SPACE_XS, roles
+from numbergoup.pocket.board import VIEW_NAMES, WeekDuty
+from numbergoup.pocket.words import NEW_SET, NEW_SET_TIP, subtitle
 from numbergoup.square.stored import BOARD_VIEWS
-from numbergoup.ui_mobile.board import VIEW_NAMES, WeekDuty
-from numbergoup.ui_mobile.views.hold import subtitle
-
-NEW_SET = "New set"
-NEW_SET_TIP = "Deal a new set of today's challenges"
-NO_DUTIES = "No weekly duties yet. Give a task its days on the computer."
-ALL_DONE_DUTIES = "All caught up on this week's duties."
-NO_CHALLENGES = "No challenges left today. Deal a new set for more."
 
 
 def view_switch(view: str, on_choose: Callable[[str], None]) -> ft.SegmentedButton:

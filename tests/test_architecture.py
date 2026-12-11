@@ -51,6 +51,7 @@ LAYERS = {
     "sound": 4,
     "music": 5,
     "wording": 5,
+    "pocket": 6,
     "shelf": 7,
     "ui_qt": 8,
     "ui_mobile": 8,
@@ -116,7 +117,7 @@ def all_modules() -> dict[str, Path]:
 # The phone's logic that the desktop tests run, so it can't need Flet.
 FLET_FREE = {
     "numbergoup.ui_mobile.autosync",
-    "numbergoup.ui_mobile.board",
+    "numbergoup.pocket.board",
     "numbergoup.ui_mobile.companion",
     "numbergoup.ui_mobile.companion_parts.everyday",
     "numbergoup.ui_mobile.companion_parts.games",
@@ -124,7 +125,7 @@ FLET_FREE = {
     "numbergoup.ui_mobile.companion_parts.open_profile",
     "numbergoup.ui_mobile.paths",
     "numbergoup.ui_mobile.quests",
-    "numbergoup.ui_mobile.today",
+    "numbergoup.pocket.today",
 }
 
 

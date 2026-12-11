@@ -17,9 +17,9 @@ from numbergoup.design import BODY_LARGE, CORNER_M, SPACE_M, SPACE_S, SPACE_XS
 from numbergoup.domain.rarity import Rarity
 from numbergoup.motion import SHORT_MS, Motion, duration, moves
 from numbergoup.palette import rarity_colour
-from numbergoup.ui_mobile.today import TodayTask
+from numbergoup.pocket.today import TodayTask
+from numbergoup.pocket.words import subtitle
 from numbergoup.ui_mobile.views.emblems import emblem_canvas
-from numbergoup.wording.coin import coin_text
 
 FRAME_SECONDS = 0.016
 RING_SIZE = 34
@@ -27,16 +27,6 @@ PRESSED_SCALE = 0.97
 """How far a pressed row sinks, at Full Animations."""
 RESTING_GLOW = {Rarity.EPIC: 0.35, Rarity.LEGENDARY: 0.5}
 """How strongly the rarest rows glow at rest, in their rarity's colour."""
-
-
-def subtitle(item: TodayTask) -> str:
-    """Return a task row's second line, such as ``Rare · +40 XP · 🪙 4 · MGT · ▲ 3``."""
-    parts = [item.rarity.label, f"+{item.reward} XP", coin_text(item.coin)]
-    if item.skills:
-        parts.append(" ".join(skill.short for skill in item.skills))
-    if item.streak:
-        parts.append(f"▲ {item.streak}")
-    return "  ·  ".join(parts)
 
 
 def hold_row(

@@ -176,11 +176,14 @@ class LinkHost(HasBook, Coloured, Feedback, Protocol):
         """The "Link a phone" window has closed."""
 
 
-class MiniHost(HasBook, Coloured, Feedback, Holds, Protocol):
+class MiniHost(HasBook, Coloured, Feedback, Holds, Undo, Protocol):
     """What the mini window and its rows use."""
 
     def close_mini(self) -> None:
         """Close the mini window and bring back the full one."""
+
+    def quit_from_mini(self) -> None:
+        """Quit the app from the mini window (its close button), as the full window's does."""
 
 
 class CharacterHost(HasBook, Coloured, Feedback, Protocol):

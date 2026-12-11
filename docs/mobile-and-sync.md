@@ -169,7 +169,7 @@ later, on the same Wi-Fi:
   small `views.host.ScreenHost`, as on the desktop.
 - **No toolkit below the screens:** `ui_mobile/companion.py` holds the profiles, the open one,
   pairing and syncing, and runs every use of the open profile under one lock (a sync runs on
-  its own thread). `ui_mobile/today.py` and `ui_mobile/quests.py` turn a `Book` into what the screens show. Both are
+  its own thread). `pocket/today.py` and `ui_mobile/quests.py` turn a `Book` into what the screens show. Both are
   tested without Flet.
 - **Finding the computer to sync:** a broadcast first, then the last address that worked (kept
   in the device-only setting `sync.computer`, first set from pairing).

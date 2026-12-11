@@ -28,9 +28,7 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import weekday_bit
 from numbergoup.domain.settings import is_shared
 from numbergoup.domain.skills import DEFAULT_SKILL
-from numbergoup.service.book import Book
-from numbergoup.square.stored import BOARD_VIEWS
-from numbergoup.ui_mobile.board import (
+from numbergoup.pocket.board import (
     CHALLENGES,
     DAILY,
     VIEW_SETTING,
@@ -38,6 +36,8 @@ from numbergoup.ui_mobile.board import (
     duty_marks,
     view_or_daily,
 )
+from numbergoup.service.book import Book
+from numbergoup.square.stored import BOARD_VIEWS
 from numbergoup.ui_mobile.companion import Companion
 
 TODAY = date(2026, 12, 3)  # a Thursday
@@ -197,7 +197,7 @@ class BoardScreenTests(BoardTestCase):
         check(self.square.control)
 
     def test_weekly_with_nothing_waiting_or_no_duties(self) -> None:
-        from numbergoup.ui_mobile.views.board_view import ALL_DONE_DUTIES, NO_DUTIES
+        from numbergoup.pocket.words import ALL_DONE_DUTIES, NO_DUTIES
 
         self.choose(WEEKLY)
         with self.on_the_computer() as book:
@@ -214,7 +214,7 @@ class BoardScreenTests(BoardTestCase):
         self.assertIn(NO_DUTIES, texts(self.square.control))
 
     def test_challenges_held_and_a_new_set(self) -> None:
-        from numbergoup.ui_mobile.views.board_view import NEW_SET, NO_CHALLENGES
+        from numbergoup.pocket.words import NEW_SET, NO_CHALLENGES
 
         self.choose(CHALLENGES)
         shown = texts(self.square.control)

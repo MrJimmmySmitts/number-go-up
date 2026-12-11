@@ -32,10 +32,10 @@ from sealbox.keys import ScryptCost
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
+from numbergoup.pocket.today import TodayTask
 from numbergoup.profiles import Profile
 from numbergoup.sync.session import SyncResult
 from numbergoup.ui_mobile.companion import Companion
-from numbergoup.ui_mobile.today import TodayTask
 
 TODAY = date(2026, 12, 3)
 PASSWORD = "correct horse battery"  # a test profile's password
@@ -174,7 +174,7 @@ class TownSquareScreenTests(PhoneTestCase):
         self.today._quick_add()
         self.assertEqual(self.host.toasts[-1], "Added.")
         self.assertIn("Juggle three balls", texts(self.today.control))
-        from numbergoup.ui_mobile.views.hold import subtitle
+        from numbergoup.pocket.words import subtitle
 
         juggle = next(i for i in self.companion.today().daily if i.title == "Juggle three balls")
         self.assertIn(subtitle(juggle), texts(self.today.control), "each row shows its coin")
@@ -191,7 +191,7 @@ class TownSquareScreenTests(PhoneTestCase):
         import flet.canvas as cv
 
         from numbergoup.domain.skills import Skill
-        from numbergoup.ui_mobile.views.hold import subtitle
+        from numbergoup.pocket.words import subtitle
 
         today = self.companion.today()
         self.assertEqual(set(present(today.stats)), set(Skill))
@@ -207,7 +207,7 @@ class TownSquareScreenTests(PhoneTestCase):
 
     def test_a_plain_completion_and_a_failed_one(self) -> None:
         from numbergoup.domain.progress import Outcome
-        from numbergoup.ui_mobile.views.square_view import outcome_text
+        from numbergoup.pocket.words import outcome_text
 
         item = TodayTask(1, "Run", Rarity.RARE, 40, 0, False)
         plain = Outcome(40, 4, 0, None, [])
