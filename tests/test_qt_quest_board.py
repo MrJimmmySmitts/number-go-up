@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from unittest import mock
@@ -121,18 +122,55 @@ class QuestBoardTests(unittest.TestCase):
         self.assertEqual(self.book.quest_board.board(), [])
 
     def test_ticking_steps_earns_xp_and_redraws_the_board(self) -> None:
-        self.import_cart()
+        quest_id = self.import_cart()
         before = self.book.progress.character().total
-        first = self.page.step_rows()[0]
-        first.box.click()
-        self.app.processEvents()
+        rows = self.page.step_rows()
+        with mock.patch.object(self.panel, "refresh") as panel_redrawn:
+            rows[0].box.click()
+            self.app.processEvents()
+        panel_redrawn.assert_not_called()  # hidden behind the page: redrawn when it closes
         self.assertEqual(self.book.progress.character().total, before + STEP_XP + STAGE_BONUS)
-        self.assertTrue(self.page.step_rows()[0].box.isChecked())
-        self.assertEqual(self.panel.rows()[0].share.text(), "1 / 3")
+        self.assertEqual(self.page.step_rows(), rows, "the same rows, not built again")
+        self.assertTrue(rows[0].box.isChecked())
+        self.assertEqual(rows[0].title.property("done"), True, "struck through")
         self.assertIn("1 of 3 steps", self.page.progress.text())
+        self.window.close_quest()
+        self.assertEqual(self.panel.rows()[0].share.text(), "1 / 3", "caught up on closing")
+        self.window.open_quest(quest_id)
         self.page.step_rows()[0].box.click()  # and back
         self.app.processEvents()
         self.assertEqual(self.book.progress.character().total, before)
+
+    def test_a_new_note_builds_its_row_again(self) -> None:
+        self.import_cart()
+        rows = self.page.step_rows()
+        self.book.quest_board.set_notes(rows[1].step.id, "Ask the bank first")
+        self.app.processEvents()
+        again = self.page.step_rows()
+        self.assertIsNot(again[1], rows[1], "its words changed: built again")
+        self.assertEqual(again[1].notes.text(), "✎ Ask the bank first")
+
+    def test_building_a_step_shows_nothing_as_a_window_of_its_own(self) -> None:
+        # A label shown before it's in its row is a window for a moment; on Windows
+        # making and unmaking those took over a second for a long quest.
+        from PySide6.QtWidgets import QWidget
+
+        from numbergoup.domain.quest_board import Step
+        from numbergoup.ui_qt.quest_board.step_row import StepRow
+
+        shown_alone: list[str] = []
+        original = QWidget.setVisible
+
+        def watched(widget: QWidget, visible: bool) -> None:
+            if visible and widget.parent() is None:
+                shown_alone.append(type(widget).__name__)
+            original(widget, visible)
+
+        step = Step(1, "Advice", 1.0, "Book a mentor", "45 minutes, https://example.org", None)
+        step = replace(step, notes="Bring the plan", gate=True)
+        with mock.patch.object(QWidget, "setVisible", watched):
+            StepRow(step, lambda _row, _done: None, lambda _at, _step: None, self.window.colours)
+        self.assertEqual(shown_alone, [])
 
     def test_making_a_quest_and_its_steps_by_hand(self) -> None:
         dialog = QuestDialog(self.window)
@@ -195,6 +233,7 @@ class QuestBoardTests(unittest.TestCase):
         self.app.processEvents()
         self.assertTrue(self.page.main_button.isChecked())
         self.assertIn("Main Quest", self.status())
+        self.window.close_quest()  # the board, behind the page, catches up as it closes
         self.assertTrue(column.switch.isVisibleTo(column))
         self.assertEqual([r.step.title for r in column.step_rows()], ["Book a mentor session"])
         self.assertTrue(self.panel.rows()[0].title.text().startswith("⚔ "))
@@ -204,8 +243,9 @@ class QuestBoardTests(unittest.TestCase):
         self.assertEqual(self.book.progress.character().total, before + STEP_XP + STAGE_BONUS)
         self.assertEqual(column.step_rows()[0].step.title, "Order the credit reports")
         self.assertEqual(self.book.quest_board.quest(quest_id).done, 1)
+        self.window.open_quest(quest_id)
         self.page.toggle_main()
-        self.app.processEvents()
+        self.window.close_quest()
         self.assertFalse(column.switch.isVisibleTo(column))
 
     def test_adding_a_quest_from_the_tome_opens_it(self) -> None:

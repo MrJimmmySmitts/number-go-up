@@ -59,41 +59,64 @@ class HoldOrb(QWidget):
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Draw the ring in its current state."""
-        palette = self._palette
-        size = self.width()
-        stroke = max(2.0, size / 9)
-        inset = stroke / 2 + 1
-        box = QRectF(inset, inset, size - 2 * inset, size - 2 * inset)
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if self.done:
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(palette.green))
-            painter.drawEllipse(box.adjusted(-stroke / 2, -stroke / 2, stroke / 2, stroke / 2))
-            pen = QPen(QColor("#FFFFFF"), stroke)
-            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-            painter.setPen(pen)
-            painter.drawPolyline(
-                [
-                    QPointF(size * 0.3, size * 0.52),
-                    QPointF(size * 0.44, size * 0.66),
-                    QPointF(size * 0.71, size * 0.36),
-                ]
-            )
-            return
-        if self._progress > 0:
-            painter.setPen(QPen(QColor(palette.border), stroke))
-            painter.setBrush(QColor(tint(self._colour, palette)))
-            painter.drawEllipse(box)
-            pen = QPen(QColor(self._colour), stroke + 1)
-            pen.setCapStyle(Qt.PenCapStyle.FlatCap)
-            painter.setPen(pen)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            # Qt angles are in 1/16 degree, counter-clockwise from 3 o'clock.
-            painter.drawArc(box, 90 * 16, int(359.9 * self._progress * 16))
-            return
-        ring = self._colour if self._hovering else mix(palette.faint, self._colour, 0.35)
-        painter.setPen(QPen(QColor(ring), stroke))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
+        draw_orb(
+            painter,
+            self.width(),
+            self._palette,
+            self._colour,
+            done=self.done,
+            progress=self._progress,
+            hovering=self._hovering,
+        )
+
+
+def draw_orb(
+    painter: QPainter,
+    size: int,
+    palette: Palette,
+    colour: str,
+    *,
+    done: bool,
+    progress: float = 0.0,
+    hovering: bool = False,
+) -> None:
+    """Draw a completion ring ``size`` across: empty, filling to ``progress``, or done.
+
+    The task cards' orb and the quest steps' ring both draw with this, so they match.
+    """
+    stroke = max(2.0, size / 9)
+    inset = stroke / 2 + 1
+    box = QRectF(inset, inset, size - 2 * inset, size - 2 * inset)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    if done:
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(palette.green))
+        painter.drawEllipse(box.adjusted(-stroke / 2, -stroke / 2, stroke / 2, stroke / 2))
+        pen = QPen(QColor("#FFFFFF"), stroke)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        painter.drawPolyline(
+            [
+                QPointF(size * 0.3, size * 0.52),
+                QPointF(size * 0.44, size * 0.66),
+                QPointF(size * 0.71, size * 0.36),
+            ]
+        )
+        return
+    if progress > 0:
+        painter.setPen(QPen(QColor(palette.border), stroke))
+        painter.setBrush(QColor(tint(colour, palette)))
         painter.drawEllipse(box)
+        pen = QPen(QColor(colour), stroke + 1)
+        pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        # Qt angles are in 1/16 degree, counter-clockwise from 3 o'clock.
+        painter.drawArc(box, 90 * 16, int(359.9 * progress * 16))
+        return
+    ring = colour if hovering else mix(palette.faint, colour, 0.35)
+    painter.setPen(QPen(QColor(ring), stroke))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawEllipse(box)

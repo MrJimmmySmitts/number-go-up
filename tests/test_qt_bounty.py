@@ -23,6 +23,7 @@ try:
 
     from numbergoup.ui_qt.bounty.board import THREE_COLUMNS, TWO_COLUMNS, BountyBoard
     from numbergoup.ui_qt.bounty.task_list import LIST_SETTING
+    from numbergoup.ui_qt.widgets.ring_button import RingButton
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -163,6 +164,9 @@ class BountyBoardTests(unittest.TestCase):
         self.assertIn("Advice", column.stage_label.text())
         self.assertIn("Ask about permits.", rows[0].toolTip())
         self.assertTrue(rows[1].title.text().startswith("⚑"), "a checkpoint is marked")
+        self.assertIsInstance(rows[0].done, RingButton, "an open ring, as on the task cards")
+        self.assertFalse(rows[0].done.done, "open until it's clicked")
+        self.assertEqual(rows[0].done.text(), "", "no tick showing before it's done")
         rows[0].done.click()
         self.app.processEvents()
         column.refresh()

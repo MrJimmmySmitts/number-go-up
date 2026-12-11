@@ -28,6 +28,7 @@ from numbergoup.licensing import Feature
 from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, TaskCard
 from numbergoup.ui_qt.rewards import reward
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.ring_button import RingButton
 from numbergoup.ui_qt.widgets.row_list import RowList
 from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.ui_qt.widgets.view_switch import ViewSwitch
@@ -55,25 +56,24 @@ NONE_YET = "No challenges today.\nAdd a few tasks and some will be picked."
 
 
 class StepRow(QFrame):
-    """One open step of the Main Quest, with ✓ to tick it off."""
+    """One open step of the Main Quest, with an open ring to click when it's done."""
 
     def __init__(self, column: QuestColumn, step: Step) -> None:
-        """Show ``step``; ✓ asks ``column`` to tick it."""
+        """Show ``step``; its ring asks ``column`` to tick it."""
         super().__init__()
         self.step = step
         self.setObjectName("questRow")
         row = QHBoxLayout(self)
         row.setContentsMargins(SPACE_M, SPACE_S, SPACE_S, SPACE_S)
         row.setSpacing(SPACE_S)
+        colours = column.host.colours
+        self.done = RingButton(colours, colours.primary)
+        self.done.clicked.connect(lambda _checked=False: column.tick(self))
+        row.addWidget(self.done, 0, Qt.AlignmentFlag.AlignTop)
         mark = "⚑ " if step.gate else ""
         self.title = QLabel(f"{mark}{step.title}")
         self.title.setWordWrap(True)
         row.addWidget(self.title, 1)
-        self.done = QPushButton("✓")
-        set_kind(self.done, kind="primary", size="small")
-        self.done.clicked.connect(lambda _checked=False: column.tick(self))
-        row.addWidget(self.done)
-        colours = column.host.colours
         details = tuple(text for text in (step.details, step.notes) if text)
         kind = "Checkpoint: it opens the stages after it" if step.gate else "Quest step"
         tip = card(
@@ -82,7 +82,7 @@ class StepRow(QFrame):
             kind=kind,
             details=details,
             effects=(f"+{step_xp(step)} XP",),
-            hint="Press ✓ when it's done.",
+            hint="Click the ring when it's done.",
             flavour="The road is long; today asks only for this step.",
         )
         self.setToolTip(tip)

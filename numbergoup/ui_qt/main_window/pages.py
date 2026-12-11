@@ -69,6 +69,11 @@ class SquarePages(QStackedWidget):
         return self.showing(self.calendar)
 
     @property
+    def panels_showing(self) -> bool:
+        """Return whether the panels are showing (no page in their place)."""
+        return self.currentIndex() == 0
+
+    @property
     def quest_open(self) -> bool:
         """Return whether a quest's page is showing."""
         return self.showing(self.quest)

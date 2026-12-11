@@ -71,6 +71,9 @@ class QuestPage(QWidget):
         super().__init__(parent)
         self.host = host
         self.state: QuestState | None = None
+        self._shape: tuple[object, ...] | None = None
+        """What the rows show that a tick doesn't change: when it's the same, they're kept."""
+        self._drawn: list[tuple[QLabel | None, list[StepRow]]] = []
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(12)
@@ -213,26 +216,59 @@ class QuestPage(QWidget):
         self._draw_steps()
 
     def _draw_steps(self) -> None:
+        """Draw the stages and steps; after a tick, only change the rows that show it.
+
+        Building a long quest's rows again for each tick was slow, so the rows are
+        kept while the stages, steps and their words are the same (``_shape``).
+        """
         state = self.state
         if state is None:
             return
         track = self.track_picker.currentText()
+        stages = [s for s in state.stages if track in ("", ALL_TRACKS) or s.track == track]
+        headed = len(state.stages) > 1
+        shape = (
+            headed,
+            tuple(
+                (
+                    stage.name,
+                    tuple((s.id, s.title, s.details, s.notes, s.gate) for s in stage.steps),
+                )
+                for stage in stages
+            ),
+        )
+        if shape == self._shape:
+            for (heading, step_rows), stage in zip(self._drawn, stages, strict=True):
+                if heading is not None:
+                    self._show_heading(heading, stage)
+                for row, step in zip(step_rows, stage.steps, strict=True):
+                    row.show_state(step, stage.sealed)
+            return
+        self._shape = shape
+        self._drawn = []
         rows: list[QWidget] = []
-        for stage in state.stages:
-            if track not in ("", ALL_TRACKS) and stage.track != track:
-                continue
-            if stage.name or len(state.stages) > 1:
-                rows.append(self._heading(state, stage))
-            rows += [
+        for stage in stages:
+            heading = self._heading(stage) if stage.name or headed else None
+            step_rows = [
                 StepRow(step, self.toggle, self.step_menu, self.host.colours, stage.sealed)
                 for step in stage.steps
             ]
+            self._drawn.append((heading, step_rows))
+            rows += [*([heading] if heading is not None else []), *step_rows]
         self.list.show_rows(rows or [faint(NO_STEPS)])
 
-    def _heading(self, state: QuestState, stage: Stage) -> QLabel:
-        heading = QLabel(stage_text(stage))
+    def _heading(self, stage: Stage) -> QLabel:
+        heading = QLabel()
         heading.setObjectName("stageHeading")
         heading.setTextFormat(Qt.TextFormat.PlainText)
+        heading.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        name = stage.name
+        heading.customContextMenuRequested.connect(lambda _at: self._edit_stage(name))
+        self._show_heading(heading, stage)
+        return heading
+
+    def _show_heading(self, heading: QLabel, stage: Stage) -> None:
+        heading.setText(stage_text(stage))
         details = [SEALED_HINT] if stage.sealed else []
         heading.setToolTip(
             card(
@@ -244,11 +280,13 @@ class QuestPage(QWidget):
                 hint="Right-click to set the day to reach it by, and its track.",
             )
         )
-        heading.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        heading.customContextMenuRequested.connect(
-            lambda _at: StageDialog(self.host, state, stage).exec()
-        )
-        return heading
+
+    def _edit_stage(self, name: str) -> None:
+        """Open the window for the stage ``name``'s day and track, as it is now."""
+        state = self.state
+        stage = next((s for s in state.stages if s.name == name), None) if state else None
+        if state is not None and stage is not None:
+            StageDialog(self.host, state, stage).exec()
 
     # ----- steps -----
 

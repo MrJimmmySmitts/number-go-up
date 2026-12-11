@@ -44,8 +44,14 @@ if TYPE_CHECKING:
 
 
 class Refreshing:
-    """The main window's redrawing after changes, and its day rolling over (a mixin for it)."""
+    """The main window's redrawing after changes, and its day rolling over (a mixin for it).
 
+    While a page is in the panels' place, the hidden panels aren't redrawn after each
+    change: they're marked behind, and :meth:`catch_up_panels` redraws them once, when
+    the page closes. (Ticking steps off a long quest redrew every panel each time.)
+    """
+
+    _panels_behind = False
     panels: SquarePanels | None
     pages: SquarePages | None
     title_bar: TitleBar | None
@@ -104,9 +110,23 @@ class Refreshing:
         if self.mini is not None:
             self.mini.changed(topic)
 
+    def _panels_hidden(self) -> bool:
+        """Return whether a page hides the panels; if so, note that they're behind."""
+        hidden = self.pages is not None and not self.pages.panels_showing
+        self._panels_behind = self._panels_behind or hidden
+        return hidden
+
+    def catch_up_panels(self) -> None:
+        """Redraw the panels if they missed changes while a page hid them."""
+        if self._panels_behind and self.panels is not None:
+            self._panels_behind = False
+            self.panels.refresh(animate=False)
+            self.panels.quest_board.refresh()
+            self.panels.refresh_main_quest()
+
     def refresh(self, *, animate: bool = True) -> None:
         """Redraw everything that depends on logged tasks and XP."""
-        if self.panels is not None:
+        if self.panels is not None and not self._panels_hidden():
             self.panels.refresh(animate=animate)
         self._render_summary()
         if self.pages is not None and self.pages.survey_open:
@@ -147,8 +167,8 @@ class Refreshing:
             self.pages.calendar.refresh()
 
     def _refresh_quest_board(self) -> None:
-        """Redraw the Quest Board panel, the Main Quest's strips, and the quest's page."""
-        if self.panels is not None:
+        """Redraw the Quest Board panel, the Main Quest's column, and the quest's page."""
+        if self.panels is not None and not self._panels_hidden():
             self.panels.quest_board.refresh()
             self.panels.refresh_main_quest()
         if self.pages is not None and self.pages.quest_open:

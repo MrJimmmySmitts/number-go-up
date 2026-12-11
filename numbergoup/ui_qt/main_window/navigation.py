@@ -37,6 +37,9 @@ class PageNavigation:
         def _refresh_quests(self) -> None:
             """Show the latest coin and records (``Refreshing``)."""
 
+        def catch_up_panels(self) -> None:
+            """Redraw panels that missed changes behind a page (``Refreshing``)."""
+
     def _open_page(self, page: Page) -> None:
         """Show ``page`` in place of the panels."""
         if self.pages is None:
@@ -48,6 +51,7 @@ class PageNavigation:
     def close_page(self) -> None:
         """Go back from whatever page is showing to the Town Square's panels."""
         if self.pages is not None and self.pages.show_panels():
+            self.catch_up_panels()
             self._refresh_quests()
 
     @property
