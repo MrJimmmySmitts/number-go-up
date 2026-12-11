@@ -23,6 +23,7 @@ try:
 
     from numbergoup.ui_qt.quest_board import files as files_module
     from numbergoup.ui_qt.quest_board import page as page_module
+    from numbergoup.ui_qt.quest_board import tome as tome_module
     from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StageDialog, StepDialog
     from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
     from numbergoup.wording.quest_board import NO_QUESTS
@@ -209,6 +210,20 @@ class QuestBoardTests(unittest.TestCase):
         self.page.toggle_main()
         self.app.processEvents()
         self.assertFalse(strip.isVisibleTo(board))
+
+    def test_adding_a_quest_from_the_tome_opens_it(self) -> None:
+        dialog = tome_module.TomeDialog(self.window)
+        from numbergoup.quest_tome import tome
+
+        key = tome()[0].key
+        dialog.add_buttons[key].click()
+        self.app.processEvents()
+        self.assertIsNotNone(dialog.added)
+        self.assertIn(f"Added the quest “{tome()[0].plan.title}”", self.status())
+        with mock.patch.object(tome_module.TomeDialog, "exec", return_value=False):
+            self.panel.open_tome()  # closed without adding: nothing opens
+        self.assertFalse(self.window.quest_open)
+        self.assertEqual(len(self.panel.rows()), 1)
 
     def test_exporting_writes_a_quest_file(self) -> None:
         quest_id = self.import_cart()

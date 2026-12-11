@@ -1,4 +1,6 @@
-"""Importing a quest file and exporting a quest (Qt): the file windows, then the service.
+"""Importing a quest file or HTML guide, and exporting a quest (Qt).
+
+The file windows, then the service.
 
 What's read is checked by the service (see :mod:`numbergoup.domain.quest_file`);
 a refusal is said in the status line.
@@ -18,13 +20,17 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestBoardHost
 
 FILTERS = "Quest files (*.quest.md *.md *.txt);;All files (*)"
+IMPORT_FILTERS = (
+    "Quest files and guides (*.quest.md *.md *.txt *.html *.htm);;"
+    "Quest files (*.quest.md *.md *.txt);;HTML guides (*.html *.htm);;All files (*)"
+)
 
 
 def import_quest(host: QuestBoardHost, path: Path | None = None) -> QuestState | None:
     """Ask for a quest file (unless ``path`` is given), add its quest, and say so."""
     if path is None:
         chosen, _filter = QFileDialog.getOpenFileName(
-            host.dialog_parent(), "Import a quest", "", FILTERS
+            host.dialog_parent(), "Import a quest or a guide", "", IMPORT_FILTERS
         )
         if not chosen:
             return None

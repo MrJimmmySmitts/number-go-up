@@ -1,13 +1,13 @@
 """The Quest Board tab: the quests, and one quest's steps to tick off.
 
 The tab lists each quest as a card (steps done, a bar, what's next) with **New
-quest**; tapping a card opens it in the tab: what it's for, how far along, then
-each stage's steps with a box to tick. Ticking says what it earned (a step in a
-stage sealed by a checkpoint can't be ticked yet); tapping a step's words
-changes it, its notes, or deletes it, and tapping a stage's heading sets its day
-and track. Web addresses in a step's details open in the browser. **All
-quests** goes back. Quest files are imported on the computer and reach the phone
-by syncing.
+quest** and the **Quest Tome** (ready-made quests to add); tapping a card opens
+it in the tab: what it's for, how far along, then each stage's steps with a box
+to tick. Ticking says what it earned (a step in a stage sealed by a checkpoint
+can't be ticked yet); tapping a step's words changes it, its notes, or deletes
+it, and tapping a stage's heading sets its day and track. Web addresses in a
+step's details open in the browser. **All quests** goes back. Quest files and
+guides are imported on the computer and reach the phone by syncing.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState, Stage, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.quest_forms import QuestForm, StageForm, StepForm
+from numbergoup.ui_mobile.views.quest_tome_view import tome_controls
 from numbergoup.wording.quest_board import (
     CHECKPOINT,
     MAIN_QUEST,
@@ -47,6 +48,8 @@ class QuestBoardScreen:
         self.host = host
         self.open: int | None = None
         """The quest shown, or ``None`` for the list."""
+        self.tome_open = False
+        """Whether the Quest Tome is shown (in place of the list)."""
         self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
         self.control = self.list
 
@@ -58,12 +61,26 @@ class QuestBoardScreen:
                 state = self.host.companion.quest(self.open)
             except UserError:  # deleted, perhaps on the computer
                 self.open = None
-        self.list.controls = self._quest(state) if state else self._board()
+        if state is not None:
+            self.list.controls = self._quest(state)
+        elif self.tome_open:
+            self.list.controls = tome_controls(
+                self.host, lambda: self.show_tome(False), self.show_quest
+            )
+        else:
+            self.list.controls = self._board()
         self.host.page.update()
 
     def show_quest(self, quest_id: int | None) -> None:
         """Open the quest ``quest_id`` in the tab (``None`` for the list)."""
         self.open = quest_id
+        self.tome_open = False
+        self.refresh()
+
+    def show_tome(self, shown: bool = True) -> None:
+        """Show the Quest Tome in the tab (or, with ``False``, the list again)."""
+        self.open = None
+        self.tome_open = shown
         self.refresh()
 
     # ----- the list -----
@@ -74,9 +91,12 @@ class QuestBoardScreen:
             icon=ft.Icons.ADD,
             on_click=lambda _e: QuestForm(self.host, self.refresh, opened=self.show_quest).show(),
         )
+        tome = ft.OutlinedButton(
+            "📜 Quest Tome", on_click=lambda _e: self.show_tome(), data="tome"
+        )
         cards = [self._card(state) for state in self.host.companion.quests()]
         empty = [ft.Text(NO_QUESTS_HERE, color=self.host.colours.muted)]
-        return [*(cards or empty), new]
+        return [*(cards or empty), ft.Row([new, tome], wrap=True)]
 
     def _card(self, state: QuestState) -> ft.Control:
         colours = self.host.colours

@@ -8,6 +8,7 @@ notifies :data:`~numbergoup.service.hub.TOPIC_TASKS`, as the XP changed.
 
 from __future__ import annotations
 
+import copy
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -35,8 +36,10 @@ from numbergoup.domain.quest_file import (
     read_quest_file,
     write_quest,
 )
+from numbergoup.domain.quest_guide import GUIDE_SUFFIXES, MAX_GUIDE_BYTES, read_guide
 from numbergoup.domain.quest_stages import StageSetting, clean_track
 from numbergoup.domain.settings import MAIN_QUEST
+from numbergoup.quest_tome import from_tome
 from numbergoup.service.hub import TOPIC_QUESTS, TOPIC_TASKS, Hub
 from numbergoup.service.prizes import PrizeService
 from numbergoup.service.progress import ProgressService
@@ -125,15 +128,28 @@ class QuestBoardService:
         return self._add(QuestPlan(clean_quest_title(title), clean_summary(summary)))
 
     def import_file(self, path: Path) -> QuestState:
-        """Add the quest in the quest file at ``path`` (``QuestFileError`` if it can't)."""
+        """Add the quest in the file at ``path`` (``QuestFileError`` if it can't).
+
+        An ``.html`` guide is read for its quest (see
+        :mod:`numbergoup.domain.quest_guide`); anything else as a quest file.
+        """
+        guide = path.suffix.lower() in GUIDE_SUFFIXES
+        limit = MAX_GUIDE_BYTES if guide else MAX_FILE_BYTES
         try:
-            if path.stat().st_size > MAX_FILE_BYTES:
-                raise QuestFileError(TOO_BIG)
+            if path.stat().st_size > limit:
+                raise QuestFileError("That guide is too big to read." if guide else TOO_BIG)
             with path.open("rb") as file:
-                data = file.read(MAX_FILE_BYTES + 1)
+                data = file.read(limit + 1)
         except OSError as error:
             raise QuestFileError(f"That file can't be read ({error.strerror}).") from None
-        return self._add(read_quest_file(data))
+        return self._add(read_guide(data) if guide else read_quest_file(data))
+
+    def add_from_tome(self, key: str) -> QuestState:
+        """Add the Quest Tome's quest ``key`` (see :mod:`numbergoup.quest_tome`)."""
+        plan = from_tome(key)
+        if plan is None:
+            raise UserError("That quest isn't in the Quest Tome.")
+        return self._add(copy.deepcopy(plan))
 
     def change(self, quest_id: int, title: str, summary: str) -> None:
         """Change a quest's title and what it's for."""

@@ -1,8 +1,9 @@
 """The Quest Board panel (Qt): the quests under way, and ways to start or import one.
 
 Each quest is a row with a bar of steps done and what's next; clicking it opens
-its page in the panels' place. **+ Quest** starts one by hand; **Import** adds
-one from a quest file (``.quest.md``), such as one made from a guide. One cell
+its page in the panels' place. **+ Quest** starts one by hand; **Tome** adds a
+ready-made one from the Quest Tome; **Import** adds one from a quest file
+(``.quest.md``) or an HTML guide. One cell
 small, the panel shows only the first few quests.
 """
 
@@ -16,10 +17,12 @@ from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.ui_qt.quest_board.dialogs import QuestDialog
 from numbergoup.ui_qt.quest_board.files import import_quest
 from numbergoup.ui_qt.quest_board.quest_row import QuestRow
+from numbergoup.ui_qt.quest_board.tome import TomeDialog
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
-from numbergoup.wording.quest_board import NO_QUESTS, SUBTITLE, TITLE, trophies_text
+from numbergoup.ui_qt.widgets.tip import card
+from numbergoup.wording.quest_board import NO_QUESTS, SUBTITLE, TITLE, TOME, trophies_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestBoardHost
@@ -51,9 +54,17 @@ class QuestBoardPanel(QFrame):
         top.addWidget(self.subtitle)
         top.addStretch(1)
         self.new_button = self._button("+ Quest", self.new_quest, "primary")
+        self.tome_button = self._button("📜 Tome", self.open_tome, "secondary")
         self.import_button = self._button("Import", self.import_file, "secondary")
-        top.addWidget(self.new_button)
-        top.addWidget(self.import_button)
+        for button, (title, line, flavour) in (
+            (self.new_button, ("New quest", "Start one by hand, step by step", "")),
+            (self.tome_button, (TOME, "Add a ready-made quest", "Dog-eared, but wise.")),
+            (self.import_button, (
+                "Import", "From a quest file (.quest.md) or an HTML guide", ""
+            )),
+        ):  # fmt: skip
+            button.setToolTip(card(host.colours, title, details=(line,), flavour=flavour))
+            top.addWidget(button)
 
         self.list = RowList()
         box.addWidget(self.list, 1)
@@ -80,6 +91,12 @@ class QuestBoardPanel(QFrame):
         dialog = QuestDialog(self.host)
         if dialog.exec() and dialog.made is not None:
             self.host.open_quest(dialog.made)
+
+    def open_tome(self) -> None:
+        """Open the Quest Tome; open the quest added from it."""
+        dialog = TomeDialog(self.host)
+        if dialog.exec() and dialog.added is not None:
+            self.host.open_quest(dialog.added)
 
     def import_file(self) -> None:
         """Ask for a quest file, add its quest and open it."""

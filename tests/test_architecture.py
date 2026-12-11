@@ -36,6 +36,7 @@ PACKAGE = Path(__file__).resolve().parent.parent / "numbergoup"
 LAYERS = {
     "domain": 0,
     "catalogue": 1,
+    "quest_tome": 1,
     "sealing": 1,
     "licensing": 1,
     "palette": 1,

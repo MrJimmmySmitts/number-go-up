@@ -6,6 +6,7 @@ import re
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import GATE_BONUS, STEP_XP, QuestState, Stage, Step
+from numbergoup.domain.quest_file import QuestPlan
 
 TITLE = "Quest Board"
 SUBTITLE = "big jobs, step by step"
@@ -46,6 +47,13 @@ def trophies_text(states: list[QuestState]) -> str:
     return f"🏆 {won} quest finished" if won == 1 else f"🏆 {won} quests finished"
 
 
+def plan_text(plan: QuestPlan) -> str:
+    """Return a quest file's size, such as ``20 steps in 4 stages``."""
+    stages = sum(1 for stage in plan.stages if stage.steps)
+    steps = "1 step" if plan.step_count == 1 else f"{plan.step_count} steps"
+    return f"{steps} in {stages} stage" + ("" if stages == 1 else "s")
+
+
 def stage_text(stage: Stage) -> str:
     """Return a stage's heading with its count and settings.
 
@@ -61,6 +69,11 @@ def stage_text(stage: Stage) -> str:
     return ("🔒 " if stage.sealed else "") + " · ".join(parts)
 
 
+TOME = "Quest Tome"
+TOME_HINT = (
+    "Ready-made quests for big jobs many people share. Add one to make it yours: change, add "
+    "or delete any step."
+)
 CHECKPOINT = "Checkpoint"
 MAIN_QUEST = "Main Quest"
 SEALED_HINT = "Sealed until the checkpoint before it is cleared."

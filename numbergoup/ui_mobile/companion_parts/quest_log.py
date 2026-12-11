@@ -40,6 +40,10 @@ class QuestLog(OpenProfile):
         """Make the quest ``quest_id`` the Main Quest (``None``: no Main Quest)."""
         self._change(lambda book: book.quest_board.set_main(quest_id))
 
+    def add_from_tome(self, key: str) -> QuestState:
+        """Add the Quest Tome's quest ``key``."""
+        return self._change(lambda book: book.quest_board.add_from_tome(key))
+
     def new_quest(self, title: str, summary: str = "") -> QuestState:
         """Start a quest with no steps yet."""
         return self._change(lambda book: book.quest_board.create(title, summary))

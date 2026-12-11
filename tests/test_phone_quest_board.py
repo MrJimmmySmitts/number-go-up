@@ -199,6 +199,18 @@ class QuestBoardTabTests(unittest.TestCase):
         square.refresh()
         self.assertNotIn("Order the credit reports", texts(square.control))
 
+    def test_adding_a_quest_from_the_tome(self) -> None:
+        from numbergoup.quest_tome import tome
+
+        fire(self.with_data("tome").on_click)
+        self.assertTrue(self.screen.tome_open)
+        shown = self.shown()
+        self.assertTrue(all(q.plan.title in shown for q in tome()))
+        fire(self.with_data(tome()[0].key).on_click)
+        self.assertFalse(self.screen.tome_open)
+        self.assertIsNotNone(self.screen.open, "the new quest opens")
+        self.assertIn(tome()[0].plan.title, self.shown())
+
 
 if __name__ == "__main__":
     unittest.main()
