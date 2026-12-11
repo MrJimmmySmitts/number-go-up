@@ -165,7 +165,8 @@ later, on the same Wi-Fi:
   to change or delete; `quest_forms`), `forms` (the pop-up forms they share, and the date
   picker), `quests_view` (Side Quests: the games as cards, each with its record and Play),
   `records_view`, and `app` (the shell: the coin, Sync and Lock in the top bar, the Town
-  Square, Calendar, Coffers, Quest Board, Side Quests and Records along the bottom). `hold` is the
+  Square, Calendar, Coffers, Quest Board, Side Quests and Records along the bottom, one word each:
+  Square, Calendar, Coffers, Quests, Games, Records, with the full name as the tooltip). `hold` is the
   press-and-hold row; its ring fills over the same time as on the desktop. Screens take a
   small `views.host.ScreenHost`, as on the desktop. The app holds each screen in a container of
   its own inside the fading `AnimatedSwitcher`: Flet builds what the switcher holds afresh

@@ -306,6 +306,20 @@ class PhoneAppTests(PhoneTestCase):
         self.app.show_link()
         self.assertIn("Link to a computer", self.shown())
 
+    def test_the_bottom_bar_has_one_short_word_per_tab(self) -> None:
+        # Two-word labels wrapped onto a second line and pushed their icons off centre.
+        profile_id = self.make_profile()
+        self.companion.unlock(profile_id, PASSWORD)
+        self.app.start()
+        tabs = self.page.navigation_bar.destinations
+        self.assertEqual(len(tabs), len(self.app._screens))
+        for tab in tabs:
+            self.assertNotIn(" ", tab.label)
+            self.assertLessEqual(len(tab.label), 8, tab.label)
+            self.assertTrue(tab.tooltip, "the full name")
+            self.assertNotEqual(tab.icon, tab.selected_icon, "outlined, then filled")
+        self.assertEqual(tabs[0].tooltip, "Town Square")
+
     def test_a_tap_on_a_screen_leaves_its_holder_alone(self) -> None:
         # Flet's AnimatedSwitcher builds what it holds afresh, with a new key,
         # whenever that changes, and a screen it held itself told it of each

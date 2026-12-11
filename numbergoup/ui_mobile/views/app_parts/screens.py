@@ -54,6 +54,22 @@ COIN_POP = 1.25
 """How big the coin grows for a moment when it changes, at Full Animations."""
 
 
+TABS = (
+    (ft.Icons.HOLIDAY_VILLAGE_OUTLINED, ft.Icons.HOLIDAY_VILLAGE, "Square", TOWN_SQUARE),
+    (ft.Icons.CALENDAR_MONTH_OUTLINED, ft.Icons.CALENDAR_MONTH, "Calendar", CALENDAR),
+    (ft.Icons.SAVINGS_OUTLINED, ft.Icons.SAVINGS, "Coffers", BUDGET),
+    (ft.Icons.ASSIGNMENT_OUTLINED, ft.Icons.ASSIGNMENT, "Quests", QUEST_BOARD),
+    (ft.Icons.SPORTS_ESPORTS_OUTLINED, ft.Icons.SPORTS_ESPORTS, "Games", SIDE_QUESTS),
+    (ft.Icons.EMOJI_EVENTS_OUTLINED, ft.Icons.EMOJI_EVENTS, "Records", "Records"),
+)
+"""The bottom bar's tabs, in order: (icon, selected icon, label, full name).
+
+One short word each, so every label fits one line and the icons line up (two-word
+names wrapped and pushed theirs off centre); the full name is the tooltip. The
+icons are outlined, and filled when their tab is chosen, as Material 3 does.
+"""
+
+
 class Screens(AppCore):
     """The phone app's screens and bars (a part of it)."""
 
@@ -190,12 +206,10 @@ class Screens(AppCore):
         )
         self._page.navigation_bar = ft.NavigationBar(
             destinations=[
-                ft.NavigationBarDestination(icon=ft.Icons.HOLIDAY_VILLAGE, label=TOWN_SQUARE),
-                ft.NavigationBarDestination(icon=ft.Icons.CALENDAR_MONTH, label=CALENDAR),
-                ft.NavigationBarDestination(icon=ft.Icons.SAVINGS, label=BUDGET),
-                ft.NavigationBarDestination(icon=ft.Icons.CHECKLIST, label=QUEST_BOARD),
-                ft.NavigationBarDestination(icon=ft.Icons.SPORTS_ESPORTS, label=SIDE_QUESTS),
-                ft.NavigationBarDestination(icon=ft.Icons.EMOJI_EVENTS, label="Records"),
+                ft.NavigationBarDestination(
+                    icon=outlined, selected_icon=filled, label=label, tooltip=name
+                )
+                for outlined, filled, label, name in TABS
             ],
             selected_index=tab,
             on_change=lambda event: self._tab(int(event.control.selected_index)),
