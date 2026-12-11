@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QContextMenuEvent, QEnterEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
-from sketchkit.palette import mix
+from sketchkit.palette import Palette, mix
 
 from numbergoup.design import (
     BODY_MEDIUM,
@@ -94,24 +94,41 @@ class TaskCard(QFrame):
         row = QHBoxLayout(self)
         row.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
         row.setSpacing(SPACE_M)
-        # The leading tile: what the task trains, on its first stat's tint.
+        faded = bool(finished or locked)
+        row.addWidget(self._tile(palette, colour, faded=faded), 0, Qt.AlignmentFlag.AlignVCenter)
+        text = QVBoxLayout()
+        text.setContentsMargins(0, 0, 0, 0)
+        text.setSpacing(SPACE_XS)
+        text.addLayout(self._top(palette, colour, badge, finished=finished))
+        text.addWidget(self._title(palette, colour, finished=finished, faded=faded), 1)
+        text.addLayout(self._bottom(palette, finished=finished))
+        row.addLayout(text, 1)
+        resting = 0.0 if finished or locked else RESTING_GLOW.get(self.task.rarity, 0.0)
+        light = colour if resting else palette.primary
+        self.glow = Glow(self, light, corner=CORNER_M, rest=resting)
+
+    # ----- the card's parts -----
+
+    def _tile(self, palette: Palette, colour: str, *, faded: bool) -> QFrame:
+        """Return the leading tile: what the task trains, on its first stat's tint."""
         lead = stat_colour(self.task.skills[0], palette) if self.task.skills else colour
         tile = QFrame()
         tile.setObjectName("emblemTile")
         tile.setFixedSize(TILE, TILE)
-        ground = palette.track if finished or locked else tint(lead, palette)
+        ground = palette.track if faded else tint(lead, palette)
         tile.setStyleSheet(
             f"QFrame#emblemTile {{ background: {ground}; border-radius: {CORNER_M}px; }}"
         )
         inside = QVBoxLayout(tile)
         inside.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
-        self.emblems = EmblemView(palette, self.task.skills, faded=bool(finished or locked))
+        self.emblems = EmblemView(palette, self.task.skills, faded=faded)
         inside.addWidget(self.emblems)
-        row.addWidget(tile, 0, Qt.AlignmentFlag.AlignVCenter)
+        return tile
 
-        text = QVBoxLayout()
-        text.setContentsMargins(0, 0, 0, 0)
-        text.setSpacing(SPACE_XS)
+    def _top(
+        self, palette: Palette, colour: str, badge: tuple[str, str] | None, *, finished: bool
+    ) -> QHBoxLayout:
+        """Return the top line: a badge, the rarity, a streak and the hold orb."""
         top = QHBoxLayout()
         top.setSpacing(SPACE_S)
         if badge is not None:
@@ -128,16 +145,18 @@ class TaskCard(QFrame):
         rarity.setMinimumWidth(1)
         rarity.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         top.addWidget(rarity, 1)
-        if state.streak >= 2:
-            streak = QLabel(f"▲{state.streak}")
+        if self.state.streak >= 2:
+            streak = QLabel(f"▲{self.state.streak}")
             streak.setStyleSheet(
                 f"color: {palette.amber}; font-size: {LABEL_SMALL.size}px; font-weight: 700;"
             )
             top.addWidget(streak)
         self.orb = HoldOrb(palette, colour, done=finished)
         top.addWidget(self.orb)
-        text.addLayout(top)
+        return top
 
+    def _title(self, palette: Palette, colour: str, *, finished: bool, faded: bool) -> QLabel:
+        """Return the task's title, in its rarity's colour unless Common, struck when done."""
         title_colour = palette.text if self.task.rarity is Rarity.COMMON else colour
         title = QLabel(self.task.title)
         title.setWordWrap(True)
@@ -145,15 +164,17 @@ class TaskCard(QFrame):
         title.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
         strike = " text-decoration: line-through;" if finished else ""
         title.setStyleSheet(
-            f"color: {palette.muted if finished or locked else title_colour};"
+            f"color: {palette.muted if faded else title_colour};"
             f" font-size: {TITLE_SMALL.size}px; font-weight: {TITLE_SMALL.weight};{strike}"
         )
-        text.addWidget(title, 1)
+        return title
 
+    def _bottom(self, palette: Palette, *, finished: bool) -> QHBoxLayout:
+        """Return the bottom line: the XP and coin it earns, and its category's glyph."""
         bottom = QHBoxLayout()
         bottom.setSpacing(SPACE_XS)
         for words, tone in (
-            (f"+{state.reward} XP", roles(palette).accent_text),
+            (f"+{self.state.reward} XP", roles(palette).accent_text),
             (coin_text(coin_for(self.task.rarity)), palette.amber),
         ):
             bottom.addWidget(
@@ -170,11 +191,7 @@ class TaskCard(QFrame):
             f"font-size: {BODY_MEDIUM.size}px;" + (" color: gray;" if finished else "")
         )
         bottom.addWidget(glyph)
-        text.addLayout(bottom)
-        row.addLayout(text, 1)
-        resting = 0.0 if finished or locked else RESTING_GLOW.get(self.task.rarity, 0.0)
-        light = colour if resting else palette.primary
-        self.glow = Glow(self, light, corner=CORNER_M, rest=resting)
+        return bottom
 
     @property
     def done(self) -> bool:

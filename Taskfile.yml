@@ -99,12 +99,14 @@ tasks:
       - "{{.PYTHON}} -m mypy"
 
   check:
-    desc: Before every commit - lint, types, the quick audit checks (bandit too), then every test
+    desc: Before every commit - every gate CI's lint job runs, docstring references, then every test
     cmds:
       - task: lint
       - task: types
       - task: audit:refs
       - task: audit:dead
+      - task: audit:complexity
+      - task: audit:deps
       - task: audit:design
       - task: audit:bandit
       - task: test
