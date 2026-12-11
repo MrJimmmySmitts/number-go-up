@@ -34,7 +34,7 @@ class EntriesView(QWidget):
 
     def show_month(self, month: MonthBudget) -> None:
         """List ``month``'s entries, newest first."""
-        rows = [EntryRow(entry, self.entry_menu) for entry in month.entries]
+        rows = [EntryRow(entry, self.host.colours, self.entry_menu) for entry in month.entries]
         self.list.show_rows(list(rows) or [faint(NO_ENTRIES)])
 
     def entry_rows(self) -> list[EntryRow]:

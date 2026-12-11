@@ -49,9 +49,7 @@ class CalendarPanel(QFrame):
         top.addWidget(self.subtitle)
         top.addStretch(1)
         self.add_button = self._button("+ Event", self.add_event, "primary")
-        self.add_button.setToolTip("Add an event")
         self.full_button = self._button("Full calendar", self.open_full, "secondary")
-        self.full_button.setToolTip("Open the month, to plan days and write notes on them")
         top.addWidget(self.add_button)
         top.addWidget(self.full_button)
 

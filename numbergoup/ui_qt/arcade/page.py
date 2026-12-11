@@ -35,10 +35,8 @@ class ArcadePage(GamePage):
         self.app = host
         keeper = BookKeeper(host, self._show_boxes)
         super().__init__(keeper, host.close_game, "‹ The Town Square", parent)
-        self.back.setToolTip("Back to the Town Square (Esc)")
         self.prizes = QPushButton("Prizes")
         set_kind(self.prizes, kind="secondary")
-        self.prizes.setToolTip("Open prize boxes, and wear or buy cosmetics")
         self.prizes.clicked.connect(lambda _checked=False: self.show_prizes())
         self.extras.addWidget(self.prizes)
 

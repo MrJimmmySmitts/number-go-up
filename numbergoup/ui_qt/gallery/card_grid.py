@@ -76,8 +76,8 @@ class CardGrid(QWidget):
         self.area.setMinimumHeight(min(card_height, LEAST_HEIGHT))
         self.dots = PageDots()
         self.dots.chosen.connect(self.show_page)
-        self.back = self._arrow("‹", -1, "Previous page")
-        self.ahead = self._arrow("›", 1, "Next page")
+        self.back = self._arrow("‹", -1)
+        self.ahead = self._arrow("›", 1)
         footer = QHBoxLayout()
         footer.setContentsMargins(0, 0, 0, 0)
         footer.setSpacing(SPACE_S)
@@ -91,11 +91,10 @@ class CardGrid(QWidget):
         box.addLayout(footer)
         self.relayout()
 
-    def _arrow(self, text: str, direction: int, tip: str) -> QPushButton:
+    def _arrow(self, text: str, direction: int) -> QPushButton:
         arrow = QPushButton(text)
         arrow.setObjectName("gridArrow")
         arrow.setCursor(Qt.CursorShape.PointingHandCursor)
-        arrow.setToolTip(tip)
         arrow.clicked.connect(lambda _checked=False: self.step(direction))
         return arrow
 

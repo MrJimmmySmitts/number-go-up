@@ -28,6 +28,7 @@ from numbergoup.domain.progress import next_title
 from numbergoup.palette import Background, Highlight, theme
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
+from numbergoup.wording.item_cards import CATEGORY_FLAVOUR
 
 try:
     from numbergoup.ui_qt.character import CharacterStrip
@@ -36,7 +37,7 @@ try:
     from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
     from numbergoup.ui_qt.widgets.level_badge import LevelBadge
     from numbergoup.ui_qt.widgets.pill import Pill
-    from numbergoup.ui_qt.widgets.tip import tip
+    from numbergoup.ui_qt.widgets.tip import card as tip_card
 except ImportError:  # no PySide6
     pass
 
@@ -59,13 +60,26 @@ class TooltipLookTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.app = qt_app()
 
-    def test_a_tip_has_a_heading_in_the_highlight_and_escapes_its_words(self) -> None:
+    def test_an_item_card_colours_each_part_and_escapes_its_words(self) -> None:
         palette = theme(Background.MIDNIGHT, Highlight.ARCANE)
-        text = tip(palette, "Might <b>", "1 & 2")
-        self.assertIn(f"color: {roles(palette).accent_text}", text)
+        text = tip_card(
+            palette,
+            "Might <b>",
+            kind="Stat",
+            details=("1 & 2",),
+            effects=("+10 XP",),
+            hint="Hold it.",
+            flavour="Strong arms.",
+        )
+        self.assertIn(f"color: {roles(palette).accent_text}", text, "the title, in the highlight")
+        self.assertIn(f'color: {palette.green};">+10 XP', text, "effects in green")
+        self.assertIn(f"color: {palette.amber}; font-style: italic;", text, "flavour in gold")
         self.assertIn("Might &lt;b&gt;", text)
         self.assertIn("1 &amp; 2", text)
         self.assertNotIn("<b>Might <b>", text)
+        parts = ("Might", "Stat", "1 &amp;", "+10", "Hold", "Strong")
+        lines = [text.index(part) for part in parts]
+        self.assertEqual(lines, sorted(lines), "title, kind, details, effects, hint, flavour")
 
     def test_tooltips_take_the_themes_surface_and_highlight(self) -> None:
         for background in Background:
@@ -120,30 +134,28 @@ class ExplainedPartsTests(unittest.TestCase):
         streak = next(t for text, t in pills.items() if "streak" in text)
         self.assertIn("Days in a row", streak)
         xp = next(label for label in strip.findChildren(QLabel) if label.text().endswith(" XP"))
-        self.assertIn("more to reach level", xp.toolTip())
+        self.assertEqual(xp.toolTip(), badge, "the XP figure shows the level's card too")
 
     def test_each_stat_explains_what_trains_it(self) -> None:
         tips = [w.toolTip() for w in self.strip().stats.findChildren(QWidget) if w.toolTip()]
         self.assertEqual(len(tips), 6, "one for each stat")
-        self.assertTrue(all("Trained by" in t and "more to level" in t for t in tips))
+        self.assertTrue(all("Trained by" in t and "XP to level" in t for t in tips))
 
     def test_a_task_card_explains_its_reward_rarity_and_hold(self) -> None:
         cards = self.window.findChildren(TaskCard)
         card = next(c for c in cards if not c.done)
-        pills = [pill.toolTip() for pill in card.findChildren(Pill)]
-        self.assertTrue(any(f"{card.state.reward} XP for finishing it" in t for t in pills))
-        self.assertTrue(any("coin" in t.lower() for t in pills))
-        self.assertIn("Press and hold", present(card.findChild(HoldOrb)).toolTip())
-        rarity = next(
-            label
-            for label in card.findChildren(QLabel)
-            if card.task.rarity.label.upper() in label.text()
-        )
-        self.assertIn(f"Worth {card.task.rarity.xp} XP", rarity.toolTip())
+        text = card.toolTip()
+        self.assertIn(f"+{card.state.reward} XP", text)
+        self.assertIn("coin", text.lower())
+        self.assertIn(f"{card.task.rarity.label} ", text, "its rarity, in the kind line")
+        self.assertIn("Hold until the ring fills", text)
+        self.assertIn(CATEGORY_FLAVOUR[card.task.category].replace("'", "&#x27;"), text)
+        for part in [*card.findChildren(Pill), present(card.findChild(HoldOrb))]:
+            self.assertEqual(part.toolTip(), "", "one card for the whole task, not one per part")
         done = TaskCard(self.window, replace(card.state, done_today=True))
         self.addCleanup(done.deleteLater)
-        self.assertIn("Done today", present(done.findChild(HoldOrb)).toolTip())
-        self.assertTrue(any(" XP earned" in pill.toolTip() for pill in done.findChildren(Pill)))
+        self.assertIn("Done today", done.toolTip())
+        self.assertIn(" XP earned", done.toolTip())
 
     def test_a_tip_shows_in_the_theme_not_its_widgets_colours(self) -> None:
         from PySide6.QtCore import QEvent
@@ -157,7 +169,7 @@ class ExplainedPartsTests(unittest.TestCase):
         self.addCleanup(lambda: self.app.removeEventFilter(tips))
         self.addCleanup(QToolTip.hideText)
         card = next(iter(self.window.findChildren(TaskCard)))
-        pill = card.findChildren(Pill)[0]  # styled in its own colours
+        pill = card.findChildren(Pill)[0]  # styled in its own colours; shows the card's tip
         centre = pill.rect().center()
         QApplication.sendEvent(
             pill, QHelpEvent(QEvent.Type.ToolTip, centre, pill.mapToGlobal(centre))
@@ -168,7 +180,7 @@ class ExplainedPartsTests(unittest.TestCase):
             for w in self.app.topLevelWidgets()
             if isinstance(w, QLabel) and w.objectName() == "qtooltip_label" and w.isVisible()
         )
-        self.assertEqual(label.text(), pill.toolTip())
+        self.assertEqual(label.text(), card.toolTip())
         corner = label.grab().toImage().pixelColor(3, 3)  # inside the border, outside the text
         self.assertEqual(corner.name(), QColor(self.window.colours.raised).name())
 
@@ -200,8 +212,8 @@ class PanelTipsTests(unittest.TestCase):
         self.addCleanup(card.deleteLater)
         self.assertIn("Bike &lt;new&gt;", card.toolTip())
         self.assertIn("Put in this month: 20.00", card.toolTip())
-        self.assertIn("40% saved", card.share.toolTip())
-        self.assertIn("to go", card.bar.toolTip())
+        self.assertIn("40% saved", card.toolTip())
+        self.assertIn("to go", card.toolTip())
         card.set_compact(True)
         self.assertIn("to go", card.toolTip(), "the pace moves into the card's tip when small")
 
@@ -233,7 +245,7 @@ class PanelTipsTests(unittest.TestCase):
         row = QuestRow(state, lambda _id: None, self.palette)
         self.addCleanup(row.deleteLater)
         self.assertIn("0 of 1 step", row.toolTip())
-        self.assertIn(f"Each step earns {STEP_XP} XP", row.toolTip())
+        self.assertIn(f"+{STEP_XP} XP a step", row.toolTip())
         step = StepRow(
             state.steps[0], lambda _row, _done: None, lambda _at, _s: None, self.palette
         )

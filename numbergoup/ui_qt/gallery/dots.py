@@ -55,7 +55,6 @@ class PageDots(QWidget):
             self._row.insertWidget(self._row.count() - 2, dot)  # before the count and stretch
             self.dots.append(dot)
         for index, dot in enumerate(self.dots):
-            dot.setToolTip(f"Page {index + 1} of {pages}")
             set_kind(dot, current=index == current)
         self.count.setText(f"{current + 1} / {pages}" if pages > MOST_DOTS else "")
         self.count.setVisible(pages > MOST_DOTS)

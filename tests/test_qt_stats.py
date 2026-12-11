@@ -107,7 +107,7 @@ class QtStatTests(unittest.TestCase):
         card = TaskCard(self.window, state)
         self.addCleanup(card.deleteLater)
         self.assertEqual(card.emblems.skills, (Skill.VIGOUR, Skill.HEARTH))
-        self.assertIn("Vigour", card.emblems.toolTip())
+        self.assertIn("Trains Vigour and Hearth (its XP is shared)", card.toolTip())
         labels = [label.text() for label in card.findChildren(QLabel)]
         self.assertIn(Category.COOKING.glyph, labels)
         card.grab()  # paints the emblems without fault

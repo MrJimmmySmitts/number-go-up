@@ -16,7 +16,7 @@ from numbergoup.design import SPACE_S
 from numbergoup.domain.budget import MAX_NOTE_LENGTH, Category, MonthBudget
 from numbergoup.ui_qt.budget.rows import LineRow
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.wording.budget import NO_PLAN, left_text, totals_text
 
 if TYPE_CHECKING:
@@ -47,7 +47,6 @@ class MonthView(QWidget):
         adding = QHBoxLayout()
         adding.setSpacing(SPACE_S)
         self.category = QComboBox()
-        self.category.setToolTip("The category the money comes in or goes out under")
         self.amount = QLineEdit()
         self.amount.setPlaceholderText("Amount")
         self.amount.setMaxLength(20)
@@ -75,11 +74,11 @@ class MonthView(QWidget):
         self.totals.setText(totals_text(month))
         rows: list[QWidget] = [LineRow(line, self.host.colours) for line in month.lines]
         self.left.setToolTip(
-            tip(
+            card(
                 self.host.colours,
                 left_text(month),
-                "This month's income less its spending.",
-                totals_text(month),
+                kind="This month",
+                details=("Income less spending", totals_text(month)),
             )
         )
         self.lines.show_rows(rows or [faint(NO_PLAN)])

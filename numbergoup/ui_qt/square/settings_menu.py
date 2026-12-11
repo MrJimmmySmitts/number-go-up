@@ -60,7 +60,6 @@ class SettingsButton(QPushButton):
         self.volume.setPageStep(VOLUME_STEP * 2)
         self.volume.setFixedWidth(140)
         self.volume.setValue(host.sounds.volume)
-        self.volume.setToolTip("Volume")
         self.volume.sliderReleased.connect(lambda: self.set_volume(self.volume.value()))
         self.volume.valueChanged.connect(self._volume_moved)
         line.addWidget(self.volume)
@@ -135,5 +134,4 @@ class SettingsButton(QPushButton):
     def _paint(self) -> None:
         on = self.sound_on
         self.sound_action.setText("♪  Sound on" if on else "♪  Sound off")
-        self.sound_action.setToolTip("Click to mute" if on else "Click to turn sound on")
         set_kind(self.volume, muted=not on)

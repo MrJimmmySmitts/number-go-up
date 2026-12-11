@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_S
 from numbergoup.domain.calendar import CalendarDay, day_label
@@ -36,6 +37,7 @@ from numbergoup.domain.text import long_date
 from numbergoup.ui_qt.calendar.notes import DayNotes
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
+from numbergoup.ui_qt.widgets.tip import card
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CalendarPageHost
@@ -46,7 +48,9 @@ NO_EVENTS = "No events."
 class EventRow(QFrame):
     """One event: its time and title, with a menu to change or delete it."""
 
-    def __init__(self, event: Event, menu: Callable[[QPoint, Event], None]) -> None:
+    def __init__(
+        self, event: Event, palette: Palette, menu: Callable[[QPoint, Event], None]
+    ) -> None:
         """Show ``event``; a right-click calls ``menu`` with the point and the event."""
         super().__init__()
         self.entry = event
@@ -61,7 +65,9 @@ class EventRow(QFrame):
         self.title.setWordWrap(True)
         row.addWidget(self.time, 0, Qt.AlignmentFlag.AlignTop)
         row.addWidget(self.title, 1)
-        self.setToolTip("Right-click to change or delete")
+        self.setToolTip(
+            card(palette, event.title, kind="Event", hint="Right-click to change or delete it.")
+        )
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(
             lambda point: menu(self.mapToGlobal(point), self.entry)
@@ -103,7 +109,14 @@ class DayAgenda(QScrollArea):
         adding.setSpacing(SPACE_S)
         self.time_field = QLineEdit()
         self.time_field.setPlaceholderText("Time")
-        self.time_field.setToolTip("Such as 9:30 or 7pm; empty for all day")
+        self.time_field.setToolTip(
+            card(
+                host.colours,
+                "Time",
+                details=("Such as 9:30 or 7pm",),
+                hint="Leave it empty for all day.",
+            )
+        )
         self.time_field.setMaxLength(8)
         self.time_field.setFixedWidth(64)
         self.title_field = QLineEdit()
@@ -151,7 +164,7 @@ class DayAgenda(QScrollArea):
         self.heading.setText(long_date(day.day))
         self._clear(self._events)
         for event in day.events:
-            self._events.addWidget(EventRow(event, self.event_menu))
+            self._events.addWidget(EventRow(event, self.host.colours, self.event_menu))
         if not day.events:
             self._events.addWidget(self._line(NO_EVENTS, "faint"))
         self.notes.show_day(day)

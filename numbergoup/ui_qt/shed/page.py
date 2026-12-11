@@ -73,7 +73,6 @@ class ShedPage(QWidget):
         top.setSpacing(SPACE_M)
         self.back = QPushButton("‹ The Town Square")
         set_kind(self.back, kind="secondary")
-        self.back.setToolTip("Back to the Town Square (Esc)")
         self.back.clicked.connect(lambda _checked=False: host.close_game())
         top.addWidget(self.back)
         title = QLabel(f"{GAME_ICONS[cabinet]} {cabinet.label}")

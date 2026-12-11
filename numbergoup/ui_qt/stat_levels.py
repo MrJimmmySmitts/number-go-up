@@ -18,7 +18,8 @@ from numbergoup.domain.skills import Skill
 from numbergoup.palette import stat_colour
 from numbergoup.ui_qt.widgets.emblem_view import EmblemView
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import item
+from numbergoup.wording.item_cards import stat_card
 
 COLUMNS = 3
 EMBLEM = 24
@@ -100,12 +101,4 @@ class StatLevels(QWidget):
             level = levels[skill]
             self.levels[skill].setText(f"Lv {level.level}")
             self._bars[skill].set(level.fraction)
-            self._cells[skill].setToolTip(
-                tip(
-                    self._palette,
-                    f"{skill.label} · level {level.level}",
-                    f"{level.into:,} / {level.needed:,} XP:"
-                    f" {level.needed - level.into:,} more to level {level.level + 1}.",
-                    f"Trained by {skill.blurb}.",
-                )
-            )
+            self._cells[skill].setToolTip(item(self._palette, stat_card(skill, level)))

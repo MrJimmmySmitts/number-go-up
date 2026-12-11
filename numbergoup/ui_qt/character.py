@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from numbergoup.design import SPACE_L, SPACE_S, SPACE_XL, SPACE_XS, TITLE_MEDIUM
-from numbergoup.domain.progress import Progress, Records, character_title, next_title
+from numbergoup.domain.progress import Progress, Records, character_title
 from numbergoup.domain.settings import CHARACTER_NAME
 from numbergoup.palette import tint
 from numbergoup.ui_qt.stat_levels import StatLevels
@@ -28,7 +28,8 @@ from numbergoup.ui_qt.widgets.glide_bar import GlideBar
 from numbergoup.ui_qt.widgets.level_badge import LevelBadge
 from numbergoup.ui_qt.widgets.pill import Pill
 from numbergoup.ui_qt.widgets.sparks import BIG, burst
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import item
+from numbergoup.wording.item_cards import ItemCard, level_card, streak_card
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CharacterHost
@@ -92,7 +93,6 @@ class CharacterStrip(QFrame):
         self._name = named(QLabel(), "name")
         self._name.setStyleSheet(f"font-size: {TITLE_MEDIUM.size}px; font-weight: 600;")
         self._name.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._name.setToolTip("Click to rename your character")
         self._name.installEventFilter(self)
         name_row.addWidget(self._name)
         self._streak = Pill("", palette.amber, tint(palette.amber, palette))
@@ -196,41 +196,19 @@ class CharacterStrip(QFrame):
         self._character_level = character.level
 
     def _explain(self, character: Progress, records: Records) -> None:
-        """Say what each part of the sheet means, in its tooltip."""
+        """Give the sheet's parts their item cards: the level, the streak and the name."""
         palette = self._host.colours
-        left = character.needed - character.into
-        up = character.level + 1
-        rank = next_title(character.level)
-        ranks = (
-            f"Next rank: {rank[1]}, at level {rank[0]}." if rank else "The highest rank there is."
-        )
-        self._badge.setToolTip(
-            tip(
-                palette,
-                f"Level {character.level} · {character_title(character.level)}",
-                f"{left:,} XP to level {up}.",
-                ranks,
-                "Every task you finish adds XP; rarer tasks add more.",
-            )
-        )
-        self._title.setToolTip(tip(palette, f"{character.total:,} XP earned in all", ranks))
-        progress = tip(
-            palette,
-            f"{character.into:,} / {character.needed:,} XP",
-            f"Through level {character.level}: {left:,} more to reach level {up}.",
-        )
-        self._bar.setToolTip(progress)
-        self._xp.setToolTip(progress)
-        best = f"Your longest: {records.longest_streak:,} days."
+        level = item(palette, level_card(character))
+        for part in (self._badge, self._title, self._bar, self._xp):
+            part.setToolTip(level)
         self._streak.setToolTip(
-            tip(
+            item(palette, streak_card(records.current_streak, records.longest_streak))
+        )
+        self._name.setToolTip(
+            item(
                 palette,
-                f"{records.current_streak}-day streak",
-                "Days in a row with at least one task done.",
-                best,
+                ItemCard(self._name.text(), kind="Your character's name", hint="Click to rename."),
             )
-            if records.current_streak
-            else tip(palette, "No streak yet", "Finish a task today to start one.", best)
         )
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt's name

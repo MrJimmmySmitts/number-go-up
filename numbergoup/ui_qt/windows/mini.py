@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import contextlib
 import re
+from dataclasses import replace
 from typing import TYPE_CHECKING, TypeVar
 
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer
@@ -46,6 +47,7 @@ from numbergoup.design import (
 )
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.corner import Corner
+from numbergoup.domain.progress import Progress
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, Skill, suggest_skills
 from numbergoup.palette import rarity_colour, stat_colour
@@ -66,9 +68,11 @@ from numbergoup.ui_qt.character import CHARACTER_NAME, DEFAULT_NAME
 from numbergoup.ui_qt.gallery.adventurers import ViewSwitch
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.emblem_view import EmblemView
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card
+from numbergoup.ui_qt.widgets.tip import item as tip_item
 from numbergoup.ui_qt.windows.mini_rows import MiniRow, badge, done_row, waiting_row
 from numbergoup.wording.coin import coin_text
+from numbergoup.wording.item_cards import coin_card, level_card, stat_card
 
 if TYPE_CHECKING:
     from numbergoup.domain.tasks import TaskState
@@ -179,12 +183,13 @@ class MiniWindow(QWidget):
         row.addWidget(self.coin)
         self.full = QPushButton(FULL_VIEW)
         set_kind(self.full, kind="primary", size="small")
-        self.full.setToolTip(tip(palette, "Full view", "Back to the Town Square, full size."))
         self.full.clicked.connect(lambda _checked=False: self.host.close_mini())
         row.addWidget(self.full)
         self.more = QPushButton("⋮")
         set_kind(self.more, kind="ghost", size="small")
-        self.more.setToolTip(tip(palette, "More", "Pin on top, and where the window sits."))
+        self.more.setToolTip(
+            card(palette, "More", details=("Pin on top, and where the window sits",))
+        )
         self.more.clicked.connect(lambda _checked=False: self._more_menu())
         row.addWidget(self.more)
         return bar
@@ -194,7 +199,8 @@ class MiniWindow(QWidget):
         book, palette = self._book, self.host.colours
         today = today_of(book)
         self.coin.setText(coin_text(book.coin.balance()))
-        self.coin.setToolTip(tip(palette, "Coin", "Every task you finish earns coin."))
+        coins = coin_text(book.coin.balance())
+        self.coin.setToolTip(tip_item(palette, replace(coin_card(), title=f"{coins} to spend")))
         states = {state.task.id: state for state in book.tasks.states()}
         holder = named(QWidget(), "galleryInner")
         column = QVBoxLayout(holder)
@@ -250,13 +256,9 @@ class MiniWindow(QWidget):
         bar.setTextVisible(False)
         bar.setRange(0, 1000)
         bar.setValue(round(today.fraction * 1000))
-        bar.setToolTip(
-            tip(
-                palette,
-                f"{today.into:,} / {today.needed:,} XP",
-                f"{today.needed - today.into:,} more to level {today.level + 1}.",
-            )
-        )
+        levelled = tip_item(palette, level_card(self._book.progress.character()))
+        level.setToolTip(levelled)
+        bar.setToolTip(levelled)
         box.addWidget(bar)
         summary = named(QLabel(summary_text(today)), "small")
         summary.setWordWrap(True)
@@ -265,29 +267,26 @@ class MiniWindow(QWidget):
             chips = QGridLayout()  # three to a row, so they fit a narrow window
             chips.setSpacing(SPACE_XS)
             for index, skill in enumerate(Skill):
-                chip = self._stat_chip(skill, today.stats[skill].level)
+                chip = self._stat_chip(skill, today.stats[skill])
                 chips.addWidget(chip, index // STATS_A_ROW, index % STATS_A_ROW)
             box.addLayout(chips)
         return card
 
-    def _stat_chip(self, skill: Skill, level: int) -> QWidget:
+    def _stat_chip(self, skill: Skill, progress: Progress) -> QWidget:
         palette = self.host.colours
         chip = named(QFrame(), "miniStat")
         chip.setStyleSheet(
             f"QFrame#miniStat {{ background: {palette.surface}; border-radius: {CORNER_M}px; }}"
         )
-        chip.setToolTip(
-            tip(palette, f"{skill.label} · level {level}", f"Trained by {skill.blurb}.")
-        )
+        chip.setToolTip(tip_item(palette, stat_card(skill, progress)))
         row = QHBoxLayout(chip)
         row.setContentsMargins(SPACE_S, SPACE_XS, SPACE_S, SPACE_XS)
         row.setSpacing(SPACE_XS)
         emblem = EmblemView(palette, (skill,))
         emblem.setFixedSize(16, 16)
         emblem.setMinimumHeight(16)
-        emblem.setToolTip("")
         row.addWidget(emblem)
-        words = QLabel(f"{skill.short} {level}")
+        words = QLabel(f"{skill.short} {progress.level}")
         words.setStyleSheet(
             f"background: transparent; font-weight: 700; color: {stat_colour(skill, palette)};"
         )
@@ -366,7 +365,7 @@ class MiniWindow(QWidget):
             rows += self._held(item, states)
         new_set = QPushButton(f"🎲  {NEW_SET}")
         set_kind(new_set, kind="secondary", size="small")
-        new_set.setToolTip(tip(self.host.colours, NEW_SET, NEW_SET_TIP))
+        new_set.setToolTip(card(self.host.colours, NEW_SET, details=(NEW_SET_TIP,)))
         new_set.clicked.connect(lambda _checked=False: self.new_set())
         return [*(rows or [self._note(NO_CHALLENGES)]), new_set]
 

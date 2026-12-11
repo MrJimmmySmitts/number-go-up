@@ -29,6 +29,7 @@ from numbergoup.domain.quest_board import (
     Step,
 )
 from numbergoup.ui_qt.style import set_kind, stylesheet
+from numbergoup.ui_qt.widgets.tip import card
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestBoardHost
@@ -133,7 +134,9 @@ class StepDialog(_Window):
         self.stage_field.setEditable(True)
         self.stage_field.addItems([stage.name for stage in state.stages if stage.name])
         self.stage_field.setCurrentIndex(self.stage_field.count() - 1)
-        self.stage_field.setToolTip("The stage it goes in: pick one, or type a new one")
+        self.stage_field.setToolTip(
+            card(host.colours, "Stage", details=("Pick one, or type a new one",))
+        )
         line = self.stage_field.lineEdit()
         if line is not None:
             line.setPlaceholderText("Stage (optional), such as M1 Credit health")

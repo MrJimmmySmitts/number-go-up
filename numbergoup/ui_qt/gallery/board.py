@@ -86,7 +86,6 @@ class GalleryBoard(QFrame):
             top.addWidget(add)
             self.more = self._button("⟲ Start fresh", self._more_menu, "secondary")
             set_kind(self.more, size="small")
-            self.more.setToolTip("Clear every task and make a new set with the routine survey")
             top.addWidget(self.more)
         self._filters: QWidget | None = None
         if kind == self.DAILY:

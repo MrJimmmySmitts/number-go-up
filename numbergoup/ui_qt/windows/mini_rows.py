@@ -23,7 +23,9 @@ from numbergoup.pocket.today import TodayTask
 from numbergoup.pocket.words import subtitle
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 from numbergoup.ui_qt.widgets.pill import Pill
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card
+from numbergoup.ui_qt.widgets.tip import item as tip_item
+from numbergoup.wording.item_cards import task_card
 
 if TYPE_CHECKING:
     from sketchkit.palette import Palette
@@ -66,7 +68,7 @@ class MiniRow(QFrame):
             f" QFrame#miniRow:hover {{ background: {palette.hover}; border-color: {colour}; }}"
         )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip(tip(palette, item.title, "Press and hold until the ring fills."))
+        self.setToolTip(tip_item(palette, task_card(state)))
         row = QHBoxLayout(self)
         row.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
         row.setSpacing(SPACE_M)
@@ -126,7 +128,7 @@ def waiting_row(duty: WeekDuty, palette: Palette, not_yet: Callable[[WeekDuty], 
     """Return a duty that can't be done today: its badge, title and why, faint; a click says."""
     frame = _framed("miniWaiting", palette)
     frame.setCursor(Qt.CursorShape.PointingHandCursor)
-    frame.setToolTip(tip(palette, duty.task.title, f"It {duty.due}."))
+    frame.setToolTip(card(palette, duty.task.title, kind="Weekly duty", hint=f"It {duty.due}."))
     frame.mousePressEvent = lambda _event: not_yet(duty)  # type: ignore[method-assign,assignment]
     box = QVBoxLayout(frame)
     box.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
@@ -161,7 +163,6 @@ def done_row(item: TodayTask, palette: Palette, undo: Callable[[TodayTask], None
     row.addWidget(title, 1)
     button = QPushButton("Undo")
     button.setProperty("kind", "link")
-    button.setToolTip(tip(palette, "Undo", "Take back today's completion and its XP."))
     button.clicked.connect(lambda _checked=False: undo(item))
     row.addWidget(button)
     return holder

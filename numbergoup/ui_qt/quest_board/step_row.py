@@ -16,7 +16,7 @@ from sketchkit.palette import Palette
 from numbergoup.design import SPACE_S, SPACE_XS
 from numbergoup.domain.quest_board import STEP_XP, Step
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card
 
 
 class StepRow(QFrame):
@@ -35,16 +35,20 @@ class StepRow(QFrame):
         self.setObjectName("questStep")
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda at: menu(self.mapToGlobal(at), step))
-        self.setToolTip(tip(palette, step.title, "Right-click to change or delete it."))
+        self.setToolTip(
+            card(
+                palette, step.title, kind="Quest step", hint="Right-click to change or delete it."
+            )
+        )
         row = QHBoxLayout(self)
         row.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
         row.setSpacing(SPACE_S)
         self.box = QCheckBox()
         self.box.setChecked(step.done is not None)
         self.box.setToolTip(
-            tip(palette, f"Done {step.done:%d %b %Y}", "Untick it to undo.")
+            card(palette, f"Done {step.done:%d %b %Y}", hint="Untick it to undo.")
             if step.done
-            else tip(palette, "Tick it off", f"Each step earns {STEP_XP} XP.")
+            else card(palette, "Tick it off", effects=(f"+{STEP_XP} XP",))
         )
         self.box.clicked.connect(lambda checked: toggle(self, bool(checked)))
         row.addWidget(self.box, 0, Qt.AlignmentFlag.AlignTop)

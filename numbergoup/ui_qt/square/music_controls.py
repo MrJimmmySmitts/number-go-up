@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QMenu, QSlider, QWidget, QWid
 from numbergoup.design import SPACE_L, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, clamp_volume
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.tip import card
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import SettingsHost
@@ -41,7 +42,9 @@ class MusicControls:
         self.volume.setPageStep(VOLUME_STEP * 2)
         self.volume.setFixedWidth(140)
         self.volume.setValue(host.music.volume)
-        self.volume.setToolTip("Music volume (it stays quiet even at the top)")
+        self.volume.setToolTip(
+            card(host.colours, "Music volume", details=("It stays quiet, even at the top",))
+        )
         self.volume.sliderReleased.connect(lambda: self.set_volume(self.volume.value()))
         self.volume.valueChanged.connect(self._moved)
         line.addWidget(self.volume)
@@ -88,5 +91,4 @@ class MusicControls:
         """Show whether the music is on."""
         on = self.on
         self.action.setText("♫  Music on" if on else "♫  Music off")
-        self.action.setToolTip("Click to stop the music" if on else "Click to play the music")
         set_kind(self.volume, muted=not on)

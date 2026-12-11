@@ -12,9 +12,11 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction, QMouseEvent
 from PySide6.QtWidgets import QInputDialog, QLabel, QLineEdit, QMenu, QVBoxLayout, QWidget
+from sketchkit.palette import Palette
 
 from numbergoup.domain.calendar import CalendarDay
 from numbergoup.domain.day_notes import MAX_DAY_NOTE_LENGTH, DayNote
+from numbergoup.ui_qt.widgets.tip import card
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CalendarPageHost
@@ -26,6 +28,7 @@ class NoteRow(QLabel):
     def __init__(
         self,
         note: DayNote,
+        palette: Palette,
         menu: Callable[[QPoint, DayNote], None],
         edit: Callable[[DayNote], None],
     ) -> None:
@@ -35,7 +38,13 @@ class NoteRow(QLabel):
         self._edit = edit
         self.setObjectName("noteRow")
         self.setWordWrap(True)
-        self.setToolTip("Double-click to change; right-click to delete")
+        self.setToolTip(
+            card(
+                palette,
+                "Day note",
+                hint="Double-click to change it; right-click to delete it.",
+            )
+        )
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(
             lambda point: menu(self.mapToGlobal(point), self.note)
@@ -77,7 +86,7 @@ class DayNotes(QWidget):
                 widget.setParent(None)  # gone at once, not at the next event loop
                 widget.deleteLater()
         for note in day.notes:
-            self._rows.addWidget(NoteRow(note, self.note_menu, self.edit))
+            self._rows.addWidget(NoteRow(note, self.host.colours, self.note_menu, self.edit))
 
     def rows(self) -> list[NoteRow]:
         """Return the notes shown, in order (for tests)."""

@@ -17,7 +17,7 @@ from numbergoup.domain.budget import Flow
 from numbergoup.domain.goals import Growth
 from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.wording.budget import growth_figures
 
 
@@ -55,7 +55,6 @@ class GrowthStrip(QFrame):
         self.free.setObjectName("budgetLeft")
         self.send_button = QPushButton("Send to goal ▾")
         set_kind(self.send_button, kind="primary", size="small")
-        self.send_button.setToolTip("Put what's free towards a goal")
         self.send_button.clicked.connect(lambda _checked=False: send())
         self.income_button = QPushButton("+ Income")
         self.expense_button = QPushButton("+ Expense")
@@ -92,12 +91,16 @@ class GrowthStrip(QFrame):
         self.figures.setText(growth_figures(growth))
         self.free.setText(free_text(growth))
         set_kind(self.free, over=growth.free < 0)
-        explained = tip(
+        explained = card(
             self._palette,
             f"{free_text(growth)} free to grow",
-            f"In {format_amount(growth.income)}, out {format_amount(growth.spending)},"
-            f" to goals {format_amount(growth.set_aside)} in {growth.first:%B}.",
-            "What's free is what came in, less what went out and what went to goals.",
+            kind=f"Growth in {growth.first:%B}",
+            details=(
+                f"In {format_amount(growth.income)}, out {format_amount(growth.spending)},"
+                f" to goals {format_amount(growth.set_aside)}",
+                "What came in, less what went out and what went to goals",
+            ),
+            flavour="Coin left idle grows no taller.",
         )
         for label in (self.caption, self.free):
             label.setToolTip(explained)

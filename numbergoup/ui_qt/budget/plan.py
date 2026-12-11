@@ -80,7 +80,10 @@ class PlanView(QWidget):
             if planned:
                 total = format_amount(sum(c.amount for c in planned))
                 rows.append(_heading(f"{flow.label} · {total} a month"))
-                rows += [CategoryRow(category, self.category_menu) for category in planned]
+                rows += [
+                    CategoryRow(category, self.host.colours, self.category_menu)
+                    for category in planned
+                ]
         self.list.show_rows(rows or [faint(NO_CATEGORIES)])
 
     def category_rows(self) -> list[CategoryRow]:

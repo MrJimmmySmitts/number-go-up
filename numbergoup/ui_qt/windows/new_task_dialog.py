@@ -26,6 +26,8 @@ from numbergoup.domain.skills import DEFAULT_SKILL, Skill, ordered_skills, sugge
 from numbergoup.palette import rarity_colour, stat_colour, tint
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.icons import dot_icon
+from numbergoup.ui_qt.widgets.tip import item
+from numbergoup.wording.item_cards import STAT_FLAVOUR, ItemCard
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import DialogHost
@@ -94,7 +96,18 @@ class NewTaskDialog(QDialog):
         self._stat_buttons: dict[Skill, QPushButton] = {}
         for skill in Skill:
             button = QPushButton(skill.label)
-            button.setToolTip(f"{skill.label}: {skill.blurb}")
+            button.setToolTip(
+                item(
+                    palette,
+                    ItemCard(
+                        skill.label,
+                        skill,
+                        "Stat",
+                        (f"Trained by {skill.blurb}",),
+                        flavour=STAT_FLAVOUR[skill],
+                    ),
+                )
+            )
             button.clicked.connect(functools.partial(self.toggle_skill, skill))
             stats.addWidget(button)
             self._stat_buttons[skill] = button

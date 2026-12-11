@@ -144,7 +144,6 @@ def field(
     box.setEchoMode(QLineEdit.EchoMode.Password)
     toggle = QPushButton("Show")
     toggle.setCursor(Qt.CursorShape.PointingHandCursor)
-    toggle.setToolTip("Show or hide the password")
     toggle.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # Tab goes field to field
     set_kind(toggle, kind="link")
 

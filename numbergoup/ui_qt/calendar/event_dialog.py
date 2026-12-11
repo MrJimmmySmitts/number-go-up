@@ -17,6 +17,7 @@ from numbergoup.domain.constants import MAX_TITLE_LENGTH
 from numbergoup.domain.text import long_date
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
+from numbergoup.ui_qt.widgets.tip import card
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CalendarHost
@@ -52,12 +53,18 @@ class EventDialog(QDialog):
         when.setSpacing(SPACE_S)
         self.day_button = QPushButton("")
         set_kind(self.day_button, kind="picker")
-        self.day_button.setToolTip("Pick the day")
         self.day_button.clicked.connect(lambda _checked=False: self.pick_day())
         when.addWidget(self.day_button, 1)
         self.time_field = QLineEdit()
         self.time_field.setPlaceholderText("Time")
-        self.time_field.setToolTip("Such as 9:30 or 7pm; empty for all day")
+        self.time_field.setToolTip(
+            card(
+                host.colours,
+                "Time",
+                details=("Such as 9:30 or 7pm",),
+                hint="Leave it empty for all day.",
+            )
+        )
         self.time_field.setMaxLength(8)
         self.time_field.setFixedWidth(90)
         when.addWidget(self.time_field)

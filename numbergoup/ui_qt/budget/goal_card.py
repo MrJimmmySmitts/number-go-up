@@ -18,7 +18,7 @@ from numbergoup.design import SPACE_M, SPACE_S
 from numbergoup.domain.goals import Goal, GoalProgress
 from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.wording.budget import goal_figures, pace_text, progress_figures, share_text
 
 BAR_STEPS = 1000
@@ -56,7 +56,6 @@ class GoalCard(QFrame):
         self.share.setObjectName("goalShare")
         self.add_button = QPushButton("+ Add")
         set_kind(self.add_button, kind="secondary", size="small")
-        self.add_button.setToolTip(f"Put money towards {goal.name}")
         self.add_button.clicked.connect(lambda _checked=False: add(goal))
         top.addWidget(self.name, 1)
         top.addWidget(self.share)
@@ -75,10 +74,6 @@ class GoalCard(QFrame):
         self.figures.setObjectName("small")
         self.figures.setWordWrap(True)
         box.addWidget(self.figures)
-        self.share.setToolTip(
-            tip(palette, f"{share_text(progress)} saved", progress_figures(progress))
-        )
-        self.bar.setToolTip(tip(palette, progress_figures(progress), pace_text(progress, today)))
         self._today = today
         self.set_compact(False)
 
@@ -90,11 +85,13 @@ class GoalCard(QFrame):
         progress = self.progress
         lines = [self.figures.text()] if compact else []
         self.setToolTip(
-            tip(
+            card(
                 self._palette,
                 progress.goal.name,
-                *lines,
-                f"Put in this month: {format_amount(progress.this_month)}.",
-                "Right-click to change or delete it.",
+                kind=f"Savings goal · {share_text(progress)} saved",
+                details=(*lines, progress_figures(progress), pace_text(progress, self._today)),
+                effects=(f"Put in this month: {format_amount(progress.this_month)}",),
+                hint="Right-click to change or delete it.",
+                flavour="Every hoard began as a single coin.",
             )
         )

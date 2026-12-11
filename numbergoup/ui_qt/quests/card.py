@@ -53,7 +53,6 @@ class QuestCard(QFrame):
             self.setAttribute(Qt.WidgetAttribute.WA_Hover)
             self.setCursor(Qt.CursorShape.PointingHandCursor)
             self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setToolTip(f"Play {cabinet.label}" if self.ready else f"{cabinet.label}: {COMING}.")
         colour = host.colours.primary
         row = QHBoxLayout(self)
         row.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)

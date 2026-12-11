@@ -21,6 +21,7 @@ from numbergoup.design import WindowSize, window_size
 from numbergoup.square.layout import PanelKind, Size
 from numbergoup.ui_qt.square.size_icon import size_icon
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.tip import card
 
 DRAG_THRESHOLD = 6
 GRIP_SIZE = 28
@@ -64,7 +65,6 @@ class ResizeGrip(QLabel):
         self.setObjectName("resizeGrip")  # its colour comes from the stylesheet
         self.setFixedSize(GRIP_SIZE, GRIP_SIZE)
         self.setCursor(Qt.CursorShape.SizeFDiagCursor)
-        self.setToolTip("Drag to resize")
         self._held = False
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
@@ -143,13 +143,13 @@ class UnlockCover(QFrame):
         box.addWidget(self.size_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         self.remove_button = QPushButton("✕ Remove")
         self.remove_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.remove_button.setToolTip(f"Take this {kind.label} away (another stays)")
         set_kind(self.remove_button, kind="picker")
         self.remove_button.clicked.connect(lambda _checked=False: self.on_remove())
         self.remove_button.hide()
         box.addWidget(self.remove_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         box.addStretch(1)
         self.grip = ResizeGrip(self)
+        self.grip.setToolTip(card(palette, "Resize", hint="Drag the corner to resize the panel."))
         self.on_size: Callable[[Size], None] = lambda _size: None
         self.on_remove: Callable[[], None] = lambda: None
         self.hide()
@@ -228,6 +228,7 @@ class PanelSlot(QWidget):
         self.on_notice: Callable[[], None] = lambda: None
         box.addWidget(self.notice)
         box.addWidget(panel, 1)
+        self._palette = palette
         self.cover = UnlockCover(kind, name, choices, palette, self)
         self._short = False
         self._fitted: tuple[bool, bool] | None = None  # what the panel was last told
@@ -235,7 +236,11 @@ class PanelSlot(QWidget):
     def set_notice(self, text: str, tip: str = "") -> None:
         """Show ``text`` in a line above the panel (a click calls :attr:`on_notice`), or not."""
         self.notice.setText(text)
-        self.notice.setToolTip(tip)
+        self.notice.setToolTip(
+            card(self._palette, "Full version", details=(tip,), hint="Click to unlock it.")
+            if tip
+            else ""
+        )
         self.notice.setVisible(bool(text))
 
     def set_size(self, size: Size) -> None:

@@ -19,7 +19,7 @@ from numbergoup.design import SPACE_S, SPACE_XS
 from numbergoup.domain.calendar import CalendarDay
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.elided import ElidedLabel
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card
 
 MOST_LINES = 4
 """How many events and notes a cell lists before it says how many more."""
@@ -59,7 +59,13 @@ def day_tip(day: CalendarDay, lines: list[tuple[str, bool]], palette: Palette) -
     if day.bullets:
         marks.append("✎ Written in the journal")
     shown = [text for text, _note in lines] or ["Nothing on yet."]
-    return tip(palette, f"{day.day:%A %d %B}", *shown, *marks, "Click to see the day.")
+    return card(
+        palette,
+        f"{day.day:%A %d %B}",
+        kind="Day",
+        details=(*shown, *marks),
+        hint="Click to see the day.",
+    )
 
 
 class DayCell(QFrame):

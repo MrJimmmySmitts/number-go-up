@@ -161,15 +161,26 @@ Reduced). The rules are in `numbergoup/motion.py`.
 
 ### Tooltips
 
-Read-only parts explain themselves in a tooltip: the level badge (XP to the next level and
-the next rank), the rank line, the XP bar, the streak, each stat (its XP and what trains
-it), and on a task card its rarity, streak, XP, coin, category, emblems and hold ring.
-The panels do the same: a goal (what's saved, the pace, this month's share), the month's
-lines and what's left, what's free to grow, a quest and its steps (and what each earns),
-each day of the calendar (what's on, and what its marks ○ ✓ ✎ mean), and the journal's
-tier and the bullets to the next.
-Each tooltip is a heading in the highlight, bold, over a line or two of plain words
-(`ui_qt/widgets/tip.py`'s `tip`). They share one look in every theme: the raised surface,
+A tooltip is only where it adds something the screen doesn't show: what a read-only part
+means (the level, XP, streak, each stat, a task, a goal, the month's lines, what's free to
+grow, a quest and its steps, a calendar day, the journal's tier) or a hidden way to use
+something (a right-click, a double-click, a drag, a symbol with no name). A tooltip that
+only repeats a button's label is not allowed: the button has none.
+Each is an item card, like an RPG item's description (`wording/item_cards.py` says what
+it holds; `ui_qt/widgets/tip.py`'s `item` and `card` draw it), in this order:
+
+| Line | Colour |
+| --- | --- |
+| Title, bold | Its rarity's or stat's colour, else the highlight |
+| What it is ("Rare daily task", "Stat") | `muted` |
+| Details (what trains it, when it's due, its streak) | `text` |
+| Effects (what it earns: "+25 XP", "+3 coin") | `green` |
+| How to use it ("Hold until the ring fills") | `text` |
+| Flavour, in italics and quotes | `amber` |
+
+A whole thing gets one card (a task card's parts show the card's tooltip, not their own).
+`tests/test_item_cards.py` checks every one of those colours reads on the raised surface in
+every theme. They share one look in every theme: the raised surface,
 the theme's text, a hairline border of the highlight (`style.tooltip_stylesheet`). Qt
 would colour a widget's tooltip with the widget's own stylesheet (a pill's gold on gold),
 so `ThemedTips` shows each one for its window instead.

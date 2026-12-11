@@ -483,12 +483,15 @@ yet.
 
 ## Tooltips
 
-Hovering over the parts you can't click says what they mean: the level badge (XP to the
-next level and the next rank), the XP bar, the streak and each stat on the character
-panel, a task card's rarity, streak, XP, coin, category and hold ring, the Coffers' goals,
-lines and free money, the Quest Board's quests and steps, each calendar day (with what its
-marks mean), and the journal's tier. Tooltips are
-themed: the raised surface with a hairline of your highlight.
+Tooltips read like an RPG item's description: a title in its rarity's, stat's or your
+highlight's colour, a grey line saying what it is, the details, green lines for what it
+earns, a line on how to use it, and a gold line of flavour. They are only where the
+screen doesn't already say it: the level, XP and streak, each stat, each task card (one
+card for the whole task: its rarity, stats, schedule, streak, XP, coin and how to finish
+or undo it), the Coffers' goals, lines and free money, the Quest Board's quests and steps,
+each calendar day, the journal's tier, and buttons whose use is hidden (a right-click, a
+double-click, a drag, or a symbol with no name). A button that says what it does has no
+tooltip. Tooltips are themed: the raised surface with a hairline of your highlight.
 
 ## Animations
 Settings ▸ **Animations** chooses how much the desktop moves: **Full**, **Reduced**

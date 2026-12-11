@@ -16,7 +16,7 @@ from numbergoup.design import SPACE_M, SPACE_S
 from numbergoup.domain.quest_board import QUEST_BONUS, STAGE_BONUS, STEP_XP, QuestState
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.elided import ElidedLabel
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.wording.quest_board import next_text, progress_text, share_text
 
 BAR_STEPS = 1000
@@ -34,13 +34,18 @@ class QuestRow(QFrame):
         set_kind(self, reached=state.finished)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(
-            tip(
+            card(
                 palette,
                 state.quest.title,
-                progress_text(state),
-                f"Each step earns {STEP_XP} XP, a stage {STAGE_BONUS} more"
-                f" and the whole quest {QUEST_BONUS}.",
-                "Click to open it.",
+                kind="Quest",
+                details=(progress_text(state),),
+                effects=(
+                    f"+{STEP_XP} XP a step",
+                    f"+{STAGE_BONUS} XP a stage",
+                    f"+{QUEST_BONUS} XP for the whole quest",
+                ),
+                hint="Click to open it.",
+                flavour="Every great journey is a list of small steps.",
             )
         )
         box = QVBoxLayout(self)

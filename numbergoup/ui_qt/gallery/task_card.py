@@ -8,6 +8,7 @@ the rewards and the category's picture. Every card in a grid is the same size
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
@@ -34,8 +35,9 @@ from numbergoup.ui_qt.widgets.emblem_view import EmblemView
 from numbergoup.ui_qt.widgets.glow import Glow
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 from numbergoup.ui_qt.widgets.pill import Pill
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import item
 from numbergoup.wording.coin import coin_text
+from numbergoup.wording.item_cards import task_card
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import CardHost
@@ -107,6 +109,10 @@ class TaskCard(QFrame):
         resting = 0.0 if finished or locked else RESTING_GLOW.get(self.task.rarity, 0.0)
         light = colour if resting else palette.primary
         self.glow = Glow(self, light, corner=CORNER_M, rest=resting)
+        card = task_card(state)
+        if locked:
+            card = replace(card, hint=f"It {locked}.")
+        self.setToolTip(item(palette, card))  # one card for the whole task, as an item
 
     # ----- the card's parts -----
 
@@ -142,15 +148,6 @@ class TaskCard(QFrame):
         rarity.setStyleSheet(
             f"color: {colour}; font-size: {LABEL_SMALL.size}px; font-weight: 700;"
         )
-        rarity.setToolTip(
-            tip(
-                palette,
-                f"{self.task.rarity.label} task",
-                f"Worth {self.task.rarity.xp} XP; rarer tasks are worth more"
-                " and take longer to hold.",
-            )
-            + ("<br>★ Starred: shown first." if self.task.starred else "")
-        )
         # Give way (clip) when a badge needs the room: the outline and title show rarity too.
         rarity.setMinimumWidth(1)
         rarity.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -160,21 +157,8 @@ class TaskCard(QFrame):
             streak.setStyleSheet(
                 f"color: {palette.amber}; font-size: {LABEL_SMALL.size}px; font-weight: 700;"
             )
-            streak.setToolTip(
-                tip(
-                    palette,
-                    f"{self.state.streak}-day streak",
-                    "Done this many days in a row.",
-                    f"Its best: {self.state.best_streak} days.",
-                )
-            )
             top.addWidget(streak)
         self.orb = HoldOrb(palette, colour, done=finished)
-        self.orb.setToolTip(
-            tip(palette, "Done today", "Right-click to undo it.")
-            if finished
-            else tip(palette, "Press and hold to finish", "The ring fills as you hold.")
-        )
         top.addWidget(self.orb)
         return top
 
@@ -196,33 +180,19 @@ class TaskCard(QFrame):
         """Return the bottom line: the XP and coin it earns, and its category's glyph."""
         bottom = QHBoxLayout()
         bottom.setSpacing(SPACE_XS)
-        bonus = self.state.bonus_percent
-        xp_tip = tip(
-            palette,
-            f"{self.state.reward} XP" + (" earned" if finished else " for finishing it"),
-            *([f"Includes a {bonus}% streak bonus."] if bonus else []),
-            "It goes to your level and to the stats it trains.",
-        )
         coin = coin_for(self.task.rarity)
-        coin_tip = tip(
-            palette,
-            coin_text(coin) + (" earned" if finished else " for finishing it"),
-            "Your coin adds up in the title bar.",
-        )
-        for words, tone, explained in (
-            (f"+{self.state.reward} XP", roles(palette).accent_text, xp_tip),
-            (coin_text(coin), palette.amber, coin_tip),
+        for words, tone in (
+            (f"+{self.state.reward} XP", roles(palette).accent_text),
+            (coin_text(coin), palette.amber),
         ):
             pill = Pill(
                 words,
                 palette.muted if finished else tone,
                 palette.track if finished else tint(tone, palette),
             )
-            pill.setToolTip(explained)
             bottom.addWidget(pill)
         bottom.addStretch(1)
         glyph = QLabel(self.task.category.glyph)
-        glyph.setToolTip(tip(palette, self.task.category.label, "The task's category."))
         glyph.setStyleSheet(
             f"font-size: {BODY_MEDIUM.size}px;" + (" color: gray;" if finished else "")
         )

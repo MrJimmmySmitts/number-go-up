@@ -41,7 +41,7 @@ from numbergoup.ui_qt.quest_board.step_row import StepRow
 from numbergoup.ui_qt.rewards import reward
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.wording.quest_board import NO_STEPS, progress_text, stage_text
 
 if TYPE_CHECKING:
@@ -69,7 +69,6 @@ class QuestPage(QWidget):
         top = QHBoxLayout()
         top.setSpacing(8)
         self.back = self._button("‹ The Town Square", host.close_quest, "secondary")
-        self.back.setToolTip("Back to the Town Square (Esc)")
         self.title = QLabel("")
         self.title.setObjectName("pageTitle")
         self.title.setTextFormat(Qt.TextFormat.PlainText)
@@ -77,7 +76,6 @@ class QuestPage(QWidget):
         top.addWidget(self.title, 1)
         self.add_button = self._button("+ Step", self.add_step, "primary")
         self.export_button = self._button("Export", self.export, "secondary")
-        self.export_button.setToolTip("Save the quest as a quest file (.quest.md)")
         self.change_button = self._button("Change", self.change, "secondary")
         self.delete_button = self._button("Delete", self.delete, "danger")
         for button in (self.add_button, self.export_button, self.change_button):
@@ -149,12 +147,16 @@ class QuestPage(QWidget):
         self.progress.setText(progress_text(state))
         self.bar.setValue(round(state.fraction * BAR_STEPS))
         set_kind(self.bar, reached=state.finished)
-        explained = tip(
+        explained = card(
             self.host.colours,
             f"{round(state.fraction * 100)}% done",
-            progress_text(state),
-            f"Each step earns {STEP_XP} XP, a stage {STAGE_BONUS} more"
-            f" and the whole quest {QUEST_BONUS}.",
+            kind="Quest progress",
+            details=(progress_text(state),),
+            effects=(
+                f"+{STEP_XP} XP a step",
+                f"+{STAGE_BONUS} XP a stage",
+                f"+{QUEST_BONUS} XP for the whole quest",
+            ),
         )
         self.progress.setToolTip(explained)
         self.bar.setToolTip(explained)

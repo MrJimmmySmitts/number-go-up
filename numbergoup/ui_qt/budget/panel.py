@@ -113,7 +113,6 @@ class BudgetPanel(QFrame):
             self.stack.setCurrentWidget(self.goals)
         self.stack.updateGeometry()  # its size follows the page on show
         self.switch_button.setText("Money ›")
-        self.switch_button.setToolTip("Money in and out, and the monthly plan")
         self.subtitle.setText("Goals")
         self.new_goal_button.setVisible(True)
         self.refresh()
@@ -124,7 +123,6 @@ class BudgetPanel(QFrame):
             self.stack.setCurrentWidget(self.money)
         self.stack.updateGeometry()  # its size follows the page on show
         self.switch_button.setText("‹ Goals")
-        self.switch_button.setToolTip("Back to the goals")
         self.subtitle.setText("Money")
         self.new_goal_button.setVisible(False)
         self.refresh()

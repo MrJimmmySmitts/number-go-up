@@ -9,6 +9,7 @@ wider than itself.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
@@ -30,8 +31,9 @@ from numbergoup.square.layout import PanelKind
 from numbergoup.ui_qt.square.settings_menu import SettingsButton
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.count_up import CountUp
-from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.ui_qt.widgets.tip import card, item
 from numbergoup.wording.coin import coin_text
+from numbergoup.wording.item_cards import coin_card
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TitleHost
@@ -91,7 +93,6 @@ class TitleBar(QFrame):
         self.records = self._button("◆  Records", host.open_records)
         self.reset = self._button("↺  Reset layout", self._reset)
         self.add = self._button("＋  Add panel", lambda: None)
-        self.add.setToolTip("Place another Adventurer's Board or Side Quests")
         self.add_menu = QMenu(self.add)
         for kind in PanelKind:
             if kind.repeatable:
@@ -124,7 +125,12 @@ class TitleBar(QFrame):
         """Show ``text`` (the date and today's summary) beside the title."""
         self.info.setText(text)
         self.info.setToolTip(
-            tip(self._host.colours, "Today", text, "Records has every day's totals.")
+            card(
+                self._host.colours,
+                "Today",
+                details=(text,),
+                hint="Records has every day's totals.",
+            )
         )
         self._fit(self.width())
 
@@ -132,11 +138,7 @@ class TitleBar(QFrame):
         """Show the coin there is to spend, counting up when it grows."""
         self._coin_count.show(amount)
         self.coin.setToolTip(
-            tip(
-                self._host.colours,
-                f"{coin_text(amount)} to spend",
-                "Every task you finish earns coin; rarer tasks earn more.",
-            )
+            item(self._host.colours, replace(coin_card(), title=f"{coin_text(amount)} to spend"))
         )
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
@@ -179,15 +181,21 @@ class TitleBar(QFrame):
         if self.compact:
             button.setAccessibleName(name.strip("◆↺＋🔓🔒⚙▾ "))
         if self.compact and not button.toolTip():
-            button.setToolTip(name.strip("◆↺＋🔓🔒⚙▾ "))
+            button.setToolTip(card(self._host.colours, name.strip("◆↺＋🔓🔒⚙▾ ")))
 
     def show_unlocked(self, on: bool) -> None:
         """Show whether Unlock Mode is on."""
         self._name(self.unlock, LOCK_TEXT if on else UNLOCK_TEXT)
         self.unlock.setToolTip(
-            "Save the layout and use the panels again"
-            if on
-            else "Move and resize the Town Square's panels"
+            card(
+                self._host.colours,
+                "Lock" if on else "Unlock Mode",
+                details=(
+                    "Save the layout and use the panels again"
+                    if on
+                    else "Move, resize, add and remove the Town Square's panels",
+                ),
+            )
         )
         set_kind(self.unlock, on=on)
         self.reset.setVisible(on)

@@ -1,8 +1,9 @@
-"""Tooltips (Qt): a heading in the theme's highlight over plain lines, shown in the theme.
+"""Tooltips (Qt): item cards, like an RPG item's description, shown in the theme.
 
 The tooltip's look (its background and the border in the highlight) is in
-:func:`numbergoup.ui_qt.style.tooltip_stylesheet`. :func:`tip` gives the text a heading,
-so a tooltip reads at a glance: what the thing is, then what it means.
+:func:`numbergoup.ui_qt.style.tooltip_stylesheet`. :func:`item` lays out an
+:class:`~numbergoup.wording.item_cards.ItemCard` like an RPG item's description: a
+coloured title, then what it is, what it does and a line of flavour.
 
 Qt shows a widget's tooltip with that widget's own stylesheet, so a pill's colours (or
 a label's) would colour its tooltip too. :class:`ThemedTips` shows every tooltip for the
@@ -19,14 +20,46 @@ from PySide6.QtGui import QHelpEvent
 from PySide6.QtWidgets import QApplication, QToolTip, QWidget
 from sketchkit.palette import Palette
 
-from numbergoup.design import roles
+from numbergoup.design import TITLE_SMALL, roles
+from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.skills import Skill
+from numbergoup.palette import rarity_colour, stat_colour
+from numbergoup.wording.item_cards import ItemCard
 
 
-def tip(palette: Palette, heading: str, *lines: str) -> str:
-    """Return a tooltip: ``heading`` in the highlight, bold, then each of ``lines``."""
-    top = f'<b style="color: {roles(palette).accent_text};">{escape(heading)}</b>'
-    rest = "".join(f"<br>{escape(line)}" for line in lines)
-    return f"<p style='white-space: pre;'>{top}{rest}</p>"
+def item(palette: Palette, card: ItemCard) -> str:
+    """Return ``card`` as tooltip text, laid out like an RPG item's description.
+
+    The title is bold in its rarity's or stat's colour (else the highlight), the kind
+    and details are grey, effects green, the hint plain, and the flavour gold.
+    """
+    if isinstance(card.tone, Rarity):
+        title_colour = rarity_colour(card.tone, palette)
+    elif isinstance(card.tone, Skill):
+        title_colour = stat_colour(card.tone, palette)
+    else:
+        title_colour = roles(palette).accent_text
+    lines = [
+        f'<span style="color: {title_colour}; font-weight: 700;'
+        f' font-size: {TITLE_SMALL.size}px;">{escape(card.title)}</span>'
+    ]
+    lines += [f'<span style="color: {palette.muted};">{escape(card.kind)}</span>'] * bool(
+        card.kind
+    )
+    lines += [
+        f'<span style="color: {palette.text};">{escape(line)}</span>' for line in card.details
+    ]
+    lines += [
+        f'<span style="color: {palette.green};">{escape(line)}</span>' for line in card.effects
+    ]
+    if card.hint:
+        lines.append(f'<span style="color: {palette.text};">{escape(card.hint)}</span>')
+    if card.flavour:
+        lines.append(
+            f'<span style="color: {palette.amber}; font-style: italic;">'
+            f"&ldquo;{escape(card.flavour)}&rdquo;</span>"
+        )
+    return f"<p style='white-space: pre;'>{'<br>'.join(lines)}</p>"
 
 
 class ThemedTips(QObject):
@@ -65,3 +98,17 @@ def themed(widget: QWidget) -> QWidget:
             return current
         current = current.parentWidget()
     return widget.window()
+
+
+def card(
+    palette: Palette,
+    title: str,
+    *,
+    kind: str = "",
+    details: tuple[str, ...] = (),
+    effects: tuple[str, ...] = (),
+    hint: str = "",
+    flavour: str = "",
+) -> str:
+    """Return an item card made here (a title, and any of the card's other lines)."""
+    return item(palette, ItemCard(title, None, kind, details, effects, hint, flavour))

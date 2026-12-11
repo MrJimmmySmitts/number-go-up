@@ -38,7 +38,6 @@ class AnswerRow(QWidget):
         if weekday is not None:
             self.day_button = QPushButton("")
             set_kind(self.day_button, kind="picker")
-            self.day_button.setToolTip("The day it's usually done")
             menu = QMenu(self.day_button)
             for index, name in enumerate(WEEKDAY_NAMES):
                 action = QAction(name, menu)
@@ -49,7 +48,6 @@ class AnswerRow(QWidget):
             self._show_day()
         self.remove = QPushButton("✕")
         set_kind(self.remove, kind="ghost")
-        self.remove.setToolTip("Take this answer out")
         self.remove.clicked.connect(lambda _checked=False: on_remove(self.title))
         box.addWidget(self.remove)
 

@@ -51,9 +51,7 @@ class QuestBoardPanel(QFrame):
         top.addWidget(self.subtitle)
         top.addStretch(1)
         self.new_button = self._button("+ Quest", self.new_quest, "primary")
-        self.new_button.setToolTip("Start a quest: a big job, step by step")
         self.import_button = self._button("Import", self.import_file, "secondary")
-        self.import_button.setToolTip("Add a quest from a quest file (.quest.md)")
         top.addWidget(self.new_button)
         top.addWidget(self.import_button)
 

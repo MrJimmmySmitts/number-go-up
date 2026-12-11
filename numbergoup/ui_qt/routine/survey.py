@@ -32,6 +32,7 @@ from numbergoup.domain.routine import DEFAULT_WEEKDAY, Plan, Question
 from numbergoup.service.routine import Added
 from numbergoup.ui_qt.routine.answers import AnswerList
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.tip import card as tip_card
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import RoutineHost
@@ -80,7 +81,6 @@ class SurveyPage(QWidget):
         top.setSpacing(SPACE_M)
         self.back_to_square = QPushButton("‹ The Town Square")
         set_kind(self.back_to_square, kind="secondary")
-        self.back_to_square.setToolTip("Back to the Town Square (Esc)")
         self.back_to_square.clicked.connect(lambda _checked=False: host.close_survey())
         top.addWidget(self.back_to_square)
         self.title = named(QLabel("Your routine"), "pageTitle")
@@ -163,7 +163,12 @@ class SurveyPage(QWidget):
         self.skip = QPushButton("Skip for now")
         set_kind(self.skip, kind="ghost")
         self.skip.setToolTip(
-            "Keep what's on this page and leave the rest: tasks can be added any time"
+            tip_card(
+                host.colours,
+                "Skip for now",
+                details=("Keeps what's on this page and leaves the rest",),
+                hint="Tasks can be added any time.",
+            )
         )
         self.skip.clicked.connect(lambda _checked=False: self.skip_rest())
         bottom.addWidget(self.skip)
@@ -279,7 +284,6 @@ class SurveyPage(QWidget):
             if idea.taken:
                 button.setText(f"✓  {idea.title}")
                 button.setEnabled(False)
-                button.setToolTip("Already in your tasks")
             else:
                 button.clicked.connect(functools.partial(self.toggle_idea, idea.title))
                 self._idea_buttons[idea.title.casefold()] = idea.title, button
