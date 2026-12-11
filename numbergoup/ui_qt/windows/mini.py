@@ -74,6 +74,8 @@ if TYPE_CHECKING:
 
 DEFAULT_SIZE = QSize(380, 720)
 """About a phone's shape."""
+MIN_WIDTH = 360
+"""A phone's width: every page's rows fit it (it overrides what the pages would ask)."""
 MARGIN = 12
 STATUS_MS = 6000
 SIZE_SETTING = "mini.size"
@@ -100,7 +102,7 @@ class MiniWindow(QWidget):
         self.host = host
         self._book = host.book
         self.setWindowTitle(f"{APP_NAME} mini")
-        self.setMinimumSize(320, 420)
+        self.setMinimumSize(MIN_WIDTH, 420)
         self.setObjectName("page")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         saved = self._book.setting(SIZE_SETTING, "")

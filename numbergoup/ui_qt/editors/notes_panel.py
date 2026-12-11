@@ -170,7 +170,8 @@ class NotesPanel(QFrame):
         box.setContentsMargins(SPACE_XL, SPACE_L, SPACE_XL, SPACE_L)
         box.setSpacing(SPACE_M)
 
-        top = with_banner(self, box)
+        top = self._top = with_banner(self, box)
+        self._box = box
         top.setSpacing(SPACE_S)
         heading = QLabel("Notes")
         heading.setObjectName("heading")
@@ -178,12 +179,20 @@ class NotesPanel(QFrame):
         self._status = QLabel("")
         top.addWidget(self._status)
         top.addStretch(1)
+        # The buttons sit in the banner, or on their own row under it when narrow.
+        self._tools = QWidget()
+        tools = QHBoxLayout(self._tools)
+        tools.setContentsMargins(0, 0, 0, 0)
+        tools.setSpacing(SPACE_S)
+        tools.addStretch(1)
         self._colour_button = self._button("", self._cycle_colour, "picker")
-        top.addWidget(self._colour_button)
-        top.addWidget(self._button("＋ New", self.new_note, "picker"))
+        tools.addWidget(self._colour_button)
+        tools.addWidget(self._button("＋ New", self.new_note, "picker"))
         save = self._button("Save", self.save, "primary")
         set_kind(save, size="small")
-        top.addWidget(save)
+        tools.addWidget(save)
+        top.addWidget(self._tools)
+        self._tools_below = False
 
         body = QHBoxLayout()
         body.setSpacing(SPACE_M)
@@ -240,6 +249,13 @@ class NotesPanel(QFrame):
             QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight
         )
         self._side.setVisible(not (narrow and short))
+        if narrow != self._tools_below:  # the buttons need their own row when narrow
+            (self._top if narrow else self._box).removeWidget(self._tools)
+            if narrow:
+                self._box.insertWidget(0, self._tools)
+            else:
+                self._top.addWidget(self._tools)
+            self._tools_below = narrow
 
     # ----- note life cycle -----
 

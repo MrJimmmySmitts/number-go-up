@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QPushButton
+    from PySide6.QtWidgets import QApplication, QPushButton, QWidget
     from qt_fakes import choosing, qt_app
     from shiboken6 import isValid
 except ImportError:  # the Qt UI is optional
@@ -266,6 +266,31 @@ class QtWindowTests(unittest.TestCase):
         self.window.open_mini()
         again = present(self.window.mini)
         self.assertIsInstance(again.stack.currentWidget(), BudgetPanel, "remembered")
+
+    def test_narrow_pages_put_their_buttons_on_a_row_of_their_own(self) -> None:
+        from PySide6.QtWidgets import QLabel
+
+        self.addCleanup(unlock(self.book))
+        self.window.open_mini()
+        mini = present(self.window.mini)
+
+        def below(page: QWidget, title: str, button: str) -> bool:
+            label = next(w for w in page.findChildren(QLabel) if w.text() == title)
+            push = next(w for w in page.findChildren(QPushButton) if w.text() == button)
+            top = push.mapTo(page, QPoint(0, 0)).y()
+            return top >= label.mapTo(page, QPoint(0, label.height())).y()
+
+        mini.show_page("notes")
+        self.settle()
+        self.assertTrue(below(mini.stack.currentWidget(), "Notes", "Save"))
+        mini.show_page("coffers")
+        self.settle()
+        coffers = mini.stack.currentWidget()
+        self.assertTrue(below(coffers, "Free", "+ Out"), "under the free figure")
+        mini.show_page("journal")
+        self.settle()
+        titles = {w.text() for w in mini.stack.currentWidget().findChildren(QLabel)}
+        self.assertIn("Journal", titles, "the short title, so the tier badge fits")
 
     def test_a_note_written_in_mini_is_saved_and_shows_in_full_view(self) -> None:
         from numbergoup.ui_qt.editors.notes_panel import NotesPanel

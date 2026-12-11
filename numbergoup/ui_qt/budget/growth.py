@@ -9,7 +9,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import (
+    QBoxLayout,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+)
 from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_M, SPACE_S
@@ -49,6 +56,11 @@ class GrowthStrip(QFrame):
 
         row = QHBoxLayout()
         row.setSpacing(SPACE_S)
+        buttons = QHBoxLayout()
+        buttons.setSpacing(SPACE_S)
+        # The figure and the buttons share a line, or the buttons go under it when narrow.
+        self.line = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self.line.setSpacing(SPACE_S)
         self.caption = QLabel("Free to grow")
         self.caption.setObjectName("small")
         self.free = QLabel("")
@@ -68,8 +80,10 @@ class GrowthStrip(QFrame):
         row.addWidget(self.free)
         row.addStretch(1)
         for button in (self.send_button, self.income_button, self.expense_button):
-            row.addWidget(button)
-        box.addLayout(row)
+            buttons.addWidget(button)
+        self.line.addLayout(row, 1)
+        self.line.addLayout(buttons)
+        box.addLayout(self.line)
 
     def set_compact(self, compact: bool, *, narrow: bool = False) -> None:
         """Keep to one line when small (no month or figures), and short words when narrow."""
@@ -78,6 +92,9 @@ class GrowthStrip(QFrame):
         margin = 4 if compact else 10
         self.box.setContentsMargins(14, margin, 14, margin)
         self.caption.setText("Free" if narrow else "Free to grow")
+        self.line.setDirection(
+            QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight
+        )
         for button, (short, long) in (
             (self.send_button, ("Send ▾", "Send to goal ▾")),
             (self.income_button, ("+ In", "+ Income")),

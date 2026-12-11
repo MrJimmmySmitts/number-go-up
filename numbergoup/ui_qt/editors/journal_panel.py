@@ -105,7 +105,7 @@ class JournalPanel(QFrame):
 
         top = with_banner(self, box)
         top.setSpacing(SPACE_S)
-        heading = QLabel("Bullet journal")
+        heading = self._heading = QLabel("Bullet journal")
         heading.setObjectName("heading")
         top.addWidget(heading)
         self._count = QLabel("")
@@ -156,7 +156,8 @@ class JournalPanel(QFrame):
         self._hint.setVisible(not short and not narrow)
         self._count.setVisible(not narrow)
         self._next_tier.setVisible(not narrow)
-        self._narrow = narrow  # the date is shorter, so it fits
+        self._narrow = narrow  # the date and title are shorter, so they fit
+        self._heading.setText("Journal" if narrow else "Bullet journal")
         self._date.setText(self._date_text())
 
     # ----- showing a day -----
