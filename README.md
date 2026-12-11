@@ -1,6 +1,6 @@
 # Number Go Up
 
-RPG-style life task tracker, bullet journal and note taker. Qt (PySide6) + SQLite, plus the
+RPG-style life task tracker, journal and note taker. Qt (PySide6) + SQLite, plus the
 `cryptography` package for encrypting each profile's data.
 
 © 2026 AlloWorld, all rights reserved: see the [end-user licence](LICENSE). It collects
@@ -43,7 +43,7 @@ and Mini view; in a narrow window the buttons show only their symbols. Below abo
 1000 px wide the panels stack in one column and scroll. (The plan for the Town Square is in
 [docs/town-square.md](docs/town-square.md).)
 
-The panels (Character, Add tasks, the Adventurer's Board, Bullet journal, Notes and Side
+The panels (Character, Add tasks, the Adventurer's Board, Journal, Notes and Side
 Quests) sit on a grid 4 columns wide; 4 rows fill the screen, and the square scrolls when
 panels reach further down. The **Adventurer's Board** holds the tasks, with a switch in its
 heading between three views: Daily, Weekly (duties on their days) and Challenges. Each

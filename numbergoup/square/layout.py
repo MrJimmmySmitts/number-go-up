@@ -69,7 +69,7 @@ class PanelKind(Enum):
 
     STATS = ("stats", "Character", False)
     BOARD = ("board", "Adventurer's Board", True)
-    JOURNAL = ("journal", "Bullet journal", False)
+    JOURNAL = ("journal", "Journal", False)
     NOTES = ("notes", "Notes", False)
     QUESTS = ("taproom", "Side Quests", True)  # stored by its name from when it was the Taproom
     ROUTINE = ("routine", "Add tasks", False)

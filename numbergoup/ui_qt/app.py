@@ -2,7 +2,7 @@
 
 The title bar (:mod:`~numbergoup.ui_qt.square.title_bar`) has Records, Unlock Mode,
 Settings (sound, volume, theme, linking a phone) and Mini view, and the coin. The panels
-(the character strip, Add tasks, the Adventurer's Board, the bullet journal, notes and
+(the character strip, Add tasks, the Adventurer's Board, the journal, notes and
 Side Quests, the board and Side Quests perhaps more than once) sit in a grid laid out by
 the profile's saved :class:`~numbergoup.square.layout.Layout`; Unlock Mode moves,
 resizes, adds and removes them. The task panels use press-and-hold to complete, with

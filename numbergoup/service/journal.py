@@ -1,4 +1,4 @@
-"""The bullet journal, which also scores itself as a task as bullets are added."""
+"""The journal, which also scores itself as a task as bullets are added."""
 
 from __future__ import annotations
 

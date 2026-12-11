@@ -192,7 +192,7 @@ class Refreshing:
     # ----- showing a day -----
 
     def show_journal_day(self, day: date) -> None:
-        """Open the bullet journal on ``day`` (from the calendar)."""
+        """Open the journal on ``day`` (from the calendar)."""
         if self.panels is not None:
             self.panels.journal.show_day(day)
             self.panels.journal.editor.setFocus()

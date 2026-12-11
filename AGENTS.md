@@ -6,7 +6,7 @@ app and its layout in full; this file says how the work is done here. The tasks 
 
 ## The project
 
-Number Go Up is an RPG-style task tracker, bullet journal and note taker: a desktop app
+Number Go Up is an RPG-style task tracker, journal and note taker: a desktop app
 (Qt, PySide6) and an Android companion (Flet) that sync over Wi-Fi. It is free and
 offline-only: no accounts, servers or tracking (the privacy policy relies on that).
 

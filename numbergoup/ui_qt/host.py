@@ -111,10 +111,10 @@ class EditorHost(HasBook, Coloured, Feedback, Protocol):
 
 
 class JournalDays(Protocol):
-    """Opening the bullet journal on a day."""
+    """Opening the journal on a day."""
 
     def show_journal_day(self, day: date) -> None:
-        """Open the bullet journal on ``day``."""
+        """Open the journal on ``day``."""
 
 
 class CalendarVisits(Protocol):
