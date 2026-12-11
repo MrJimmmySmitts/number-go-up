@@ -131,7 +131,7 @@ class ArcadeTests(unittest.TestCase):
         self.app.processEvents()
 
     def snake_card(self) -> QuestCard:
-        cards = present(self.window.panels).quests[0].cards
+        cards = present(self.window.panels).side_quests.cards
         return next(card for card in cards if card.cabinet is Cabinet.SNAKE)
 
     def open(self) -> None:

@@ -1,10 +1,17 @@
 """The Town Square's layout in the profile's settings: written as JSON, read back with care.
 
-Format 3 names each placed panel, so a kind can be placed more than once.
-Format 2 had one of each kind, with daily tasks, weekly duties and challenges as
-panels of their own; each of those reads as an Adventurer's Board named after
-it (``daily``, ``duties``, ``challenges``), which opens on that view. Format 1
-(a 4 by 6 grid with eight sizes), or anything broken, reads as the default.
+Format 4 places each kind of panel at most once, and lists the kinds there were
+when it was saved (``seen``), so a panel taken away stays away while one added
+to the app since is put in. Older formats are read and moved on:
+
+- Format 3 named each panel, so a kind could be placed more than once: the first
+  of each kind is kept and the copies are dropped.
+- Format 2 had daily tasks, weekly duties and challenges as panels of their own:
+  the first of them becomes the Bounty Board.
+- In both, the Add tasks panel (``routine``) is dropped, leaving its cells empty:
+  the Bounty Board does its work now.
+
+Format 1 (a 4 by 6 grid with eight sizes), or anything broken, reads as the default.
 """
 
 from __future__ import annotations
@@ -15,38 +22,52 @@ from typing import Any
 from numbergoup.square.arrange import with_every_panel
 from numbergoup.square.layout import DEFAULT, Layout, PanelKind, Placement, Size, make
 
-FORMAT = 3
-OLD_FORMAT = 2
+FORMAT = 4
+OLDER_FORMATS = (2, 3)
 BOARD_VIEWS = ("daily", "duties", "challenges")
-"""The Adventurer's Board's views, which were each a panel of their own in format 2."""
+"""The board's old views, which were each a panel of their own in format 2."""
+ADD_TASKS = "routine"
+"""The Add tasks panel's key: the Bounty Board took it over."""
 MOST_PANELS = 48  # a grid of 4 by 12 cells holds no more
 
 
 def to_text(layout: Layout) -> str:
     """Return ``layout`` as JSON, for the profile's settings."""
     panels = [
-        {
-            "panel": p.kind.key,
-            "name": p.name,
-            "column": p.column,
-            "row": p.row,
-            "size": p.size.key,
-        }
-        for p in layout
+        {"panel": p.kind.key, "column": p.column, "row": p.row, "size": p.size.key} for p in layout
     ]
-    return json.dumps({"format": FORMAT, "panels": panels}, separators=(",", ":"))
+    seen = [kind.key for kind in PanelKind]
+    return json.dumps({"format": FORMAT, "panels": panels, "seen": seen}, separators=(",", ":"))
 
 
-def _placement(item: Any, format_: int) -> Placement:
-    """Read one stored panel (``KeyError``, ``ValueError`` or ``TypeError`` if it's wrong)."""
+def _placement(item: Any) -> Placement | None:
+    """Read one stored panel; ``None`` for the Add tasks panel (errors if it's wrong)."""
     key = str(item["panel"])
-    if format_ == OLD_FORMAT and key in BOARD_VIEWS:
-        kind, name = PanelKind.BOARD, key
-    else:
-        kind = PanelKind.from_key(key)
-        name = str(item["name"]) if format_ == FORMAT else kind.key
+    if key == ADD_TASKS:
+        return None
+    kind = PanelKind.BOARD if key in BOARD_VIEWS else PanelKind.from_key(key)
     size = Size[str(item["size"]).upper()]
-    return Placement(kind, int(item["column"]), int(item["row"]), size, name)
+    return Placement(kind, int(item["column"]), int(item["row"]), size)
+
+
+def _singles(items: list[Any]) -> list[Placement]:
+    """Return the stored panels, the first of each kind only."""
+    found: dict[PanelKind, Placement] = {}
+    for item in items:
+        placement = _placement(item)
+        if placement is not None:
+            found.setdefault(placement.kind, placement)
+    return list(found.values())
+
+
+def _seen(data: dict[str, Any], format_: object) -> frozenset[PanelKind]:
+    """Return the kinds a format 4 layout was saved with (none for older ones)."""
+    if format_ != FORMAT:
+        return frozenset()
+    keys = data.get("seen")
+    if not isinstance(keys, list):
+        return frozenset()
+    return frozenset(kind for kind in PanelKind if kind.key in keys)
 
 
 def parse(text: object) -> Layout:
@@ -61,8 +82,11 @@ def parse(text: object) -> Layout:
         data = json.loads(text)
         format_ = data.get("format")
         panels = data["panels"]
-        if format_ not in {FORMAT, OLD_FORMAT} or len(panels) > MOST_PANELS:
+        if format_ != FORMAT and format_ not in OLDER_FORMATS:
             return DEFAULT
-        return with_every_panel(make(_placement(item, format_) for item in panels))
+        if not isinstance(panels, list) or len(panels) > MOST_PANELS:
+            return DEFAULT
+        placements = _singles(panels)
+        return with_every_panel(make(placements), _seen(data, format_))
     except (ValueError, KeyError, TypeError, AttributeError):
         return DEFAULT

@@ -58,11 +58,13 @@ class SquareGrid(QWidget):
     """Places :class:`PanelSlot` widgets on the grid; draws the cells in Unlock Mode."""
 
     def __init__(self, slots: Iterable[PanelSlot], palette: Palette) -> None:
-        """Hold ``slots`` (one per placed panel); call :meth:`apply` to place them."""
+        """Hold ``slots`` (one per panel); call :meth:`apply` to place the ones a layout places."""
         super().__init__()
         self.slots: dict[str, PanelSlot] = {}
         for slot in slots:
-            self.add_slot(slot)
+            slot.setParent(self)
+            slot.hide()
+            self.slots[slot.name] = slot
         self._palette = palette
         self._layout: Layout | None = None
         self._unlocked = False
@@ -75,19 +77,6 @@ class SquareGrid(QWidget):
         """Return the layout being shown."""
         return self._layout
 
-    def add_slot(self, slot: PanelSlot) -> None:
-        """Hold ``slot`` too (a panel just placed); :meth:`apply` places it."""
-        slot.setParent(self)
-        slot.hide()
-        self.slots[slot.name] = slot
-
-    def remove_slot(self, name: str) -> None:
-        """Let go of the slot ``name`` (a panel taken away), deleting it."""
-        slot = self.slots.pop(name, None)
-        if slot is not None:
-            slot.hide()
-            slot.deleteLater()
-
     def apply(self, layout: Layout) -> None:
         """Place the panels as ``layout`` says; the ones it leaves out are hidden."""
         self._layout = layout
@@ -97,16 +86,9 @@ class SquareGrid(QWidget):
                 slot.hide()
                 continue
             slot.set_size(placement.size)
-            slot.set_unlocked(
-                self._unlocked, placement.size, removable=self._removable(layout, placement)
-            )
+            slot.set_unlocked(self._unlocked, placement.size)
             slot.show()
         self._place()
-
-    @staticmethod
-    def _removable(layout: Layout, placement: Placement) -> bool:
-        """Return whether a panel can be taken away: there's another of its kind."""
-        return len(layout.of_kind(placement.kind)) > 1
 
     # ----- geometry -----
 
@@ -208,13 +190,7 @@ class SquareGrid(QWidget):
         for name, slot in self.slots.items():
             layout = self._layout
             placement = layout.get(name) if layout is not None else None
-            slot.set_unlocked(
-                on and placement is not None,
-                placement.size if placement else None,
-                removable=layout is not None
-                and placement is not None
-                and self._removable(layout, placement),
-            )
+            slot.set_unlocked(on and placement is not None, placement.size if placement else None)
         self._place()
 
     def set_spare_row(self, on: bool) -> None:

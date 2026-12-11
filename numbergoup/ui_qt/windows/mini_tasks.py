@@ -40,11 +40,11 @@ from numbergoup.pocket.words import (
     NO_DUTIES,
     summary_text,
 )
-from numbergoup.ui_qt.gallery.adventurers import ViewSwitch
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.emblem_view import EmblemView
 from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.ui_qt.widgets.tip import item as tip_item
+from numbergoup.ui_qt.widgets.view_switch import ViewSwitch
 from numbergoup.ui_qt.windows.mini_parts import heading, named, note
 from numbergoup.ui_qt.windows.mini_rows import MiniRow, badge, done_row, waiting_row
 from numbergoup.wording.item_cards import level_card, stat_card

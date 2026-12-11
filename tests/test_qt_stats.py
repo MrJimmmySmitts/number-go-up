@@ -33,8 +33,8 @@ from numbergoup.service.book import Book
 
 try:
     from numbergoup.ui_qt import start_fresh as fresh_module
+    from numbergoup.ui_qt.bounty.tools import ToolsColumn
     from numbergoup.ui_qt.character import CharacterStrip
-    from numbergoup.ui_qt.gallery.board import GalleryBoard
     from numbergoup.ui_qt.gallery.card_grid import GAP, CardGrid
     from numbergoup.ui_qt.gallery.task_card import TaskCard
     from numbergoup.ui_qt.routine.survey import SurveyPage, idea_columns
@@ -91,13 +91,8 @@ class QtStatTests(unittest.TestCase):
             self.app.processEvents()
             time.sleep(0.005)
 
-    def daily(self) -> GalleryBoard:
-        boards = [
-            board
-            for board in self.window.findChildren(GalleryBoard)
-            if board.kind == GalleryBoard.DAILY
-        ]
-        return boards[0]
+    def tools(self) -> ToolsColumn:
+        return present(self.window.panels).board.tools
 
     # ----- cards -----
 
@@ -242,29 +237,19 @@ class QtStatTests(unittest.TestCase):
     # ----- starting fresh -----
 
     def test_start_fresh_asks_then_clears_and_opens_the_survey(self) -> None:
-        daily = self.daily()
+        fresh = self.tools().fresh
+        self.assertIn("Start fresh", fresh.text())
         count = len(self.book.tasks.states())
         with answering(QMessageBox.ButtonRole.RejectRole):
-            daily.more.click()
+            fresh.click()
         self.assertEqual(len(self.book.tasks.states()), count, "kept when you say no")
         self.assertFalse(self.window.survey_open)
         with answering(QMessageBox.ButtonRole.AcceptRole):
-            daily.more.click()
+            fresh.click()
         self.settle()
         self.assertEqual(self.book.tasks.states(), [])
         self.assertTrue(self.window.survey_open)
         self.assertIn(f"Cleared {count:,} tasks", present(self.window._status).text())
-
-    def test_add_tasks_offers_a_fresh_start_too(self) -> None:
-        from numbergoup.ui_qt.routine.panel import RoutinePanel
-
-        panel = of_type(self.window.findChild(RoutinePanel), RoutinePanel)
-        self.assertIn("Start fresh", panel.fresh.text())
-        with answering(QMessageBox.ButtonRole.AcceptRole):
-            panel.fresh.click()
-        self.settle()
-        self.assertEqual(self.book.tasks.states(), [])
-        self.assertTrue(self.window.survey_open)
 
     def test_the_warning_says_what_stays(self) -> None:
         text = fresh_module.warning(850)

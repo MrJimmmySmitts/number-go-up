@@ -67,7 +67,7 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.window.call(self.book.tasks.log, task.id)
 
     def test_the_panel_shows_every_game(self) -> None:
-        panel = present(self.window.panels).quests[0]
+        panel = present(self.window.panels).side_quests
         self.assertIs(present(self.window.panels).grid.slots["taproom"].panel, panel)
         self.assertTrue(panel.isVisible())
         self.assertEqual([card.cabinet for card in panel.cards], list(Cabinet))
@@ -92,7 +92,7 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.assertIn("40", coin.text(), "finishing a task pays coin")
 
     def test_each_card_is_a_button_and_fits_inside_the_panel(self) -> None:
-        panel = present(self.window.panels).quests[0]
+        panel = present(self.window.panels).side_quests
         view = panel.gallery.area
         for card in panel.cards:
             self.assertEqual(card.cursor().shape(), Qt.CursorShape.PointingHandCursor)
@@ -109,18 +109,18 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.assertLessEqual(panel.cards[0].height(), view.height(), "small too")
 
     def test_enter_on_a_card_opens_its_game(self) -> None:
-        card = present(self.window.panels).quests[0].cards[0]
+        card = present(self.window.panels).side_quests.cards[0]
         QTest.keyClick(card, Qt.Key.Key_Return)
         self.assertTrue(self.window.game_open)
 
     def test_a_press_let_go_off_the_card_opens_nothing(self) -> None:
-        card = present(self.window.panels).quests[0].cards[0]
+        card = present(self.window.panels).side_quests.cards[0]
         QTest.mousePress(card, Qt.MouseButton.LeftButton)
         QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=card.rect().bottomRight() * 2)
         self.assertFalse(self.window.game_open)
 
     def test_clicking_a_card_opens_a_game_and_back_returns_to_the_panels(self) -> None:
-        card = present(self.window.panels).quests[0].cards[0]
+        card = present(self.window.panels).side_quests.cards[0]
         QTest.mouseClick(card, Qt.MouseButton.LeftButton)
         self.assertTrue(self.window.game_open)
         self.assertFalse(

@@ -17,7 +17,6 @@ from numbergoup.square.arrange import (
     add,
     move,
     nearest_size,
-    new_name,
     remove,
     resize,
     sizes_that_fit,
@@ -35,16 +34,16 @@ from numbergoup.square.layout import (
 
 K = PanelKind
 
-# The layout these tests change (the default before the calendar), so they don't change
-# whenever the default does:
-#                stats   stats   routine routine
+# The layout these tests change (an old default), so they don't change whenever the
+# default does:
+#                stats   stats   calendar calendar
 #                board   board   journal journal
 #                board   board   journal journal
 #                notes   notes   taproom taproom
 SQUARE = make(
     (
         Placement(K.STATS, 0, 0, Size.WIDE),
-        Placement(K.ROUTINE, 2, 0, Size.WIDE),
+        Placement(K.CALENDAR, 2, 0, Size.WIDE),
         Placement(K.BOARD, 0, 1, Size.SQUARE),
         Placement(K.JOURNAL, 2, 1, Size.SQUARE),
         Placement(K.NOTES, 0, 3, Size.WIDE),
@@ -87,9 +86,9 @@ class MoveTests(unittest.TestCase):
         self.assertEqual(where(moved, "taproom"), (0, 3, Size.WIDE))
 
     def test_trading_with_a_bigger_panel_pushes_things_down(self) -> None:
-        moved = move(SQUARE, "routine", 0, 1)  # Add tasks (2×1) onto the board (2×2)
-        self.assertEqual(where(moved, "routine"), (0, 1, Size.WIDE))
-        # The board takes Add tasks' place, which runs into the journal: the journal
+        moved = move(SQUARE, "calendar", 0, 1)  # the Calendar (2×1) onto the board (2×2)
+        self.assertEqual(where(moved, "calendar"), (0, 1, Size.WIDE))
+        # The board takes the Calendar's place, which runs into the journal: the journal
         # goes down a row, into Side Quests, which goes down in turn.
         self.assertEqual(where(moved, "board"), (2, 0, Size.SQUARE))
         self.assertEqual(where(moved, "journal"), (2, 2, Size.SQUARE))
@@ -123,15 +122,9 @@ class MoveTests(unittest.TestCase):
     def test_moving_onto_itself_changes_nothing(self) -> None:
         self.assertEqual(move(SQUARE, "board", 0, 1), SQUARE)
 
-    def test_a_copy_moves_on_its_own(self) -> None:
-        layout = add(SQUARE, K.BOARD)
-        moved = move(layout, "board-2", 2, 4)
-        self.assertEqual(where(moved, "board-2"), (2, 4, Size.WIDE))
-        self.assertEqual(where(moved, "board"), where(SQUARE, "board"), "the first stays")
-
     def test_a_panel_not_placed_is_refused(self) -> None:
         with self.assertRaisesRegex(LayoutError, "isn't in the Town Square"):
-            move(SQUARE, "board-2", 0, 0)
+            move(SQUARE, "budget", 0, 0)
 
 
 class ResizeTests(unittest.TestCase):
@@ -182,50 +175,38 @@ class ResizeTests(unittest.TestCase):
         self.assertIs(nearest_size(K.JOURNAL, 0, 0), Size.SMALL)
 
 
-class CopyTests(unittest.TestCase):
-    def test_a_copy_goes_in_the_first_free_space_with_a_name_of_its_own(self) -> None:
-        once = add(SQUARE, K.BOARD)
-        self.assertEqual(where(once, "board-2"), (0, 4, Size.WIDE), "below a full screen")
-        twice = add(once, K.BOARD)
-        self.assertEqual(where(twice, "board-3"), (2, 4, Size.WIDE))
-        quests = add(twice, K.QUESTS)
-        self.assertEqual(where(quests, "taproom-2"), (0, 5, Size.WIDE))
-        self.assertTrue(no_overlaps(quests))
+class AddAndRemoveTests(unittest.TestCase):
+    def test_a_panel_taken_away_comes_back_in_the_first_free_space(self) -> None:
+        gone = remove(SQUARE, "notes")
+        self.assertEqual(gone.of_kind(K.NOTES), [])
+        self.assertEqual(where(gone, "taproom"), (2, 3, Size.WIDE), "the rest stay put")
+        back = add(gone, K.NOTES)
+        self.assertEqual(where(back, "notes"), (0, 3, Size.WIDE))
+        self.assertEqual(where(add(SQUARE, K.BUDGET), "budget"), (0, 4, Size.WIDE), "below")
+        self.assertTrue(no_overlaps(add(add(SQUARE, K.BUDGET), K.QUEST_BOARD)))
 
-    def test_new_names(self) -> None:
-        self.assertEqual(new_name(SQUARE, K.BOARD), "board-2")
-        self.assertEqual(new_name(remove(add(SQUARE, K.BOARD), "board"), K.BOARD), "board")
-        gap = make([Placement(K.BOARD, 0, 0, Size.SMALL),
-                    Placement(K.BOARD, 1, 0, Size.SMALL, "board-3")])  # fmt: skip
-        self.assertEqual(new_name(gap, K.BOARD), "board-2", "the first number free")
+    def test_every_panel_can_be_taken_away(self) -> None:
+        for placement in SQUARE:
+            self.assertIsNone(remove(SQUARE, placement.name).get(placement.name))
 
-    def test_a_panel_shown_once_cant_be_added_again(self) -> None:
-        for kind in (K.STATS, K.JOURNAL, K.NOTES, K.ROUTINE):
-            with self.assertRaisesRegex(LayoutError, "only be shown once", msg=kind.label):
-                add(add(SQUARE, kind) if kind is K.CALENDAR else SQUARE, kind)
+    def test_a_panel_shown_cant_be_added_again(self) -> None:
+        for placement in SQUARE:
+            with self.assertRaisesRegex(LayoutError, "only be shown once", msg=placement.name):
+                add(SQUARE, placement.kind)
 
-    def test_no_room_for_a_copy(self) -> None:
+    def test_no_room_to_put_one_back(self) -> None:
         with grid_that_cannot_grow(), self.assertRaisesRegex(LayoutError, "no room left"):
-            add(SQUARE, K.BOARD)
-
-    def test_taking_a_copy_away(self) -> None:
-        layout = add(SQUARE, K.BOARD)
-        self.assertEqual(remove(layout, "board-2"), SQUARE)
-        first_gone = remove(layout, "board")
-        self.assertEqual([p.name for p in first_gone.of_kind(K.BOARD)], ["board-2"])
+            add(SQUARE, K.BUDGET)
 
     def test_a_row_left_empty_by_a_removal_closes_up(self) -> None:
-        layout = add(add(add(SQUARE, K.BOARD), K.BOARD), K.QUESTS)  # rows 4 and 5
-        layout = remove(remove(layout, "board-2"), "board-3")
-        self.assertEqual(where(layout, "taproom-2"), (0, 4, Size.WIDE))
-        self.assertEqual(layout.rows, 5)
+        layout = add(add(SQUARE, K.BUDGET), K.QUEST_BOARD)  # row 4
+        layout = remove(remove(layout, "notes"), "taproom")
+        self.assertEqual(where(layout, "budget"), (0, 3, Size.WIDE))
+        self.assertEqual(layout.rows, VISIBLE_ROWS)
 
-    def test_the_last_of_a_kind_stays(self) -> None:
-        for name in ("board", "taproom", "stats", "journal"):
-            with self.assertRaisesRegex(LayoutError, "keeps at least one", msg=name):
-                remove(SQUARE, name)
+    def test_a_panel_not_placed_cant_be_taken_away(self) -> None:
         with self.assertRaisesRegex(LayoutError, "isn't in the Town Square"):
-            remove(SQUARE, "board-2")
+            remove(SQUARE, "budget")
 
 
 if __name__ == "__main__":

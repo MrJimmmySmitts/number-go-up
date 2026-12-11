@@ -183,10 +183,8 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         self.title_bar = TitleBar(self)
         column.addWidget(self.title_bar)
         layout = self.square_layout
-        self.panels = SquarePanels(
-            self, self._journal_day, layout.shown, layout.size_choices, palette
-        )
-        self.square_layout.arrange(self.panels.grid, self.panels.make_slot)
+        self.panels = SquarePanels(self, self._journal_day, layout.size_choices, palette)
+        self.square_layout.arrange(self.panels.grid)
         self.pages = SquarePages(self, self.panels.grid)
         column.addWidget(self.pages, 1)
         self._status = StatusLine()

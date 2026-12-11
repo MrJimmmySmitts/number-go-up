@@ -144,8 +144,8 @@ class UnlockCover(QFrame):
         self.remove_button = QPushButton("✕ Remove")
         self.remove_button.setCursor(Qt.CursorShape.PointingHandCursor)
         set_kind(self.remove_button, kind="picker")
+        self.remove_button.setToolTip("Take this panel away; Add panel puts it back")
         self.remove_button.clicked.connect(lambda _checked=False: self.on_remove())
-        self.remove_button.hide()
         box.addWidget(self.remove_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         box.addStretch(1)
         self.grip = ResizeGrip(self)
@@ -254,11 +254,10 @@ class PanelSlot(QWidget):
             self._fitted = shape
             fit_panel(self.panel, short=shape[0], narrow=shape[1])
 
-    def set_unlocked(self, on: bool, size: Size | None = None, *, removable: bool = False) -> None:
-        """Show or hide the cover (labelled with ``size``; with Remove if ``removable``)."""
+    def set_unlocked(self, on: bool, size: Size | None = None) -> None:
+        """Show or hide the cover (labelled with ``size``)."""
         if size is not None:
             self.cover.show_size(size)
-        self.cover.remove_button.setVisible(removable)
         self.cover.setVisible(on)
         if on:
             self.cover.setGeometry(self.rect())

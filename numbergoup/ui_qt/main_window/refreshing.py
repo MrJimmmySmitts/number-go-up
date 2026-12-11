@@ -157,8 +157,7 @@ class Refreshing:
     def _refresh_quests(self) -> None:
         """Show the latest coin (tasks earn it) and the games' records."""
         if self.panels is not None:
-            for panel in self.panels.quests:
-                panel.refresh()
+            self.panels.side_quests.refresh()
         if self.title_bar is not None:
             with contextlib.suppress(sqlite3.Error):  # shown again at the next change
                 self.title_bar.set_coin(self.book.coin.balance())

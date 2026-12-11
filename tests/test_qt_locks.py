@@ -151,7 +151,7 @@ class LocksPageTests(unittest.TestCase):
         self.click(min(self.game().traps))
         self.view.tick(0.02)
         self.window.close_game()
-        cards = present(self.window.panels).quests[0].cards
+        cards = present(self.window.panels).side_quests.cards
         card = next(card for card in cards if card.cabinet is Cabinet.MINES)
         self.assertEqual(card.note.text(), "0 won  ·  1 played")
 

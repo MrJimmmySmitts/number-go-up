@@ -6,8 +6,8 @@ way is pushed down until it fits. Resizing pushes things down the same way.
 Once panels reach below the screen, rows left wholly empty are closed up, so
 the square never scrolls past nothing.
 
-A repeatable kind can be placed again (:func:`add`), in the first free space,
-and a copy taken away (:func:`remove`), as long as one of its kind is left.
+Any panel can be taken away (:func:`remove`) and put back (:func:`add`), in the
+first free space; none is ever placed twice.
 
 Every change returns a new :class:`~numbergoup.square.layout.Layout`, or raises
 :class:`~numbergoup.square.layout.LayoutError` saying why it can't be done.
@@ -79,10 +79,10 @@ def _in_order(placements: Iterable[Placement]) -> list[Placement]:
     return sorted(placements, key=lambda p: (p.row, p.column))
 
 
-def _free_spot(placements: list[Placement], kind: PanelKind, name: str) -> Placement | None:
+def _free_spot(placements: list[Placement], kind: PanelKind) -> Placement | None:
     """Return the first free space a new :attr:`Size.WIDE` panel fits, if there's one."""
     spots = (
-        Placement(kind, column, row, Size.WIDE, name)
+        Placement(kind, column, row, Size.WIDE)
         for row in range(MAX_ROWS)
         for column in range(COLUMNS - Size.WIDE.columns + 1)
     )
@@ -96,50 +96,41 @@ def _free_spot(placements: list[Placement], kind: PanelKind, name: str) -> Place
     )
 
 
-def new_name(layout: Layout, kind: PanelKind) -> str:
-    """Return a name for another panel of ``kind``: its key, or its key and a number."""
-    taken = {p.name for p in layout}
-    if kind.key not in taken:
-        return kind.key
-    numbered = (f"{kind.key}-{n}" for n in range(2, len(taken) + 3))
-    return next(name for name in numbered if name not in taken)  # one is free: more than taken
+def with_every_panel(layout: Layout, seen: frozenset[PanelKind] = frozenset()) -> Layout:
+    """Return ``layout`` with any kind it lacks that isn't in ``seen`` put in.
 
-
-def with_every_panel(layout: Layout) -> Layout:
-    """Return ``layout`` with any kind it lacks (one added since it was saved) put in.
-
-    Each goes in the first free space it fits as :attr:`Size.WIDE`; one with no
-    room is left out. Kinds in :data:`~numbergoup.square.layout.SET_ASIDE` are
-    taken out instead, leaving their cells empty.
+    ``seen`` is the kinds there were when the layout was saved: one missing from
+    the layout was taken away, and stays away; one not seen is new since, and
+    is put in, in the first free space it fits as :attr:`Size.WIDE` (left out
+    if there's no room). Kinds in :data:`~numbergoup.square.layout.SET_ASIDE`
+    are taken out instead, leaving their cells empty.
     """
     placements = [p for p in layout if p.kind not in SET_ASIDE]
     for kind in PanelKind:
-        if kind in SET_ASIDE or layout.of_kind(kind):
+        if kind in SET_ASIDE or kind in seen or layout.of_kind(kind):
             continue
-        spot = _free_spot(placements, kind, new_name(make(placements), kind))
+        spot = _free_spot(placements, kind)
         if spot is not None:
             placements.append(spot)
     return make(placements)
 
 
 def add(layout: Layout, kind: PanelKind) -> Layout:
-    """Place another panel of ``kind`` in the first free space (:attr:`Size.WIDE`)."""
+    """Put the panel ``kind`` back, in the first free space (:attr:`Size.WIDE`)."""
     if kind in SET_ASIDE:
         raise LayoutError(f"{kind.label} is set aside for now.")
-    if layout.of_kind(kind) and not kind.repeatable:
+    if layout.of_kind(kind):
         raise LayoutError(f"{kind.label} can only be shown once.")
     placements = list(layout)
-    spot = _free_spot(placements, kind, new_name(layout, kind))
+    spot = _free_spot(placements, kind)
     if spot is None:
         raise LayoutError(f"There's no room left in the square for {kind.label}.")
     return make([*placements, spot])
 
 
 def remove(layout: Layout, name: str) -> Layout:
-    """Take away the panel placed as ``name``, as long as another of its kind is left."""
-    gone = _placed(layout, name)
-    if len(layout.of_kind(gone.kind)) < 2:
-        raise LayoutError(f"The Town Square keeps at least one {gone.kind.label}.")
+    """Take away the panel placed as ``name`` (Add panel puts it back)."""
+    _placed(layout, name)
     return make(_close_gaps([p for p in layout if p.name != name]))
 
 

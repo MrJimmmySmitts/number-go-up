@@ -24,7 +24,7 @@ try:
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from checks import add_default_tasks, of_type, present, unlock
+from checks import add_default_tasks, present, unlock
 from sealbox.keys import ScryptCost
 
 from numbergoup.domain.corner import Corner
@@ -38,7 +38,6 @@ from numbergoup.service.book import Book
 
 try:
     from numbergoup.ui_qt import hold as hold_module
-    from numbergoup.ui_qt.gallery.board import GalleryBoard
 except ImportError:  # no PySide6
     hold_module = None  # type: ignore[assignment]
 
@@ -155,10 +154,10 @@ class QtWindowTests(unittest.TestCase):
         self.assertIn("Fri", dialog.schedule_note())
 
     def test_board_new_button_opens_the_dialog_with_the_search_text(self) -> None:
-        daily = of_type(present(self.window.panels).boards[0].view, GalleryBoard)
-        QTest.keyClicks(present(daily._search), "kayak")
+        tools = present(self.window.panels).board.tools
+        QTest.keyClicks(tools.search, "kayak")
         with mock.patch.object(self.window, "new_task") as opened:
-            daily._new_task()
+            tools.new.click()
         opened.assert_called_once_with("kayak", None)
 
     # ----- mini window -----

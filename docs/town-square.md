@@ -30,7 +30,7 @@ differ; the games' own rules there still hold.
   old stats (it's stored under its first stat, so the data keeps its shape).
 - **Adventurer's Board.** Daily tasks, weekly duties and challenges share one panel, with a
   toggle between the three views. Any panel can be placed more than once, so the three can
-  still be kept apart.
+  still be kept apart. (Replaced by the Bounty Board on 2026-12-11: phase 7.)
 - **Calendar**: tasks due and done, journal days, and events of your own (a new synced
   table).
 - **Coffers**: a monthly budget, with income and spending by category and what's left, kept
@@ -65,7 +65,8 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    stays. Each board remembers its view in the setting `board.<name>.view`, and builds a
    view only when it's first shown. Saved layouts convert: the three task panels become
    three boards named `daily`, `duties` and `challenges`, each on its old view. The
-   default layout has one board, and Side Quests is wide in the bottom right.
+   default layout has one board, and Side Quests is wide in the bottom right. (Copies
+   went with phase 7: each panel is placed once.)
 3. **Calendar (built).** A new `events` table (schema 10: a day, a time or all day, a
    title), synced as `event` changes (protocol 3, so both devices need this version); the
    database itself refuses an event of any other shape, so one from another device can't
@@ -276,3 +277,28 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      the Town Square tab and the board's three views (built: the view is kept in the
      phone's own setting `phone.board.view`, and a new set of challenges syncs, as its
      reroll count is shared).
+
+## 7. The Bounty Board (built 2026-12-11)
+
+The task panel and Add tasks were two panels, and the board's switch hid two of its three
+views at any time. They are one panel now, the **Bounty Board**, in three columns:
+
+1. **The Main Quest or the challenges.** With a Main Quest (and the full version), its
+   title, progress, the stage it's on and that stage's steps, ticked off where they are;
+   a small switch peeks at the challenges. With none, today's challenges.
+2. **Dailies / Weeklies**, a switch over one scrolling list (no pages), with a quick-add
+   box on top. The choice is the setting `bounty.list`.
+3. **Tools**: search and the filters (kept in `daily.filters`), a new task, the routine
+   survey, one question, and Start fresh.
+
+The columns follow the board's own width: three from `THREE_COLUMNS` (two task cards
+and the tools, about 670 px), two from `TWO_COLUMNS` (about 500 px), and the list alone
+below that. Decided without the user's answer, as the recommended defaults: the switch
+for the challenges, the list alone when small, and the phone stacked the same way.
+
+Each panel is placed once at most (layout format 4), named by its kind. Any panel can be
+taken away (**✕ Remove**) and put back (**Add panel**, which greys out those showing).
+Format 4 stores the kinds the app had when it was saved (`seen`), so a panel taken away
+stays away while one new to the app is still added. Older layouts keep the first of each
+kind where it was (the first task board becomes the Bounty Board) and drop the copies and
+the old Add tasks panel (`routine`), leaving its cells empty.

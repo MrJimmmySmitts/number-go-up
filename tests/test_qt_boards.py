@@ -1,4 +1,4 @@
-"""Tests for the Qt task boards: cards, press-and-hold, pages, filters, challenges, task menu."""
+"""Tests for the Bounty Board's tasks (Qt): cards, holding, the lists, filters, challenges."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     from PySide6.QtCore import QPoint, QPointF, Qt
-    from PySide6.QtGui import QContextMenuEvent, QEnterEvent, QWheelEvent
+    from PySide6.QtGui import QContextMenuEvent, QEnterEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton, QWidget
     from qt_fakes import choosing, qt_app
@@ -42,8 +42,7 @@ from numbergoup.service.book import Book
 
 try:
     from numbergoup.ui_qt import hold as hold_module
-    from numbergoup.ui_qt.gallery.board import GalleryBoard
-    from numbergoup.ui_qt.gallery.challenges import ChallengeStrip
+    from numbergoup.ui_qt.bounty import task_list, tools
     from numbergoup.ui_qt.gallery.task_card import TaskCard
 except ImportError:  # no PySide6
     hold_module = None  # type: ignore[assignment]
@@ -85,7 +84,7 @@ class QtBoardTests(unittest.TestCase):
         for state in self.book.tasks.states():  # enough cards for a few pages
             if state.task.title in EVERYDAY_IDEAS:
                 self.book.tasks.set_starred(state.task.id, True)
-        # The task panels as format 2 stored them: three boards, one on each view.
+        # The task panels as format 2 stored them, which open as one Bounty Board.
         self.book.set_setting("tavern.layout", OLD_LAYOUT)
         # These are about the boards: Animations off keeps the hold's timer from waiting
         # on the panels' fade-in (test_qt_motion covers the animations).
@@ -94,10 +93,8 @@ class QtBoardTests(unittest.TestCase):
         self.window.resize(1440, 900)
         self.window.show()
         self.settle()
-        daily, duties, challenges = present(self.window.panels).boards
-        self.daily = of_type(daily.view, GalleryBoard)
-        self.duties = of_type(duties.view, GalleryBoard)
-        self.challenges = of_type(challenges.view, ChallengeStrip)
+        board = present(self.window.panels).board
+        self.tasks, self.tools, self.quest = board.tasks, board.tools, board.quest
 
     def tearDown(self) -> None:
         self.window.close()
@@ -133,23 +130,32 @@ class QtBoardTests(unittest.TestCase):
             QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         self.settle()
 
-    def titles(self, board: GalleryBoard | ChallengeStrip) -> list[str]:
-        return [card.task.title for card in board.cards()]
+    def titles(self) -> list[str]:
+        return [card.task.title for card in self.tasks.cards()]
+
+    def weekly(self) -> list[TaskCard]:
+        """Show the Weeklies, and return their cards."""
+        self.tasks.show_list("duties")
+        return self.tasks.cards()
+
+    def search(self, text: str) -> None:
+        self.tools.search.setText(text)
+        self.tools.search_now()
 
     # ----- tests -----
 
     def test_holding_a_card_completes_it_and_it_leaves_the_list(self) -> None:
-        card = self.daily.cards()[0]
+        card = self.tasks.cards()[0]
         title = card.task.title
         self.hold_until_full(card)
         self.assertTrue(self.exact(title).done_today)
-        self.assertNotIn(title, self.titles(self.daily))
+        self.assertNotIn(title, self.titles())
         self.assertIn("1 done today", present(self.window.title_bar).info.text())
         done = [c.task.title for c in self.book.tasks.completed_today()]
         self.assertEqual(done, [title])
 
     def test_letting_go_too_soon_does_nothing(self) -> None:
-        card = self.daily.cards()[0]
+        card = self.tasks.cards()[0]
         QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         self.settle()
         self.assertGreater(card.orb.progress, 0)
@@ -159,59 +165,8 @@ class QtBoardTests(unittest.TestCase):
         self.assertIn("Keep holding", self.status())
         self.assertEqual(card.orb.progress, 0)
 
-    def test_the_cards_turn_a_page_at_a_time(self) -> None:
-        gallery = self.daily.gallery
-        self.assertGreater(gallery.pages, 1)
-        back, forward = gallery.back, gallery.ahead
-        self.assertFalse(back.isEnabled(), "nothing before the first page")
-        self.assertTrue(forward.isVisibleTo(gallery))
-        # Dots or a count, depending on how many pages fit (fonts change that).
-        dots = gallery.dots
-        if dots.dots:
-            self.assertEqual(len(dots.dots), gallery.pages)
-        else:
-            self.assertEqual(dots.count.text(), f"1 / {gallery.pages}")
-
-        forward.click()
-        self.assertEqual(gallery.current, 1)
-        self.assertTrue(back.isEnabled())
-        per_page = gallery.columns * gallery.rows
-        cards = self.daily.cards()
-        self.assertTrue(cards[per_page].isVisible(), "the next page's first card shows")
-        self.assertEqual(cards[per_page].pos(), QPoint(0, 0), "at the top left")
-        self.assertFalse(cards[0].isVisible(), "the first page's cards are put away")
-
-        gallery.dots.chosen.emit(0)  # a dot clicked
-        self.assertEqual(gallery.current, 0)
-        self.assertTrue(cards[0].isVisible())
-
-    def test_the_wheel_turns_pages_and_refreshing_keeps_the_page(self) -> None:
-        gallery = self.daily.gallery
-
-        def wheel(notches: int) -> None:
-            event = QWheelEvent(
-                QPointF(10, 10),
-                QPointF(10, 10),
-                QPoint(0, 0),
-                QPoint(0, -120 * notches),
-                Qt.MouseButton.NoButton,
-                Qt.KeyboardModifier.NoModifier,
-                Qt.ScrollPhase.NoScrollPhase,
-                False,
-            )
-            gallery.area.wheelEvent(event)
-
-        wheel(1)
-        self.assertEqual(gallery.current, 1)
-        wheel(-1)
-        self.assertEqual(gallery.current, 0)
-        wheel(2)
-        self.assertEqual(gallery.current, 2)
-        self.daily.refresh()
-        self.assertEqual(gallery.current, 2)
-
     def test_moving_while_holding_still_completes(self) -> None:
-        card = self.daily.cards()[0]
+        card = self.tasks.cards()[0]
         QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=QPoint(100, 20))
         QTest.mouseMove(card, QPoint(40, 20))
         for _ in range(40):  # until the hold's timer has ticked, even on a busy machine
@@ -228,7 +183,7 @@ class QtBoardTests(unittest.TestCase):
         task = self.book.tasks.find("Sweep the floor")[0].task
         self.book.tasks.set_schedule(task.id, 1 << day.weekday())
         self.settle()
-        card = next(c for c in self.duties.cards() if c.task.id == task.id)
+        card = next(c for c in self.weekly() if c.task.id == task.id)
         self.window.begin_hold(card)
         return card
 
@@ -243,112 +198,111 @@ class QtBoardTests(unittest.TestCase):
         self.assertEqual(card.orb.progress, 0)
 
     def test_search_and_filters(self) -> None:
-        search = present(self.daily._search)
-        QTest.keyClicks(search, "bed")
-        self.daily._search_now()
-        self.assertTrue(self.titles(self.daily))
-        self.assertTrue(all("bed" in t.casefold() for t in self.titles(self.daily)))
-        self.assertIn("found", self.daily._subtitle.text())
-        search.clear()
-        self.daily._set_rarity(Rarity.LEGENDARY)
-        self.assertTrue(all(c.task.rarity is Rarity.LEGENDARY for c in self.daily.cards()))
+        self.tasks.show_list("duties")
+        QTest.keyClicks(self.tools.search, "bed")
+        self.tools.search_now()
+        self.assertEqual(self.tasks.list_key, "daily", "a search shows the dailies")
+        self.assertTrue(self.titles())
+        self.assertTrue(all("bed" in t.casefold() for t in self.titles()))
+        self.assertIn("found", self.tasks.subtitle.text())
+        self.tools.search.clear()
+        self.tools.set_rarity(Rarity.LEGENDARY)
+        self.assertTrue(all(c.task.rarity is Rarity.LEGENDARY for c in self.tasks.cards()))
         self.assertEqual(self.book.setting("daily.filters", {})["rarity"], "legendary")
 
     def messages(self, board: QWidget) -> list[str]:
         return [label.text() for label in board.findChildren(QLabel) if label.isVisible()]
 
     def test_empty_searches_explain_themselves_and_offer_to_add(self) -> None:
-        present(self.daily._search).setText("zzqx juggling")
-        self.daily._search_now()
+        self.search("zzqx juggling")
         self.settle()
-        self.assertTrue(any("Nothing matches" in t for t in self.messages(self.daily)))
-        add = next(b for b in self.daily.findChildren(QPushButton) if "Add" in b.text())
+        self.assertTrue(any("Nothing matches" in t for t in self.messages(self.tasks)))
+        add = next(b for b in self.tasks.findChildren(QPushButton) if "Add “" in b.text())
         with mock.patch.object(self.window, "new_task") as new_task:
             add.click()
         self.assertEqual(new_task.call_args.args[0], "zzqx juggling")
         title = "Clean the oven"  # nothing else matches all its words
         self.book.tasks.log(self.exact(title).task.id)
-        present(self.daily._search).setText(title)
-        self.daily._search_now()
+        self.search(title)
         self.settle()
-        self.assertTrue(any("is done today" in t for t in self.messages(self.daily)))
+        self.assertTrue(any("is done today" in t for t in self.messages(self.tasks)))
 
     def test_empty_boards_without_a_search(self) -> None:
-        from numbergoup.ui_qt.gallery import board
-
         sweep = self.book.tasks.find("Sweep the floor")[0].task
         self.book.tasks.set_schedule(sweep.id, 1 << 3)
         everything = self.book.tasks.daily("", None, None)
         finished = [replace(state, done_today=True) for state in everything]
-        for found, expected in ((finished, board.ALL_DONE_DAILY), ([], board.NO_DAILY)):
+        for found, expected in ((finished, task_list.ALL_DONE_DAILY), ([], task_list.NO_DAILY)):
             with mock.patch.object(self.book.tasks, "daily", return_value=found):
-                self.daily.refresh()
+                self.tasks.refresh()
             self.settle()
-            self.assertTrue(any(expected in t for t in self.messages(self.daily)), expected)
-        self.daily._set_rarity(Rarity.LEGENDARY)
+            self.assertTrue(any(expected in t for t in self.messages(self.tasks)), expected)
         with mock.patch.object(self.book.tasks, "daily", return_value=[]):
-            self.daily.refresh()
+            self.tools.set_rarity(Rarity.LEGENDARY)
         self.settle()
-        self.assertTrue(any("these filters" in t for t in self.messages(self.daily)))
-        self.daily._set_rarity(None)
+        self.assertTrue(any("these filters" in t for t in self.messages(self.tasks)))
+        self.tools.set_rarity(None)
         with mock.patch.object(self.book.tasks, "weekly_duties", return_value=[]):
-            self.duties.refresh()
+            self.tasks.show_list("duties")
         self.settle()
-        self.assertTrue(any(board.NO_DUTIES in t for t in self.messages(self.duties)))
+        self.assertTrue(any(task_list.NO_DUTIES in t for t in self.messages(self.tasks)))
         done = [replace(duty, done=True) for duty in self.book.tasks.weekly_duties()]
         with mock.patch.object(self.book.tasks, "weekly_duties", return_value=done):
-            self.duties.refresh()
+            self.tasks.refresh()
         self.settle()
-        self.assertTrue(any(board.ALL_DONE_DUTIES in t for t in self.messages(self.duties)))
+        self.assertTrue(any(task_list.ALL_DONE_DUTIES in t for t in self.messages(self.tasks)))
 
     def test_a_long_search_shows_how_many_more(self) -> None:
-        from numbergoup.ui_qt.gallery import board
-
-        present(self.daily._search).setText("e")
-        with mock.patch.object(board, "SEARCH_LIMIT", 2):
-            self.daily._search_now()
+        with mock.patch.object(task_list, "SEARCH_LIMIT", 2):
+            self.search("e")
         self.settle()
-        self.assertEqual(len(self.daily.cards()), 2)
-        self.assertTrue(any("more." in t for t in self.messages(self.daily)))
+        self.assertEqual(len(self.tasks.cards()), 2)
+        self.assertTrue(any("more." in t for t in self.messages(self.tasks)))
+
+    def test_every_task_is_in_one_scrolling_list(self) -> None:
+        cards = self.tasks.cards()
+        self.assertGreater(len(cards), 8, "no pages: the whole list")
+        tops = [card.y() for card in cards]
+        self.assertEqual(tops, sorted(tops), "one under another")
+        self.assertTrue(self.tasks.rows.verticalScrollBar().maximum() > 0, "it scrolls")
 
     def test_the_category_and_rarity_menus(self) -> None:
         from numbergoup.domain.categories import Category
-        from numbergoup.ui_qt.gallery import board
 
         def choose(label: str) -> AbstractContextManager[object]:
-            return choosing(board, label)
+            return choosing(tools, label)
 
         with choose(Category.GARDEN.label):
-            self.daily._choose_category()
-        self.assertTrue(all(c.task.category is Category.GARDEN for c in self.daily.cards()))
+            self.tools.category_button.click()
+        self.assertTrue(all(c.task.category is Category.GARDEN for c in self.tasks.cards()))
         with choose("Rare"):
-            self.daily._choose_rarity()
-        self.assertTrue(all(c.task.rarity is Rarity.RARE for c in self.daily.cards()))
+            self.tools.rarity_button.click()
+        self.assertTrue(all(c.task.rarity is Rarity.RARE for c in self.tasks.cards()))
         with choose("All categories"):
-            self.daily._choose_category()
+            self.tools.category_button.click()
         with choose("Any rarity"):
-            self.daily._choose_rarity()
+            self.tools.rarity_button.click()
         self.assertEqual(
             self.book.setting("daily.filters", {}), {"category": None, "rarity": None}
         )
 
     def test_challenges_leave_when_done(self) -> None:
-        cards = self.challenges.cards()
+        cards = self.quest.cards()
         self.assertEqual(len(cards), 4)
         for state in self.book.challenges.today():
             self.book.tasks.log(state.task.id)
         self.settle()
-        self.assertEqual(self.challenges.cards(), [])
-        texts = [w.text() for w in self.challenges.findChildren(QLabel) if w.isVisible()]
+        self.assertEqual(self.quest.cards(), [])
+        texts = [w.text() for w in self.quest.findChildren(QLabel) if w.isVisible()]
         self.assertTrue(any("Every challenge done" in t for t in texts), texts)
 
     def test_undo_brings_a_task_back(self) -> None:
-        card = self.daily.cards()[0]
+        card = self.tasks.cards()[0]
         title, task_id = card.task.title, card.task.id
         self.hold_until_full(card)
         self.window.undo_task(task_id)
         self.settle()
-        self.assertIn(title, self.titles(self.daily))
+        self.assertIn(title, self.titles())
         self.assertIn("Undone", self.status())
 
     def test_task_menu_pins_and_schedules(self) -> None:

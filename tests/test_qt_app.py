@@ -146,7 +146,7 @@ class QtMainWindowTests(unittest.TestCase):
         self.assertIn("Couldn't save that: disk full", self.labels())
 
     def test_a_failed_completion_puts_the_card_back(self) -> None:
-        card = present(self.window.panels).boards[0].cards()[0]
+        card = present(self.window.panels).board.cards()[0]
         with (
             mock.patch.object(self.book.tasks, "log", side_effect=UserError("Locked.")),
             mock.patch.object(self.window, "refresh") as refresh,

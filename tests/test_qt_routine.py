@@ -186,20 +186,19 @@ class SurveyTests(unittest.TestCase):
         self.assertIn("disk full", self.status())
         self.assertEqual(len(self.page.answers.rows), 1, "nothing lost")
 
-    # ----- later, from the Add tasks panel -----
+    # ----- later, from the Bounty Board's tools -----
 
     def test_an_existing_profile_opens_on_the_town_square(self) -> None:
         self.open(new=False)
         self.assertFalse(self.window.survey_open)
-        panel = present(self.window.panels).routine
-        self.assertIs(present(self.window.panels).grid.slots["routine"].panel, panel)
-        self.assertTrue(panel.isVisible())
-        self.assertEqual(panel._subtitle.text(), "0 tasks so far")
+        tools = present(self.window.panels).board.tools
+        self.assertTrue(tools.survey.isVisible())
+        self.assertIn("Search all 0 tasks", tools.search.toolTip())
 
-    def test_the_panel_runs_the_whole_survey_or_one_question(self) -> None:
+    def test_the_tools_run_the_whole_survey_or_one_question(self) -> None:
         self.open(new=False)
-        panel = present(self.window.panels).routine
-        panel.survey.click()
+        board = present(self.window.panels).board
+        board.tools.survey.click()
         self.assertTrue(self.window.survey_open)
         self.assertFalse(self.page.first_run)
         self.assertTrue(self.page.back_to_square.isVisible())
@@ -207,7 +206,7 @@ class SurveyTests(unittest.TestCase):
         QTest.keyClick(self.page, Qt.Key.Key_Escape)
         self.assertFalse(self.window.survey_open, "Esc goes back")
 
-        menu = present(panel.one.menu())
+        menu = present(board.tools.one.menu())
         labels = [action.text() for action in menu.actions()]
         self.assertEqual(labels, [q.label for q in QUESTIONS])
         menu.actions()[4].trigger()
@@ -223,21 +222,8 @@ class SurveyTests(unittest.TestCase):
         self.assertFalse(self.window.survey_open)
         run = self.book.tasks.find("Go for a run")[0].task
         self.assertTrue(run.starred)
-        self.assertEqual(panel._subtitle.text(), "1 task so far")
-        self.assertIn(
-            "Go for a run", [c.task.title for c in present(self.window.panels).boards[0].cards()]
-        )
-
-    def test_the_panel_adds_your_own_task_and_fits_small(self) -> None:
-        self.open(new=False)
-        panel = present(self.window.panels).routine
-        with mock.patch.object(self.window, "new_task") as new_task:
-            panel.own.click()
-        new_task.assert_called_once_with()
-        panel.fit_to(short=True, narrow=True)
-        self.assertFalse(panel._blurb.isVisible())
-        panel.fit_to(short=True, narrow=False)
-        self.assertTrue(panel._blurb.isVisible())
+        self.assertIn("Search all 1 task,", board.tools.search.toolTip())
+        self.assertIn("Go for a run", [c.task.title for c in board.tasks.cards()])
 
     def test_switching_theme_keeps_a_new_profile_on_the_survey(self) -> None:
         self.open(new=True)
@@ -247,17 +233,14 @@ class SurveyTests(unittest.TestCase):
         self.assertTrue(present(self.window.pages).survey.first_run)
 
     def test_daily_tasks_points_to_the_survey_when_empty(self) -> None:
-        from numbergoup.ui_qt.gallery.board import NO_DAILY
-        from numbergoup.ui_qt.gallery.challenges import NONE_YET
+        from numbergoup.ui_qt.bounty.quest_column import NONE_YET
+        from numbergoup.ui_qt.bounty.task_list import NO_DAILY
 
         self.open(new=False)
         texts = [w.text() for w in self.window.findChildren(type(self.page.title))]
         self.assertIn(NO_DAILY, texts)
-        board = present(self.window.panels).boards[0]
-        board.show_view("challenges")  # built when first shown
-        texts = [w.text() for w in self.window.findChildren(type(self.page.title))]
         self.assertIn(NONE_YET, texts)
-        board.show_view("daily")
+        board = present(self.window.panels).board
         self.book.routine.answer("every_day", [Answer("Feed the chooks")])
         self.settle()
         daily = [card.task for card in board.cards()]

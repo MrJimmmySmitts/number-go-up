@@ -135,7 +135,7 @@ class ShedPageTests(unittest.TestCase):
         self.assertIn("Harvested a lettuce", self.status())
         self.assertEqual(self.book.shed.state().total_harvested, 1)
         self.window.close_game()
-        cards = present(self.window.panels).quests[0].cards
+        cards = present(self.window.panels).side_quests.cards
         card = next(card for card in cards if card.cabinet is Cabinet.SHED)
         self.assertEqual(card.note.text(), "1 harvested  ·  0 growing")
 

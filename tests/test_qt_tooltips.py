@@ -126,11 +126,11 @@ class TooltipTests(unittest.TestCase):
 
     def test_the_town_square_and_its_pages(self) -> None:
         missing: list[str] = []
-        for board in present(self.window.panels).boards:
-            for view in ("daily", "duties", "challenges"):
-                board.show_view(view)
-                self.app.processEvents()
-                missing += untipped(self.window)
+        tasks = present(self.window.panels).board.tasks
+        for key in ("daily", "duties"):
+            tasks.show_list(key)
+            self.app.processEvents()
+            missing += untipped(self.window)
         state = import_quest(self.book.quest_board, CART)
         self.window.open_quest(state.quest.id)
         self.app.processEvents()

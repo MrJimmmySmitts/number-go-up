@@ -13,7 +13,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QResizeEvent
+from PySide6.QtGui import QAction, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -93,11 +93,15 @@ class TitleBar(QFrame):
         self.records = self._button("◆  Records", host.open_records)
         self.reset = self._button("↺  Reset layout", self._reset)
         self.add = self._button("＋  Add panel", lambda: None)
+        self.add.setToolTip("Put back a panel you took away (each panel shows once)")
         self.add_menu = QMenu(self.add)
+        self.add_menu.setToolTipsVisible(True)
+        self.add_actions: dict[PanelKind, QAction] = {}
         for kind in PanelKind:
-            if kind.repeatable:
-                action = self.add_menu.addAction(kind.label)
-                action.triggered.connect(lambda _checked=False, kind=kind: host.add_panel(kind))
+            action = self.add_menu.addAction(kind.label)
+            action.triggered.connect(lambda _checked=False, kind=kind: host.add_panel(kind))
+            self.add_actions[kind] = action
+        self.add_menu.aboutToShow.connect(self.paint_add_menu)
         self.add.setMenu(self.add_menu)
         self.unlock = self._button(UNLOCK_TEXT, lambda: host.set_unlocked(not host.unlocked))
         self.settings = SettingsButton(host)
@@ -182,6 +186,14 @@ class TitleBar(QFrame):
             button.setAccessibleName(name.strip("◆↺＋🔓🔒⚙▾ "))
         if self.compact and not button.toolTip():
             button.setToolTip(card(self._host.colours, name.strip("◆↺＋🔓🔒⚙▾ ")))
+
+    def paint_add_menu(self) -> None:
+        """Offer the panels not in the Town Square; those showing are greyed out."""
+        shown = {placement.kind for placement in self._host.layout_shown}
+        for kind, action in self.add_actions.items():
+            placed = kind in shown
+            action.setEnabled(not placed)
+            action.setToolTip("Already in the Town Square" if placed else f"Put {kind.label} back")
 
     def show_unlocked(self, on: bool) -> None:
         """Show whether Unlock Mode is on."""

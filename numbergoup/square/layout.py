@@ -6,9 +6,8 @@ up to :data:`MAX_ROWS`. Each panel covers a block of cells given by its
 :class:`Size`; every panel can take every size, and panels never overlap. Empty
 cells are allowed.
 
-Each placed panel has a :attr:`Placement.name`, unique in the layout, so a kind
-that's :attr:`~PanelKind.repeatable` (such as the Adventurer's Board) can be
-placed more than once, each copy keeping its own settings under its name.
+Each kind of panel is placed at most once, named by its key
+(:attr:`Placement.name`); any of them can be taken away and put back.
 
 A :class:`Layout` is a value; build one with :func:`make` to have it checked.
 :mod:`numbergoup.square.arrange` changes layouts and :mod:`numbergoup.square.stored`
@@ -17,7 +16,6 @@ stores them.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from enum import Enum
@@ -25,8 +23,6 @@ from enum import Enum
 COLUMNS = 4
 VISIBLE_ROWS = 4
 MAX_ROWS = 12
-NAME = re.compile(r"[a-z][a-z0-9-]{0,23}")
-"""What a placed panel's name may be: short, lower case, digits and hyphens."""
 
 
 class LayoutError(ValueError):
@@ -65,23 +61,21 @@ class Size(Enum):
 
 
 class PanelKind(Enum):
-    """A kind of panel the Town Square can show: (stored key, name, can it be placed again)."""
+    """A kind of panel the Town Square can show: (stored key, name)."""
 
-    STATS = ("stats", "Character", False)
-    BOARD = ("board", "Adventurer's Board", True)
-    JOURNAL = ("journal", "Journal", False)
-    NOTES = ("notes", "Notes", False)
-    QUESTS = ("taproom", "Side Quests", True)  # stored by its name from when it was the Taproom
-    ROUTINE = ("routine", "Add tasks", False)
-    CALENDAR = ("calendar", "Calendar", False)
-    BUDGET = ("budget", "Coffers", False)
-    QUEST_BOARD = ("quest-board", "Quest Board", False)
+    STATS = ("stats", "Character")
+    BOARD = ("board", "Bounty Board")  # the tasks, adding them and the Main Quest, in one
+    JOURNAL = ("journal", "Journal")
+    NOTES = ("notes", "Notes")
+    QUESTS = ("taproom", "Side Quests")  # stored by its name from when it was the Taproom
+    CALENDAR = ("calendar", "Calendar")
+    BUDGET = ("budget", "Coffers")
+    QUEST_BOARD = ("quest-board", "Quest Board")
 
-    def __init__(self, key: str, label: str, repeatable: bool) -> None:
+    def __init__(self, key: str, label: str) -> None:
         """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
-        self.repeatable = repeatable
 
     @property
     def sizes(self) -> tuple[Size, ...]:
@@ -99,11 +93,7 @@ class PanelKind(Enum):
 
 @dataclass(frozen=True)
 class Placement:
-    """One placed panel: its kind, its top-left cell, its size and its name.
-
-    The name is unique in a layout; the first panel of a kind is usually named
-    by the kind's key.
-    """
+    """One placed panel: its kind, its top-left cell, its size and its name (the kind's key)."""
 
     kind: PanelKind
     column: int
@@ -178,18 +168,17 @@ class Layout:
 def make(placements: Iterable[Placement]) -> Layout:
     """Return a layout of ``placements``, or raise :class:`LayoutError` if it's not valid.
 
-    Each needs a good, unique name and a place inside the grid, overlapping no
-    other. A kind that isn't repeatable is named by its key, so, names being
-    unique, it can't be placed twice.
+    Each is named by its kind's key, so, names being unique, no kind is placed
+    twice; each needs a place inside the grid, overlapping no other.
     """
     placements = tuple(placements)
     names: set[str] = set()
     for index, placement in enumerate(placements):
         kind = placement.kind
-        if not NAME.fullmatch(placement.name) or placement.name in names:
-            raise LayoutError(f"{kind.label} needs a name of its own.")
-        if not kind.repeatable and placement.name != kind.key:
+        if placement.name != kind.key:
             raise LayoutError(f"{kind.label} goes by its own name.")
+        if placement.name in names:
+            raise LayoutError(f"{kind.label} can only be shown once.")
         names.add(placement.name)
         if not placement.fits_grid:
             raise LayoutError(f"{kind.label} doesn't fit there.")
@@ -208,15 +197,14 @@ Their data and syncing go on; take a kind out of here to bring its panel back.
 DEFAULT = make(
     (
         Placement(PanelKind.STATS, 0, 0, Size.WIDE),
-        Placement(PanelKind.ROUTINE, 2, 0, Size.WIDE),
+        Placement(PanelKind.QUEST_BOARD, 2, 0, Size.WIDE),
         Placement(PanelKind.BOARD, 0, 1, Size.SQUARE),
         Placement(PanelKind.JOURNAL, 2, 1, Size.SQUARE),
         Placement(PanelKind.NOTES, 0, 3, Size.WIDE),
         Placement(PanelKind.QUESTS, 2, 3, Size.WIDE),
         Placement(PanelKind.CALENDAR, 0, 4, Size.WIDE),
         Placement(PanelKind.BUDGET, 2, 4, Size.WIDE),
-        Placement(PanelKind.QUEST_BOARD, 0, 5, Size.WIDE),
     )
 )
-"""The layout a new profile starts with: one board for all tasks; the Calendar, Coffers and
-Quest Board below."""
+"""The layout a new profile starts with: the Character and Quest Board on top, the Bounty Board
+and Journal below them, then the rest."""

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 from numbergoup.service.book import Book
 from numbergoup.square.layout import Layout, PanelKind, Size
 from numbergoup.square.stored import parse, to_text
-from numbergoup.ui_qt.square.arranger import Arranger, MakeSlot
+from numbergoup.ui_qt.square.arranger import Arranger
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import Feedback
@@ -21,8 +21,8 @@ if TYPE_CHECKING:
 LAYOUT_SETTING = "tavern.layout"  # its name from when the home page was the Tavern
 UNLOCK_HINT = (
     "Unlock Mode: drag a panel to move it (onto another to swap them; anything in the way"
-    " moves down); drag its corner or pick a size to resize it; Add panel places another"
-    " board or Side Quests. Lock the layout when done."
+    " moves down); drag its corner or pick a size to resize it; ✕ Remove takes a panel"
+    " away and Add panel puts it back. Lock the layout when done."
 )
 
 
@@ -37,15 +37,10 @@ class SquareLayout:
         self.arranger: Arranger | None = None
         """Moves the panels of the grid now showing (``None`` before one's built)."""
 
-    def arrange(self, grid: SquareGrid, make_slot: MakeSlot) -> None:
-        """Lay out a newly built ``grid`` as the layout was last shown.
-
-        ``make_slot`` makes the panel for a copy placed while it's showing.
-        """
+    def arrange(self, grid: SquareGrid) -> None:
+        """Lay out a newly built ``grid`` (it holds every panel) as the layout was last shown."""
         self._layout = self.shown
-        self.arranger = Arranger(
-            grid, self._layout, save=self._save, refuse=self._refuse, make_slot=make_slot
-        )
+        self.arranger = Arranger(grid, self._layout, save=self._save, refuse=self._refuse)
 
     def forget(self) -> None:
         """Let go of the grid (the window is closing)."""

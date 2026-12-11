@@ -4,8 +4,8 @@ The :class:`Arranger` keeps the layout being edited. A drag or a size pick is
 tried on the layout model (:mod:`numbergoup.square.arrange`), which pushes other
 panels down to make room; one it can't make is refused with the reason. Dragging
 a panel's corner snaps it to the nearest size
-(:func:`~numbergoup.square.arrange.nearest_size`). A repeatable panel can be placed
-again (:meth:`Arranger.add`), its slot made by the window, and a copy taken away.
+(:func:`~numbergoup.square.arrange.nearest_size`). Any panel can be taken away
+(:meth:`Arranger.remove`), which hides it, and put back (:meth:`Arranger.add`).
 Locking saves the layout.
 """
 
@@ -32,9 +32,6 @@ from numbergoup.square.layout import (
 from numbergoup.ui_qt.square.grid import SquareGrid
 from numbergoup.ui_qt.square.slot import PanelSlot
 
-MakeSlot = Callable[[PanelKind, str], PanelSlot]
-"""Makes the slot (and panel) for a panel of a kind just placed under a name."""
-
 
 class Arranger:
     """Moves and resizes the panels in a :class:`SquareGrid` while Unlock Mode is on."""
@@ -46,23 +43,17 @@ class Arranger:
         *,
         save: Callable[[Layout], object],
         refuse: Callable[[str], object],
-        make_slot: MakeSlot,
     ) -> None:
-        """Show ``layout`` in ``grid``.
+        """Show ``layout`` in ``grid`` (which holds every panel, placed or not).
 
-        ``save`` stores it on locking, ``refuse`` explains a no, and ``make_slot``
-        makes the slot for a panel placed again.
+        ``save`` stores it on locking, and ``refuse`` explains a no.
         """
         self._grid = grid
         self._save = save
         self._refuse = refuse
-        self._make_slot = make_slot
         self._dragging: str | None = None
         self._grab = (0, 0)  # the grabbed cell, relative to the panel's top-left
         self.layout = layout
-        for placement in layout:
-            if placement.name not in grid.slots:
-                grid.add_slot(make_slot(placement.kind, placement.name))
         for slot in grid.slots.values():
             self._wire(slot)
         grid.apply(layout)
@@ -102,7 +93,7 @@ class Arranger:
         return [(size, size in fitting) for size in placement.kind.sizes]
 
     def reset(self) -> None:
-        """Go back to the default layout (copies placed since are taken away)."""
+        """Go back to the default layout."""
         self._try(DEFAULT)
 
     def choose_size(self, name: str, size: Size) -> None:
@@ -113,14 +104,14 @@ class Arranger:
             self._refuse(str(error))
 
     def add(self, kind: PanelKind) -> None:
-        """Place another panel of ``kind`` in the first free space, if there's room."""
+        """Put the panel ``kind`` back in the first free space, if there's room."""
         try:
             self._try(add_panel(self.layout, kind))
         except LayoutError as error:
             self._refuse(str(error))
 
     def remove(self, name: str) -> None:
-        """Take the panel ``name`` away, if another of its kind is left."""
+        """Take the panel ``name`` away (Add panel puts it back)."""
         try:
             self._try(remove_panel(self.layout, name))
         except LayoutError as error:
@@ -207,16 +198,8 @@ class Arranger:
     # ----- applying -----
 
     def _try(self, layout: Layout) -> None:
-        """Show ``layout``, making slots for panels it adds and dropping ones it takes away."""
+        """Show ``layout``: the panels it leaves out are hidden."""
         if layout == self.layout:
             return
-        names = {placement.name for placement in layout}
-        for placement in layout:
-            if placement.name not in self._grid.slots:
-                slot = self._make_slot(placement.kind, placement.name)
-                self._grid.add_slot(slot)
-                self._wire(slot)
-        for name in [name for name in self._grid.slots if name not in names]:
-            self._grid.remove_slot(name)
         self.layout = layout
         self._grid.apply(layout)

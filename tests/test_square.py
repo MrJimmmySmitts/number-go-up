@@ -12,7 +12,7 @@ from unittest import mock
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.square.arrange import add
+from numbergoup.square.arrange import add, remove
 from numbergoup.square.layout import (
     COLUMNS,
     DEFAULT,
@@ -57,16 +57,17 @@ def format_3(panels: list[dict[str, object]]) -> str:
 
 
 class LayoutTests(unittest.TestCase):
-    def test_the_default_fills_one_screen_with_the_calendar_budget_and_quests_below(self) -> None:
+    def test_the_default_fills_one_screen_with_the_calendar_and_budget_below(self) -> None:
         self.assertEqual([p.kind for p in DEFAULT].count(K.BOARD), 1)
         self.assertEqual({p.kind for p in DEFAULT}, set(PanelKind) - SET_ASIDE)
-        self.assertEqual(DEFAULT.rows, VISIBLE_ROWS + 2, "Calendar, Coffers, Quest Board below")
+        self.assertEqual(DEFAULT.rows, VISIBLE_ROWS + 1, "Calendar and Coffers below")
         cells = [cell for p in DEFAULT for cell in p.cells()]
-        self.assertEqual(len(cells), COLUMNS * VISIBLE_ROWS + 6, "every cell used once")
+        self.assertEqual(len(cells), COLUMNS * (VISIBLE_ROWS + 1), "every cell used once")
         self.assertEqual(len(set(cells)), len(cells))
         self.assertEqual(where(DEFAULT, "calendar"), (0, VISIBLE_ROWS, Size.WIDE))
         self.assertEqual(where(DEFAULT, "budget"), (2, VISIBLE_ROWS, Size.WIDE))
         self.assertEqual(where(DEFAULT, "stats"), (0, 0, Size.WIDE))
+        self.assertEqual(where(DEFAULT, "quest-board"), (2, 0, Size.WIDE))
         self.assertEqual(where(DEFAULT, "board"), (0, 1, Size.SQUARE))
         self.assertEqual(where(DEFAULT, "taproom"), (2, 3, Size.WIDE))
 
@@ -81,13 +82,11 @@ class LayoutTests(unittest.TestCase):
         for kind in PanelKind:
             self.assertEqual(kind.sizes, tuple(Size), "every panel can take every size")
 
-    def test_which_panels_can_be_placed_again(self) -> None:
-        self.assertEqual({k for k in PanelKind if k.repeatable}, {K.BOARD, K.QUESTS})
-        self.assertEqual(K.BOARD.label, "Adventurer's Board")
-
-    def test_a_placement_is_named_after_its_kind_unless_named(self) -> None:
+    def test_the_panels_and_their_names(self) -> None:
+        self.assertEqual(K.BOARD.label, "Bounty Board")
+        self.assertEqual(K.JOURNAL.label, "Journal")
+        self.assertNotIn("routine", {k.key for k in PanelKind}, "Add tasks is the board's now")
         self.assertEqual(Placement(K.QUESTS, 0, 0, Size.SMALL).name, "taproom")
-        self.assertEqual(Placement(K.BOARD, 0, 0, Size.SMALL, "board-2").name, "board-2")
 
     def test_make_refuses_overlaps_and_the_edges(self) -> None:
         stats = Placement(K.STATS, 0, 0, Size.BANNER)
@@ -98,28 +97,15 @@ class LayoutTests(unittest.TestCase):
         with self.assertRaisesRegex(LayoutError, "doesn't fit"):
             make([Placement(K.JOURNAL, 0, MAX_ROWS, Size.SMALL)])
 
-    def test_make_refuses_names_that_are_bad_or_taken(self) -> None:
-        for name in ("Board", "2nd", "board two", "board;drop", "x" * 25, "-board"):
-            with self.assertRaisesRegex(LayoutError, "name of its own", msg=name):
-                make([Placement(K.BOARD, 0, 0, Size.SMALL, name)])
-        with self.assertRaisesRegex(LayoutError, "name of its own"):
-            make([Placement(K.BOARD, 0, 0, Size.SMALL, "b"),
-                  Placement(K.QUESTS, 1, 0, Size.SMALL, "b")])  # fmt: skip
-        with self.assertRaisesRegex(LayoutError, "name of its own"):  # placed twice
+    def test_each_panel_is_placed_once_by_its_own_name(self) -> None:
+        with self.assertRaisesRegex(LayoutError, "only be shown once"):
             make([Placement(K.STATS, 0, 0, Size.SMALL), Placement(K.STATS, 1, 0, Size.SMALL)])
-
-    def test_a_panel_shown_once_goes_by_its_own_name(self) -> None:
-        with self.assertRaisesRegex(LayoutError, "its own name"):
-            make([Placement(K.STATS, 0, 0, Size.SMALL, "stats-2")])
-        with self.assertRaisesRegex(LayoutError, "its own name"):
-            make([Placement(K.JOURNAL, 0, 0, Size.SMALL, "board")])
-
-    def test_copies_of_a_repeatable_panel(self) -> None:
-        layout = make([Placement(K.BOARD, 0, 0, Size.WIDE),
-                       Placement(K.BOARD, 2, 0, Size.WIDE, "board-2")])  # fmt: skip
-        self.assertEqual([p.name for p in layout.of_kind(K.BOARD)], ["board", "board-2"])
+        for name in ("stats-2", "board", "'; DROP TABLE settings; --"):
+            with self.assertRaisesRegex(LayoutError, "its own name", msg=name):
+                make([Placement(K.STATS, 0, 0, Size.SMALL, name)])
+        layout = make([Placement(K.BOARD, 0, 0, Size.WIDE)])
+        self.assertEqual([p.name for p in layout.of_kind(K.BOARD)], ["board"])
         self.assertEqual(layout.of_kind(K.NOTES), [])
-        self.assertIsNone(layout.get("board-3"))
 
     def test_rows_grow_with_the_panels(self) -> None:
         layout = make([Placement(K.JOURNAL, 0, 5, Size.SQUARE)])
@@ -129,20 +115,34 @@ class LayoutTests(unittest.TestCase):
 class StoredTests(unittest.TestCase):
     def test_stored_and_read_back(self) -> None:
         self.assertEqual(parse(to_text(DEFAULT)), DEFAULT)
-        copies = add(add(DEFAULT, K.BOARD), K.QUESTS)
-        self.assertEqual(parse(to_text(copies)), copies, "copies keep their names")
-        self.assertEqual(json.loads(to_text(DEFAULT))["format"], 3)
+        stored = json.loads(to_text(DEFAULT))
+        self.assertEqual(stored["format"], 4)
+        self.assertEqual(stored["seen"], [k.key for k in PanelKind])
 
-    def test_the_old_task_panels_become_three_boards(self) -> None:
+    def test_a_panel_taken_away_stays_away(self) -> None:
+        without = remove(DEFAULT, "journal")
+        self.assertEqual(parse(to_text(without)), without)
+        self.assertEqual(add(without, K.JOURNAL).of_kind(K.JOURNAL)[0].size, Size.WIDE)
+
+    def test_a_panel_new_since_it_was_saved_is_put_in(self) -> None:
+        stored = json.loads(to_text(remove(DEFAULT, "journal")))
+        stored["seen"].remove("journal")  # as if the journal were new since
+        self.assertEqual(len(parse(json.dumps(stored)).of_kind(K.JOURNAL)), 1)
+
+    def test_the_old_task_panels_become_one_board(self) -> None:
         layout = parse(format_2(OLD_DEFAULT))
-        boards = layout.of_kind(K.BOARD)
-        self.assertEqual([p.name for p in boards], ["daily", "duties", "challenges"])
-        self.assertEqual(where(layout, "daily"), (0, 1, Size.SQUARE), "each kept its place")
-        self.assertEqual(where(layout, "duties"), (0, 3, Size.WIDE))
-        self.assertEqual(where(layout, "challenges"), (2, 3, Size.WIDE))
+        self.assertEqual(len(layout.of_kind(K.BOARD)), 1)
+        self.assertEqual(where(layout, "board"), (0, 1, Size.SQUARE), "the first one's place")
         self.assertEqual(where(layout, "taproom"), (2, 0, Size.SMALL))
-        self.assertEqual(layout.get("taproom").kind, K.QUESTS)  # type: ignore[union-attr]
-        self.assertEqual(len(list(layout)), len(OLD_DEFAULT) + 3, "Calendar, Coffers, Quests")
+        self.assertNotIn("routine", {p.name for p in layout}, "Add tasks is gone")
+
+    def test_copies_from_format_3_are_dropped(self) -> None:
+        board = {"panel": "board", "name": "board", "column": 0, "row": 0, "size": "small"}
+        copy = dict(board, name="board-2", column=1)
+        layout = parse(format_3([board, copy, dict(board, panel="routine", column=2)]))
+        self.assertEqual(len(layout.of_kind(K.BOARD)), 1)
+        self.assertEqual(where(layout, "board"), (0, 0, Size.SMALL), "the first one kept")
+        self.assertNotIn("routine", {p.name for p in layout})
 
     def test_panels_added_since_a_layout_was_saved_are_put_in(self) -> None:
         layout = parse(format_2([("journal", 0, 0, "long")]))
@@ -168,11 +168,11 @@ class StoredTests(unittest.TestCase):
         with self.assertRaisesRegex(LayoutError, "set aside"):
             add(DEFAULT, K.BUDGET)
 
-    def test_a_missing_kind_gets_a_name_still_free(self) -> None:
-        board = {"panel": "board", "name": "taproom", "column": 0, "row": 0, "size": "small"}
+    def test_stored_names_never_matter(self) -> None:
+        board = {"panel": "board", "name": "'; DROP TABLE settings; --", "column": 0, "row": 0,
+                 "size": "small"}  # fmt: skip
         layout = parse(format_3([board]))
-        self.assertEqual(layout.get("taproom").kind, K.BOARD)  # type: ignore[union-attr]
-        self.assertEqual([p.name for p in layout.of_kind(K.QUESTS)], ["taproom-2"])
+        self.assertEqual(where(layout, "board"), (0, 0, Size.SMALL))
 
     def test_anything_broken_hostile_or_old_reads_as_the_default(self) -> None:
         good = {"panel": "board", "name": "board", "column": 0, "row": 0, "size": "wide"}
@@ -181,16 +181,13 @@ class StoredTests(unittest.TestCase):
             None, "", "not json", "[]", "{}", 42,
             json.dumps({"format": 1, "panels": [
                 {"panel": "stats", "column": 0, "row": 0, "size": "banner"}]}),
-            json.dumps({"format": 4, "panels": [good]}),
+            json.dumps({"format": 5, "panels": [good]}),
+            json.dumps({"format": 4, "panels": {"board": good}}),
             format_2([("nope", 0, 0, "wide")]),
             format_2([("daily", 0, 0, "tall")]),
-            format_3([{k: v for k, v in good.items() if k != "name"}]),
-            format_3([dict(good, name="'; DROP TABLE settings; --")]),
-            format_3([dict(good, name=["board"])]),
             format_3([dict(good, column="0; 1")]),
             format_3([dict(good, row=-1)]),
-            format_3([good, good]),
-            format_3([dict(good, panel="stats", name="board")]),
+            format_3([dict(good, panel="'; DROP TABLE settings; --")]),
             format_3(too_many),
             json.dumps({"format": 3, "panels": "board"}),
         ]  # fmt: skip

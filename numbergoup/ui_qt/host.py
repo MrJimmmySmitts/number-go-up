@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from numbergoup.palette import Background, Highlight
     from numbergoup.service.book import Book
     from numbergoup.sound import SoundPlayer
-    from numbergoup.square.layout import PanelKind
+    from numbergoup.square.layout import Layout, PanelKind
     from numbergoup.ui_qt.hold import HoldTarget
     from numbergoup.ui_qt.phone_link import PhoneLink
 
@@ -207,14 +207,11 @@ class CardHost(Coloured, Feedback, TaskMenus, Holds, Protocol):
 
 
 class BoardHost(CardHost, FreshStartHost, NewTasks, MainQuestHost, Protocol):
-    """What a gallery board uses.
+    """What the Bounty Board uses.
 
-    It makes cards, starts a new task, can start fresh, and shows the Main Quest.
+    It makes cards, adds tasks, opens the survey, can start fresh, and shows the
+    Main Quest.
     """
-
-
-class ChallengeHost(CardHost, HasBook, Sounded, Protocol):
-    """What the challenges strip uses (it makes cards, and rolls dice for a new set)."""
 
 
 class FullVersion(Protocol):
@@ -287,7 +284,12 @@ class TitleHost(SettingsHost, Protocol):
         """Put the panels back where a new profile has them."""
 
     def add_panel(self, kind: PanelKind) -> None:
-        """Place another panel of ``kind`` (in Unlock Mode)."""
+        """Put the panel ``kind`` back in the Town Square (in Unlock Mode)."""
+
+    @property
+    def layout_shown(self) -> Layout:
+        """The Town Square's layout now (which panels are placed)."""
+        ...
 
     def open_records(self) -> None:
         """Show the Records window."""
