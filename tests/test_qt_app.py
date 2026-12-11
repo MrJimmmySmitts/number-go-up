@@ -77,7 +77,7 @@ class QtMainWindowTests(unittest.TestCase):
     def test_logging_a_task_updates_the_strip_and_summary(self) -> None:
         self.assertTrue(any(t.endswith("Nothing done yet today") for t in self.labels()))
         self.assertIn("The Town Square", self.labels())
-        task = self.book.tasks.add("Run a marathon", Rarity.LEGENDARY, [Skill.MIGHT])
+        task = self.book.tasks.add("Run a marathon", Rarity.LEGENDARY, [Skill.STRENGTH])
         self.book.tasks.log(task.id)
         self.app.processEvents()
         labels = self.labels()

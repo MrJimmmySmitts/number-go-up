@@ -18,12 +18,12 @@ from numbergoup.domain.journal import JOURNAL_SKILLS, journal_tier
 from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.domain.skills import DEFAULT_SKILL, skills_to_text, suggest_skills
 from numbergoup.domain.text import now_text
-from numbergoup.storage.retag import retag_catalogue
+from numbergoup.storage.retag import admin_to_intelligence, retag_catalogue
 from numbergoup.storage.script import run_script
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 14  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
-#                     13: goals; 14: quests
+SCHEMA_VERSION = 15  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
+#                     13: goals; 14: quests; 15: D&D stats
 
 
 SCHEMA = """
@@ -264,6 +264,8 @@ def _bring_up_to_date(connection: sqlite3.Connection, version: int) -> HybridClo
             assign_ids(connection)
         if 1 <= version < 8:
             retag_catalogue(connection)
+        if 1 <= version < 15:
+            admin_to_intelligence(connection)
     return clock
 
 

@@ -82,7 +82,7 @@ class ArcadeServiceTests(unittest.TestCase):
     def test_every_game_gets_the_character_level(self) -> None:
         self.assertEqual(self.book.arcade.level(), 1)
         for title in ("Clean the oven", "Swim across the bay", "Call grandma"):
-            task = self.book.tasks.add(title, Rarity.LEGENDARY, [Skill.HEARTH])
+            task = self.book.tasks.add(title, Rarity.LEGENDARY, [Skill.DEXTERITY])
             self.book.tasks.log(task.id)
         level = self.book.progress.character().level
         self.assertGreater(level, 1)

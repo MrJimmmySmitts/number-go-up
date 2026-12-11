@@ -64,7 +64,7 @@ class TooltipLookTests(unittest.TestCase):
         palette = theme(Background.MIDNIGHT, Highlight.ARCANE)
         text = tip_card(
             palette,
-            "Might <b>",
+            "Strength <b>",
             kind="Stat",
             details=("1 & 2",),
             effects=("+10 XP",),
@@ -74,10 +74,10 @@ class TooltipLookTests(unittest.TestCase):
         self.assertIn(f"color: {roles(palette).accent_text}", text, "the title, in the highlight")
         self.assertIn(f'color: {palette.green};">+10 XP', text, "effects in green")
         self.assertIn(f"color: {palette.amber}; font-style: italic;", text, "flavour in gold")
-        self.assertIn("Might &lt;b&gt;", text)
+        self.assertIn("Strength &lt;b&gt;", text)
         self.assertIn("1 &amp; 2", text)
-        self.assertNotIn("<b>Might <b>", text)
-        parts = ("Might", "Stat", "1 &amp;", "+10", "Hold", "Strong")
+        self.assertNotIn("<b>Strength <b>", text)
+        parts = ("Strength", "Stat", "1 &amp;", "+10", "Hold", "Strong")
         lines = [text.index(part) for part in parts]
         self.assertEqual(lines, sorted(lines), "title, kind, details, effects, hint, flavour")
 

@@ -63,7 +63,7 @@ class SideQuestsWindowTests(unittest.TestCase):
         self.addCleanup(lambda: self.window.close() if self.window.isVisible() else None)
 
     def earn(self, title: str) -> None:
-        task = self.book.tasks.add(title, Rarity.LEGENDARY, (Skill.MIGHT,))
+        task = self.book.tasks.add(title, Rarity.LEGENDARY, (Skill.STRENGTH,))
         self.window.call(self.book.tasks.log, task.id)
 
     def test_the_panel_shows_every_game(self) -> None:

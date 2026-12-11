@@ -1,4 +1,9 @@
-"""Schema 8: move built-in tasks onto the six stats as they are now.
+"""Moving tasks onto other stats when the stats change (schemas 8 and 15).
+
+Schema 15 brought back D&D's names. Hearth became Dexterity, but its admin and money
+tasks went to Intelligence: :func:`admin_to_intelligence`.
+
+Schema 8 moved built-in tasks onto the six stats as they were then.
 
 When the stats became Might, Vigour, Wits, Hearth, Spirit and Kinship, each old
 stat was renamed to one new one, so saved data reads the same. Some built-in
@@ -19,7 +24,15 @@ from numbergoup.catalogue import fixed_uid
 from numbergoup.domain.skills import Skill, skills_from_text, skills_to_text
 
 RETAG_FILE = "retag-v8.txt"
-_BY_SHORT = {skill.short: skill for skill in Skill}
+_BY_SHORT = {
+    "MGT": Skill.STRENGTH,
+    "HRT": Skill.DEXTERITY,
+    "VIG": Skill.CONSTITUTION,
+    "WIT": Skill.INTELLIGENCE,
+    "SPR": Skill.WISDOM,
+    "KIN": Skill.CHARISMA,
+}
+"""The tags the stats had when the file was written (Might, Hearth...), not today's."""
 
 
 def parse_retags(text: str) -> list[tuple[str, frozenset[Skill], tuple[Skill, ...]]]:
@@ -52,3 +65,30 @@ def retag_catalogue(connection: sqlite3.Connection) -> None:
                 connection.execute(
                     "UPDATE tasks SET skills = ? WHERE id = ?", (skills_to_text(after), row["id"])
                 )
+
+
+MOVED_CATEGORIES = ("admin", "money")
+"""The categories whose tasks train Intelligence rather than Dexterity from schema 15."""
+
+
+def admin_to_intelligence(connection: sqlite3.Connection) -> None:
+    """Move admin and money tasks from Dexterity to Intelligence.
+
+    Every such task moves, the user's own included: Dexterity is now chores and
+    handiwork, and an admin task on it was nearly always put there by a guess. A task
+    on other stats (one the user put elsewhere) is left as it is. Past XP stays with
+    the stat that earned it.
+    """
+    marks = ", ".join("?" for _ in MOVED_CATEGORIES)
+    rows = connection.execute(
+        f"SELECT id, skills FROM tasks WHERE category IN ({marks})",  # noqa: S608 - only ? marks  # nosec B608
+        MOVED_CATEGORIES,
+    ).fetchall()
+    for row in rows:
+        skills = skills_from_text(row["skills"])
+        if Skill.DEXTERITY not in skills:
+            continue
+        moved = [Skill.INTELLIGENCE if skill is Skill.DEXTERITY else skill for skill in skills]
+        connection.execute(
+            "UPDATE tasks SET skills = ? WHERE id = ?", (skills_to_text(moved), row["id"])
+        )

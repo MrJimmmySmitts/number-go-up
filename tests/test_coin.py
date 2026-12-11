@@ -92,7 +92,7 @@ class ServiceTests(unittest.TestCase):
         self._dir.cleanup()
 
     def earn(self, book: Book, title: str) -> int:
-        task = book.tasks.add(title, Rarity.LEGENDARY, (Skill.MIGHT,))
+        task = book.tasks.add(title, Rarity.LEGENDARY, (Skill.STRENGTH,))
         book.tasks.log(task.id)
         return task.id
 

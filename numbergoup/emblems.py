@@ -5,12 +5,12 @@ cards (:mod:`sketchkit.qt`) and the phone's (:mod:`sketchkit.flet`) show the sam
 pictures. An emblem fills a ``size`` square whose top-left corner is (``x``, ``y``),
 in the sketch's own units, drawn in one colour:
 
-* Might: a dumbbell.
-* Vigour: a heart.
-* Wits: an open book.
-* Hearth: a house.
-* Spirit: a sparkle.
-* Kinship: two people.
+* Strength: a dumbbell.
+* Dexterity: a hammer.
+* Constitution: a heart.
+* Intelligence: an open book.
+* Wisdom: a sparkle.
+* Charisma: two people.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ class _Pen:
         self.line((u, v), (u + width, v), (u + width, v + height), (u, v + height), (u, v))
 
 
-def _might(pen: _Pen) -> None:
+def _strength(pen: _Pen) -> None:
     pen.line((0.22, 0.5), (0.78, 0.5), weight=0.08)
     for left in (0.1, 0.76):
         pen.block(left, 0.3, 0.14, 0.4, 0.04)
@@ -73,7 +73,7 @@ def _might(pen: _Pen) -> None:
         pen.block(left, 0.4, 0.04, 0.2, 0.02)
 
 
-def _vigour(pen: _Pen) -> None:
+def _constitution(pen: _Pen) -> None:
     pen.dot(0.34, 0.38, 0.17)
     pen.dot(0.66, 0.38, 0.17)
     steps = 8
@@ -81,7 +81,7 @@ def _vigour(pen: _Pen) -> None:
         pen.line((0.2 + 0.6 * step / steps, 0.44), (0.5, 0.82), weight=0.12)
 
 
-def _wits(pen: _Pen) -> None:
+def _intelligence(pen: _Pen) -> None:
     pen.line((0.5, 0.3), (0.12, 0.22), (0.12, 0.72), (0.5, 0.8), (0.88, 0.72), (0.88, 0.22))
     pen.line((0.88, 0.22), (0.5, 0.3), (0.5, 0.8))
     for row in (0.36, 0.48, 0.6):
@@ -89,14 +89,12 @@ def _wits(pen: _Pen) -> None:
         pen.line((0.58, row + 0.02), (0.8, row - 0.02), weight=0.035)
 
 
-def _hearth(pen: _Pen) -> None:
-    pen.line((0.12, 0.5), (0.5, 0.16), (0.88, 0.5))
-    pen.line((0.7, 0.3), (0.7, 0.18))
-    pen.outline(0.24, 0.46, 0.52, 0.38)
-    pen.block(0.43, 0.6, 0.14, 0.24, 0.02)
+def _dexterity(pen: _Pen) -> None:
+    pen.line((0.2, 0.86), (0.64, 0.36), weight=0.09)
+    pen.line((0.48, 0.18), (0.86, 0.5), weight=0.17)
 
 
-def _spirit(pen: _Pen) -> None:
+def _wisdom(pen: _Pen) -> None:
     pen.line((0.5, 0.1), (0.5, 0.9), weight=0.05)
     pen.line((0.1, 0.5), (0.9, 0.5), weight=0.05)
     pen.line((0.3, 0.3), (0.7, 0.7), weight=0.035)
@@ -106,7 +104,7 @@ def _spirit(pen: _Pen) -> None:
     pen.dot(0.16, 0.84, 0.04)
 
 
-def _kinship(pen: _Pen) -> None:
+def _charisma(pen: _Pen) -> None:
     pen.dot(0.34, 0.32, 0.12)
     pen.dot(0.66, 0.32, 0.12)
     pen.block(0.16, 0.5, 0.36, 0.34, 0.12)
@@ -114,12 +112,12 @@ def _kinship(pen: _Pen) -> None:
 
 
 _EMBLEMS: dict[Skill, _Draw] = {
-    Skill.MIGHT: _might,
-    Skill.VIGOUR: _vigour,
-    Skill.WITS: _wits,
-    Skill.HEARTH: _hearth,
-    Skill.SPIRIT: _spirit,
-    Skill.KINSHIP: _kinship,
+    Skill.STRENGTH: _strength,
+    Skill.DEXTERITY: _dexterity,
+    Skill.CONSTITUTION: _constitution,
+    Skill.INTELLIGENCE: _intelligence,
+    Skill.WISDOM: _wisdom,
+    Skill.CHARISMA: _charisma,
 }
 
 

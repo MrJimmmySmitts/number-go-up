@@ -131,7 +131,7 @@ class ServiceTestCase(unittest.TestCase):
         self, title: str = "Walk the dogs", rarity: Rarity | None = None, *skills: Skill
     ) -> Task:
         return self.book.tasks.add(
-            title, rarity or Rarity.COMMON, skills or (Skill.MIGHT, Skill.KINSHIP)
+            title, rarity or Rarity.COMMON, skills or (Skill.STRENGTH, Skill.CHARISMA)
         )
 
 
@@ -233,12 +233,12 @@ class CatalogueTests(ServiceTestCase):
             self.assertGreaterEqual(len(groups[rarity]), 5, rarity)
         walk = self.state("Go for a walk")
         self.assertEqual(walk.task.rarity, Rarity.UNCOMMON)
-        self.assertEqual(walk.task.skills, (Skill.MIGHT, Skill.VIGOUR))
+        self.assertEqual(walk.task.skills, (Skill.STRENGTH, Skill.CONSTITUTION))
         titles = [s.task.title for states in groups.values() for s in states]
         self.assertNotIn(JOURNAL_TASK_TITLE, titles)
 
     def test_logging_pays_rarity_xp_and_coin_once_per_day(self) -> None:
-        task = self.custom("Epic thing", Rarity.EPIC, Skill.MIGHT, Skill.SPIRIT)
+        task = self.custom("Epic thing", Rarity.EPIC, Skill.STRENGTH, Skill.WISDOM)
         outcome = self.book.tasks.log(task.id)
         self.assertEqual((outcome.xp, outcome.coin), (150, 15), "once, however many old stats")
         self.assertTrue(outcome.celebrated)
@@ -271,8 +271,8 @@ class CatalogueTests(ServiceTestCase):
             self.book.tasks.undo_log(task.id)
 
     def test_completed_today_lists_what_was_done_in_order(self) -> None:
-        first = self.custom("Stretch", Rarity.COMMON, Skill.MIGHT)
-        second = self.custom("Read a chapter", Rarity.RARE, Skill.WITS)
+        first = self.custom("Stretch", Rarity.COMMON, Skill.STRENGTH)
+        second = self.custom("Read a chapter", Rarity.RARE, Skill.INTELLIGENCE)
         self.assertEqual(self.book.tasks.completed_today(), [])
         self.book.tasks.log(first.id)
         self.book.tasks.log(second.id)
@@ -288,21 +288,21 @@ class CatalogueTests(ServiceTestCase):
         self.assertFalse(self.state("Read a chapter").done_today)
 
     def test_editing_and_deleting(self) -> None:
-        task = self.custom("Stretch", Rarity.COMMON, Skill.MIGHT)
+        task = self.custom("Stretch", Rarity.COMMON, Skill.STRENGTH)
         self.book.tasks.log(task.id)
         self.book.tasks.set_rarity(task.id, Rarity.RARE)
         self.book.tasks.rename(task.id, "Yoga")
         state = self.state("Yoga")
-        self.assertEqual((state.task.rarity, state.task.skills), (Rarity.RARE, (Skill.MIGHT,)))
+        self.assertEqual((state.task.rarity, state.task.skills), (Rarity.RARE, (Skill.STRENGTH,)))
         with self.assertRaises(UserError):
             self.book.tasks.add("No skills", Rarity.COMMON, [])
         self.book.tasks.delete(task.id)
         self.assertEqual(self.book.progress.character().total, 10)
 
     def test_level_ups_reported(self) -> None:
-        small = self.book.tasks.log(self.custom("Small", Rarity.RARE, Skill.WITS).id)
+        small = self.book.tasks.log(self.custom("Small", Rarity.RARE, Skill.INTELLIGENCE).id)
         self.assertIsNone(small.character_level_up)
-        big = self.book.tasks.log(self.custom("Big", Rarity.LEGENDARY, Skill.WITS).id)
+        big = self.book.tasks.log(self.custom("Big", Rarity.LEGENDARY, Skill.INTELLIGENCE).id)
         self.assertEqual(big.character_level_up, 2)
         self.assertTrue(big.celebrated)
 
@@ -407,14 +407,14 @@ class BrowseTests(ServiceTestCase):
         self.assertEqual(describe_schedule(0b0010101), "Mon, Wed & Fri")
 
     def test_own_tasks_are_pinned_categorised_and_unique(self) -> None:
-        task = self.book.tasks.add("Groom the cat", Rarity.COMMON, [Skill.HEARTH])
+        task = self.book.tasks.add("Groom the cat", Rarity.COMMON, [Skill.DEXTERITY])
         self.assertTrue(task.starred)
         self.assertEqual(task.category, Category.PETS)
         self.assertIn("Groom the cat", self.titles(self.book.tasks.daily()))
         with self.assertRaises(UserError):
-            self.book.tasks.add("make the BED", Rarity.COMMON, [Skill.MIGHT])
+            self.book.tasks.add("make the BED", Rarity.COMMON, [Skill.STRENGTH])
         with self.assertRaises(UserError):
-            self.book.tasks.add("x" * 500, Rarity.COMMON, [Skill.MIGHT])
+            self.book.tasks.add("x" * 500, Rarity.COMMON, [Skill.STRENGTH])
         self.book.tasks.set_category(task.id, Category.SELF_CARE)
         self.assertIn(
             "Groom the cat", self.titles(self.book.tasks.find(category=Category.SELF_CARE))
@@ -458,8 +458,8 @@ class RecordsTests(ServiceTestCase):
     """Personal bests and streaks across everything."""
 
     def test_records_and_new_record_detection(self) -> None:
-        a = self.custom("A", Rarity.COMMON, Skill.MIGHT)
-        b = self.custom("B", Rarity.UNCOMMON, Skill.SPIRIT)
+        a = self.custom("A", Rarity.COMMON, Skill.STRENGTH)
+        b = self.custom("B", Rarity.UNCOMMON, Skill.WISDOM)
         self.clock.day = TODAY - timedelta(days=3)
         first = self.book.tasks.log(a.id)
         self.assertEqual(first.new_records, [])
@@ -470,7 +470,7 @@ class RecordsTests(ServiceTestCase):
         outcome = self.book.tasks.log(b.id)
         self.assertIn("Most XP in a day: 35", outcome.new_records)
         self.assertIn("Most tasks in a day: 2", outcome.new_records)
-        c = self.custom("C", Rarity.COMMON, Skill.HEARTH)
+        c = self.custom("C", Rarity.COMMON, Skill.DEXTERITY)
         self.assertEqual(self.book.tasks.log(c.id).new_records, [])  # already today's record
         records = self.book.progress.records()
         self.assertEqual((records.current_streak, records.longest_streak), (1, 2))
@@ -652,7 +652,7 @@ class StorageTests(ServiceTestCase):
         connection.close()
         self.book = self.open()
         email = self.state("Email the client")
-        self.assertEqual((email.task.rarity, email.task.skills), (Rarity.RARE, (Skill.KINSHIP,)))
+        self.assertEqual((email.task.rarity, email.task.skills), (Rarity.RARE, (Skill.CHARISMA,)))
         with self.assertRaises(AssertionError):
             self.state("Finished thing")
 

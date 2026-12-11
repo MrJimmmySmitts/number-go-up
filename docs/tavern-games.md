@@ -17,8 +17,8 @@ Still standing from the first plan (decided 2026-12-03):
 
 - **The combined Tavern plan.** Each stat has its own game, and the Tavern's slow idle core
   is the **Taproom**.
-- **New stats:** Might, Vigour, Wits, Hearth, Spirit, Kinship. They replace the D&D six,
-  one to one.
+- **New stats:** Might, Vigour, Wits, Hearth, Spirit, Kinship. They replaced the D&D six,
+  one to one. (The D&D names came back in schema 15: see section 2.)
 - **Coin:** each finished task gives coin to spend in the Taproom. Playing is always free
   and unlimited.
 
@@ -64,6 +64,14 @@ moved from Wisdom (now Spirit) to Hearth, crafts and hobbies from Dexterity (now
 Spirit, sports from Dexterity to Might, and so on (`numbergoup/data/retag-v8.txt`). A task
 is changed only if it still has the stats it was given, and past XP stays where it was
 earned. Done in phase 1.
+
+**The D&D names came back (schema 15, 2026-12-11).** The stats are Strength (STR),
+Dexterity (DEX), Constitution (CON), Intelligence (INT), Wisdom (WIS) and Charisma (CHA),
+in D&D's order. Each renamed stat went back to the name it had always been stored under,
+so nothing was rewritten, except that Hearth had no D&D twin: its chores, cooking,
+repairs, garden and pets stay on Dexterity, and its admin and money tasks (by their
+category) moved to Intelligence. A task the user had put on another stat is left alone, and
+past XP stays with the stat that earned it. `retag-v8.txt` keeps the tags of its time.
 
 ## 3. Coin
 

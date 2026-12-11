@@ -194,10 +194,10 @@ _RARITY_COLOURS = {
 }
 
 _STAT_COLOURS = {
-    Skill.MIGHT: "#F87171",
-    Skill.VIGOUR: "#F472B6",
-    Skill.WITS: "#60A5FA",
-    Skill.HEARTH: "#FB923C",
-    Skill.SPIRIT: "#A78BFA",
-    Skill.KINSHIP: "#2DD4BF",
+    Skill.STRENGTH: "#F87171",
+    Skill.CONSTITUTION: "#F472B6",
+    Skill.INTELLIGENCE: "#60A5FA",
+    Skill.DEXTERITY: "#FB923C",
+    Skill.WISDOM: "#A78BFA",
+    Skill.CHARISMA: "#2DD4BF",
 }

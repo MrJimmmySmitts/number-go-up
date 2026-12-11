@@ -28,7 +28,7 @@ MONDAY_AND_THURSDAY = 0b0001001
 def state_of(
     *,
     rarity: Rarity = Rarity.RARE,
-    skills: tuple[Skill, ...] = (Skill.MIGHT,),
+    skills: tuple[Skill, ...] = (Skill.STRENGTH,),
     weekdays: int = EVERY_DAY,
     done: bool = False,
     streak: int = 0,
@@ -46,7 +46,7 @@ class TaskCardTests(unittest.TestCase):
         self.assertEqual(card.title, "Go for a run")
         self.assertIs(card.tone, Rarity.RARE, "the title is in the rarity's colour")
         self.assertEqual(card.kind, "Rare daily task")
-        self.assertIn("Trains Might", card.details)
+        self.assertIn("Trains Strength", card.details)
         self.assertEqual(
             card.effects,
             (f"+{state_of().reward} XP", f"+{coin_for(Rarity.RARE)} coin"),
@@ -55,10 +55,12 @@ class TaskCardTests(unittest.TestCase):
         self.assertEqual(card.flavour, CATEGORY_FLAVOUR[Category.FITNESS])
 
     def test_a_duty_says_its_days_and_a_shared_task_says_so(self) -> None:
-        card = task_card(state_of(weekdays=MONDAY_AND_THURSDAY, skills=(Skill.MIGHT, Skill.WITS)))
+        card = task_card(
+            state_of(weekdays=MONDAY_AND_THURSDAY, skills=(Skill.STRENGTH, Skill.INTELLIGENCE))
+        )
         self.assertEqual(card.kind, "Rare weekly duty")
         self.assertIn("Due Mon & Thu", card.details)
-        self.assertIn("Trains Might and Wits (its XP is shared)", card.details)
+        self.assertIn("Trains Strength and Intelligence (its XP is shared)", card.details)
 
     def test_a_streak_and_its_bonus_show(self) -> None:
         card = task_card(state_of(streak=4, best=9, bonus=10))
@@ -80,11 +82,11 @@ class CharacterCardTests(unittest.TestCase):
         self.assertEqual(card.effects, ("200 XP to level 2",))
 
     def test_a_stat_card_is_in_its_stats_colour_with_its_own_flavour(self) -> None:
-        card = stat_card(Skill.WITS, Progress(level=2, into=10, needed=100, total=110))
-        self.assertIs(card.tone, Skill.WITS)
-        self.assertIn("Trained by work, study, reading and learning", card.details)
+        card = stat_card(Skill.INTELLIGENCE, Progress(level=2, into=10, needed=100, total=110))
+        self.assertIs(card.tone, Skill.INTELLIGENCE)
+        self.assertIn("Trained by work, study, reading, admin and money", card.details)
         self.assertEqual(card.effects, ("90 XP to level 3",))
-        self.assertEqual(card.flavour, STAT_FLAVOUR[Skill.WITS])
+        self.assertEqual(card.flavour, STAT_FLAVOUR[Skill.INTELLIGENCE])
 
     def test_no_streak_says_how_to_start_one(self) -> None:
         self.assertEqual(streak_card(0, 5).title, "No streak yet")

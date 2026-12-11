@@ -57,16 +57,16 @@ class QuestionTests(unittest.TestCase):
 
     def test_the_default_tasks_file(self) -> None:
         self.assertTrue(all(item.question in {q.key for q in QUESTIONS} for item in CATALOGUE))
-        parsed = parse_catalogue("[weekly]\n*u housework HRT VIG @Thu Wash the windows\n")
+        parsed = parse_catalogue("[weekly]\n*u housework DEX CON @Thu Wash the windows\n")
         self.assertEqual(len(parsed), 1)
         item = parsed[0]
         self.assertEqual(
             (item.title, item.rarity, item.category, item.skills, item.starter, item.weekday),
             ("Wash the windows", Rarity.UNCOMMON, Category.HOUSEWORK,
-             (Skill.HEARTH, Skill.VIGOUR), True, THURSDAY),
+             (Skill.DEXTERITY, Skill.CONSTITUTION), True, THURSDAY),
         )  # fmt: skip
-        for bad in ("c housework HRT Too early", "[monthly]\nc housework HRT Nope",
-                    "[weekly]\nc housework HRT"):  # fmt: skip
+        for bad in ("c housework DEX Too early", "[monthly]\nc housework DEX Nope",
+                    "[weekly]\nc housework DEX"):  # fmt: skip
             with self.assertRaises(ValueError, msg=bad):
                 parse_catalogue(bad)
 
@@ -128,13 +128,13 @@ class RoutineTests(unittest.TestCase):
         run = self.task("Go for a run")
         self.assertEqual(run.title, "Go for a run", "the default's own spelling")
         self.assertEqual((run.rarity, run.skills, run.category),
-                         (Rarity.RARE, (Skill.MIGHT,), Category.FITNESS))  # fmt: skip
+                         (Rarity.RARE, (Skill.STRENGTH,), Category.FITNESS))  # fmt: skip
         uid = self.database.connection.execute(
             "SELECT uid FROM tasks WHERE id = ?", (run.id,)
         ).fetchone()[0]
         self.assertEqual(uid, catalogue_uid("Go for a run"), "the same on every device")
         typed = self.routine.answer(EVERY_DAY.key, [Answer("Walk to the station")]).added[0]
-        self.assertEqual(typed.skills, (Skill.MIGHT,), "stats guessed from the title")
+        self.assertEqual(typed.skills, (Skill.STRENGTH,), "stats guessed from the title")
 
     def test_only_new_tasks_are_added(self) -> None:
         answers = [Answer("Make the bed"), Answer("make  the BED"), Answer("Feed the chooks")]

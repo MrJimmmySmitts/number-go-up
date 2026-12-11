@@ -120,7 +120,7 @@ class QtWindowTests(unittest.TestCase):
         self.settle()
         task = self.book.tasks.find("Juggle three balls")[0].task
         self.assertEqual((task.rarity, task.weekdays), (Rarity.RARE, 1))
-        self.assertEqual(task.skills, (Skill.HEARTH,), "its legacy stat, guessed unseen")
+        self.assertEqual(task.skills, (Skill.DEXTERITY,), "its legacy stat, guessed unseen")
         self.assertFalse(isValid(dialog), "the dialog closes (and deletes itself)")
         self.assertIn("Added", self.status())
 

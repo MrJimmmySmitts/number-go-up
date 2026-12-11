@@ -102,12 +102,14 @@ class QtStatTests(unittest.TestCase):
     # ----- cards -----
 
     def test_a_card_shows_its_stats_and_its_category(self) -> None:
-        task = self.book.tasks.add("Cook a big stew", Rarity.COMMON, [Skill.HEARTH, Skill.VIGOUR])
+        task = self.book.tasks.add(
+            "Cook a big stew", Rarity.COMMON, [Skill.DEXTERITY, Skill.CONSTITUTION]
+        )
         state = next(s for s in self.book.tasks.states() if s.task.id == task.id)
         card = TaskCard(self.window, state)
         self.addCleanup(card.deleteLater)
-        self.assertEqual(card.emblems.skills, (Skill.VIGOUR, Skill.HEARTH))
-        self.assertIn("Trains Vigour and Hearth (its XP is shared)", card.toolTip())
+        self.assertEqual(card.emblems.skills, (Skill.DEXTERITY, Skill.CONSTITUTION))
+        self.assertIn("Trains Dexterity and Constitution (its XP is shared)", card.toolTip())
         labels = [label.text() for label in card.findChildren(QLabel)]
         self.assertIn(Category.COOKING.glyph, labels)
         card.grab()  # paints the emblems without fault
@@ -195,46 +197,46 @@ class QtStatTests(unittest.TestCase):
 
     def test_the_new_task_window_guesses_stats_and_lets_you_choose(self) -> None:
         dialog = self.window.new_task("Go for a run with friends")
-        self.assertIn(Skill.MIGHT, dialog.skills())
-        dialog.toggle_skill(Skill.SPIRIT)
-        self.assertIn(Skill.SPIRIT, dialog.skills())
+        self.assertIn(Skill.STRENGTH, dialog.skills())
+        dialog.toggle_skill(Skill.WISDOM)
+        self.assertIn(Skill.WISDOM, dialog.skills())
         for skill in dialog.skills():
-            if skill is not Skill.SPIRIT:
+            if skill is not Skill.WISDOM:
                 dialog.toggle_skill(skill)
-        self.assertEqual(dialog.skills(), (Skill.SPIRIT,))
-        dialog.toggle_skill(Skill.SPIRIT)
-        self.assertEqual(dialog.skills(), (Skill.SPIRIT,), "the last stat stays on")
+        self.assertEqual(dialog.skills(), (Skill.WISDOM,))
+        dialog.toggle_skill(Skill.WISDOM)
+        self.assertEqual(dialog.skills(), (Skill.WISDOM,), "the last stat stays on")
         dialog.add()
         added = self.book.tasks.find("Go for a run with friends")[0].task
-        self.assertEqual(added.skills, (Skill.SPIRIT,))
+        self.assertEqual(added.skills, (Skill.WISDOM,))
 
     def test_the_task_menu_changes_its_stats(self) -> None:
         from numbergoup.ui_qt.task_menu import build_task_menu
 
-        task = self.book.tasks.add("Sketch the cat", Rarity.COMMON, [Skill.SPIRIT])
+        task = self.book.tasks.add("Sketch the cat", Rarity.COMMON, [Skill.WISDOM])
         state = next(s for s in self.book.tasks.states() if s.task.id == task.id)
         menu = build_task_menu(self.window, state)
         stats = of_type(next(a for a in menu.actions() if a.text() == "Stats").menu(), QMenu)
-        own = next(a for a in stats.actions() if a.text().startswith("Spirit"))
+        own = next(a for a in stats.actions() if a.text().startswith("Wisdom"))
         self.assertTrue(own.isChecked())
         self.assertFalse(own.isEnabled(), "a task keeps at least one stat")
-        next(a for a in stats.actions() if a.text().startswith("Kinship")).trigger()
+        next(a for a in stats.actions() if a.text().startswith("Charisma")).trigger()
         changed = next(s for s in self.book.tasks.states() if s.task.id == task.id).task
-        self.assertEqual(changed.skills, (Skill.SPIRIT, Skill.KINSHIP))
+        self.assertEqual(changed.skills, (Skill.WISDOM, Skill.CHARISMA))
 
     def test_the_character_sheet_shows_each_stats_level(self) -> None:
         strip = present(next(iter(self.window.findChildren(CharacterStrip)), None))
-        self.assertEqual(strip.stats.labels[Skill.MIGHT].text(), "Might", "named in full")
-        self.assertEqual(strip.stats.levels[Skill.MIGHT].text(), "Lv 1")
-        task = self.book.tasks.add("Lift heavy things", Rarity.LEGENDARY, [Skill.MIGHT])
+        self.assertEqual(strip.stats.labels[Skill.STRENGTH].text(), "Strength", "named in full")
+        self.assertEqual(strip.stats.levels[Skill.STRENGTH].text(), "Lv 1")
+        task = self.book.tasks.add("Lift heavy things", Rarity.LEGENDARY, [Skill.STRENGTH])
         self.book.tasks.log(task.id)
         for _ in range(4):
             self.book.tasks.undo_log(task.id)
             self.book.tasks.log(task.id)
         strip.refresh(animate=False)
         self.assertEqual(
-            strip.stats.levels[Skill.MIGHT].text(),
-            f"Lv {self.book.progress.stats()[Skill.MIGHT].level}",
+            strip.stats.levels[Skill.STRENGTH].text(),
+            f"Lv {self.book.progress.stats()[Skill.STRENGTH].level}",
         )
 
     # ----- starting fresh -----

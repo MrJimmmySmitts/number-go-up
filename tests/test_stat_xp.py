@@ -29,10 +29,10 @@ class SplitTests(unittest.TestCase):
     """Sharing a completion's XP between its task's stats."""
 
     def test_one_stat_takes_it_all(self) -> None:
-        self.assertEqual(split_xp(25, [Skill.WITS]), {Skill.WITS: 25})
+        self.assertEqual(split_xp(25, [Skill.INTELLIGENCE]), {Skill.INTELLIGENCE: 25})
 
     def test_shared_evenly_and_always_adds_up(self) -> None:
-        shares = split_xp(25, [Skill.VIGOUR, Skill.HEARTH])
+        shares = split_xp(25, [Skill.CONSTITUTION, Skill.DEXTERITY])
         self.assertEqual(sum(shares.values()), 25)
         self.assertEqual(sorted(shares.values()), [12, 13])
         for xp in range(60):
@@ -42,8 +42,8 @@ class SplitTests(unittest.TestCase):
 
     def test_repeats_and_order_dont_matter(self) -> None:
         self.assertEqual(
-            split_xp(10, [Skill.KINSHIP, Skill.MIGHT, Skill.KINSHIP]),
-            split_xp(10, [Skill.MIGHT, Skill.KINSHIP]),
+            split_xp(10, [Skill.CHARISMA, Skill.STRENGTH, Skill.CHARISMA]),
+            split_xp(10, [Skill.STRENGTH, Skill.CHARISMA]),
         )
 
     def test_no_stats_falls_back_to_the_default(self) -> None:
@@ -64,40 +64,40 @@ class StatServiceTests(unittest.TestCase):
 
     def test_a_completion_trains_each_of_its_stats(self) -> None:
         task = self.book.tasks.add(
-            "Cook a big stew", Rarity.UNCOMMON, [Skill.HEARTH, Skill.VIGOUR]
+            "Cook a big stew", Rarity.UNCOMMON, [Skill.DEXTERITY, Skill.CONSTITUTION]
         )
         before = self.book.progress.stats()
         self.book.tasks.log(task.id)
         after = self.book.progress.stats()
         gained = {skill: after[skill].total - before[skill].total for skill in Skill}
-        self.assertEqual(gained[Skill.HEARTH] + gained[Skill.VIGOUR], Rarity.UNCOMMON.xp)
-        self.assertGreater(gained[Skill.HEARTH], 0)
-        self.assertGreater(gained[Skill.VIGOUR], 0)
-        self.assertEqual(gained[Skill.MIGHT], 0)
+        self.assertEqual(gained[Skill.DEXTERITY] + gained[Skill.CONSTITUTION], Rarity.UNCOMMON.xp)
+        self.assertGreater(gained[Skill.DEXTERITY], 0)
+        self.assertGreater(gained[Skill.CONSTITUTION], 0)
+        self.assertEqual(gained[Skill.STRENGTH], 0)
 
     def test_stat_levels_come_from_their_xp(self) -> None:
-        task = self.book.tasks.add("Lift heavy things", Rarity.LEGENDARY, [Skill.MIGHT])
+        task = self.book.tasks.add("Lift heavy things", Rarity.LEGENDARY, [Skill.STRENGTH])
         self.book.tasks.log(task.id)
         stats = self.book.progress.stats()
         self.assertEqual(set(stats), set(Skill))
-        self.assertEqual(stats[Skill.MIGHT], progress_for(Rarity.LEGENDARY.xp))
-        self.assertEqual(stats[Skill.SPIRIT].level, 1)
+        self.assertEqual(stats[Skill.STRENGTH], progress_for(Rarity.LEGENDARY.xp))
+        self.assertEqual(stats[Skill.WISDOM].level, 1)
 
     def test_choosing_stats(self) -> None:
-        task = self.book.tasks.add("Write a poem", Rarity.COMMON, [Skill.WITS])
-        self.book.tasks.set_skills(task.id, [Skill.SPIRIT, Skill.WITS, Skill.SPIRIT])
+        task = self.book.tasks.add("Write a poem", Rarity.COMMON, [Skill.INTELLIGENCE])
+        self.book.tasks.set_skills(task.id, [Skill.WISDOM, Skill.INTELLIGENCE, Skill.WISDOM])
         state = next(s for s in self.book.tasks.states() if s.task.id == task.id)
-        self.assertEqual(state.task.skills, (Skill.WITS, Skill.SPIRIT))
+        self.assertEqual(state.task.skills, (Skill.INTELLIGENCE, Skill.WISDOM))
         with self.assertRaises(UserError):
             self.book.tasks.set_skills(task.id, [])
 
     def test_changing_stats_leaves_past_xp_where_it_was(self) -> None:
-        task = self.book.tasks.add("Write a poem", Rarity.COMMON, [Skill.WITS])
+        task = self.book.tasks.add("Write a poem", Rarity.COMMON, [Skill.INTELLIGENCE])
         self.book.tasks.log(task.id)
-        self.book.tasks.set_skills(task.id, [Skill.SPIRIT])
+        self.book.tasks.set_skills(task.id, [Skill.WISDOM])
         stats = self.book.progress.stats()
-        self.assertEqual(stats[Skill.WITS].total, Rarity.COMMON.xp)
-        self.assertEqual(stats[Skill.SPIRIT].total, 0)
+        self.assertEqual(stats[Skill.INTELLIGENCE].total, Rarity.COMMON.xp)
+        self.assertEqual(stats[Skill.WISDOM].total, 0)
 
     def test_starting_fresh_clears_every_task_but_keeps_what_they_earned(self) -> None:
         state = self.book.tasks.states()[0]
@@ -146,10 +146,14 @@ class EmblemTests(unittest.TestCase):
         sketch = CanvasSketch(Fit(1.0, 0.0, 0.0), DEFAULT_THEME)
         draw_emblems(sketch, (), width=100, height=40, colours=lambda _skill: "#000000")
         self.assertEqual(sketch.marks, [])
-        draw_emblems(sketch, (Skill.MIGHT,), width=0, height=40, colours=lambda _s: "#000000")
+        draw_emblems(sketch, (Skill.STRENGTH,), width=0, height=40, colours=lambda _s: "#000000")
         self.assertEqual(sketch.marks, [])
         draw_emblems(
-            sketch, (Skill.MIGHT, Skill.WITS), width=100, height=40, colours=lambda _s: "#000000"
+            sketch,
+            (Skill.STRENGTH, Skill.INTELLIGENCE),
+            width=100,
+            height=40,
+            colours=lambda _s: "#000000",
         )
         self.assertTrue(sketch.marks)
 

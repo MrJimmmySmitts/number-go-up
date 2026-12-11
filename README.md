@@ -262,24 +262,27 @@ guessed from its title; the new-task window's **Trains** row and the task menu's
 change them. Changing a task's stats leaves the XP it already earned where it was. The games
 don't use the stats yet.
 
-Each task card shows its stats' **emblems** in their colours (a dumbbell, a heart, a book, a
-house, a sparkle, two people), with its category's picture in the corner; the phone's rows
+Each task card shows its stats' **emblems** in their colours (a dumbbell, a hammer, a heart,
+a book, a sparkle, two people), with its category's picture in the corner; the phone's rows
 show them at the right. On a tall panel the cards stack in rows, so more show a page.
 
 | Stat | Covers |
 |---|---|
-| Might (MGT) | Exercise, movement and sport |
-| Vigour (VIG) | Sleep, food, water, medication and hygiene |
-| Wits (WIT) | Work, study, reading and learning |
-| Hearth (HRT) | Chores, cooking, errands, admin and bills |
-| Spirit (SPR) | Rest, mindfulness, journaling and hobbies |
-| Kinship (KIN) | Friends, family, calls and kindness |
+| Strength (STR) | Exercise, movement and sport |
+| Dexterity (DEX) | Chores, cooking, repairs, the garden and pets |
+| Constitution (CON) | Sleep, food, water, medication and hygiene |
+| Intelligence (INT) | Work, study, reading, admin and money |
+| Wisdom (WIS) | Rest, mindfulness, journaling and hobbies |
+| Charisma (CHA) | Friends, family, calls and kindness |
 
 Before December 2026, XP was stored under a task's first stat only, so older completions
-count towards that one. The stats replaced the six D&D attributes (Strength, Constitution, Intelligence, Dexterity, Wisdom
-and Charisma, in that order). The database still stores those first names, so older profiles
-and synced phones need no rewriting. Schema 8 re-tags built-in tasks that fit a different stat
-better (`data/retag-v8.txt`), unless you had changed their stats yourself.
+count towards that one. The stats are D&D's six attributes. For a while (schemas 8 to 14) they were
+called Might, Vigour, Wits, Hearth, Spirit and Kinship, but the database always stored the
+D&D names, so older profiles and synced phones need no rewriting. Schema 8 re-tagged built-in
+tasks that fit a different stat better (`data/retag-v8.txt`), unless you had changed their
+stats yourself. Schema 15 moved admin and money tasks from Hearth, which became Dexterity, to
+Intelligence; a task you had put on another stat stays where it is, and past XP stays with
+the stat that earned it.
 
 ## Profiles and encryption
 Several people can use one computer, each with their own profile and password.

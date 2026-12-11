@@ -159,7 +159,7 @@ class RewardTests(WidgetTestCase):
         texts = [label.text() for label in chips.findChildren(QLabel)]
         self.assertEqual(texts[:2], ["+12 XP", f"+{coin_text(1)}"])
         self.assertIn("streak +20%", texts)
-        self.assertFalse(any("MGT" in text for text in texts), "no stats")
+        self.assertFalse(any("STR" in text for text in texts), "no stats")
         self.assertLessEqual(chips.x() + chips.width(), self.parent.width(), "kept inside")
 
 

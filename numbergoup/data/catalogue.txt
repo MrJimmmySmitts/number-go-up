@@ -10,267 +10,267 @@
 #   [challenging]  things many people find hard to get to
 #
 # Then one task per line: a rarity letter (c, u, r, e, l), the category, the stat
-# tags (MGT, VIG, WIT, HRT, SPR, KIN), then the title. A weekly task may give its
+# tags (STR, DEX, CON, INT, WIS, CHA), then the title. A weekly task may give its
 # usual day after the stats (@Mon to @Sun).
 # A leading * marks a starter: what a profile gets if the survey is skipped.
 # Lines starting with # are comments.
 
 [every_day]
-*c self_care VIG Drink two litres of water
-*c self_care VIG Brush and floss before bed
-*c housework HRT Make the bed
-*c housework HRT Do the dishes
-c self_care VIG Shower and get dressed
-c self_care VIG Take your medication on time
-c cooking VIG Eat a proper breakfast
-c cooking HRT VIG Cook dinner
-c housework HRT Tidy up for ten minutes
-c pets HRT Feed the pets
-c work WIT Clear your inbox
-*c self_care VIG In bed before midnight
-c self_care VIG Have a glass of water when you wake
-c self_care VIG Take your vitamins
-c self_care VIG Wash your face morning and night
-c self_care VIG Put on sunscreen
-c self_care VIG Get up at the same time
-c self_care VIG SPR Open the curtains and get some daylight
-c self_care VIG Take a lunch break away from your desk
-c self_care VIG SPR Get outside for some fresh air
-c cooking VIG Eat a proper lunch
-c cooking VIG HRT Pack your lunch
-c cooking VIG Have a healthy snack
-c housework HRT Load or unload the dishwasher
-c housework HRT Wipe the kitchen benches
-c housework HRT Put your clothes away
-c housework HRT Sort the mail
-c housework HRT Reset the living room before bed
-c garden HRT Water the indoor plants
-c pets HRT MGT Walk the dog
-c pets HRT Refresh the pets' water
-c pets HRT Clean the litter tray
-c pets KIN Play with the pets
-c social KIN Spend time with the family
-c social KIN Eat a meal together
-c social KIN Read to the kids
-c social KIN WIT Help the kids with their homework
-c social KIN Check in with your partner
-c social KIN SPR Put your phone away at meals
-c work WIT Write a to-do list for the day
-c work WIT Check your calendar for the day
-c work WIT Do the most important task first
-c work HRT Get ready for work the night before
-c work WIT Tidy your desk at the end of the day
-c work WIT Plan tomorrow before bed
-c admin HRT Reply to your messages
-c admin HRT Charge your phone and devices
-c money HRT Note down what you spent today
-c fitness MGT Take the stairs
-c fitness MGT Walk 8,000 steps
-c mindfulness SPR Take five slow breaths
+*c self_care CON Drink two litres of water
+*c self_care CON Brush and floss before bed
+*c housework DEX Make the bed
+*c housework DEX Do the dishes
+c self_care CON Shower and get dressed
+c self_care CON Take your medication on time
+c cooking CON Eat a proper breakfast
+c cooking DEX CON Cook dinner
+c housework DEX Tidy up for ten minutes
+c pets DEX Feed the pets
+c work INT Clear your inbox
+*c self_care CON In bed before midnight
+c self_care CON Have a glass of water when you wake
+c self_care CON Take your vitamins
+c self_care CON Wash your face morning and night
+c self_care CON Put on sunscreen
+c self_care CON Get up at the same time
+c self_care CON WIS Open the curtains and get some daylight
+c self_care CON Take a lunch break away from your desk
+c self_care CON WIS Get outside for some fresh air
+c cooking CON Eat a proper lunch
+c cooking DEX CON Pack your lunch
+c cooking CON Have a healthy snack
+c housework DEX Load or unload the dishwasher
+c housework DEX Wipe the kitchen benches
+c housework DEX Put your clothes away
+c housework DEX Sort the mail
+c housework DEX Reset the living room before bed
+c garden DEX Water the indoor plants
+c pets STR DEX Walk the dog
+c pets DEX Refresh the pets' water
+c pets DEX Clean the litter tray
+c pets CHA Play with the pets
+c social CHA Spend time with the family
+c social CHA Eat a meal together
+c social CHA Read to the kids
+c social INT CHA Help the kids with their homework
+c social CHA Check in with your partner
+c social WIS CHA Put your phone away at meals
+c work INT Write a to-do list for the day
+c work INT Check your calendar for the day
+c work INT Do the most important task first
+c work DEX Get ready for work the night before
+c work INT Tidy your desk at the end of the day
+c work INT Plan tomorrow before bed
+c admin INT Reply to your messages
+c admin INT Charge your phone and devices
+c money INT Note down what you spent today
+c fitness STR Take the stairs
+c fitness STR Walk 8,000 steps
+c mindfulness WIS Take five slow breaths
 
 [would_like]
-*u fitness MGT VIG Go for a walk
-u fitness MGT Exercise for 30 minutes
-u fitness MGT Stretch for ten minutes
-u learning WIT Read for 20 minutes
-u learning WIT Practise a new skill for 15 minutes
-u mindfulness SPR Meditate for ten minutes
-u mindfulness SPR Write down three things you're grateful for
-u self_care VIG SPR No screens for the last hour before bed
-u cooking VIG Eat fruit and veg with every meal
-u social KIN Message a friend or family member
-u creative SPR Do something creative
-u fitness MGT Do ten push-ups
-u fitness MGT Do a home workout
-u fitness MGT Go to the gym
-u fitness MGT SPR Do yoga for 15 minutes
-u fitness MGT Walk 10,000 steps
-u fitness MGT Go for a swim
-u fitness MGT Ride your bike
-u fitness MGT Hold a plank for a minute
-u fitness MGT VIG Stand up and move every hour
-u self_care VIG Have no alcohol today
-u self_care VIG Skip the sugary drinks
-u self_care VIG Get eight hours' sleep
-u self_care VIG Be in bed by half past ten
-u cooking VIG HRT Cook a meal from scratch
-u cooking VIG Eat a meat-free meal
-u cooking VIG HRT Prep tomorrow's meals
-u learning WIT Learn a language for 15 minutes
-u learning WIT Watch or listen to something educational
-u learning WIT Do a lesson of an online course
-u learning WIT Learn ten new words
-u learning WIT Do a puzzle or brain game
-u learning WIT Read the news
-u coding WIT Code for 30 minutes
-u coding WIT Work on a side project
-u business WIT Work on your business for an hour
-u work WIT Spend an hour on deep work
-u creative SPR Write for 15 minutes
-u creative SPR Draw or sketch something
-u creative SPR Play an instrument
-u creative SPR Take a photo you're proud of
-u hobbies SPR Spend time on a hobby
-u mindfulness SPR Write in your journal
-u mindfulness SPR MGT Spend ten minutes in nature
-u mindfulness SPR Have a screen-free hour
-u mindfulness SPR Do a breathing exercise
-u mindfulness SPR Listen to music and do nothing else
-u mindfulness SPR Take some quiet time to reflect
-u social KIN Call someone you love
-u social KIN Give someone a compliment
-u social KIN Do one kind thing
-u money HRT Have a no-spend day
-u housework HRT Declutter five things
-u garden HRT SPR Spend time in the garden
+*u fitness STR CON Go for a walk
+u fitness STR Exercise for 30 minutes
+u fitness STR Stretch for ten minutes
+u learning INT Read for 20 minutes
+u learning INT Practise a new skill for 15 minutes
+u mindfulness WIS Meditate for ten minutes
+u mindfulness WIS Write down three things you're grateful for
+u self_care CON WIS No screens for the last hour before bed
+u cooking CON Eat fruit and veg with every meal
+u social CHA Message a friend or family member
+u creative WIS Do something creative
+u fitness STR Do ten push-ups
+u fitness STR Do a home workout
+u fitness STR Go to the gym
+u fitness STR WIS Do yoga for 15 minutes
+u fitness STR Walk 10,000 steps
+u fitness STR Go for a swim
+u fitness STR Ride your bike
+u fitness STR Hold a plank for a minute
+u fitness STR CON Stand up and move every hour
+u self_care CON Have no alcohol today
+u self_care CON Skip the sugary drinks
+u self_care CON Get eight hours' sleep
+u self_care CON Be in bed by half past ten
+u cooking DEX CON Cook a meal from scratch
+u cooking CON Eat a meat-free meal
+u cooking DEX CON Prep tomorrow's meals
+u learning INT Learn a language for 15 minutes
+u learning INT Watch or listen to something educational
+u learning INT Do a lesson of an online course
+u learning INT Learn ten new words
+u learning INT Do a puzzle or brain game
+u learning INT Read the news
+u coding INT Code for 30 minutes
+u coding INT Work on a side project
+u business INT Work on your business for an hour
+u work INT Spend an hour on deep work
+u creative WIS Write for 15 minutes
+u creative WIS Draw or sketch something
+u creative WIS Play an instrument
+u creative WIS Take a photo you're proud of
+u hobbies WIS Spend time on a hobby
+u mindfulness WIS Write in your journal
+u mindfulness STR WIS Spend ten minutes in nature
+u mindfulness WIS Have a screen-free hour
+u mindfulness WIS Do a breathing exercise
+u mindfulness WIS Listen to music and do nothing else
+u mindfulness WIS Take some quiet time to reflect
+u social CHA Call someone you love
+u social CHA Give someone a compliment
+u social CHA Do one kind thing
+u money INT Have a no-spend day
+u housework DEX Declutter five things
+u garden DEX WIS Spend time in the garden
 
 [weekly]
-c housework HRT @Mon Do the laundry
-c housework HRT @Mon Take out the bins
-c housework HRT @Thu Sweep the floor
-c housework HRT @Sat Vacuum the house
-c housework HRT @Sun Change the bed sheets
-u housework HRT @Sat Clean the bathroom
-c housework HRT @Wed Wipe down the kitchen
-c admin HRT @Sat Do the food shopping
-c cooking HRT VIG @Sun Plan the week's meals
-c garden HRT @Sat Water the garden
-u money HRT @Sun Check your budget and spending
-u work WIT @Sun Plan the week ahead
-u social KIN @Sun Call your family
-u fitness MGT @Sat Go for a long walk, run or ride
-c housework HRT @Tue Dust the house
-c housework HRT @Fri Mop the floors
-c housework HRT @Wed Clean the toilet
-c housework HRT @Thu Clean the mirrors and glass
-c housework HRT @Sun Wash the towels
-c housework HRT @Mon Put the recycling out
-c housework HRT @Fri Clear out old food from the fridge
-c housework HRT @Tue Fold and iron the clothes
-c cooking HRT VIG @Sun Batch cook for the week
-c cooking HRT SPR @Wed Try a new recipe
-c cooking HRT SPR @Thu Bake something
-c garden HRT @Sun Weed the garden
-c garden HRT MGT @Sat Sweep the paths and deck
-c pets HRT @Sun Clean the pets' beds or cages
-c pets HRT @Sat Groom the pets
-c admin HRT @Mon Go through the post and paperwork
-c admin HRT @Fri Back up your phone and computer
-c admin HRT @Sun Tidy your downloads and desktop
-c self_care VIG @Sun Trim your nails
-u money HRT @Fri Pay the bills that are due
-u money HRT @Sun Move money into savings
-u work WIT @Fri Review the week
-u work WIT @Mon Set three goals for the week
-u learning WIT @Wed Learn something new for an hour
-u fitness MGT KIN @Tue Play a sport
-u fitness MGT @Thu Do a strength workout
-u fitness MGT SPR @Sun Do a long stretch or yoga session
-u social KIN @Fri See your friends
-u social KIN @Sat Have a family day out
-u social KIN @Wed Have a date night
-u mindfulness SPR @Sun Have a slow, lazy morning
-u self_care VIG SPR @Sun Have a pamper evening
-u community KIN @Sat Volunteer for an hour
-u hobbies SPR @Sat Spend an afternoon on a hobby
-u maintenance HRT @Sat Check the car's tyres and oil
+c housework DEX @Mon Do the laundry
+c housework DEX @Mon Take out the bins
+c housework DEX @Thu Sweep the floor
+c housework DEX @Sat Vacuum the house
+c housework DEX @Sun Change the bed sheets
+u housework DEX @Sat Clean the bathroom
+c housework DEX @Wed Wipe down the kitchen
+c admin INT @Sat Do the food shopping
+c cooking DEX CON @Sun Plan the week's meals
+c garden DEX @Sat Water the garden
+u money INT @Sun Check your budget and spending
+u work INT @Sun Plan the week ahead
+u social CHA @Sun Call your family
+u fitness STR @Sat Go for a long walk, run or ride
+c housework DEX @Tue Dust the house
+c housework DEX @Fri Mop the floors
+c housework DEX @Wed Clean the toilet
+c housework DEX @Thu Clean the mirrors and glass
+c housework DEX @Sun Wash the towels
+c housework DEX @Mon Put the recycling out
+c housework DEX @Fri Clear out old food from the fridge
+c housework DEX @Tue Fold and iron the clothes
+c cooking DEX CON @Sun Batch cook for the week
+c cooking DEX WIS @Wed Try a new recipe
+c cooking DEX WIS @Thu Bake something
+c garden DEX @Sun Weed the garden
+c garden STR DEX @Sat Sweep the paths and deck
+c pets DEX @Sun Clean the pets' beds or cages
+c pets DEX @Sat Groom the pets
+c admin INT @Mon Go through the post and paperwork
+c admin INT @Fri Back up your phone and computer
+c admin INT @Sun Tidy your downloads and desktop
+c self_care CON @Sun Trim your nails
+u money INT @Fri Pay the bills that are due
+u money INT @Sun Move money into savings
+u work INT @Fri Review the week
+u work INT @Mon Set three goals for the week
+u learning INT @Wed Learn something new for an hour
+u fitness STR CHA @Tue Play a sport
+u fitness STR @Thu Do a strength workout
+u fitness STR WIS @Sun Do a long stretch or yoga session
+u social CHA @Fri See your friends
+u social CHA @Sat Have a family day out
+u social CHA @Wed Have a date night
+u mindfulness WIS @Sun Have a slow, lazy morning
+u self_care CON WIS @Sun Have a pamper evening
+u community CHA @Sat Volunteer for an hour
+u hobbies WIS @Sat Spend an afternoon on a hobby
+u maintenance DEX @Sat Check the car's tyres and oil
 
 [occasional]
-r self_care VIG Go to the dentist
-r self_care VIG Get a health check-up
-u self_care VIG Get a haircut
-u housework HRT Clean out the fridge
-u housework HRT Declutter a drawer or cupboard
-u garden HRT MGT Mow the lawn
-u maintenance HRT Wash the car
-r maintenance HRT Get the car serviced
-u admin HRT Pay the bills
-u money HRT Review your subscriptions
-u social KIN Catch up with a friend in person
-r social KIN Have people over
-u community KIN Do something kind for a neighbour
-u adventure SPR MGT Go on a day trip
-r self_care VIG Get an eye test
-r self_care VIG Get a skin check
-r self_care VIG Get your flu jab
-u self_care VIG Refill your prescriptions
-u self_care VIG SPR Book a massage
-u housework HRT Clean the oven
-u housework HRT Clean the windows
-u housework HRT Wash the curtains
-u housework HRT Defrost the freezer
-u housework HRT Turn the mattress
-u housework HRT Clear out the wardrobe
-u maintenance HRT MGT Clean the gutters
-u maintenance HRT Test the smoke alarms
-u maintenance HRT Fix something that's broken
-u maintenance HRT Clean the heater or air-con filters
-r maintenance HRT Renew the car registration
-u garden HRT MGT Trim the hedges
-u garden HRT SPR Plant something new
-r garden HRT MGT Mulch the garden beds
-r pets HRT Take the pets to the vet
-u pets HRT Give the pets their flea and worm treatment
-u admin HRT WIT Update your passwords
-r admin HRT Renew your passport or licence
-r money HRT WIT Do your tax return
-u money HRT Compare your insurance and power prices
-u money HRT Check your credit report
-r money HRT WIT Review your retirement savings
-u social KIN Send a birthday card
-u social KIN Plan a get-together
-u social KIN Write a thank-you note
-u community KIN HRT Donate things you don't use
-u community KIN VIG Give blood
-r adventure SPR Plan a holiday
-u adventure SPR MGT Go camping
-u adventure SPR WIT Visit a museum or gallery
-u adventure SPR MGT Explore somewhere new nearby
-u hobbies SPR KIN Go to a show, a gig or the cinema
-u learning WIT Go to the library
-r creative SPR Finish a creative project
+r self_care CON Go to the dentist
+r self_care CON Get a health check-up
+u self_care CON Get a haircut
+u housework DEX Clean out the fridge
+u housework DEX Declutter a drawer or cupboard
+u garden STR DEX Mow the lawn
+u maintenance DEX Wash the car
+r maintenance DEX Get the car serviced
+u admin INT Pay the bills
+u money INT Review your subscriptions
+u social CHA Catch up with a friend in person
+r social CHA Have people over
+u community CHA Do something kind for a neighbour
+u adventure STR WIS Go on a day trip
+r self_care CON Get an eye test
+r self_care CON Get a skin check
+r self_care CON Get your flu jab
+u self_care CON Refill your prescriptions
+u self_care CON WIS Book a massage
+u housework DEX Clean the oven
+u housework DEX Clean the windows
+u housework DEX Wash the curtains
+u housework DEX Defrost the freezer
+u housework DEX Turn the mattress
+u housework DEX Clear out the wardrobe
+u maintenance STR DEX Clean the gutters
+u maintenance DEX Test the smoke alarms
+u maintenance DEX Fix something that's broken
+u maintenance DEX Clean the heater or air-con filters
+r maintenance DEX Renew the car registration
+u garden STR DEX Trim the hedges
+u garden DEX WIS Plant something new
+r garden STR DEX Mulch the garden beds
+r pets DEX Take the pets to the vet
+u pets DEX Give the pets their flea and worm treatment
+u admin INT Update your passwords
+r admin INT Renew your passport or licence
+r money INT Do your tax return
+u money INT Compare your insurance and power prices
+u money INT Check your credit report
+r money INT Review your retirement savings
+u social CHA Send a birthday card
+u social CHA Plan a get-together
+u social CHA Write a thank-you note
+u community DEX CHA Donate things you don't use
+u community CON CHA Give blood
+r adventure WIS Plan a holiday
+u adventure STR WIS Go camping
+u adventure INT WIS Visit a museum or gallery
+u adventure STR WIS Explore somewhere new nearby
+u hobbies WIS CHA Go to a show, a gig or the cinema
+u learning INT Go to the library
+r creative WIS Finish a creative project
 
 [challenging]
-r admin HRT Make that phone call you've been putting off
-r admin HRT Sort out the paperwork pile
-r self_care VIG Book the appointment you've been putting off
-r work WIT Finish a task you've been avoiding
-r money HRT Put money into savings
-r fitness MGT Go for a run
-r mindfulness SPR A day without social media
-u self_care VIG Get up when the alarm goes off
-r social KIN Get back in touch with someone
-e housework HRT Deep clean one room
-r self_care VIG Get to bed on time
-r self_care VIG Cut back on caffeine
-e self_care VIG Have an alcohol-free week
-r self_care VIG See a doctor about that thing
-e self_care VIG Get up early every day for a week
-r mindfulness SPR Book a counselling session
-r mindfulness SPR Spend a whole evening offline
-r fitness MGT KIN Go to a fitness class
-e fitness MGT Run 5 km without stopping
-r fitness MGT Work out when you don't feel like it
-r housework HRT Get through the ironing pile
-e housework HRT Sort out the garage or shed
-r admin HRT Reply to the email you've been avoiding
-r admin HRT Cancel a subscription you don't use
-r admin HRT File your important documents
-e admin HRT Write or update your will
-r money HRT Make a budget
-r money HRT Pay off part of a debt
-e money HRT Start an emergency fund
-r work WIT KIN Ask for feedback at work
-r work WIT Update your CV
-e work WIT KIN Apply for a job or a promotion
-r work SPR Say no to something you don't have time for
-r learning WIT Finish a book you started
-e learning WIT Finish an online course
-r coding WIT Fix the bug you've been putting off
-r business WIT KIN Get in touch with a possible client
-r social KIN Apologise to someone
-r social KIN Say yes to an invitation
-r social KIN SPR Have a difficult conversation
-r community KIN Join a club or group
-e adventure SPR MGT Try something that scares you a little
-r creative SPR KIN Share your work with someone
+r admin INT Make that phone call you've been putting off
+r admin INT Sort out the paperwork pile
+r self_care CON Book the appointment you've been putting off
+r work INT Finish a task you've been avoiding
+r money INT Put money into savings
+r fitness STR Go for a run
+r mindfulness WIS A day without social media
+u self_care CON Get up when the alarm goes off
+r social CHA Get back in touch with someone
+e housework DEX Deep clean one room
+r self_care CON Get to bed on time
+r self_care CON Cut back on caffeine
+e self_care CON Have an alcohol-free week
+r self_care CON See a doctor about that thing
+e self_care CON Get up early every day for a week
+r mindfulness WIS Book a counselling session
+r mindfulness WIS Spend a whole evening offline
+r fitness STR CHA Go to a fitness class
+e fitness STR Run 5 km without stopping
+r fitness STR Work out when you don't feel like it
+r housework DEX Get through the ironing pile
+e housework DEX Sort out the garage or shed
+r admin INT Reply to the email you've been avoiding
+r admin INT Cancel a subscription you don't use
+r admin INT File your important documents
+e admin INT Write or update your will
+r money INT Make a budget
+r money INT Pay off part of a debt
+e money INT Start an emergency fund
+r work INT CHA Ask for feedback at work
+r work INT Update your CV
+e work INT CHA Apply for a job or a promotion
+r work WIS Say no to something you don't have time for
+r learning INT Finish a book you started
+e learning INT Finish an online course
+r coding INT Fix the bug you've been putting off
+r business INT CHA Get in touch with a possible client
+r social CHA Apologise to someone
+r social CHA Say yes to an invitation
+r social WIS CHA Have a difficult conversation
+r community CHA Join a club or group
+e adventure STR WIS Try something that scares you a little
+r creative WIS CHA Share your work with someone

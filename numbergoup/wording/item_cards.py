@@ -43,12 +43,12 @@ class ItemCard:
 
 
 STAT_FLAVOUR = {
-    Skill.MIGHT: "Strong arms make light work.",
-    Skill.VIGOUR: "Rest, water and a warm meal: the oldest potions.",
-    Skill.WITS: "Every page read is a spell learned.",
-    Skill.HEARTH: "A tidy hearth keeps the whole keep standing.",
-    Skill.SPIRIT: "A quiet mind hears the road ahead.",
-    Skill.KINSHIP: "No adventurer travels far alone.",
+    Skill.STRENGTH: "Strong arms make light work.",
+    Skill.DEXTERITY: "Deft hands mend what swords break.",
+    Skill.CONSTITUTION: "Rest, water and a warm meal: the oldest potions.",
+    Skill.INTELLIGENCE: "Every page read is a spell learned, every ledger a map.",
+    Skill.WISDOM: "A quiet mind hears the road ahead.",
+    Skill.CHARISMA: "No adventurer travels far alone.",
 }
 """A line of flavour for each stat."""
 

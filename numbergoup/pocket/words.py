@@ -17,7 +17,7 @@ ADD_JOURNAL = "Add to today's journal"
 
 
 def subtitle(item: TodayTask) -> str:
-    """Return a task row's second line, such as ``Rare · +40 XP · 🪙 4 · MGT · ▲ 3``."""
+    """Return a task row's second line, such as ``Rare · +40 XP · 🪙 4 · STR · ▲ 3``."""
     parts = [item.rarity.label, f"+{item.reward} XP", coin_text(item.coin)]
     if item.skills:
         parts.append(" ".join(skill.short for skill in item.skills))
