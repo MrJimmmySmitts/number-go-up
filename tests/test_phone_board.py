@@ -207,6 +207,17 @@ class BoardScreenTests(BoardTestCase):
         self.assertEqual(find(again.control, ft.SegmentedButton, data="list").selected, [WEEKLY])
         check(again.control)
 
+    def test_choosing_weeklies_keeps_the_lists_place(self) -> None:
+        rows = list(self.square.list.controls)
+        switch = self.switch("list")
+        self.choose("list", WEEKLY)
+        kept = self.square.list.controls
+        shared = min(len(rows), len(kept))
+        self.assertTrue(all(kept[i] is rows[i] for i in range(shared)), "the same rows")
+        self.assertIs(self.switch("list").selected[0], WEEKLY)
+        self.assertIsNot(self.switch("list"), switch, "what's inside a row is new")
+        self.assertIn("Mow", texts(self.square.control))
+
     def test_the_find_box_narrows_the_list(self) -> None:
         today = self.companion.today()
         title = (today.daily or today.duties)[0].title

@@ -25,6 +25,7 @@ from numbergoup.ui_mobile.views.calendar_month import (
 )
 from numbergoup.ui_mobile.views.event_form import EventForm, NoteForm
 from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.steady_rows import SteadyRows
 
 TITLE = "Calendar"
 COMING_UP = "coming"
@@ -42,6 +43,7 @@ class CalendarScreen:
         self.picked: date | None = None  # the month's picked day (today until one is picked)
         self.first: date | None = None  # the month shown
         self.list = ft.ListView(expand=True, spacing=8, padding=16)
+        self.rows = SteadyRows(self.list)  # (so a redraw keeps the reader's place)
         self.day = DaySection(
             host.colours,
             open_event=self.open_event,
@@ -72,7 +74,7 @@ class CalendarScreen:
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         )
         body = self._coming_up(today) if self.view == COMING_UP else self._month(today)
-        self.list.controls = [top, *body]
+        self.rows.show([top, *body])
         self.host.page.update()
 
     def _coming_up(self, today: date) -> list[ft.Control]:

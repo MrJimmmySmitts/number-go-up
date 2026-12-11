@@ -48,6 +48,7 @@ from numbergoup.ui_mobile.views.emblems import stat_chips
 from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.main_quest_card import main_quest_card
+from numbergoup.ui_mobile.views.steady_rows import SteadyRows
 
 TITLE = "Town Square"
 BOARD = "Bounty Board"
@@ -60,6 +61,7 @@ class TownSquareScreen:
         """Build the (empty) screen; call :meth:`refresh` to fill it."""
         self.host = host
         self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
+        self.rows = SteadyRows(self.list)  # (so a redraw keeps the reader's place)
         self.journal_field = ft.TextField(
             hint_text=ADD_JOURNAL, dense=True,
             capitalization=ft.TextCapitalization.SENTENCES, on_submit=self._add_journal,
@@ -92,7 +94,7 @@ class TownSquareScreen:
         if today.done:
             controls.append(_heading("Done today", self.host.colours))
             controls += [self._done_row(item) for item in today.done]
-        self.list.controls = controls
+        self.rows.show(controls)
         self.host.page.update()
 
     # ----- the board -----

@@ -22,6 +22,7 @@ from numbergoup.domain.quest_board import QuestState, Stage, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.quest_forms import ForgeForm, QuestForm, StageForm, StepForm
 from numbergoup.ui_mobile.views.quest_tome_view import tome_controls
+from numbergoup.ui_mobile.views.steady_rows import SteadyRows
 from numbergoup.wording.quest_board import (
     CHECKPOINT,
     MAIN_QUEST,
@@ -52,6 +53,8 @@ class QuestBoardScreen:
         self.tome_open = False
         """Whether the Quest Tome is shown (in place of the list)."""
         self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
+        self.rows = SteadyRows(self.list)  # (so ticking a step keeps the reader's place)
+        self._showing: tuple[int | None, bool] | None = None
         self.control = self.list
 
     def refresh(self) -> None:
@@ -62,14 +65,18 @@ class QuestBoardScreen:
                 state = self.host.companion.quest(self.open)
             except UserError:  # deleted, perhaps on the computer
                 self.open = None
+        showing = (self.open, self.tome_open)
+        if showing != self._showing:  # another quest, or the list: start at the top
+            self.list.controls = []
+            self._showing = showing
         if state is not None:
-            self.list.controls = self._quest(state)
+            self.rows.show(self._quest(state))
         elif self.tome_open:
-            self.list.controls = tome_controls(
-                self.host, lambda: self.show_tome(False), self.show_quest
+            self.rows.show(
+                tome_controls(self.host, lambda: self.show_tome(False), self.show_quest)
             )
         else:
-            self.list.controls = self._board()
+            self.rows.show(self._board())
         self.host.page.update()
 
     def show_quest(self, quest_id: int | None) -> None:

@@ -103,16 +103,23 @@ class QuestBoardTabTests(unittest.TestCase):
             "Chapter complete: Advice. Its bonus XP is yours.",
         )
         self.assertEqual(self.companion.quest(quest_id).xp, before + STEP_XP + STAGE_BONUS)
+        rows = list(self.screen.list.controls)
         self.assertIn("1 of 2 steps · 55 XP earned", self.shown())
         box = self.with_data(self.companion.quest(quest_id).steps[0].id)
         box.value = False
         fire(box.on_change, ft.Event("change", box))
         self.assertEqual(self.companion.quest(quest_id).done, 0)
+        kept = self.screen.list.controls
+        self.assertTrue(all(a is b for a, b in zip(kept, rows, strict=True)), "ticking keeps it")
         back = next(
             n for n in walk(self.screen.control) if getattr(n, "content", "") == f"‹ {ALL_QUESTS}"
         )
         fire(back.on_click)
         self.assertIsNone(self.screen.open)
+        self.assertFalse(
+            any(row is mine for row in self.screen.list.controls for mine in rows),
+            "the list starts again at the top",
+        )
 
     def test_starting_a_quest_and_adding_steps(self) -> None:
         form = QuestForm(self.host, self.screen.refresh, opened=self.screen.show_quest)
