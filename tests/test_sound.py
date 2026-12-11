@@ -7,7 +7,9 @@ import sys
 import tempfile
 import unittest
 import wave
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 from checks import present
@@ -15,7 +17,18 @@ from checks import present
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup import sound
+from numbergoup.domain.combo import COMBO_WINDOW, Combo
+from numbergoup.domain.progress import Outcome
+from numbergoup.domain.rarity import Rarity
 from numbergoup.sound import SILENT_ENV, DesktopOutput, SoundPlayer
+from numbergoup.sound.effects import COMBO_STEPS, build, completion, is_effect, reward_sound
+
+AT = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
+
+
+def outcome(rarity: Rarity | None = Rarity.RARE, **flags: Any) -> Outcome:
+    fields: dict[str, Any] = {"character_level_up": None, **flags}
+    return Outcome(xp=10, coin=6, bonus_percent=0, new_records=[], rarity=rarity, **fields)
 
 
 class Recorder:
@@ -107,6 +120,108 @@ class PlayerTests(unittest.TestCase):
         player = SoundPlayer(blocked / "sounds", output=self.output)
         player.play("complete")
         self.assertEqual(self.output.played, [])
+
+
+class ComboTests(unittest.TestCase):
+    def test_tasks_close_together_climb_and_stop_at_the_top(self) -> None:
+        combo = Combo(3)
+        steps = [combo.hit(AT + timedelta(minutes=n)) for n in range(5)]
+        self.assertEqual(steps, [0, 1, 2, 2, 2])
+        self.assertEqual(combo.length, 3)
+
+    def test_a_quiet_spell_or_a_clock_going_back_starts_again(self) -> None:
+        combo = Combo(8)
+        combo.hit(AT)
+        combo.hit(AT + timedelta(minutes=1))
+        self.assertEqual(combo.hit(AT + timedelta(minutes=1) + COMBO_WINDOW * 2), 0)
+        self.assertEqual(combo.hit(AT - timedelta(hours=1)), 0)
+
+    def test_undoing_takes_a_step_back(self) -> None:
+        combo = Combo(8)
+        combo.hit(AT)
+        combo.hit(AT + timedelta(seconds=30))
+        combo.take_back()
+        self.assertEqual(combo.length, 1)
+        self.assertEqual(combo.hit(AT + timedelta(minutes=1)), 1)
+        for _ in range(5):
+            combo.take_back()
+        self.assertEqual(combo.length, 0)
+
+
+class EffectTests(unittest.TestCase):
+    def test_every_completion_name_can_be_made_and_others_cant(self) -> None:
+        for rarity in Rarity:
+            for step in range(COMBO_STEPS):
+                for critical in (False, True):
+                    for first in (False, True):
+                        self.assertTrue(is_effect(completion(rarity, step, critical, first)))
+        self.assertEqual(completion(Rarity.EPIC, 99), completion(Rarity.EPIC, COMBO_STEPS - 1))
+        self.assertEqual(completion(Rarity.EPIC, -3), completion(Rarity.EPIC, 0))
+        wrong = ["done", "done-epic", "done-shiny-1", "done-epic-1-gold", "done-epic-01"]
+        wrong += ["done-epic-1-crit-crit", "done-epic-99", "nothing"]
+        for name in wrong:
+            self.assertFalse(is_effect(name), name)
+            with self.assertRaises(KeyError):
+                build(name)
+
+    def test_rarer_and_critical_completions_are_longer(self) -> None:
+        common = len(build(completion(Rarity.COMMON, 0)))
+        legendary = len(build(completion(Rarity.LEGENDARY, 0)))
+        critical = len(build(completion(Rarity.COMMON, 0, critical=True)))
+        first = len(build(completion(Rarity.COMMON, 0, first=True)))
+        self.assertGreater(legendary, common)
+        self.assertGreater(critical, common)
+        self.assertGreater(first, common)
+
+    def test_higher_combo_steps_sound_different(self) -> None:
+        low, high = completion(Rarity.COMMON, 0), completion(Rarity.COMMON, 4)
+        self.assertNotEqual(build(low), build(high))
+
+    def test_the_sound_for_each_outcome(self) -> None:
+        self.assertEqual(reward_sound(outcome(character_level_up=3), 2), "level_up")
+        self.assertEqual(reward_sound(outcome(board_cleared=True), 2), "board_cleared")
+        self.assertEqual(
+            reward_sound(outcome(critical=True, first_today=True), 2),
+            completion(Rarity.RARE, 2, critical=True, first=True),
+        )
+        self.assertEqual(reward_sound(outcome(None), 1), completion(Rarity.COMMON, 1))
+
+
+class RewardTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.folder = Path(self._dir.name) / "sounds"
+        self.output = Recorder()
+        self.player = SoundPlayer(self.folder, output=self.output)
+        loud = mock.patch.dict(os.environ)
+        loud.start()
+        self.addCleanup(loud.stop)
+        os.environ.pop(SILENT_ENV, None)
+
+    def test_rewards_climb_the_combo_making_each_sound_when_first_played(self) -> None:
+        name = completion(Rarity.RARE, 1)
+        self.assertFalse((self.folder / f"{name}-v{sound.SOUND_VERSION}.wav").exists())
+        self.assertEqual(self.player.reward(outcome(), AT), 1)
+        self.assertEqual(self.player.reward(outcome(), AT + timedelta(seconds=20)), 2)
+        self.assertEqual(
+            [path.name for path in self.output.played],
+            [f"{completion(Rarity.RARE, step)}-v{sound.SOUND_VERSION}.wav" for step in (0, 1)],
+        )
+        self.assertTrue(self.output.played[1].exists())
+
+    def test_undo_plays_and_steps_back(self) -> None:
+        self.player.reward(outcome(), AT)
+        self.player.undo()
+        self.assertEqual(self.player.combo.length, 0)
+        self.assertEqual(self.output.played[-1].name, f"undo-v{sound.SOUND_VERSION}.wav")
+
+    def test_files_from_an_older_version_are_tidied_away(self) -> None:
+        self.folder.mkdir(parents=True, exist_ok=True)
+        stale = self.folder / "complete-v2.wav"
+        stale.write_bytes(b"old")
+        SoundPlayer(self.folder, output=self.output)
+        self.assertFalse(stale.exists())
 
 
 class DesktopOutputTests(unittest.TestCase):

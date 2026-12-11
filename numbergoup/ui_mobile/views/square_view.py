@@ -194,7 +194,7 @@ class TownSquareScreen:
     def _complete(self, item: TodayTask) -> None:
         outcome: list[Outcome] = []
         if self.host.attempt(lambda: outcome.append(self.host.companion.complete(item.task_id))):
-            self.host.sounds.play("level_up" if outcome[0].celebrated else "complete")
+            self.host.sounds.reward(outcome[0])
             self.host.toast(outcome_text(item, outcome[0]))
             self.host.show_coin()
         else:
@@ -207,6 +207,7 @@ class TownSquareScreen:
 
     def _new_set(self) -> None:
         if self.host.attempt(self.host.companion.new_challenges):
+            self.host.sounds.play("dice")
             self.host.toast("A new set of challenges.")
         self.refresh()
 
@@ -218,7 +219,7 @@ class TownSquareScreen:
 
     def _undo(self, item: TodayTask) -> None:
         if self.host.attempt(lambda: self.host.companion.undo(item.task_id)):
-            self.host.sounds.play("undo")
+            self.host.sounds.undo()
             self.host.toast(f"Undone: {item.title}")
             self.host.show_coin()
         self.refresh()

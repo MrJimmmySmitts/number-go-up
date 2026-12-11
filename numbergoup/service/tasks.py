@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -29,11 +30,15 @@ from numbergoup.domain.streaks import (
 )
 from numbergoup.domain.tasks import DutyState, Task, TaskKind, TaskState
 from numbergoup.domain.text import clean_text
+from numbergoup.games.coin import is_critical
 from numbergoup.service.hub import TOPIC_TASKS, Hub
 from numbergoup.service.progress import ProgressService
 from numbergoup.storage.journal import JournalStore
 from numbergoup.storage.logs import LogStore
 from numbergoup.storage.tasks import TaskStore
+
+BOARD_LEAST = 2
+"""The fewest tasks on Daily tasks for finishing them all to count as clearing the board."""
 
 
 class TaskService:
@@ -256,12 +261,24 @@ class TaskService:
         if today in logged:
             raise UserError("Already logged today. It can be logged again tomorrow.")
         bonus = streak_bonus(run_ending(logged, today - timedelta(days=1)))
+        first = not any(today in days for days in self._log_store.log_days().values())
         before = self._progress.snapshot()
         xp = with_bonus(task.rarity.xp, bonus)
         self._log_store.set_log(task_id, today, split_xp(xp, task.skills))
-        outcome = self._progress.outcome(before, xp, bonus, task.rarity, task)
+        outcome = replace(
+            self._progress.outcome(before, xp, bonus, task.rarity, task),
+            critical=is_critical(task.title, today),
+            first_today=first,
+            board_cleared=self._board_cleared(task_id),
+        )
         self._hub.notify(TOPIC_TASKS)
         return outcome
+
+    def _board_cleared(self, task_id: int) -> bool:
+        """Return whether ``task_id`` was on Daily tasks and every task there is now done."""
+        board = self.daily()
+        on_board = any(state.task.id == task_id for state in board)
+        return on_board and len(board) >= BOARD_LEAST and all(state.done_today for state in board)
 
     def undo_log(self, task_id: int) -> None:
         """Take back today's log of a task, and its XP."""

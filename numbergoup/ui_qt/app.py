@@ -163,7 +163,9 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         Returns the operation's result, or ``None`` if it failed. Operations that
         return nothing give back ``True`` on success.
         """
-        return run_reporting(self.say, operation, *args)
+        return run_reporting(
+            self.say, operation, *args, refused=lambda: self.sounds.play("refused")
+        )
 
     # ----- building (see ui_qt.main_window.panels and .pages) -----
 

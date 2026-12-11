@@ -247,6 +247,18 @@ class CatalogueTests(ServiceTestCase):
             self.book.tasks.log(task.id)
         self.assertEqual(self.book.tasks.today_summary(), (1, 150))
 
+    def test_the_first_task_of_the_day_and_clearing_the_board_are_noticed(self) -> None:
+        self.custom("Walk the dogs")
+        self.custom("Water the plants")
+        board = [state.task for state in self.book.tasks.daily()]
+        self.assertGreaterEqual(len(board), 2)
+        outcomes = [self.book.tasks.log(task.id) for task in board]
+        self.assertEqual([o.first_today for o in outcomes], [True] + [False] * (len(board) - 1))
+        self.assertEqual([o.board_cleared for o in outcomes], [False] * (len(board) - 1) + [True])
+        self.assertTrue(outcomes[-1].celebrated)
+        self.clock.day += timedelta(days=1)
+        self.assertTrue(self.book.tasks.log(board[0].id).first_today, "a new day")
+
     def test_streaks_bonus_and_best(self) -> None:
         task = self.custom()
         rewards = []
@@ -713,7 +725,7 @@ class StorageTests(ServiceTestCase):
             path = self.folder / "sounds" / f"{name}-v{SOUND_VERSION}.wav"
             with wave.open(str(path)) as stream:
                 seconds = stream.getnframes() / stream.getframerate()
-                self.assertTrue(0.15 < seconds < 2.5, (name, seconds))
+                self.assertTrue(0.15 < seconds < 3.0, (name, seconds))
         player.play("complete")
 
     def test_each_effect_is_made_once_for_every_folder(self) -> None:

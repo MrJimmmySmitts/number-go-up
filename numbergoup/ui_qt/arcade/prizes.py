@@ -90,6 +90,7 @@ class PrizesDialog(QDialog):
         """Open a box, and say what it held."""
         opened = self.host.call(self.host.book.prizes.open_box, self.cabinet)
         if opened is not None:
+            self.host.sounds.play("prize_box")
             self.held.setText(opened_text(opened))
         self.refresh()
 

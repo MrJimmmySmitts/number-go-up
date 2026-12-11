@@ -34,8 +34,15 @@ class StatusLine(QLabel):
             self._timer.start(seconds * 1000)
 
 
-def run_reporting(say: Callable[..., None], operation: Callable[..., T], *args: Any) -> T | None:
-    """Run a data operation, reporting problems through ``say`` (with a beep).
+def run_reporting(
+    say: Callable[..., None],
+    operation: Callable[..., T],
+    *args: Any,
+    refused: Callable[[], None] | None = None,
+) -> T | None:
+    """Run a data operation, reporting problems through ``say`` (with ``refused``'s sound).
+
+    ``refused`` plays when the operation is turned down; the system's beep if not given.
 
     Returns the operation's result, or ``None`` if it failed. Operations that
     return nothing give back ``True`` on success.
@@ -44,10 +51,10 @@ def run_reporting(say: Callable[..., None], operation: Callable[..., T], *args: 
         result = operation(*args)
     except UserError as error:
         say(str(error), error=True)
-        QApplication.beep()
+        (refused or QApplication.beep)()
         return None
     except (OSError, sqlite3.Error) as error:
         say(f"Couldn't save that: {error}", error=True)
-        QApplication.beep()
+        (refused or QApplication.beep)()
         return None
     return True if result is None else result  # type: ignore[return-value]

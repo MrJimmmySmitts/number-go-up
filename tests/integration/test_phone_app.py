@@ -351,7 +351,8 @@ class ScreenTests(unittest.TestCase):
         self.assertTrue(self.toasts[-1].startswith(f"{DISHES}: +"), self.toasts)
         played = [c.args[0] for c in self.host.sounds.play.call_args_list]
         self.assertEqual(played[0], f"charge_{dishes.rarity.value}")
-        self.assertIn(played[1], ("complete", "level_up"))
+        self.assertEqual(played, [f"charge_{dishes.rarity.value}"])
+        self.host.sounds.reward.assert_called_once()  # what the task earned, up the combo
         self.assertEqual(self.companion.sound_settings(), (True, 100))
         self.companion.set_sound(False)
         self.assertEqual(self.companion.sound_settings(), (False, 100))

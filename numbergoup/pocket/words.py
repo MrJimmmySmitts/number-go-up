@@ -41,6 +41,12 @@ def outcome_text(item: TodayTask, outcome: Outcome) -> str:
     message = f"{item.title}: +{outcome.xp} XP"
     if outcome.coin:
         message += f"  ·  +{coin_text(outcome.coin)}"
+        if outcome.critical:
+            message += " (critical: double coin!)"
     if outcome.character_level_up:
         message += f"  ·  Level {outcome.character_level_up}!"
+    if outcome.board_cleared:
+        message += "  ·  Board cleared!"
+    elif outcome.first_today:
+        message += "  ·  First of the day"
     return message

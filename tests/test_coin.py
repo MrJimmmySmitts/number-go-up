@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.coin import coin_for, task_coin
+from numbergoup.games.coin import CRITICAL_ODDS, coin_for, is_critical, paid, task_coin
 from numbergoup.games.ledger import Entry
 from numbergoup.games.taproom import CAP_HOURS, COLLECT, FOUND, GAME, UPGRADE, taproom_coin
 from numbergoup.games.taproom import takings as takings_between
@@ -26,6 +26,9 @@ from numbergoup.storage.ledger import LedgerStore
 START = datetime(2026, 12, 3, 8, 0, tzinfo=UTC)
 
 
+TITLES = [f"Task number {n}" for n in range(200)]
+
+
 def entry(action: str, hours: float, uid: str = "", **data: object) -> Entry:
     return Entry(GAME, action, START + timedelta(hours=hours), dict(data), uid)
 
@@ -33,7 +36,23 @@ def entry(action: str, hours: float, uid: str = "", **data: object) -> Entry:
 class CoinTests(unittest.TestCase):
     def test_each_rarity_pays(self) -> None:
         self.assertEqual([coin_for(r) for r in Rarity], [1, 3, 6, 15, 40])
-        self.assertEqual(task_coin({Rarity.COMMON: 5, Rarity.EPIC: 1}), 20)
+        day = START.date()
+        plain = [title for title in TITLES if not is_critical(title, day)]
+        done = [(Rarity.COMMON, title, day) for title in plain[:5]]
+        done.append((Rarity.EPIC, plain[5], day))
+        self.assertEqual(task_coin(done), 20)
+
+    def test_a_critical_pays_double_and_is_the_same_everywhere(self) -> None:
+        day = START.date()
+        lucky = next(title for title in TITLES if is_critical(title, day))
+        self.assertTrue(is_critical(f"  {lucky.upper()} ", day), "the same task, however typed")
+        self.assertEqual(paid(Rarity.RARE, True), 2 * coin_for(Rarity.RARE))
+        self.assertEqual(task_coin([(Rarity.RARE, lucky, day)]), 12)
+
+    def test_about_one_in_twenty_is_a_critical(self) -> None:
+        days = [START.date() + timedelta(days=n) for n in range(4000)]
+        rate = sum(is_critical("Walk the dog", day) for day in days) / len(days)
+        self.assertAlmostEqual(rate, 1 / CRITICAL_ODDS, delta=0.015)
 
     def test_games_are_found_by_their_key(self) -> None:
         self.assertIs(Cabinet.from_key("snake"), Cabinet.SNAKE)
@@ -85,7 +104,7 @@ class ServiceTests(unittest.TestCase):
     def setUp(self) -> None:
         self._dir = tempfile.TemporaryDirectory()
         self.database = Database(Path(self._dir.name) / "a.db")
-        self.book = Book(self.database, now=lambda: START)
+        self.book = Book(self.database, clock=START.date, now=lambda: START)
 
     def tearDown(self) -> None:
         self.book.close()
@@ -103,6 +122,14 @@ class ServiceTests(unittest.TestCase):
         self.book.tasks.undo_log(task_id)
         self.assertEqual(self.book.coin.balance(), 0)
 
+    def test_a_critical_task_says_so_and_pays_double(self) -> None:
+        lucky = next(title for title in TITLES if is_critical(title, START.date()))
+        task = self.book.tasks.add(lucky, Rarity.RARE, [Skill.STRENGTH])
+        outcome = self.book.tasks.log(task.id)
+        self.assertTrue(outcome.critical)
+        self.assertEqual(outcome.coin, 2 * coin_for(Rarity.RARE))
+        self.assertEqual(self.book.coin.balance(), 2 * coin_for(Rarity.RARE))
+
     def test_looking_writes_nothing(self) -> None:
         before = self.book.changes_since()
         self.book.coin.balance()
@@ -115,7 +142,7 @@ class ServiceTests(unittest.TestCase):
         ledger.add(GAME, COLLECT, START + timedelta(hours=3), {"rate": 2.0, "hours": 8})
         ledger.add(GAME, UPGRADE, START + timedelta(hours=4), {"upgrade": "taps", "price": 30})
         self.assertEqual(self.book.coin.balance(), 40 + 6 - 30)
-        phone = Book(Database(Path(self._dir.name) / "b.db"), now=lambda: START)
+        phone = Book(Database(Path(self._dir.name) / "b.db"), clock=START.date, now=lambda: START)
         try:
             phone.merge(self.book.changes_since())
             self.assertEqual(phone.coin.balance(), self.book.coin.balance())

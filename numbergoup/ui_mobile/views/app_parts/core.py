@@ -106,6 +106,7 @@ class AppCore:
         try:
             work()
         except PROBLEMS as error:
+            self._sounds.play("refused")
             self.toast(str(error), error=True)
             return False
         return True

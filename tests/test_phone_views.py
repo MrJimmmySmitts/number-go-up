@@ -184,7 +184,7 @@ class TownSquareScreenTests(PhoneTestCase):
         undo = find(self.today.control, ft.TextButton)
         undo.on_click(None)
         self.assertEqual(self.host.toasts[-1], f"Undone: {DISHES}")
-        self.host.sounds.play.assert_called_with("undo")
+        self.host.sounds.undo.assert_called_once()
         self.assertEqual(self.host.shown, [("coin",)] * 2, "and back")
 
     def test_rows_show_their_stats_and_the_character_shows_each_level(self) -> None:

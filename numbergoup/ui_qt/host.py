@@ -52,6 +52,15 @@ class Coloured(Protocol):
         ...
 
 
+class Sounded(Protocol):
+    """Plays the sound effects."""
+
+    @property
+    def sounds(self) -> SoundPlayer:
+        """The sound effects player."""
+        ...
+
+
 class Feedback(Protocol):
     """Telling the user how things went."""
 
@@ -140,13 +149,8 @@ class QuestBoardHost(HasBook, Coloured, Feedback, QuestBoardVisits, Protocol):
     """What the Quest Board panel uses."""
 
 
-class QuestPageHost(HasBook, Coloured, Feedback, QuestBoardVisits, Protocol):
+class QuestPageHost(HasBook, Coloured, Feedback, Sounded, QuestBoardVisits, Protocol):
     """What a quest's page uses: the board, and sounds for what ticking a step earns."""
-
-    @property
-    def sounds(self) -> SoundPlayer:
-        """The sound effects player."""
-        ...
 
 
 class BudgetHost(HasBook, Coloured, Feedback, Protocol):
@@ -198,12 +202,12 @@ class CardHost(Coloured, Feedback, TaskMenus, Holds, Protocol):
     """What a task card uses."""
 
 
-class BoardHost(CardHost, FreshStartHost, NewTasks, Protocol):
+class BoardHost(CardHost, FreshStartHost, NewTasks, Sounded, Protocol):
     """What a gallery board uses (it makes cards, starts a new task, and can start fresh)."""
 
 
-class ChallengeHost(CardHost, HasBook, Protocol):
-    """What the challenges strip uses (it makes cards)."""
+class ChallengeHost(CardHost, HasBook, Sounded, Protocol):
+    """What the challenges strip uses (it makes cards, and rolls dice for a new set)."""
 
 
 class FullVersion(Protocol):
@@ -217,6 +221,7 @@ class MiniHost(
     HasBook,
     Coloured,
     Feedback,
+    Sounded,
     Holds,
     Undo,
     CalendarVisits,
@@ -240,13 +245,8 @@ class ThemeHost(Coloured, Protocol):
         """Show ``background`` lit by ``highlight``."""
 
 
-class SettingsHost(HasBook, Coloured, Feedback, FullVersion, Protocol):
+class SettingsHost(HasBook, Coloured, Feedback, Sounded, FullVersion, Protocol):
     """What the Settings menu uses (sound, volume, music, theme, phones, the full version)."""
-
-    @property
-    def sounds(self) -> SoundPlayer:
-        """The sound effects player."""
-        ...
 
     @property
     def music(self) -> MusicPlayer:
@@ -300,8 +300,8 @@ class QuestsHost(HasBook, Coloured, Feedback, QuestVisits, Protocol):
     """What the Side Quests panel uses."""
 
 
-class ArcadeHost(HasBook, Coloured, Feedback, Protocol):
-    """What a game's page uses."""
+class ArcadeHost(HasBook, Coloured, Feedback, Sounded, Protocol):
+    """What a game's page uses (a prize box opening plays its sound)."""
 
     def close_game(self) -> None:
         """Go back from a game to the Town Square's panels."""
@@ -315,6 +315,7 @@ class PanelsHost(
     HasBook,
     Coloured,
     Feedback,
+    Sounded,
     TaskMenus,
     Holds,
     NewTasks,
@@ -333,13 +334,8 @@ class PagesHost(ArcadeHost, RoutineHost, CalendarPageHost, QuestPageHost, Protoc
     """What the pages shown in the panels' place use between them."""
 
 
-class CompletionHost(HasBook, Coloured, Feedback, Protocol):
+class CompletionHost(HasBook, Coloured, Feedback, Sounded, Protocol):
     """What completing a held task uses (it logs it, then shows the reward)."""
-
-    @property
-    def sounds(self) -> SoundPlayer:
-        """The sound effects player."""
-        ...
 
     def refresh(self, *, animate: bool = True) -> None:
         """Redraw everything that depends on logged tasks and XP."""

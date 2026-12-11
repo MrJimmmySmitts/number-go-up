@@ -116,6 +116,12 @@ class Outcome:
     new_records: list[str]
     rarity: Rarity | None = None
     task: Task | None = None
+    critical: bool = False
+    """Whether the task was a critical, paying double coin."""
+    first_today: bool = False
+    """Whether it was the first task done today."""
+    board_cleared: bool = False
+    """Whether it finished every task on Daily tasks for today."""
 
     @property
     def celebrated(self) -> bool:
@@ -123,5 +129,7 @@ class Outcome:
         return bool(
             self.character_level_up
             or self.new_records
+            or self.critical
+            or self.board_cleared
             or self.rarity in (Rarity.EPIC, Rarity.LEGENDARY)
         )

@@ -2,9 +2,11 @@
 
 A :class:`~numbergoup.sound.SoundPlayer` picks the WAV for each effect, as on
 the desktop; :class:`FletOutput` plays it. Flet registers an ``Audio`` with the
-page only when it's made while Flet is handling that page (as in ``main``), so
-every effect gets its ``Audio`` up front, when the app starts. That also means a
-charge-up starts the moment a task is pressed. The volume is the ``Audio``'s own,
+page only when it's made while Flet is handling that page (as in ``main``, or a
+tap's handler), so every effect made ahead gets its ``Audio`` up front, when the
+app starts, and a charge-up starts the moment a task is pressed. A completion's
+sound is made when it's first played, in the tap that finished the task, and gets
+its ``Audio`` then. The volume is the ``Audio``'s own,
 so the player always asks for the full-volume files.
 """
 
@@ -39,6 +41,11 @@ class FletOutput:
         """Play the loaded sound from ``path``, stopping anything already playing."""
         self.stop()
         audio = self._audio.get(path)
+        if audio is None:
+            # A completion's sound is made the first time it's played, after the
+            # page loaded the others: load it now.
+            with contextlib.suppress(OSError):
+                audio = self._audio[path] = fta.Audio(src=path.read_bytes())
         if audio is None:
             return
         self._playing = audio

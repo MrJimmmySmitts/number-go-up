@@ -245,6 +245,7 @@ class MiniTasks(QScrollArea):
     def new_set(self) -> None:
         """Deal a new set of today's challenges."""
         if self.host.call(self._book.challenges.reroll) is not None:
+            self.host.sounds.play("dice")
             self._say("A new set of challenges.")
 
     def not_yet(self, duty: WeekDuty) -> None:

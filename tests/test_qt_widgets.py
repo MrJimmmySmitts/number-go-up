@@ -162,6 +162,41 @@ class RewardTests(WidgetTestCase):
         self.assertFalse(any("STR" in text for text in texts), "no stats")
         self.assertLessEqual(chips.x() + chips.width(), self.parent.width(), "kept inside")
 
+    def test_a_critical_a_combo_and_the_first_of_the_day_show_on_the_chips(self) -> None:
+        from numbergoup.ui_qt.rewards import COMBO_SHOWN, float_awards
+
+        earned = outcome(coin=2, critical=True, first_today=True)
+        chips = float_awards(self.parent, QPoint(10, 300), earned, DEFAULT_THEME, COMBO_SHOWN)
+        texts = [label.text() for label in chips.findChildren(QLabel)]
+        self.assertIn(f"+{coin_text(2)}  ×2", texts)
+        self.assertIn(f"combo ×{COMBO_SHOWN}", texts)
+        self.assertIn("first of the day", texts)
+        short = float_awards(self.parent, QPoint(10, 300), outcome(), DEFAULT_THEME, 2)
+        self.assertFalse(any("combo" in label.text() for label in short.findChildren(QLabel)))
+
+    def test_a_critical_and_a_cleared_board_are_celebrated(self) -> None:
+        from numbergoup.ui_qt.rewards import celebration
+
+        found = celebration(outcome(coin=2, critical=True, board_cleared=True), DEFAULT_THEME)
+        assert found is not None
+        headings, lines, _fill = found
+        self.assertEqual(headings, ["BOARD CLEARED", "CRITICAL"])
+        self.assertIn(f"Double coin: {coin_text(2)}", lines)
+
+    def test_the_flash_shows_only_at_full_animations(self) -> None:
+        from numbergoup.motion import Motion
+        from numbergoup.ui_qt import motion
+        from numbergoup.ui_qt.rewards import flash
+
+        before = motion.level()
+        self.addCleanup(motion.set_level, before)
+        motion.set_level(Motion.FULL)
+        veil = flash(self.parent, DEFAULT_THEME.primary)
+        assert veil is not None
+        self.assertEqual(veil.geometry(), self.parent.rect())
+        motion.set_level(Motion.REDUCED)
+        self.assertIsNone(flash(self.parent, DEFAULT_THEME.primary))
+
 
 class PageDotsTests(WidgetTestCase):
     def test_dots_for_a_few_pages_a_count_for_many(self) -> None:

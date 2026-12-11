@@ -91,7 +91,7 @@ class TaskActions:
     def undo_task(self, task_id: int) -> None:
         """Take back today's completion of a task (and its XP); it returns to its list."""
         if self.call(self.book.tasks.undo_log, task_id) is not None:
-            self.sounds.play("undo")
+            self.sounds.undo()
             self.say("Undone; its XP was taken back.")
 
     def new_task(self, title: str = "", category: Category | None = None) -> NewTaskDialog:

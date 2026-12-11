@@ -92,4 +92,5 @@ class ChallengeStrip(QFrame):
 
     def _reroll(self) -> None:
         if self.host.call(self.book.challenges.reroll) is not None:
+            self.host.sounds.play("dice")
             self.host.say("A new set of challenges has been dealt.")

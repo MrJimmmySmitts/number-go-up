@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, QTimer
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QGraphicsOpacityEffect,
+    QHBoxLayout,
+    QLabel,
+    QVBoxLayout,
+    QWidget,
+)
 from sketchkit.palette import Palette, mix
 
 from numbergoup.design import SMALLEST_TEXT, SPACE_M, SPACE_XL, SPACE_XS
@@ -17,6 +24,10 @@ from numbergoup.ui_qt.widgets.pill import Pill
 from numbergoup.ui_qt.widgets.sparks import BIG, SMALL, burst
 from numbergoup.wording.coin import coin_text
 
+COMBO_SHOWN = 3
+"""The shortest combo whose length floats up with the reward."""
+FLASH_MS = 360
+FLASH_OPACITY = 0.22
 FLOAT_MS = 800
 FLOAT_RISE = 36
 TOAST_MS = 3200
@@ -34,6 +45,12 @@ def celebration(outcome: Outcome, palette: Palette) -> tuple[list[str], list[str
     if outcome.new_records:
         headings.append("NEW RECORD")
         lines += outcome.new_records
+    if outcome.board_cleared:
+        headings.append("BOARD CLEARED")
+        lines.append("Every task on the board is done. The tavern raises a mug.")
+    if outcome.critical:
+        headings.append("CRITICAL")
+        lines.append(f"Double coin: {coin_text(outcome.coin)}")
     fill = palette.primary
     if outcome.rarity in (Rarity.EPIC, Rarity.LEGENDARY) and outcome.task is not None:
         fill = rarity_colour(outcome.rarity, palette)
@@ -44,8 +61,13 @@ def celebration(outcome: Outcome, palette: Palette) -> tuple[list[str], list[str
     return headings, lines, fill
 
 
-def float_awards(parent: QWidget, origin: QPoint, outcome: Outcome, palette: Palette) -> QWidget:
+def float_awards(
+    parent: QWidget, origin: QPoint, outcome: Outcome, palette: Palette, combo: int = 0
+) -> QWidget:
     """Show the XP and coin earned rising from ``origin`` (in ``parent``'s coordinates).
+
+    A critical's coin says so, the first task of the day is welcomed, and a combo of
+    :data:`COMBO_SHOWN` or more tasks shows its length.
 
     Below Full Animations they don't rise: they show where the task was for the same
     time, then go.
@@ -58,7 +80,12 @@ def float_awards(parent: QWidget, origin: QPoint, outcome: Outcome, palette: Pal
     if outcome.xp:
         row.addWidget(Pill(f"+{outcome.xp} XP", palette.on_primary, palette.primary))
     if outcome.coin:
-        row.addWidget(Pill(f"+{coin_text(outcome.coin)}", palette.on_primary, palette.amber))
+        coin = f"+{coin_text(outcome.coin)}" + ("  ×2" if outcome.critical else "")
+        row.addWidget(Pill(coin, palette.on_primary, palette.amber))
+    if combo >= COMBO_SHOWN:
+        row.addWidget(Pill(f"combo ×{combo}", palette.primary, tint(palette.primary, palette)))
+    if outcome.first_today:
+        row.addWidget(Pill("first of the day", palette.primary, tint(palette.primary, palette)))
     if outcome.bonus_percent:
         row.addWidget(
             Pill(f"streak +{outcome.bonus_percent}%", palette.amber, tint(palette.amber, palette))
@@ -124,6 +151,31 @@ def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | 
     return toast
 
 
+def flash(parent: QWidget, colour: str) -> QWidget | None:
+    """Wash ``parent`` briefly in ``colour``, fading out: an Epic or bigger moment.
+
+    Only at Full Animations: a flash is movement, so Reduced and Off show none.
+    """
+    if not moves(motion.level()):
+        return None
+    veil = QFrame(parent)
+    veil.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+    veil.setStyleSheet(f"background: {colour}; border: none;")
+    veil.setGeometry(parent.rect())
+    fade = QGraphicsOpacityEffect(veil)
+    veil.setGraphicsEffect(fade)
+    veil.show()
+    veil.raise_()
+    animation = QPropertyAnimation(fade, b"opacity", veil)  # owned by the veil: gone with it
+    animation.setDuration(FLASH_MS)
+    animation.setStartValue(FLASH_OPACITY)
+    animation.setEndValue(0.0)
+    animation.setEasingCurve(QEasingCurve.Type.OutQuad)
+    animation.finished.connect(veil.deleteLater)
+    animation.start()
+    return veil
+
+
 def reward(
     parent: QWidget,
     origin: QPoint,
@@ -136,16 +188,21 @@ def reward(
 ) -> None:
     """Play the reward sound, burst sparks and float the XP up, and celebrate anything big.
 
-    The sparks and chips start at ``origin``. Sparks are the task's rarity colour, a
-    bigger burst for a level-up or when ``big`` (a stage or quest finished). The
+    The sound climbs the combo (:meth:`~numbergoup.sound.SoundPlayer.reward`). The
+    sparks and chips start at ``origin``. Sparks are the task's rarity colour, a
+    bigger burst for a level-up, a critical, a cleared board or when ``big`` (a stage
+    or quest finished), and an Epic or Legendary task or a cleared board flashes. The
     celebration waits ``celebrate_after_ms`` (so it doesn't cover the chips at once).
     """
-    sounds.play("level_up" if outcome.celebrated else "complete")
+    combo = sounds.reward(outcome)
     colour = palette.primary
     if outcome.task is not None and outcome.rarity is not None:
         colour = rarity_colour(outcome.rarity, palette)
-    burst(parent, origin, colour, BIG if big or outcome.character_level_up else SMALL)
-    float_awards(parent, origin, outcome, palette)
+    large = big or outcome.character_level_up or outcome.board_cleared or outcome.critical
+    burst(parent, origin, colour, BIG if large else SMALL)
+    if outcome.rarity in (Rarity.EPIC, Rarity.LEGENDARY) or outcome.board_cleared:
+        flash(parent, colour)
+    float_awards(parent, origin, outcome, palette, combo)
     if not outcome.celebrated:
         return
     if celebrate_after_ms:

@@ -103,6 +103,7 @@ class PrizesPopup:
         """Open a box, and say what it held."""
         opened: list[Any] = []
         if self.host.attempt(lambda: opened.append(self.host.companion.open_box(self.cabinet))):
+            self.host.sounds.play("prize_box")
             self.held.value = opened_text(opened[0])
         self.refresh()
 

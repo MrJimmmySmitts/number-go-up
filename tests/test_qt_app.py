@@ -140,9 +140,9 @@ class QtMainWindowTests(unittest.TestCase):
         def fails() -> None:
             raise OSError("disk full")
 
-        with mock.patch("numbergoup.ui_qt.main_window.status.QApplication.beep") as beep:
+        with mock.patch.object(self.window.sounds, "play") as play:
             self.assertIsNone(self.window.call(fails))
-        beep.assert_called_once()
+        play.assert_called_once_with("refused")
         self.assertIn("Couldn't save that: disk full", self.labels())
 
     def test_a_failed_completion_puts_the_card_back(self) -> None:
