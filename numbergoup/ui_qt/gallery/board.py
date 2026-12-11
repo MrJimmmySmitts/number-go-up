@@ -86,9 +86,13 @@ class GalleryBoard(QFrame):
         top.addStretch(1)
         if kind == self.DAILY:
             add = self._button("＋ New", self._new_task, "secondary")
+            add.setToolTip("Add a task of your own")
             set_kind(add, size="small")
             top.addWidget(add)
             self.more = self._button("⟲ Start fresh", self._more_menu, "secondary")
+            self.more.setToolTip(
+                "Clear every task and start again with the survey (it asks first)"
+            )
             set_kind(self.more, size="small")
             top.addWidget(self.more)
         self._filters: QWidget | None = None
@@ -117,6 +121,7 @@ class GalleryBoard(QFrame):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(SPACE_S)
         search = QLineEdit()
+        search.setToolTip("Search every task, daily or not; Enter searches at once")
         search.setPlaceholderText(f"Search {self.book.tasks.catalogue_size()} tasks…")
         search.setClearButtonEnabled(True)
         search.textEdited.connect(lambda _text: self._search_timer.start())
@@ -124,8 +129,10 @@ class GalleryBoard(QFrame):
         row.addWidget(search, 1)
         self._search = search
         self._category_button = self._button("", self._choose_category, "picker")
+        self._category_button.setToolTip("Show one category's tasks")
         row.addWidget(self._category_button)
         self._rarity_button = self._button("", self._choose_rarity, "picker")
+        self._rarity_button.setToolTip("Show one rarity's tasks")
         row.addWidget(self._rarity_button)
         self._paint_filters()
         return row

@@ -93,6 +93,7 @@ class CardGrid(QWidget):
 
     def _arrow(self, text: str, direction: int) -> QPushButton:
         arrow = QPushButton(text)
+        arrow.setToolTip("The page before" if direction < 0 else "The page after")
         arrow.setObjectName("gridArrow")
         arrow.setCursor(Qt.CursorShape.PointingHandCursor)
         arrow.clicked.connect(lambda _checked=False: self.step(direction))

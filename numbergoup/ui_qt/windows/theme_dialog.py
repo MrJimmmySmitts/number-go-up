@@ -177,6 +177,7 @@ class ThemeDialog(QDialog):
         row = self._row(column, "Background")
         for option in Background:
             swatch = ThemeSwatch(option.label, theme(option, highlight), chrome=palette)
+            swatch.setToolTip(f"{option.label}: click to try it")
             swatch.setChecked(option is background)
             swatch.clicked.connect(lambda _checked=False, o=option: self.choose(background=o))
             self.backgrounds[option] = swatch
@@ -187,6 +188,7 @@ class ThemeDialog(QDialog):
         row = self._row(column, "Highlight")
         for shade in Highlight:
             swatch = ThemeSwatch(shade.label, theme(background, shade), chrome=palette)
+            swatch.setToolTip(f"{shade.label}: click to try it")
             swatch.setChecked(shade is highlight)
             swatch.clicked.connect(lambda _checked=False, s=shade: self.choose(highlight=s))
             self.highlights[shade] = swatch
@@ -196,6 +198,7 @@ class ThemeDialog(QDialog):
         close_row = QHBoxLayout()
         close_row.addStretch(1)
         close = QPushButton("Done")
+        close.setToolTip("Keep this theme")
         set_kind(close, kind="primary")
         close.setDefault(True)
         close.clicked.connect(lambda _checked=False: self.accept())

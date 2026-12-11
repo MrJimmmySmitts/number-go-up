@@ -27,6 +27,11 @@ if TYPE_CHECKING:
 VIEW_NAMES = dict(zip(BOARD_VIEWS, ("Daily", "Weekly", "Challenges"), strict=True))
 """Each view's key, and the name its switch shows."""
 DEFAULT_VIEW = "daily"
+VIEW_TIPS = {
+    "daily": "Today's daily tasks",
+    "duties": "This week's duties, each on its day",
+    "challenges": "Today's challenges: a fresh set to try",
+}
 View = GalleryBoard | ChallengeStrip
 
 
@@ -59,6 +64,7 @@ class ViewSwitch(QWidget):
         self.buttons: dict[str, QPushButton] = {}
         for key, label in VIEW_NAMES.items():
             button = QPushButton(label)
+            button.setToolTip(VIEW_TIPS[key])
             button.setCheckable(True)
             set_kind(button, kind="choice", size="small")
             button.clicked.connect(functools.partial(self._clicked, key))

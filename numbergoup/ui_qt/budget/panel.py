@@ -74,8 +74,12 @@ class BudgetPanel(QFrame):
         self.goals = GoalsView(host)
         self.money = MoneyView(host)
         self.new_goal_button = self._button("New goal", "primary")
+        self.new_goal_button.setToolTip(
+            "Set a savings goal, with a day to reach it by if you like"
+        )
         self.new_goal_button.clicked.connect(lambda _checked=False: self.goals.new_goal())
         self.switch_button = self._button("", "secondary")
+        self.switch_button.setToolTip("Switch between your goals and the month's money")
         self.switch_button.clicked.connect(lambda _checked=False: self.toggle())
         top.addWidget(self.new_goal_button)
         top.addWidget(self.switch_button)

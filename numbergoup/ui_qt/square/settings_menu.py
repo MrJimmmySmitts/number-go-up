@@ -1,4 +1,7 @@
-"""The title bar's Settings button: sound, light or dark, a phone, the full version, About."""
+"""The title bar's Settings button.
+
+Sound, animations, tooltips, the theme, a phone, the full version, About.
+"""
 
 from __future__ import annotations
 
@@ -23,6 +26,7 @@ from numbergoup.domain.constants import APP_NAME
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, clamp_volume
 from numbergoup.ui_qt.square.motion_menu import MotionMenu
 from numbergoup.ui_qt.square.music_controls import MusicControls
+from numbergoup.ui_qt.square.tips_menu import TipsMenu
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
@@ -68,6 +72,7 @@ class SettingsButton(QPushButton):
         menu.addAction(slider)
         self.music = MusicControls(host, menu)
         self.motion = MotionMenu(host, menu)
+        self.tips = TipsMenu(host, menu)
         menu.addSeparator()
 
         self.theme_window_action = menu.addAction("🎨  Theme…")

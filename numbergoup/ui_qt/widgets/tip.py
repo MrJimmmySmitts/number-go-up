@@ -8,7 +8,9 @@ coloured title, then what it is, what it does and a line of flavour.
 Qt shows a widget's tooltip with that widget's own stylesheet, so a pill's colours (or
 a label's) would colour its tooltip too. :class:`ThemedTips` shows every tooltip for the
 nearest page or window with the app's stylesheet instead (which has the themed tooltip),
-while still hiding it when the pointer leaves the widget.
+while still hiding it when the pointer leaves the widget. It also keeps to the Tooltips
+setting (:mod:`numbergoup.ui_qt.tips`): none at Off, no flavour at Useful only, and at
+Full a card of flavour for an element with no tooltip of its own.
 """
 
 from __future__ import annotations
@@ -24,7 +26,9 @@ from numbergoup.design import TITLE_SMALL, roles
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.palette import rarity_colour, stat_colour
+from numbergoup.ui_qt import tips
 from numbergoup.wording.item_cards import ItemCard
+from numbergoup.wording.tips import TipLevel
 
 
 def item(palette: Palette, card: ItemCard) -> str:
@@ -71,18 +75,30 @@ class ThemedTips(QObject):
             event.type() != QEvent.Type.ToolTip
             or not isinstance(event, QHelpEvent)
             or not isinstance(watched, QWidget)
-            or not watched.toolTip()
         ):
+            return False
+        chosen = tips.level()
+        if chosen is TipLevel.OFF:
+            QToolTip.hideText()
+            return True
+        text = watched.toolTip()
+        colours = tips.palette()
+        if not text and chosen is TipLevel.FULL and colours is not None:
+            card = tips.fallback(watched)
+            text = item(colours, card) if card is not None else ""
+        if chosen is TipLevel.USEFUL:
+            text = tips.without_flavour(text)
+        if not text:
             return False
         host = themed(watched)
         area = QRect(watched.mapTo(host, QPoint(0, 0)), watched.size())
-        if QToolTip.isVisible() and QToolTip.text() != watched.toolTip():
+        if QToolTip.isVisible() and QToolTip.text() != text:
             # Qt reuses a showing tooltip for the next and loses its padding then. Its own
             # hiding waits, so hide it now: Qt then makes the next one afresh, in the theme.
             for label in QApplication.topLevelWidgets():
                 if label.objectName() == "qtooltip_label" and label.isVisible():
                     label.hide()
-        QToolTip.showText(event.globalPos(), watched.toolTip(), host, area)
+        QToolTip.showText(event.globalPos(), text, host, area)
         return True
 
 

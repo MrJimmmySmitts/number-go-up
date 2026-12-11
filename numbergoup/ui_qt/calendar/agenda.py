@@ -108,6 +108,7 @@ class DayAgenda(QScrollArea):
         adding = QHBoxLayout()
         adding.setSpacing(SPACE_S)
         self.time_field = QLineEdit()
+        self.time_field.setToolTip("When, such as 9am (optional)")
         self.time_field.setPlaceholderText("Time")
         self.time_field.setToolTip(
             card(
@@ -120,6 +121,7 @@ class DayAgenda(QScrollArea):
         self.time_field.setMaxLength(8)
         self.time_field.setFixedWidth(64)
         self.title_field = QLineEdit()
+        self.title_field.setToolTip("Type an event and press Enter to add it to this day")
         self.title_field.setPlaceholderText("Add an event…")
         self.title_field.setMaxLength(MAX_TITLE_LENGTH)
         for field in (self.time_field, self.title_field):

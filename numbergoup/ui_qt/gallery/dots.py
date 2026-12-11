@@ -46,6 +46,7 @@ class PageDots(QWidget):
             dot.deleteLater()
         while len(self.dots) < wanted:
             dot = QPushButton("")
+            dot.setToolTip("Go to this page")
             dot.setObjectName("pageDot")
             dot.setFixedSize(DOT_SIZE, DOT_SIZE)
             dot.setCursor(Qt.CursorShape.PointingHandCursor)

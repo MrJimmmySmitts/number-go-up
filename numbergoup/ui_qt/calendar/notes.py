@@ -71,6 +71,7 @@ class DayNotes(QWidget):
         self._rows.setSpacing(4)
         box.addLayout(self._rows)
         self.field = QLineEdit()
+        self.field.setToolTip("Type a note for this day and press Enter")
         self.field.setPlaceholderText("Write a note…")
         self.field.setMaxLength(MAX_DAY_NOTE_LENGTH)
         self.field.returnPressed.connect(self.add)

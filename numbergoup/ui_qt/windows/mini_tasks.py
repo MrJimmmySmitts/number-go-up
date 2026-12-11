@@ -76,6 +76,7 @@ class MiniTasks(QScrollArea):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.viewport().setAutoFillBackground(False)
         self.quick_add = QLineEdit()
+        self.quick_add.setToolTip("Type a task and press Enter to add it")
         self.quick_add.setPlaceholderText(f"＋  {ADD_TASK}")
         self.quick_add.returnPressed.connect(self.add)
         self.refresh()

@@ -66,10 +66,13 @@ class GrowthStrip(QFrame):
         self.free = QLabel("")
         self.free.setObjectName("budgetLeft")
         self.send_button = QPushButton("Send to goal ▾")
+        self.send_button.setToolTip("Put what's free to grow this month towards a goal")
         set_kind(self.send_button, kind="primary", size="small")
         self.send_button.clicked.connect(lambda _checked=False: send())
         self.income_button = QPushButton("+ Income")
+        self.income_button.setToolTip("Note money that came in")
         self.expense_button = QPushButton("+ Expense")
+        self.expense_button.setToolTip("Note money that went out")
         for button, flow in (
             (self.income_button, Flow.INCOME),
             (self.expense_button, Flow.SPENDING),

@@ -109,6 +109,7 @@ class ForgeDialog(QDialog):
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         cancel = QPushButton("Cancel")
+        cancel.setToolTip("Close without forging")
         set_kind(cancel, kind="secondary")
         cancel.clicked.connect(lambda _checked=False: self.reject())
         self.forge_button = QPushButton("⚒ Forge it")

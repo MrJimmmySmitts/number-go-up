@@ -180,6 +180,7 @@ class MiniWindow(QWidget):
         self.coin.setStyleSheet(f"font-weight: 600; color: {palette.amber};")
         row.addWidget(self.coin)
         self.full = QPushButton(FULL_VIEW)
+        self.full.setToolTip("Back to the full Town Square")
         set_kind(self.full, kind="primary", size="small")
         self.full.clicked.connect(lambda _checked=False: self.host.close_mini())
         row.addWidget(self.full)

@@ -49,6 +49,7 @@ class ChallengeStrip(QFrame):
         top.addWidget(self._subtitle)
         top.addStretch(1)
         reroll = QPushButton("⟳ New set")
+        reroll.setToolTip("Roll for a new set of challenges")
         set_kind(reroll, kind="secondary", size="small")
         reroll.clicked.connect(lambda _checked=False: self._reroll())
         top.addWidget(reroll)

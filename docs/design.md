@@ -161,11 +161,15 @@ Reduced). The rules are in `numbergoup/motion.py`.
 
 ### Tooltips
 
-A tooltip is only where it adds something the screen doesn't show: what a read-only part
-means (the level, XP, streak, each stat, a task, a goal, the month's lines, what's free to
-grow, a quest and its steps, a calendar day, the journal's tier) or a hidden way to use
-something (a right-click, a double-click, a drag, a symbol with no name). A tooltip that
-only repeats a button's label is not allowed: the button has none.
+Every element has a tooltip. Where there's something useful to say, it says it: what a
+read-only part means (the level, XP, streak, each stat, a task, a goal, a quest and its
+steps, a calendar day), what a button, field or picker does or is for, or a hidden way to
+use something (a right-click, a double-click, a drag). Where there's nothing more to say,
+`ThemedTips` gives the element its name and a line of flavour (`wording/tips.py`, picked
+by the element so it never changes). `tests/test_qt_tooltips.py` fails any button, field,
+picker or slider on the Town Square, its pages or its windows without a tooltip of its own
+(or of the card it sits in). The Tooltips setting (Full, Useful only, Off) is read as each
+tooltip shows: Useful only takes out the flavour line.
 Each is an item card, like an RPG item's description (`wording/item_cards.py` says what
 it holds; `ui_qt/widgets/tip.py`'s `item` and `card` draw it), in this order:
 

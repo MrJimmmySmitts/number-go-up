@@ -45,7 +45,7 @@ from numbergoup.palette import (
 )
 from numbergoup.service.book import Book
 from numbergoup.sound import MAX_VOLUME, SoundPlayer
-from numbergoup.ui_qt import motion
+from numbergoup.ui_qt import motion, tips
 from numbergoup.ui_qt.hold import HoldController
 from numbergoup.ui_qt.licence.dialog import LicenceDialog
 from numbergoup.ui_qt.main_window.days import DayWatch, JournalTierWatch
@@ -172,7 +172,9 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
     def _build(self) -> None:
         """(Re)build everything in the current palette, at the stored Animations level."""
         motion.set_level(stored_level(self._book))
+        tips.set_level(tips.stored_level(self._book))
         palette = self.colours
+        tips.set_palette(palette)
         page, column = styled_page(palette)
         self.title_bar = TitleBar(self)
         column.addWidget(self.title_bar)

@@ -72,6 +72,7 @@ class TomeDialog(QDialog):
         scroll.setWidget(rows)
         box.addWidget(scroll, 1)
         close = QPushButton("Close")
+        close.setToolTip("Close the Tome")
         set_kind(close, kind="secondary")
         close.clicked.connect(lambda _checked=False: self.reject())
         box.addWidget(close, 0, Qt.AlignmentFlag.AlignRight)
