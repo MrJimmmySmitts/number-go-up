@@ -122,6 +122,8 @@ class Outcome:
     """Whether it was the first task done today."""
     board_cleared: bool = False
     """Whether it finished every task on Daily tasks for today."""
+    quest_milestone: str | None = None
+    """What a ticked quest step finished: ``"quest"``, ``"stage"`` or ``"checkpoint"``."""
 
     @property
     def celebrated(self) -> bool:

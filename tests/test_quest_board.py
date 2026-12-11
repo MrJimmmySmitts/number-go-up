@@ -32,6 +32,7 @@ from numbergoup.domain.quest_board import (
     quest_xp,
 )
 from numbergoup.domain.quest_file import MAX_FILE_BYTES, QuestFileError, read_quest_text
+from numbergoup.domain.quest_stages import StageSetting
 from numbergoup.service.book import Book
 from numbergoup.service.hub import TOPIC_QUESTS, TOPIC_TASKS
 from numbergoup.storage.database import Database
@@ -237,7 +238,7 @@ class QuestSyncTests(unittest.TestCase):
 
     def quest(self, **data: object) -> Change:
         good: dict[str, object] = {
-            "title": "Launch", "summary": "",
+            "title": "Launch", "summary": "", "stages": "{}",
             "created_at": "2026-12-10T08:00:00", "updated_at": "2026-12-10T08:00:00",
         }  # fmt: skip
         good.update(data)
@@ -246,7 +247,7 @@ class QuestSyncTests(unittest.TestCase):
     def step(self, **data: object) -> Change:
         good: dict[str, object] = {
             "quest": "q" * 32, "stage": "", "position": 1.0, "title": "Do it",
-            "details": "", "done": "",
+            "details": "", "done": "", "gate": 0, "notes": "",
             "created_at": "2026-12-10T08:00:00", "updated_at": "2026-12-10T08:00:00",
         }  # fmt: skip
         good.update(data)
@@ -261,6 +262,9 @@ class QuestSyncTests(unittest.TestCase):
             self.step(title="t" * 201), self.step(details="d" * 1001),
             self.step(done="yesterday"), self.step(done="2026-13-01"),
             self.step(done="'; DROP TABLE quest_steps; --"), self.step(done={"day": 1}),
+            self.quest(stages="s" * 20001), self.quest(stages=None), self.quest(stages=["x"]),
+            self.step(gate=2), self.step(gate="yes"), self.step(gate=None),
+            self.step(notes="n" * 2001), self.step(notes=None),
         ]  # fmt: skip
         for change in hostile:
             result = self.phone.merge([change])
@@ -268,6 +272,21 @@ class QuestSyncTests(unittest.TestCase):
         self.assertEqual(self.phone.merge([self.quest(), self.step(done="2026-12-09")]).applied, 2)
         (state,) = self.phone.quest_board.board()
         self.assertEqual((state.quest.title, state.done), ("Launch", 1))
+
+    def test_stage_settings_that_arent_right_are_left_out_not_trusted(self) -> None:
+        texts = ("not json", "[1, 2]", '{"": 5}', '{"x": {"due": "bad", "track": "No Way!"}}',
+                 '{"x": {"due": "2027-01-15", "track": "cart"}, "y": []}')  # fmt: skip
+        for count, text in enumerate(texts):
+            change = self.quest(stages=text)
+            later = f"18000000000{count:02d}-0000-00000000000000ff"
+            self.assertEqual(
+                self.phone.merge([Change(change.kind, change.uid, later, change.data)]).applied, 1
+            )
+        self.phone.merge([self.step()])
+        (state,) = self.phone.quest_board.board()
+        self.assertEqual(
+            dict(state.quest.settings), {"x": StageSetting(date(2027, 1, 15), "cart")}
+        )
 
     def test_steps_whose_quest_is_gone_are_left_out(self) -> None:
         self.assertEqual(self.phone.merge([self.step(quest="z" * 32)]).applied, 1)

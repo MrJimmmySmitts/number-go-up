@@ -1,4 +1,8 @@
-"""The Quest Board tab's pop-up forms: a quest (title, what it's for) and a step."""
+"""The Quest Board tab's pop-up forms: a quest, a step, and a stage's settings.
+
+A quest has a title and what it's for; a step its words, whether it's a
+checkpoint, and your notes on it; a stage a day to reach it by and a track.
+"""
 
 from __future__ import annotations
 
@@ -7,14 +11,17 @@ from collections.abc import Callable
 import flet as ft
 
 from numbergoup.domain.quest_board import (
+    MAX_NOTES,
     MAX_QUEST_TITLE,
     MAX_STAGE,
     MAX_STEP_TITLE,
     MAX_SUMMARY,
     QuestState,
+    Stage,
     Step,
 )
-from numbergoup.ui_mobile.views.forms import Form, field, name_chips
+from numbergoup.domain.quest_stages import MAX_TRACK
+from numbergoup.ui_mobile.views.forms import DayButton, Form, field, name_chips
 from numbergoup.ui_mobile.views.host import ScreenHost
 
 
@@ -99,7 +106,22 @@ class StepForm:
             min_lines=2,
             capitalization=ft.TextCapitalization.SENTENCES,
         )
-        fields: list[ft.Control] = [self.title, self.details]
+        self.gate = ft.Checkbox(
+            label="A checkpoint: later stages wait until it's done",
+            value=step.gate if step else False,
+        )
+        self.notes = ft.TextField(
+            label="Your notes",
+            value=step.notes if step else "",
+            dense=True,
+            multiline=True,
+            min_lines=2,
+            max_length=MAX_NOTES,
+            capitalization=ft.TextCapitalization.SENTENCES,
+        )
+        fields: list[ft.Control] = [self.title, self.details, self.gate]
+        if step is not None:
+            fields.append(self.notes)
         if step is None:
             fields = [self.stage, name_chips(stages, self.stage, host.page), *fields]
         self.form = Form(
@@ -119,12 +141,47 @@ class StepForm:
         """Add the step, or change it."""
         companion = self.host.companion
         title, details = self.title.value or "", self.details.value or ""
+        gate = bool(self.gate.value)
         if self.step is None:
-            companion.add_step(self.state.quest.id, title, details, self.stage.value or "")
-        else:
-            companion.change_step(self.step.id, title, details)
+            companion.add_step(self.state.quest.id, title, details, self.stage.value or "", gate)
+            return
+        companion.change_step(self.step.id, title, details, gate)
+        notes = self.notes.value or ""
+        if notes != self.step.notes:
+            companion.set_step_notes(self.step.id, notes)
 
     def delete(self) -> None:
         """Delete the step."""
         assert self.step is not None
         self.host.companion.delete_step(self.step.id)
+
+
+class StageForm:
+    """Set the day ``stage`` is to be reached by, and the track it's on."""
+
+    def __init__(
+        self, host: ScreenHost, state: QuestState, stage: Stage, done: Callable[[], None]
+    ) -> None:
+        """Build the form, filled in from ``stage``'s settings."""
+        self.host = host
+        self.state = state
+        self.stage = stage
+        self.day = DayButton(host, stage.due, optional=True)
+        self.track = _limited("Track (optional), such as cart or it", stage.track, MAX_TRACK)
+        self.form = Form(
+            host,
+            stage.name or "The stage",
+            [ft.Text("Reach it by"), self.day.control, self.track],
+            self.save,
+            done=done,
+        )
+
+    def show(self) -> None:
+        """Pop it up."""
+        self.form.show()
+
+    def save(self) -> None:
+        """Save the stage's day and track."""
+        self.host.companion.set_stage(
+            self.state.quest.id, self.stage.name, self.day.day, self.track.value or ""
+        )

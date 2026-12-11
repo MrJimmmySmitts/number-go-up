@@ -1,4 +1,7 @@
-"""The windows for a quest and a step (Qt): start or change a quest, add or change a step.
+"""The windows for a quest, a step and a stage (Qt).
+
+Start or change a quest; add or change a step (and whether it's a checkpoint, and
+your notes on it); set a stage's day to reach it by and its track.
 
 The service checks what's typed: a refusal is said in the status line, and the
 window stays open with what was typed.
@@ -6,9 +9,11 @@ window stays open with what was typed.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QHBoxLayout,
@@ -21,14 +26,18 @@ from PySide6.QtWidgets import (
 
 from numbergoup.design import SPACE_S, SPACE_XL
 from numbergoup.domain.quest_board import (
+    GATE_BONUS,
     MAX_QUEST_TITLE,
     MAX_STAGE,
     MAX_STEP_TITLE,
     MAX_SUMMARY,
     QuestState,
+    Stage,
     Step,
 )
+from numbergoup.domain.quest_stages import MAX_TRACK
 from numbergoup.ui_qt.style import set_kind, stylesheet
+from numbergoup.ui_qt.widgets.date_picker import DatePicker
 from numbergoup.ui_qt.widgets.tip import card
 
 if TYPE_CHECKING:
@@ -147,18 +156,115 @@ class StepDialog(_Window):
         self.details_field = QPlainTextEdit(step.details if step else "")
         self.details_field.setPlaceholderText("Details (optional): where to look, who to ask")
         self.details_field.setFixedHeight(110)
+        self.details_field.setToolTip(
+            card(host.colours, "Details", details=("What the step needs: links, people, costs",))
+        )
         self.box.addWidget(self.details_field)
+        self.gate_box = QCheckBox("A checkpoint: the stages after it wait until it's done")
+        self.gate_box.setChecked(step.gate if step else False)
+        self.gate_box.setToolTip(
+            card(
+                host.colours,
+                "Checkpoint",
+                kind="A gate",
+                details=("Later stages stay sealed until it's ticked off.",),
+                effects=(f"+{GATE_BONUS} XP more when it's cleared",),
+            )
+        )
+        self.box.addWidget(self.gate_box)
+        self.notes_field = QPlainTextEdit(step.notes if step else "")
+        self.notes_field.setPlaceholderText("Your notes: who you spoke to, quotes, answers…")
+        self.notes_field.setFixedHeight(90)
+        self.notes_field.setToolTip(
+            card(host.colours, "Your notes", details=("Kept with the step; yours alone",))
+        )
+        self.notes_field.setVisible(step is not None)  # a new step has none yet
+        self.box.addWidget(self.notes_field)
         self.finish()
         self.title_field.setFocus()
 
     def save(self) -> None:
         """Add or change the step and close; keep the window open if it can't be saved."""
         title, details = self.title_field.text(), self.details_field.toPlainText()
+        gate = self.gate_box.isChecked()
         board = self.host.book.quest_board
         if self.step is None:
             stage = self.stage_field.currentText()
-            saved = self.host.call(board.add_step, self.state.quest.id, title, details, stage)
+            saved = self.host.call(
+                board.add_step, self.state.quest.id, title, details, stage, gate
+            )
         else:
-            saved = self.host.call(board.change_step, self.step.id, title, details)
+            saved = self.host.call(board.change_step, self.step.id, title, details, gate)
+            if saved is not None and self.notes_field.toPlainText() != self.step.notes:
+                saved = self.host.call(
+                    board.set_notes, self.step.id, self.notes_field.toPlainText()
+                )
+        if saved is not None:
+            self.accept()
+
+
+class StageDialog(_Window):
+    """Set the day a stage is to be reached by, and the track it's on."""
+
+    def __init__(self, host: QuestBoardHost, state: QuestState, stage: Stage) -> None:
+        """Build the window, filled in from ``stage``'s settings."""
+        super().__init__(host, f"Stage: {stage.name}", "Save")
+        self.state = state
+        self.stage = stage
+        self.due: date | None = stage.due
+        when = QHBoxLayout()
+        when.setSpacing(SPACE_S)
+        self.day_button = QPushButton("")
+        set_kind(self.day_button, kind="picker")
+        self.day_button.setToolTip(
+            card(host.colours, "Reach it by", details=("It shows on the Calendar",))
+        )
+        self.day_button.clicked.connect(lambda _checked=False: self.pick_day())
+        self.clear_button = QPushButton("No day")
+        set_kind(self.clear_button, kind="link")
+        self.clear_button.setToolTip(card(host.colours, "No day", hint="Clears the day."))
+        self.clear_button.clicked.connect(lambda _checked=False: self.set_due(None))
+        when.addWidget(self.day_button, 1)
+        when.addWidget(self.clear_button)
+        self.box.addLayout(when)
+        self.track_field = self.line(
+            stage.track, "Track (optional), such as cart or it", MAX_TRACK
+        )
+        self.track_field.setToolTip(
+            card(
+                host.colours,
+                "Track",
+                details=("One word: stages on the same track can be shown on their own",),
+            )
+        )
+        self.finish()
+        self.set_due(self.due)
+
+    def set_due(self, due: date | None) -> None:
+        """Set (or clear, with ``None``) the day to reach the stage by."""
+        self.due = due
+        self.day_button.setText(f"Reach it by {due:%d %B %Y}  ▾" if due else "No day set  ▾")
+        self.clear_button.setVisible(due is not None)
+
+    def pick_day(self) -> None:
+        """Ask for the day on a calendar."""
+        picker = DatePicker(
+            self, self.host.colours, selected=self.due, today=self.host.book.today(),
+            title="REACH IT BY",
+        )  # fmt: skip
+        picked = picker.ask(self.day_button.mapToGlobal(self.day_button.rect().bottomLeft()))
+        if picked is not None:
+            self.set_due(picked)
+
+    def save(self) -> None:
+        """Save the stage's settings and close; keep the window open if they can't be saved."""
+        board = self.host.book.quest_board
+        saved = self.host.call(
+            board.set_stage,
+            self.state.quest.id,
+            self.stage.name,
+            self.due,
+            self.track_field.text(),
+        )
         if saved is not None:
             self.accept()

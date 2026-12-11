@@ -8,6 +8,8 @@ notifies :data:`~numbergoup.service.hub.TOPIC_TASKS`, as the XP changed.
 
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 from numbergoup.domain.errors import UserError
@@ -15,11 +17,14 @@ from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import (
     QuestState,
     clean_details,
+    clean_notes,
     clean_quest_title,
     clean_stage,
     clean_step_title,
     clean_summary,
+    finishing,
     order_quests,
+    sealing,
 )
 from numbergoup.domain.quest_file import (
     MAX_FILE_BYTES,
@@ -30,6 +35,7 @@ from numbergoup.domain.quest_file import (
     read_quest_file,
     write_quest,
 )
+from numbergoup.domain.quest_stages import StageSetting, clean_track
 from numbergoup.service.hub import TOPIC_QUESTS, TOPIC_TASKS, Hub
 from numbergoup.service.progress import ProgressService
 from numbergoup.storage.quest_board import QuestStore
@@ -108,18 +114,42 @@ class QuestBoardService:
             raise UserError("That step no longer exists.")
         return self.quest(quest_id)
 
-    def add_step(self, quest_id: int, title: str, details: str = "", stage: str = "") -> None:
-        """Add a step at the end of ``stage`` (a new stage goes last)."""
+    def add_step(
+        self, quest_id: int, title: str, details: str = "", stage: str = "", gate: bool = False
+    ) -> None:
+        """Add a step at the end of ``stage`` (a new stage goes last), a checkpoint if ``gate``."""
         state = self.quest(quest_id)
         self._store.insert_step(
-            state.quest, clean_stage(stage), clean_step_title(title), clean_details(details)
+            state.quest, clean_stage(stage), clean_step_title(title), clean_details(details), gate
         )
         self._hub.notify(TOPIC_QUESTS)
 
-    def change_step(self, step_id: int, title: str, details: str = "") -> None:
-        """Change what a step says."""
+    def change_step(
+        self, step_id: int, title: str, details: str = "", gate: bool | None = None
+    ) -> None:
+        """Change what a step says, and whether it's a checkpoint (unchanged if ``None``)."""
+        state = self._step_quest(step_id)
+        step = next(step for step in state.steps if step.id == step_id)
+        self._store.update_step(
+            step_id,
+            clean_step_title(title),
+            clean_details(details),
+            step.gate if gate is None else gate,
+        )
+        self._notify_xp(state.xp, self.quest(state.quest.id).xp)
+
+    def set_notes(self, step_id: int, notes: str) -> None:
+        """Keep your own notes on a step."""
         self._step_quest(step_id)
-        self._store.update_step(step_id, clean_step_title(title), clean_details(details))
+        self._store.set_notes(step_id, clean_notes(notes))
+        self._hub.notify(TOPIC_QUESTS)
+
+    def set_stage(self, quest_id: int, stage: str, due: date | None, track: str = "") -> None:
+        """Set the day a quest's ``stage`` is to be reached by, and its track."""
+        state = self.quest(quest_id)
+        if not any(found.name == stage for found in state.stages):
+            raise UserError("That stage no longer exists.")
+        self._store.set_stage(state.quest, stage, StageSetting(due, clean_track(track)))
         self._hub.notify(TOPIC_QUESTS)
 
     def delete_step(self, step_id: int) -> None:
@@ -134,12 +164,16 @@ class QuestBoardService:
         step = next(step for step in state.steps if step.id == step_id)
         if step.done is not None:
             raise UserError("That step is already done.")
+        if (gate := sealing(state, step_id)) is not None:
+            raise UserError(f"Sealed: clear the checkpoint “{gate.title}” first.")
+        finishes = finishing(state, step_id)
         snapshot = self._progress.snapshot()
         self._store.set_done(step_id, self._hub.today())
         earned = self.quest(state.quest.id).xp - state.xp
         outcome = self._progress.outcome(snapshot, earned, 0, None, None)
+        milestone = finishes or ("checkpoint" if step.gate else None)
         self._notify_xp(0, earned)
-        return outcome
+        return replace(outcome, quest_milestone=milestone)
 
     def untick(self, step_id: int) -> None:
         """Put a done step back to do, taking back what it earned."""

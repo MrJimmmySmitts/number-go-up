@@ -3,8 +3,10 @@
 The Quest Board opens it. At the top are the way back, the quest's title, and
 **+ Step**, **Export**, **Change** and **Delete**; below, what it's for and how
 far along it is, then each stage with its steps. Ticking a step earns XP (with a
-bonus for finishing a stage, and more for the whole quest), shown rising from
-it; un-ticking takes it back. Esc returns to the Town Square.
+bonus for a checkpoint, for finishing a stage, and more for the whole quest),
+shown rising from it; un-ticking takes it back. A right-click on a stage's
+heading sets its day and track; when stages have tracks, a picker shows one
+track at a time. Esc returns to the Town Square.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction, QKeyEvent
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -28,30 +31,34 @@ from PySide6.QtWidgets import (
 from numbergoup.design import SPACE_M, SPACE_XL
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.quest_board import (
-    QUEST_BONUS,
+    GATE_BONUS,
     STAGE_BONUS,
     STEP_XP,
     QuestState,
+    Stage,
     Step,
-    finishing,
+    quest_bonus,
 )
-from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StepDialog
+from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StageDialog, StepDialog
 from numbergoup.ui_qt.quest_board.files import export_quest
 from numbergoup.ui_qt.quest_board.step_row import StepRow
 from numbergoup.ui_qt.rewards import reward
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.ui_qt.widgets.tip import card
-from numbergoup.wording.quest_board import NO_STEPS, progress_text, stage_text
+from numbergoup.wording.quest_board import (
+    FINISHED,
+    NO_STEPS,
+    SEALED_HINT,
+    progress_text,
+    stage_text,
+)
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestPageHost
 
 BAR_STEPS = 1000
-FINISHED = {
-    "stage": "Stage complete: its bonus XP is yours.",
-    "quest": "Quest complete! Its bonus XP is yours.",
-}
+ALL_TRACKS = "All tracks"
 
 
 class QuestPage(QWidget):
@@ -83,9 +90,9 @@ class QuestPage(QWidget):
         top.addWidget(self.delete_button)
         outer.addLayout(top)
 
-        card = QFrame()
-        card.setObjectName("card")
-        box = QVBoxLayout(card)
+        panel = QFrame()
+        panel.setObjectName("card")
+        box = QVBoxLayout(panel)
         box.setContentsMargins(SPACE_XL, SPACE_M, SPACE_XL, SPACE_M)
         box.setSpacing(8)
         self.summary = QLabel("")
@@ -101,9 +108,20 @@ class QuestPage(QWidget):
         self.bar.setTextVisible(False)
         self.bar.setRange(0, BAR_STEPS)
         box.addWidget(self.bar)
+        self.track_picker = QComboBox()
+        self.track_picker.setToolTip(
+            card(
+                host.colours,
+                "Tracks",
+                details=("Show the stages on one track, or all of them",),
+                flavour="Two roads, one traveller.",
+            )
+        )
+        self.track_picker.currentTextChanged.connect(lambda _text: self._draw_steps())
+        box.addWidget(self.track_picker, 0, Qt.AlignmentFlag.AlignLeft)
         self.list = RowList()
         box.addWidget(self.list, 1)
-        outer.addWidget(card, 1)
+        outer.addWidget(panel, 1)
 
     @staticmethod
     def _button(text: str, command: object, kind: str) -> QPushButton:
@@ -154,24 +172,60 @@ class QuestPage(QWidget):
             details=(progress_text(state),),
             effects=(
                 f"+{STEP_XP} XP a step",
+                f"+{GATE_BONUS} XP more a checkpoint",
                 f"+{STAGE_BONUS} XP a stage",
-                f"+{QUEST_BONUS} XP for the whole quest",
+                f"+{quest_bonus(state.total)} XP for the whole quest",
             ),
         )
         self.progress.setToolTip(explained)
         self.bar.setToolTip(explained)
+        tracks = sorted({stage.track for stage in state.stages if stage.track})
+        shown = self.track_picker.currentText()
+        self.track_picker.blockSignals(True)
+        self.track_picker.clear()
+        self.track_picker.addItems([ALL_TRACKS, *tracks])
+        self.track_picker.setCurrentText(shown if shown in tracks else ALL_TRACKS)
+        self.track_picker.blockSignals(False)
+        self.track_picker.setVisible(bool(tracks))
+        self._draw_steps()
+
+    def _draw_steps(self) -> None:
+        state = self.state
+        if state is None:
+            return
+        track = self.track_picker.currentText()
         rows: list[QWidget] = []
         for stage in state.stages:
+            if track not in ("", ALL_TRACKS) and stage.track != track:
+                continue
             if stage.name or len(state.stages) > 1:
-                heading = QLabel(stage_text(stage))
-                heading.setObjectName("stageHeading")
-                heading.setTextFormat(Qt.TextFormat.PlainText)
-                rows.append(heading)
+                rows.append(self._heading(state, stage))
             rows += [
-                StepRow(step, self.toggle, self.step_menu, self.host.colours)
+                StepRow(step, self.toggle, self.step_menu, self.host.colours, stage.sealed)
                 for step in stage.steps
             ]
         self.list.show_rows(rows or [faint(NO_STEPS)])
+
+    def _heading(self, state: QuestState, stage: Stage) -> QLabel:
+        heading = QLabel(stage_text(stage))
+        heading.setObjectName("stageHeading")
+        heading.setTextFormat(Qt.TextFormat.PlainText)
+        details = [SEALED_HINT] if stage.sealed else []
+        heading.setToolTip(
+            card(
+                self.host.colours,
+                stage.name or "Steps",
+                kind="A stage",
+                details=tuple(details),
+                effects=(f"+{STAGE_BONUS} XP when every step is done",),
+                hint="Right-click to set the day to reach it by, and its track.",
+            )
+        )
+        heading.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        heading.customContextMenuRequested.connect(
+            lambda _at: StageDialog(self.host, state, stage).exec()
+        )
+        return heading
 
     # ----- steps -----
 
@@ -182,13 +236,15 @@ class QuestPage(QWidget):
             self.host.call(board.untick, row.step.id)
             return
         origin = row.box.mapTo(self, QPoint(row.box.width() + 8, 0))
-        finishes = finishing(self.state, row.step.id) if self.state is not None else None
         outcome = self.host.call(board.tick, row.step.id)
-        if outcome is not None:
-            colours = self.host.colours
-            reward(self, origin, outcome, colours, self.host.sounds, big=finishes is not None)
-            if finishes is not None:
-                self.host.say(FINISHED[finishes], seconds=4)
+        if outcome is None:
+            row.box.setChecked(False)  # refused (a sealed stage, say): leave it unticked
+            return
+        finishes = outcome.quest_milestone
+        colours = self.host.colours
+        reward(self, origin, outcome, colours, self.host.sounds, big=finishes is not None)
+        if finishes is not None:
+            self.host.say(FINISHED[finishes], seconds=4)
 
     def add_step(self) -> None:
         """Open the window for adding a step."""
@@ -202,8 +258,17 @@ class QuestPage(QWidget):
             return
         menu = QMenu(self)
         board = self.host.book.quest_board
+        stage = next(found for found in state.stages if step in found.steps)
+        gate = "Not a checkpoint" if step.gate else "Make it a checkpoint"
         for label, command in (
-            ("Change…", lambda: StepDialog(self.host, state, step).exec()),
+            ("Change, or keep notes…", lambda: StepDialog(self.host, state, step).exec()),
+            (
+                gate,
+                lambda: self.host.call(
+                    board.change_step, step.id, step.title, step.details, not step.gate
+                ),
+            ),
+            ("Stage's day and track…", lambda: StageDialog(self.host, state, stage).exec()),
             ("Delete", lambda: self.host.call(board.delete_step, step.id)),
         ):
             action = QAction(label, menu)

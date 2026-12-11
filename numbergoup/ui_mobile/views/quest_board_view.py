@@ -2,9 +2,12 @@
 
 The tab lists each quest as a card (steps done, a bar, what's next) with **New
 quest**; tapping a card opens it in the tab: what it's for, how far along, then
-each stage's steps with a box to tick. Ticking says what it earned; tapping a
-step's words changes or deletes it. **All quests** goes back. Quest files are
-imported on the computer and reach the phone by syncing.
+each stage's steps with a box to tick. Ticking says what it earned (a step in a
+stage sealed by a checkpoint can't be ticked yet); tapping a step's words
+changes it, its notes, or deletes it, and tapping a stage's heading sets its day
+and track. Web addresses in a step's details open in the browser. **All
+quests** goes back. Quest files are imported on the computer and reach the phone
+by syncing.
 """
 
 from __future__ import annotations
@@ -13,11 +16,15 @@ import flet as ft
 
 from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, SPACE_XS, roles
 from numbergoup.domain.errors import UserError
-from numbergoup.domain.quest_board import QuestState, Step
+from numbergoup.domain.progress import Outcome
+from numbergoup.domain.quest_board import QuestState, Stage, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
-from numbergoup.ui_mobile.views.quest_forms import QuestForm, StepForm
+from numbergoup.ui_mobile.views.quest_forms import QuestForm, StageForm, StepForm
 from numbergoup.wording.quest_board import (
+    CHECKPOINT,
+    FINISHED,
     NO_STEPS,
+    linked,
     next_text,
     progress_text,
     share_text,
@@ -135,15 +142,8 @@ class QuestBoardScreen:
         steps: list[ft.Control] = []
         for stage in state.stages:
             if stage.name or len(state.stages) > 1:
-                steps.append(
-                    ft.Text(
-                        stage_text(stage).upper(),
-                        size=11,
-                        color=colours.muted,
-                        weight=ft.FontWeight.W_700,
-                    )
-                )
-            steps += [self._step(state, step) for step in stage.steps]
+                steps.append(self._heading(state, stage))
+            steps += [self._step(state, step, stage.sealed) for step in stage.steps]
         add = ft.FilledButton(
             "+ Step",
             icon=ft.Icons.ADD,
@@ -151,23 +151,67 @@ class QuestBoardScreen:
         )
         return [*head, *(steps or [ft.Text(NO_STEPS, color=colours.muted)]), add]
 
-    def _step(self, state: QuestState, step: Step) -> ft.Control:
+    def _heading(self, state: QuestState, stage: Stage) -> ft.Control:
+        return ft.Container(
+            ft.Text(
+                stage_text(stage).upper(),
+                size=11,
+                color=self.host.colours.muted,
+                weight=ft.FontWeight.W_700,
+            ),
+            on_click=lambda _e: StageForm(self.host, state, stage, self.refresh).show(),
+            tooltip="Tap to set the day to reach it by, and its track",
+        )
+
+    def _details(self, text: str) -> ft.Control:
+        colours = self.host.colours
+        pieces = linked(text)
+        if all(address is None for _piece, address in pieces):
+            return ft.Text(text, size=12, color=colours.muted)
+        spans = [
+            ft.TextSpan(piece)
+            if address is None
+            else ft.TextSpan(
+                piece,
+                url=address,
+                style=ft.TextStyle(
+                    color=roles(colours).accent_text, decoration=ft.TextDecoration.UNDERLINE
+                ),
+            )
+            for piece, address in pieces
+        ]
+        return ft.Text(spans=spans, size=12, color=colours.muted)
+
+    def _step(self, state: QuestState, step: Step, sealed: bool = False) -> ft.Control:
         colours = self.host.colours
         done = step.done is not None
-        words: list[ft.Control] = [
+        words: list[ft.Control] = []
+        if step.gate:
+            words.append(
+                ft.Text(
+                    f"⚑ {CHECKPOINT.upper()}",
+                    size=11,
+                    color=roles(colours).accent_text,
+                    weight=ft.FontWeight.W_700,
+                )
+            )
+        words.append(
             ft.Text(
                 step.title,
                 color=colours.muted if done else colours.text,
                 style=ft.TextStyle(decoration=ft.TextDecoration.LINE_THROUGH) if done else None,
             )
-        ]
+        )
         if step.details:
-            words.append(ft.Text(step.details, size=12, color=colours.muted))
+            words.append(self._details(step.details))
+        if step.notes:
+            words.append(ft.Text(f"✎ {step.notes}", size=12, color=colours.muted, italic=True))
         return ft.Container(
             content=ft.Row(
                 [
                     ft.Checkbox(
                         value=done,
+                        disabled=sealed and not done,
                         on_change=lambda e, s=step: self.toggle(s, bool(e.control.value)),
                         data=step.id,
                     ),
@@ -190,14 +234,18 @@ class QuestBoardScreen:
         """Tick ``step`` off (saying what it earned), or put it back to do."""
         companion = self.host.companion
         if done:
-            earned: list[int] = []
+            earned: list[Outcome] = []
 
             def tick() -> None:
-                earned.append(companion.tick_step(step.id).xp)
+                earned.append(companion.tick_step(step.id))
 
             if self.host.attempt(tick):
-                self.host.sounds.play("complete")
-                self.host.toast(f"{step.title}: +{earned[0]} XP")
+                outcome = earned[0]
+                self.host.sounds.reward(outcome)
+                said = f"{step.title}: +{outcome.xp} XP"
+                if outcome.quest_milestone is not None:
+                    said += f". {FINISHED[outcome.quest_milestone]}"
+                self.host.toast(said)
         else:
             self.host.attempt(lambda: companion.untick_step(step.id))
         self.refresh()

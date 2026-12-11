@@ -1,12 +1,15 @@
-"""A step on a quest's page (Qt): a box to tick it off, its title, and its details.
+"""A step on a quest's page (Qt): a box to tick it off, its title, details and your notes.
 
-Ticking the box calls the page's ``toggle``; a right-click offers changing or
-deleting the step. Details are shown as plain text: a guide's links are kept as
-words, never opened from here.
+Ticking the box calls the page's ``toggle``; a right-click offers changing the
+step, its notes, making it a checkpoint, or deleting it. A checkpoint is marked as
+one; a step in a sealed stage can't be ticked until the checkpoint before it is
+cleared. Web addresses in the details are links, opened in the browser when
+clicked (the app itself fetches nothing).
 """
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 
 from PySide6.QtCore import QPoint, Qt
@@ -14,13 +17,27 @@ from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLabel, QVBoxLayou
 from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_S, SPACE_XS
-from numbergoup.domain.quest_board import STEP_XP, Step
+from numbergoup.domain.quest_board import Step
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.tip import card
+from numbergoup.wording.quest_board import CHECKPOINT, SEALED_HINT, linked, step_xp
+
+
+def linked_html(text: str, colour: str) -> str:
+    """Return ``text`` as rich text, its lines kept and its web addresses as links."""
+    parts = []
+    for piece, address in linked(text):
+        shown = html.escape(piece)
+        if address is None:
+            parts.append(shown)
+        else:
+            href = html.escape(address, quote=True)
+            parts.append(f'<a href="{href}" style="color: {colour};">{shown}</a>')
+    return "".join(parts).replace("\n", "<br>")
 
 
 class StepRow(QFrame):
-    """One step: a tick box, its title (struck through once done) and its details."""
+    """One step: a tick box, its title (struck through once done), its details and notes."""
 
     def __init__(
         self,
@@ -28,16 +45,25 @@ class StepRow(QFrame):
         toggle: Callable[[StepRow, bool], None],
         menu: Callable[[QPoint, Step], None],
         palette: Palette,
+        sealed: bool = False,
     ) -> None:
-        """Show ``step`` in ``palette``; ticking calls ``toggle`` and a right-click ``menu``."""
+        """Show ``step`` in ``palette``; ticking calls ``toggle`` and a right-click ``menu``.
+
+        A ``sealed`` step (its stage waits on a checkpoint) can't be ticked yet.
+        """
         super().__init__()
         self.step = step
         self.setObjectName("questStep")
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda at: menu(self.mapToGlobal(at), step))
+        kind = CHECKPOINT if step.gate else "Quest step"
         self.setToolTip(
             card(
-                palette, step.title, kind="Quest step", hint="Right-click to change or delete it."
+                palette,
+                step.title,
+                kind=kind,
+                details=(SEALED_HINT,) if sealed else (),
+                hint="Right-click to change it, keep notes, or delete it.",
             )
         )
         row = QHBoxLayout(self)
@@ -45,27 +71,57 @@ class StepRow(QFrame):
         row.setSpacing(SPACE_S)
         self.box = QCheckBox()
         self.box.setChecked(step.done is not None)
-        self.box.setToolTip(
-            card(palette, f"Done {step.done:%d %b %Y}", hint="Untick it to undo.")
-            if step.done
-            else card(palette, "Tick it off", effects=(f"+{STEP_XP} XP",))
-        )
+        self.box.setEnabled(step.done is not None or not sealed)
+        if step.done:
+            tip = card(palette, f"Done {step.done:%d %b %Y}", hint="Untick it to undo.")
+        elif sealed:
+            tip = card(palette, "Sealed", details=(SEALED_HINT,))
+        else:
+            tip = card(palette, "Tick it off", effects=(f"+{step_xp(step)} XP",))
+        self.box.setToolTip(tip)
         self.box.clicked.connect(lambda checked: toggle(self, bool(checked)))
         row.addWidget(self.box, 0, Qt.AlignmentFlag.AlignTop)
 
         words = QVBoxLayout()
         words.setSpacing(SPACE_XS)
+        self.gate = QLabel(f"⚑ {CHECKPOINT.upper()}")
+        self.gate.setObjectName("tiny")
+        self.gate.setToolTip(
+            card(
+                palette,
+                CHECKPOINT,
+                kind="A gate",
+                details=("The stages after it stay sealed until it's cleared.",),
+                flavour="The gatekeeper does not accept “nearly”.",
+            )
+        )
+        self.gate.setVisible(step.gate)
+        words.addWidget(self.gate)
         self.title = QLabel(step.title)
         self.title.setObjectName("stepTitle")
         self.title.setTextFormat(Qt.TextFormat.PlainText)
         self.title.setWordWrap(True)
         set_kind(self.title, done=step.done is not None)
         words.addWidget(self.title)
-        self.details = QLabel(step.details)
+        self.details = QLabel(linked_html(step.details, palette.primary))
         self.details.setObjectName("small")
-        self.details.setTextFormat(Qt.TextFormat.PlainText)
+        self.details.setTextFormat(Qt.TextFormat.RichText)
         self.details.setWordWrap(True)
-        self.details.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.details.setOpenExternalLinks(True)
+        self.details.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByMouse
+        )
         self.details.setVisible(bool(step.details))
         words.addWidget(self.details)
+        self.notes = QLabel(f"✎ {step.notes}")
+        self.notes.setObjectName("small")
+        self.notes.setTextFormat(Qt.TextFormat.PlainText)
+        self.notes.setWordWrap(True)
+        self.notes.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.notes.setToolTip(
+            card(palette, "Your notes", hint="Right-click the step, then Notes…, to change them.")
+        )
+        self.notes.setVisible(bool(step.notes))
+        words.addWidget(self.notes)
         row.addLayout(words, 1)

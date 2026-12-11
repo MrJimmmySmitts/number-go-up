@@ -23,7 +23,7 @@ try:
 
     from numbergoup.ui_qt.quest_board import files as files_module
     from numbergoup.ui_qt.quest_board import page as page_module
-    from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StepDialog
+    from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StageDialog, StepDialog
     from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
     from numbergoup.wording.quest_board import NO_QUESTS
 except ImportError:  # the Qt UI is optional
@@ -149,6 +149,40 @@ class QuestBoardTests(unittest.TestCase):
         empty = StepDialog(self.window, self.book.quest_board.quest(present(dialog.made)))
         empty.save()  # no title: refused, and the window stays
         self.assertIn("can't be empty", self.status())
+
+    def test_checkpoints_seal_later_stages_and_stages_get_days_and_tracks(self) -> None:
+        quest_id = self.import_cart()
+        with choosing(page_module, "Make it a checkpoint"):
+            self.page.step_menu(QPoint(0, 0), self.page.step_rows()[0].step)
+        self.app.processEvents()
+        first, later, _ = self.page.step_rows()
+        self.assertTrue(first.gate.isVisibleTo(first))
+        self.assertFalse(later.box.isEnabled(), "sealed until the checkpoint is cleared")
+        change = StepDialog(self.window, self.book.quest_board.quest(quest_id), first.step)
+        change.notes_field.setPlainText("Sam said Thursday.")
+        change.details_field.setPlainText("Book at https://example.org/mentor.")
+        change.save()
+        self.app.processEvents()
+        first = self.page.step_rows()[0]
+        self.assertEqual(first.notes.text(), "✎ Sam said Thursday.")
+        self.assertIn('href="https://example.org/mentor"', first.details.text())
+        state = self.book.quest_board.quest(quest_id)
+        stage = StageDialog(self.window, state, state.stages[1])
+        stage.set_due(date(2027, 2, 1))
+        stage.track_field.setText("cart")
+        stage.save()
+        self.app.processEvents()
+        headings = [w.text() for w in self.page.list.rows() if w.objectName() == "stageHeading"]
+        self.assertIn("🔒 Money · 0 / 2 · cart · by 1 Feb 2027", headings)
+        self.assertTrue(self.page.track_picker.isVisibleTo(self.page))
+        self.page.track_picker.setCurrentText("cart")
+        self.assertEqual([r.step.title for r in self.page.step_rows()],
+                         ["Order the credit reports", "Write the budget"])  # fmt: skip
+        self.page.track_picker.setCurrentText(page_module.ALL_TRACKS)
+        self.page.step_rows()[0].box.click()
+        self.app.processEvents()
+        self.assertIn("Chapter complete", self.status())
+        self.assertTrue(self.page.step_rows()[1].box.isEnabled())
 
     def test_exporting_writes_a_quest_file(self) -> None:
         quest_id = self.import_cart()

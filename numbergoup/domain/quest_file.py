@@ -5,17 +5,21 @@ A quest file (``.quest.md``) looks like this::
     # Launch the coffee cart
     From a business plan to the first weekend's trading.
 
-    ## M0 Advice and groundwork
+    ## M0 Advice and groundwork {cart, due 2027-01-15}
     - [ ] Book a free mentor session
       One-on-one, 45 minutes, free.
+      > Rang them on Monday: call back Thursday.
     - [x] Order the credit reports
+    - [ ] Checkpoint: Write your top 10 questions
 
 The first line is the quest's title (``# ...``); any lines after it, before the
 first stage or step, say what it's for. Each ``## ...`` heading starts a stage
-(deeper headings too); steps before the first stage have none. A step is a
-bullet (``-``, ``*``, ``+`` or ``1.``), with ``[ ]`` or ``[x]`` if it's done;
-the indented lines under it are its details. Blank lines and ``<!-- ... -->``
-comment lines are skipped.
+(deeper headings too); steps before the first stage have none. A stage's heading
+may end with its settings in braces: a track (one word) and ``due`` a day. A step
+is a bullet (``-``, ``*``, ``+`` or ``1.``), with ``[ ]`` or ``[x]`` if it's done;
+one starting "Checkpoint:" (or ``!``) is a checkpoint. The indented lines under
+it are its details, and those starting ``>`` your own notes on it. Blank lines
+and ``<!-- ... -->`` comment lines are skipped.
 
 A file comes from outside, so :func:`read_quest_file` checks everything: its
 size, that it's UTF-8 text, the number of steps and every field's length. It
@@ -27,23 +31,29 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.quest_board import (
     MAX_STEPS,
     QuestState,
     clean_details,
+    clean_notes,
     clean_quest_title,
     clean_stage,
     clean_step_title,
     clean_summary,
 )
+from numbergoup.domain.quest_stages import StageSetting, clean_track
 
 MAX_FILE_BYTES = 256 * 1024
 SUFFIX = ".quest.md"
 TOO_BIG = f"That file is too big for a quest (over {MAX_FILE_BYTES // 1024} KB)."
 
-_STAGE = re.compile(r"#{2,6}\s+(.*)")
+_STAGE = re.compile(r"#{2,6}\s+(.*?)(?:\s*\{([^{}]*)\})?")
+_GATE = re.compile(r"(?:!\s*|(?:checkpoint|gate)\s*:\s*)(.*)", re.IGNORECASE)
+_DUE = re.compile(r"due:?\s*(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
+CHECKPOINT = "Checkpoint: "
 _STEP = re.compile(r"(?:[-*+]|\d{1,3}[.)])\s+(?:\[([ xX])\]\s*)?(.*)")
 _COMMENT = re.compile(r"<!--.*-->")
 
@@ -59,14 +69,17 @@ class StepPlan:
     title: str
     details: str = ""
     done: bool = False
+    gate: bool = False
+    notes: str = ""
 
 
 @dataclass
 class StagePlan:
-    """A stage as written in a file: its name and steps."""
+    """A stage as written in a file: its name, steps and settings."""
 
     name: str
     steps: list[StepPlan] = field(default_factory=list)
+    setting: StageSetting = field(default_factory=StageSetting)
 
 
 @dataclass
@@ -90,6 +103,34 @@ def _checked(line: int, clean: Callable[[str], str], text: str) -> str:
         raise QuestFileError(f"Line {line}: {error}") from None
 
 
+def _setting(line: int, text: str) -> StageSetting:
+    """Read a stage heading's ``{track, due 2027-01-15}``."""
+    due: date | None = None
+    track = ""
+    for item in (part.strip() for part in text.split(",")):
+        if not item:
+            continue
+        if when := _DUE.fullmatch(item):
+            try:
+                due = date.fromisoformat(when[1])
+            except ValueError:
+                raise QuestFileError(f"Line {line}: {when[1]} isn't a day.") from None
+        else:
+            track = _checked(line, clean_track, item)
+    return StageSetting(due, track)
+
+
+def _heading(stage: StagePlan, index: int) -> str | None:
+    """Return a stage's heading line, with its settings (``None`` for a first stage with none)."""
+    if not stage.name and not index and stage.setting.empty:
+        return None  # only the first stage can go without a heading
+    settings = [stage.setting.track] if stage.setting.track else []
+    if stage.setting.due:
+        settings.append(f"due {stage.setting.due.isoformat()}")
+    braces = f" {{{', '.join(settings)}}}" if settings else ""
+    return f"## {stage.name or 'More steps'}{braces}"
+
+
 class _Reader:
     """Reads a quest file's lines one by one into a :class:`QuestPlan`."""
 
@@ -97,13 +138,15 @@ class _Reader:
         self.plan: QuestPlan | None = None
         self.summary: list[str] = []
         self.details: list[str] = []
+        self.notes: list[str] = []
         self.step: StepPlan | None = None
         self.step_line = 0
 
     def _close_step(self) -> None:
         if self.step is not None:
             self.step.details = _checked(self.step_line, clean_details, "\n".join(self.details))
-        self.step, self.details = None, []
+            self.step.notes = _checked(self.step_line, clean_notes, "\n".join(self.notes))
+        self.step, self.details, self.notes = None, [], []
 
     def _stage(self) -> StagePlan:
         assert self.plan is not None
@@ -122,18 +165,26 @@ class _Reader:
             return
         indented = raw[:1] in (" ", "\t")
         if indented and self.step is not None:
-            self.details.append(text)
+            if text.startswith(">"):
+                self.notes.append(text[1:].strip())
+            else:
+                self.details.append(text)
             return
         if stage := _STAGE.fullmatch(text):
             self._close_step()
-            self.plan.stages.append(StagePlan(_checked(number, clean_stage, stage[1])))
+            name = _checked(number, clean_stage, stage[1])
+            self.plan.stages.append(StagePlan(name, setting=_setting(number, stage[2] or "")))
             return
         if step := _STEP.fullmatch(text):
             self._close_step()
             if self.plan.step_count >= MAX_STEPS:
                 raise QuestFileError(f"A quest can have at most {MAX_STEPS} steps.")
+            title = step[2]
+            gate = _GATE.fullmatch(title)
             self.step = StepPlan(
-                _checked(number, clean_step_title, step[2]), done=step[1] in ("x", "X")
+                _checked(number, clean_step_title, gate[1] if gate else title),
+                done=step[1] in ("x", "X"),
+                gate=gate is not None,
             )
             self.step_line = number
             self._stage().steps.append(self.step)
@@ -184,11 +235,13 @@ def write_quest(plan: QuestPlan) -> str:
         lines.append(plan.summary)
     for index, stage in enumerate(plan.stages):
         lines.append("")
-        if stage.name or index:  # only the first stage can go without a heading
-            lines.append(f"## {stage.name or 'More steps'}")
+        if (heading := _heading(stage, index)) is not None:
+            lines.append(heading)
         for step in stage.steps:
-            lines.append(f"- [{'x' if step.done else ' '}] {step.title}")
+            title = (CHECKPOINT if step.gate else "") + step.title
+            lines.append(f"- [{'x' if step.done else ' '}] {title}")
             lines += [f"  {line}" for line in step.details.splitlines() if line.strip()]
+            lines += [f"  > {line}" for line in step.notes.splitlines()]
     return "\n".join(lines) + "\n"
 
 
@@ -200,7 +253,11 @@ def plan_of(state: QuestState) -> QuestPlan:
         [
             StagePlan(
                 stage.name,
-                [StepPlan(s.title, s.details, s.done is not None) for s in stage.steps],
+                [
+                    StepPlan(s.title, s.details, s.done is not None, s.gate, s.notes)
+                    for s in stage.steps
+                ],
+                StageSetting(stage.due, stage.track),
             )
             for stage in state.stages
         ],

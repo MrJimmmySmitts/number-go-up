@@ -27,7 +27,7 @@ try:
         NO_QUESTS_HERE,
         QuestBoardScreen,
     )
-    from numbergoup.ui_mobile.views.quest_forms import QuestForm, StepForm
+    from numbergoup.ui_mobile.views.quest_forms import QuestForm, StageForm, StepForm
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -35,6 +35,7 @@ from sealbox.keys import ScryptCost
 
 from numbergoup.domain.quest_board import STAGE_BONUS, STEP_XP
 from numbergoup.ui_mobile.companion import Companion
+from numbergoup.wording.quest_board import FINISHED
 
 THURSDAY = date(2026, 12, 10)
 PASSWORD = "correct horse battery"  # a test profile's password
@@ -97,7 +98,8 @@ class QuestBoardTabTests(unittest.TestCase):
         box.value = True
         fire(box.on_change, ft.Event("change", box))
         self.assertEqual(
-            self.host.toasts[-1], f"Book a mentor session: +{STEP_XP + STAGE_BONUS} XP"
+            self.host.toasts[-1],
+            f"Book a mentor session: +{STEP_XP + STAGE_BONUS} XP. {FINISHED['stage']}",
         )
         self.assertEqual(self.companion.quest(quest_id).xp, before + STEP_XP + STAGE_BONUS)
         self.assertIn("1 of 2 steps · 55 XP earned", self.shown())
@@ -141,6 +143,38 @@ class QuestBoardTabTests(unittest.TestCase):
         self.assertIn("Deleted the quest “Launch the cart”.", self.host.toasts)
         self.assertIsNone(self.screen.open, "back to the list: it's gone")
         self.assertIn(NO_QUESTS_HERE, self.shown())
+
+    def test_checkpoints_seal_notes_show_and_stages_get_a_day_and_track(self) -> None:
+        quest_id = self.imported()
+        self.screen.show_quest(quest_id)
+        first = self.companion.quest(quest_id).steps[0]
+        form = StepForm(self.host, self.companion.quest(quest_id), self.screen.refresh, first)
+        form.gate.value = True
+        form.notes.value = "Asked Sam: Thursday."
+        form.details.value = "See https://example.org/mentor."
+        form.form.save()
+        shown = self.shown()
+        self.assertIn("⚑ CHECKPOINT", shown)
+        self.assertIn("✎ Asked Sam: Thursday.", shown)
+        later = self.companion.quest(quest_id).steps[1]
+        self.assertTrue(self.with_data(later.id).disabled, "sealed until the checkpoint")
+        linked = [
+            span.url
+            for node in walk(self.screen.control)
+            for span in (getattr(node, "spans", None) or [])
+        ]
+        self.assertIn("https://example.org/mentor", linked)
+        state = self.companion.quest(quest_id)
+        stage = StageForm(self.host, state, state.stages[1], self.screen.refresh)
+        stage.day.set_day(date(2027, 2, 1))
+        stage.track.value = "Cart"
+        stage.form.save()
+        self.assertIn("🔒 MONEY · 0 / 1 · CART · BY 1 FEB 2027", self.shown())
+        box = self.with_data(first.id)
+        box.value = True
+        fire(box.on_change, ft.Event("change", box))
+        self.assertFalse(self.with_data(later.id).disabled, "open once it's cleared")
+        self.host.sounds.reward.assert_called()
 
 
 if __name__ == "__main__":

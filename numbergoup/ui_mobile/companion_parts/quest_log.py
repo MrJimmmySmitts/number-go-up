@@ -7,6 +7,8 @@ and reach the phone by syncing). Each change asks for a sync.
 
 from __future__ import annotations
 
+from datetime import date
+
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
@@ -35,13 +37,25 @@ class QuestLog(OpenProfile):
         """Take a quest and its steps off the board; return it."""
         return self._change(lambda book: book.quest_board.delete(quest_id))
 
-    def add_step(self, quest_id: int, title: str, details: str = "", stage: str = "") -> None:
-        """Add a step at the end of ``stage``."""
-        self._change(lambda book: book.quest_board.add_step(quest_id, title, details, stage))
+    def add_step(
+        self, quest_id: int, title: str, details: str = "", stage: str = "", gate: bool = False
+    ) -> None:
+        """Add a step at the end of ``stage``, a checkpoint if ``gate``."""
+        self._change(lambda book: book.quest_board.add_step(quest_id, title, details, stage, gate))
 
-    def change_step(self, step_id: int, title: str, details: str = "") -> None:
-        """Change what a step says."""
-        self._change(lambda book: book.quest_board.change_step(step_id, title, details))
+    def change_step(
+        self, step_id: int, title: str, details: str = "", gate: bool | None = None
+    ) -> None:
+        """Change what a step says, and whether it's a checkpoint (unchanged if ``None``)."""
+        self._change(lambda book: book.quest_board.change_step(step_id, title, details, gate))
+
+    def set_step_notes(self, step_id: int, notes: str) -> None:
+        """Keep your own notes on a step."""
+        self._change(lambda book: book.quest_board.set_notes(step_id, notes))
+
+    def set_stage(self, quest_id: int, stage: str, due: date | None, track: str = "") -> None:
+        """Set the day a quest's ``stage`` is to be reached by, and its track."""
+        self._change(lambda book: book.quest_board.set_stage(quest_id, stage, due, track))
 
     def delete_step(self, step_id: int) -> None:
         """Remove a step."""

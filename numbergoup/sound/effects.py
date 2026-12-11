@@ -370,14 +370,19 @@ def build(name: str) -> list[float]:
 def reward_sound(outcome: Outcome, step: int) -> str:
     """Return the sound for what ``outcome`` earned, at combo ``step``.
 
-    A level-up plays its fanfare and clearing the board its cascade; a task plays
-    its layered completion (:func:`completion`); anything else (a quest step, the
-    journal) plays the completion of a common task, still up the combo.
+    Finishing a quest plays its fanfare, a level-up its own, clearing the board its
+    cascade, and finishing a quest's stage or checkpoint the chapter's call; a task
+    plays its layered completion (:func:`completion`); anything else (a quest step,
+    the journal) plays the completion of a common task, still up the combo.
     """
+    if outcome.quest_milestone == "quest":
+        return "quest_done"
     if outcome.character_level_up:
         return "level_up"
     if outcome.board_cleared:
         return "board_cleared"
+    if outcome.quest_milestone in ("stage", "checkpoint"):
+        return "chapter"
     return completion(outcome.rarity or Rarity.COMMON, step, outcome.critical, outcome.first_today)
 
 

@@ -6,17 +6,26 @@ carry details (where to look, who to ask) and is done or not. Stages are the
 steps' own: a stage is there while it has steps, in the order its first step
 comes.
 
-Ticking a step off earns :data:`STEP_XP`; finishing every step of a stage earns
-:data:`STAGE_BONUS` more, and of the whole quest :data:`QUEST_BONUS`. The XP is
-worked out from the steps as they are, so un-ticking a step takes it back.
+A step can be a *checkpoint* (a gate): the stages after it stay sealed, and their
+steps can't be ticked, until it's cleared. A step also keeps your own notes, apart
+from its details (which a quest file brings). A stage can have a day to reach it by
+and a track (see :mod:`numbergoup.domain.quest_stages`).
+
+Ticking a step off earns :data:`STEP_XP`, and a checkpoint :data:`GATE_BONUS` more;
+finishing every step of a stage earns :data:`STAGE_BONUS`, and of the whole quest
+:data:`QUEST_XP_PER_STEP` for each of its steps (at least :data:`QUEST_BONUS`), so
+a long quest pays more at the end. The XP is worked out from the steps as they are,
+so un-ticking a step takes it back.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import date
 
 from numbergoup.domain.errors import UserError
+from numbergoup.domain.quest_stages import StageSetting
 from numbergoup.domain.text import clean_text
 
 MAX_QUEST_TITLE = 80
@@ -24,12 +33,15 @@ MAX_SUMMARY = 300
 MAX_STAGE = 80
 MAX_STEP_TITLE = 200
 MAX_DETAILS = 1000
+MAX_NOTES = 2000
 MAX_STEPS = 400
 """The most steps one quest may have (an imported file with more is refused)."""
 
 STEP_XP = 15
+GATE_BONUS = 25
 STAGE_BONUS = 40
 QUEST_BONUS = 150
+QUEST_XP_PER_STEP = 5
 
 
 @dataclass(frozen=True)
@@ -40,6 +52,8 @@ class Quest:
     uid: str
     title: str
     summary: str
+    settings: Mapping[str, StageSetting] = field(default_factory=dict)
+    """What's set on its stages, by stage name."""
 
 
 @dataclass(frozen=True)
@@ -53,6 +67,10 @@ class Step:
     details: str
     done: date | None
     """The day it was ticked off, or ``None`` while it's still to do."""
+    gate: bool = False
+    """Whether it's a checkpoint, sealing the stages after it until it's done."""
+    notes: str = ""
+    """Your own notes on it (the details are the quest's)."""
 
 
 @dataclass(frozen=True)
@@ -61,6 +79,12 @@ class Stage:
 
     name: str
     steps: tuple[Step, ...]
+    due: date | None = None
+    """The day to reach it by, if one is set."""
+    track: str = ""
+    """The track it's on (``""`` for none)."""
+    sealed: bool = False
+    """Whether an earlier stage's checkpoint is still to do."""
 
     @property
     def finished(self) -> bool:
@@ -123,20 +147,58 @@ def finishing(state: QuestState, step_id: int) -> str | None:
     return None
 
 
-def group_steps(steps: list[Step]) -> tuple[Stage, ...]:
-    """Group ``steps`` (in any order) into stages, each in the order of its first step."""
-    stages: dict[str, list[Step]] = {}
+def group_steps(
+    steps: list[Step], settings: Mapping[str, StageSetting] | None = None
+) -> tuple[Stage, ...]:
+    """Group ``steps`` (in any order) into stages, each in the order of its first step.
+
+    Each stage gets its ``settings`` (by name), and is sealed if an earlier stage
+    has a checkpoint still to do.
+    """
+    grouped: dict[str, list[Step]] = {}
     for step in sorted(steps, key=lambda step: (step.position, step.id)):
-        stages.setdefault(step.stage, []).append(step)
-    return tuple(Stage(name, tuple(found)) for name, found in stages.items())
+        grouped.setdefault(step.stage, []).append(step)
+    settings = settings or {}
+    stages = []
+    sealed = False
+    for name, found in grouped.items():
+        setting = settings.get(name, StageSetting())
+        stages.append(Stage(name, tuple(found), setting.due, setting.track, sealed))
+        sealed = sealed or any(step.gate and step.done is None for step in found)
+    return tuple(stages)
+
+
+def quest_bonus(steps: int) -> int:
+    """Return the bonus for finishing a quest of ``steps`` steps: more for a longer one."""
+    return max(QUEST_BONUS, QUEST_XP_PER_STEP * steps)
 
 
 def quest_xp(stages: tuple[Stage, ...]) -> int:
-    """Return the XP earned by ``stages``' steps: each done step, finished stages and quest."""
-    done = sum(step.done is not None for stage in stages for step in stage.steps)
+    """Return the XP earned by ``stages``' steps.
+
+    That's each done step and checkpoint, each finished stage, and the whole quest.
+    """
+    steps = [step for stage in stages for step in stage.steps]
+    done = [step for step in steps if step.done is not None]
+    gates = sum(step.gate for step in done)
     finished = [stage for stage in stages if stage.steps and stage.finished]
     whole = bool(finished) and len(finished) == len(stages)
-    return done * STEP_XP + len(finished) * STAGE_BONUS + (QUEST_BONUS if whole else 0)
+    return (
+        len(done) * STEP_XP
+        + gates * GATE_BONUS
+        + len(finished) * STAGE_BONUS
+        + (quest_bonus(len(steps)) if whole else 0)
+    )
+
+
+def sealing(state: QuestState, step_id: int) -> Step | None:
+    """Return the checkpoint that keeps ``step_id`` from being ticked, or ``None``."""
+    stage = next((s for s in state.stages if any(step.id == step_id for step in s.steps)), None)
+    if stage is None or not stage.sealed:
+        return None
+    return next(
+        (step for s in state.stages for step in s.steps if step.gate and step.done is None), None
+    )
 
 
 def order_quests(states: list[QuestState]) -> list[QuestState]:
@@ -167,6 +229,14 @@ def clean_stage(text: str) -> str:
 def clean_step_title(text: str) -> str:
     """Tidy a step's title (``UserError`` if empty or too long)."""
     return clean_text(text, "A step", MAX_STEP_TITLE)
+
+
+def clean_notes(text: str) -> str:
+    """Tidy a step's notes, keeping their lines; they may be empty (``UserError`` if too long)."""
+    cleaned = "\n".join(line.rstrip() for line in text.strip().splitlines()).strip()
+    if len(cleaned) > MAX_NOTES:
+        raise UserError(f"A step's notes are too long (the limit is {MAX_NOTES:,} characters).")
+    return cleaned
 
 
 def clean_details(text: str) -> str:

@@ -22,8 +22,8 @@ from numbergoup.storage.retag import admin_to_intelligence, retag_catalogue
 from numbergoup.storage.script import run_script
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 15  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
-#                     13: goals; 14: quests; 15: D&D stats
+SCHEMA_VERSION = 16  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
+#                     13: goals; 14: quests; 15: D&D stats; 16: checkpoints, notes, stages
 
 
 SCHEMA = """
@@ -169,6 +169,8 @@ CREATE TABLE IF NOT EXISTS board_quests (    -- the Quest Board's (v2's "quests"
                                         AND length(trim(title)) > 0 AND length(title) <= 80),
     summary     TEXT    NOT NULL DEFAULT ''
                         CHECK (typeof(summary) = 'text' AND length(summary) <= 300),
+    stages      TEXT    NOT NULL DEFAULT '{}'                       -- its stages' settings
+                        CHECK (typeof(stages) = 'text' AND length(stages) <= 20000),
     created_at  TEXT    NOT NULL,
     updated_at  TEXT    NOT NULL
 );
@@ -187,6 +189,9 @@ CREATE TABLE IF NOT EXISTS quest_steps (
                         CHECK (typeof(details) = 'text' AND length(details) <= 1000),
     done        TEXT    NOT NULL DEFAULT ''                         -- '' or the ISO day done
                         CHECK (done = '' OR date(done) IS done),
+    gate        INTEGER NOT NULL DEFAULT 0 CHECK (gate IN (0, 1)),  -- a checkpoint
+    notes       TEXT    NOT NULL DEFAULT ''
+                        CHECK (typeof(notes) = 'text' AND length(notes) <= 2000),
     created_at  TEXT    NOT NULL,
     updated_at  TEXT    NOT NULL
 );
@@ -238,6 +243,8 @@ def _bring_up_to_date(connection: sqlite3.Connection, version: int) -> HybridClo
             "ALTER TABLE tasks ADD COLUMN weekdays INTEGER NOT NULL DEFAULT 0"
             " CHECK (weekdays BETWEEN 0 AND 127)"
         )
+    if 14 <= version < 16:
+        _add_checkpoints(connection)
     run_script(connection, SCHEMA)
     add_columns(connection)
     clock = install(connection)
@@ -266,7 +273,33 @@ def _bring_up_to_date(connection: sqlite3.Connection, version: int) -> HybridClo
             retag_catalogue(connection)
         if 1 <= version < 15:
             admin_to_intelligence(connection)
+        if 14 <= version < 16:
+            _mark_checkpoints(connection)
     return clock
+
+
+def _add_checkpoints(connection: sqlite3.Connection) -> None:
+    """Version 16 gave quest steps checkpoints and notes, and stages their settings."""
+    connection.execute(
+        "ALTER TABLE board_quests ADD COLUMN stages TEXT NOT NULL DEFAULT '{}'"
+        " CHECK (typeof(stages) = 'text' AND length(stages) <= 20000)"
+    )
+    connection.execute(
+        "ALTER TABLE quest_steps ADD COLUMN gate INTEGER NOT NULL DEFAULT 0 CHECK (gate IN (0, 1))"
+    )
+    connection.execute(
+        "ALTER TABLE quest_steps ADD COLUMN notes TEXT NOT NULL DEFAULT ''"
+        " CHECK (typeof(notes) = 'text' AND length(notes) <= 2000)"
+    )
+
+
+def _mark_checkpoints(connection: sqlite3.Connection) -> None:
+    """Make each step written as "Checkpoint: ..." a checkpoint, without the word."""
+    connection.execute(
+        "UPDATE quest_steps SET gate = 1, title = trim(substr(title, 12))"
+        " WHERE lower(substr(title, 1, 11)) = 'checkpoint:'"
+        " AND length(trim(substr(title, 12))) > 0"
+    )
 
 
 def _upgrade_from_v1(connection: sqlite3.Connection) -> None:

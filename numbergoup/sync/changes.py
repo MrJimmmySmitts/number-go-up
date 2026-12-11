@@ -61,10 +61,21 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
         "budget_contributions",
         ("day", "goal", "amount", "created_at", "updated_at"),
     ),
-    "quest": ("board_quests", ("title", "summary", "created_at", "updated_at")),
+    "quest": ("board_quests", ("title", "summary", "stages", "created_at", "updated_at")),
     "quest_step": (
         "quest_steps",
-        ("quest", "stage", "position", "title", "details", "done", "created_at", "updated_at"),
+        (
+            "quest",
+            "stage",
+            "position",
+            "title",
+            "details",
+            "done",
+            "gate",
+            "notes",
+            "created_at",
+            "updated_at",
+        ),
     ),
 }
 LOG = "log"
