@@ -17,6 +17,7 @@ from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
 from numbergoup.ui_qt.widgets.pill import Pill
+from numbergoup.ui_qt.widgets.tip import tip
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import EditorHost
@@ -184,12 +185,31 @@ class JournalPanel(QFrame):
                 f"◆ {state.tier.label.upper()}  ·  WIS +{state.reward}",
             )
         upcoming = state.next_tier
+        self.tier_pill.setToolTip(
+            tip(
+                palette,
+                "Today's journal",
+                "The more you write, the rarer the day's tier and the more WIS it gives.",
+                f"Its tier: {state.tier.label}, WIS +{state.reward}."
+                if state.tier
+                else "Write a bullet to start.",
+            )
+        )
+        self._count.setToolTip(tip(palette, self._count.text(), "Bullets written on this day."))
         if upcoming is None:
             self._next_tier.setText("Top tier!")
+            self._next_tier.setToolTip(tip(palette, "Top tier", "Nothing rarer to reach today."))
             self._next_tier.setStyleSheet("")
         else:
             needed, rarity = upcoming
             self._next_tier.setText(f"{needed - state.bullets} more for {rarity.label}")
+            self._next_tier.setToolTip(
+                tip(
+                    palette,
+                    f"{rarity.label} at {needed} bullets",
+                    f"Write {needed - state.bullets} more today to reach it.",
+                )
+            )
             self._next_tier.setStyleSheet(f"color: {rarity_colour(rarity, palette)};")
 
     def show_day(self, day: date) -> None:

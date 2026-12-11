@@ -480,7 +480,9 @@ yet.
 
 Hovering over the parts you can't click says what they mean: the level badge (XP to the
 next level and the next rank), the XP bar, the streak and each stat on the character
-panel, and a task card's rarity, streak, XP, coin, category and hold ring. Tooltips are
+panel, a task card's rarity, streak, XP, coin, category and hold ring, the Coffers' goals,
+lines and free money, the Quest Board's quests and steps, each calendar day (with what its
+marks mean), and the journal's tier. Tooltips are
 themed: the raised surface with a hairline of your highlight.
 
 ## Animations

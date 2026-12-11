@@ -12,11 +12,14 @@ from datetime import date
 
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout
+from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_M, SPACE_S
 from numbergoup.domain.goals import Goal, GoalProgress
+from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.style import set_kind
-from numbergoup.wording.budget import goal_figures, share_text
+from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.wording.budget import goal_figures, pace_text, progress_figures, share_text
 
 BAR_STEPS = 1000
 
@@ -30,14 +33,15 @@ class GoalCard(QFrame):
         today: date,
         add: Callable[[Goal], None],
         menu: Callable[[QPoint, Goal], None],
+        palette: Palette,
     ) -> None:
-        """Show ``progress``; **+ Add** calls ``add`` and a right-click ``menu``."""
+        """Show ``progress`` in ``palette``; **+ Add** calls ``add`` and a right-click ``menu``."""
         super().__init__()
         self.progress = progress
+        self._palette = palette
         goal = progress.goal
         self.setObjectName("goalCard")
         set_kind(self, reached=progress.reached)
-        self.setToolTip("Right-click to change or delete")
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda at: menu(self.mapToGlobal(at), goal))
         box = self.box = QVBoxLayout(self)
@@ -71,11 +75,26 @@ class GoalCard(QFrame):
         self.figures.setObjectName("small")
         self.figures.setWordWrap(True)
         box.addWidget(self.figures)
+        self.share.setToolTip(
+            tip(palette, f"{share_text(progress)} saved", progress_figures(progress))
+        )
+        self.bar.setToolTip(tip(palette, progress_figures(progress), pace_text(progress, today)))
+        self._today = today
+        self.set_compact(False)
 
     def set_compact(self, compact: bool) -> None:
         """Leave the figures out when small (they show on hovering instead), and pad less."""
         self.figures.setVisible(not compact)
         margin = 4 if compact else 10
         self.box.setContentsMargins(14, margin, 14, margin)
-        hint = "Right-click to change or delete"
-        self.setToolTip(f"{self.figures.text()}\n{hint}" if compact else hint)
+        progress = self.progress
+        lines = [self.figures.text()] if compact else []
+        self.setToolTip(
+            tip(
+                self._palette,
+                progress.goal.name,
+                *lines,
+                f"Put in this month: {format_amount(progress.this_month)}.",
+                "Right-click to change or delete it.",
+            )
+        )

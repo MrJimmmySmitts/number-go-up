@@ -176,3 +176,67 @@ class ExplainedPartsTests(unittest.TestCase):
         bar = present(self.window.title_bar)
         self.assertIn("to spend", bar.coin.toolTip())
         self.assertIn("Today", bar.info.toolTip())
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class PanelTipsTests(unittest.TestCase):
+    """The Coffers, Calendar, journal and Quest Board explain their figures."""
+
+    app: QApplication
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = qt_app()
+
+    def setUp(self) -> None:
+        self.palette = theme(Background.MIDNIGHT, Highlight.GOLD)
+
+    def test_a_goal_explains_what_is_saved_and_the_pace(self) -> None:
+        from numbergoup.domain.goals import Goal, GoalProgress
+        from numbergoup.ui_qt.budget.goal_card import GoalCard
+
+        progress = GoalProgress(Goal(1, "Bike <new>", 30000), saved=12000, this_month=2000)
+        card = GoalCard(progress, TODAY, lambda _goal: None, lambda _at, _goal: None, self.palette)
+        self.addCleanup(card.deleteLater)
+        self.assertIn("Bike &lt;new&gt;", card.toolTip())
+        self.assertIn("Put in this month: 20.00", card.toolTip())
+        self.assertIn("40% saved", card.share.toolTip())
+        self.assertIn("to go", card.bar.toolTip())
+        card.set_compact(True)
+        self.assertIn("to go", card.toolTip(), "the pace moves into the card's tip when small")
+
+    def test_a_calendar_day_says_what_its_marks_mean(self) -> None:
+        from numbergoup.domain.calendar import CalendarDay
+        from numbergoup.ui_qt.calendar.day_cell import day_tip
+
+        day = CalendarDay(TODAY, due=("Bins",), done=("Walk", "Read"), bullets=3)
+        text = day_tip(day, [("9:00 Dentist", False)], self.palette)
+        self.assertIn("Thursday 10 December", text)
+        self.assertIn("9:00 Dentist", text)
+        self.assertIn("1 weekly duty due", text)
+        self.assertIn("2 tasks done", text)
+        self.assertIn("Written in the journal", text)
+        self.assertIn("Nothing on yet", day_tip(CalendarDay(TODAY), [], self.palette))
+
+    def test_a_quest_explains_its_progress_and_rewards(self) -> None:
+        from numbergoup.domain.quest_board import STEP_XP
+        from numbergoup.ui_qt.quest_board.quest_row import QuestRow
+        from numbergoup.ui_qt.quest_board.step_row import StepRow
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        database, _ = ProfileStore(Path(folder.name), cost=CHEAP).create("Jim", "horse staple")
+        book = Book(database, clock=lambda: TODAY)
+        quest = book.quest_board.create("Open the cart")
+        book.quest_board.add_step(quest.quest.id, "Buy a cart")
+        state = book.quest_board.quest(quest.quest.id)
+        row = QuestRow(state, lambda _id: None, self.palette)
+        self.addCleanup(row.deleteLater)
+        self.assertIn("0 of 1 step", row.toolTip())
+        self.assertIn(f"Each step earns {STEP_XP} XP", row.toolTip())
+        step = StepRow(
+            state.steps[0], lambda _row, _done: None, lambda _at, _s: None, self.palette
+        )
+        self.addCleanup(step.deleteLater)
+        self.assertIn("Tick it off", step.box.toolTip())
+        database.close()

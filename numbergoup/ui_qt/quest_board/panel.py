@@ -100,5 +100,7 @@ class QuestBoardPanel(QFrame):
         board = self.host.book.quest_board.board()
         if self.compact:
             board = board[:SMALL_QUESTS]
-        rows: list[QWidget] = [QuestRow(state, self.host.open_quest) for state in board]
+        rows: list[QWidget] = [
+            QuestRow(state, self.host.open_quest, self.host.colours) for state in board
+        ]
         self.list.show_rows(rows or [faint(NO_QUESTS)])

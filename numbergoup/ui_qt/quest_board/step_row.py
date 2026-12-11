@@ -11,10 +11,12 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLabel, QVBoxLayout
+from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_S, SPACE_XS
-from numbergoup.domain.quest_board import Step
+from numbergoup.domain.quest_board import STEP_XP, Step
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.tip import tip
 
 
 class StepRow(QFrame):
@@ -25,20 +27,25 @@ class StepRow(QFrame):
         step: Step,
         toggle: Callable[[StepRow, bool], None],
         menu: Callable[[QPoint, Step], None],
+        palette: Palette,
     ) -> None:
-        """Show ``step``; ticking calls ``toggle`` and a right-click ``menu``."""
+        """Show ``step`` in ``palette``; ticking calls ``toggle`` and a right-click ``menu``."""
         super().__init__()
         self.step = step
         self.setObjectName("questStep")
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda at: menu(self.mapToGlobal(at), step))
-        self.setToolTip("Right-click to change or delete")
+        self.setToolTip(tip(palette, step.title, "Right-click to change or delete it."))
         row = QHBoxLayout(self)
         row.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
         row.setSpacing(SPACE_S)
         self.box = QCheckBox()
         self.box.setChecked(step.done is not None)
-        self.box.setToolTip("Done" if step.done else "Tick it off")
+        self.box.setToolTip(
+            tip(palette, f"Done {step.done:%d %b %Y}", "Untick it to undo.")
+            if step.done
+            else tip(palette, "Tick it off", f"Each step earns {STEP_XP} XP.")
+        )
         self.box.clicked.connect(lambda checked: toggle(self, bool(checked)))
         row.addWidget(self.box, 0, Qt.AlignmentFlag.AlignTop)
 

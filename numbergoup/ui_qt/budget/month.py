@@ -16,6 +16,7 @@ from numbergoup.design import SPACE_S
 from numbergoup.domain.budget import MAX_NOTE_LENGTH, Category, MonthBudget
 from numbergoup.ui_qt.budget.rows import LineRow
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
+from numbergoup.ui_qt.widgets.tip import tip
 from numbergoup.wording.budget import NO_PLAN, left_text, totals_text
 
 if TYPE_CHECKING:
@@ -72,7 +73,15 @@ class MonthView(QWidget):
         self.day = day
         self.left.setText(left_text(month))
         self.totals.setText(totals_text(month))
-        rows: list[QWidget] = [LineRow(line) for line in month.lines]
+        rows: list[QWidget] = [LineRow(line, self.host.colours) for line in month.lines]
+        self.left.setToolTip(
+            tip(
+                self.host.colours,
+                left_text(month),
+                "This month's income less its spending.",
+                totals_text(month),
+            )
+        )
         self.lines.show_rows(rows or [faint(NO_PLAN)])
         picked = self.category.currentText()
         self.category.clear()

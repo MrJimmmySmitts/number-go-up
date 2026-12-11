@@ -10,12 +10,14 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_M, SPACE_S
 from numbergoup.domain.budget import Flow
 from numbergoup.domain.goals import Growth
 from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.tip import tip
 from numbergoup.wording.budget import growth_figures
 
 
@@ -27,9 +29,12 @@ def free_text(growth: Growth) -> str:
 class GrowthStrip(QFrame):
     """The month's money, what's free to grow, and buttons to send it on or add more."""
 
-    def __init__(self, send: Callable[[], None], record: Callable[[Flow], None]) -> None:
-        """Build the strip: **Send to goal** calls ``send``, the add buttons ``record``."""
+    def __init__(
+        self, send: Callable[[], None], record: Callable[[Flow], None], palette: Palette
+    ) -> None:
+        """Build the strip in ``palette``: **Send to goal** calls ``send``, adding ``record``."""
         super().__init__()
+        self._palette = palette
         self.setObjectName("growthStrip")
         box = self.box = QVBoxLayout(self)
         box.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
@@ -87,4 +92,13 @@ class GrowthStrip(QFrame):
         self.figures.setText(growth_figures(growth))
         self.free.setText(free_text(growth))
         set_kind(self.free, over=growth.free < 0)
+        explained = tip(
+            self._palette,
+            f"{free_text(growth)} free to grow",
+            f"In {format_amount(growth.income)}, out {format_amount(growth.spending)},"
+            f" to goals {format_amount(growth.set_aside)} in {growth.first:%B}.",
+            "What's free is what came in, less what went out and what went to goals.",
+        )
+        for label in (self.caption, self.free):
+            label.setToolTip(explained)
         self.send_button.setEnabled(any_goal and growth.free > 0)

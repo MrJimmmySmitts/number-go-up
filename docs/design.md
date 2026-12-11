@@ -164,6 +164,10 @@ Reduced). The rules are in `numbergoup/motion.py`.
 Read-only parts explain themselves in a tooltip: the level badge (XP to the next level and
 the next rank), the rank line, the XP bar, the streak, each stat (its XP and what trains
 it), and on a task card its rarity, streak, XP, coin, category, emblems and hold ring.
+The panels do the same: a goal (what's saved, the pace, this month's share), the month's
+lines and what's left, what's free to grow, a quest and its steps (and what each earns),
+each day of the calendar (what's on, and what its marks ○ ✓ ✎ mean), and the journal's
+tier and the bullets to the next.
 Each tooltip is a heading in the highlight, bold, over a line or two of plain words
 (`ui_qt/widgets/tip.py`'s `tip`). They share one look in every theme: the raised surface,
 the theme's text, a hairline border of the highlight (`style.tooltip_stylesheet`). Qt

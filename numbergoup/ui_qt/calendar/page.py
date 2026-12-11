@@ -65,7 +65,7 @@ class CalendarPage(QWidget):
         body = QHBoxLayout()
         body.setSpacing(12)
         month_card, month_box = self._card()
-        self.board = MonthBoard()
+        self.board = MonthBoard(host.colours)
         self.board.picked.connect(self.pick)
         month_box.addWidget(self.board)
         day_card, day_box = self._card()

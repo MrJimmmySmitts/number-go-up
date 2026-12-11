@@ -15,10 +15,13 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_XS
 from numbergoup.domain.budget import BudgetLine, Category, Entry, Flow
+from numbergoup.domain.money import format_amount
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.ui_qt.widgets.tip import tip
 from numbergoup.wording.budget import category_text, entry_text, line_figures
 
 BAR_STEPS = 1000
@@ -27,8 +30,8 @@ BAR_STEPS = 1000
 class LineRow(QWidget):
     """One category in the month: its name, a bar of how much is used, and the figures."""
 
-    def __init__(self, line: BudgetLine) -> None:
-        """Show ``line``."""
+    def __init__(self, line: BudgetLine, palette: Palette) -> None:
+        """Show ``line`` in ``palette``."""
         super().__init__()
         self.line = line
         box = QVBoxLayout(self)
@@ -47,6 +50,17 @@ class LineRow(QWidget):
         set_kind(self.bar, flow=line.flow.value, over=over)
         for widget in (self.name, self.bar, self.figures):
             box.addWidget(widget)
+        word = "came in" if line.flow is Flow.INCOME else "spent"
+        self.setToolTip(
+            tip(
+                palette,
+                line.name,
+                f"{format_amount(line.actual)} {word} of {format_amount(line.planned)} planned"
+                if line.in_plan
+                else f"{format_amount(line.actual)} {word}; not in the plan.",
+                "Over the plan." if over else "The bar fills as the month goes on.",
+            )
+        )
 
 
 class _MenuRow(QLabel):

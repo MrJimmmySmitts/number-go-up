@@ -13,11 +13,13 @@ from datetime import date
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_S, SPACE_XS
 from numbergoup.domain.calendar import CalendarDay
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.elided import ElidedLabel
+from numbergoup.ui_qt.widgets.tip import tip
 
 MOST_LINES = 4
 """How many events and notes a cell lists before it says how many more."""
@@ -47,14 +49,28 @@ def day_marks(day: CalendarDay) -> str:
     return " ".join(marks)
 
 
+def day_tip(day: CalendarDay, lines: list[tuple[str, bool]], palette: Palette) -> str:
+    """Return a cell's tooltip: the date, what's on, then what its marks mean."""
+    marks = []
+    if day.due:
+        marks.append(f"○ {len(day.due)} weekly {'duty' if len(day.due) == 1 else 'duties'} due")
+    if day.done:
+        marks.append(f"✓ {len(day.done)} {'task' if len(day.done) == 1 else 'tasks'} done")
+    if day.bullets:
+        marks.append("✎ Written in the journal")
+    shown = [text for text, _note in lines] or ["Nothing on yet."]
+    return tip(palette, f"{day.day:%A %d %B}", *shown, *marks, "Click to see the day.")
+
+
 class DayCell(QFrame):
     """One day of the month: the date, its marks, then its events and notes."""
 
     picked = Signal(date)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        """Build an empty cell; :meth:`show_day` fills it."""
+    def __init__(self, palette: Palette, parent: QWidget | None = None) -> None:
+        """Build an empty cell in ``palette``; :meth:`show_day` fills it."""
         super().__init__(parent)
+        self._palette = palette
         self.day: date | None = None
         self.setObjectName("dayCell")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -92,7 +108,7 @@ class DayCell(QFrame):
                 if label.objectName() != ("cellNote" if note else "cellEvent"):
                     label.setObjectName("cellNote" if note else "cellEvent")
                     set_kind(label)
-        self.setToolTip("\n".join(text for text, _note in lines) or "Nothing on yet")
+        self.setToolTip(day_tip(day, lines, self._palette))
         wanted = (day.day.month != month, day.day == today, day.day == picked)
         if (self.property("other"), self.property("today"), self.property("picked")) != wanted:
             set_kind(self, other=wanted[0], today=wanted[1], picked=wanted[2])

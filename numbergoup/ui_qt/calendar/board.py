@@ -10,6 +10,7 @@ from datetime import date
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_S
 from numbergoup.domain.calendar import WEEKS_SHOWN, CalendarDay
@@ -22,8 +23,8 @@ class MonthBoard(QWidget):
 
     picked = Signal(date)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        """Build the empty month; :meth:`show_month` fills it."""
+    def __init__(self, palette: Palette, parent: QWidget | None = None) -> None:
+        """Build the empty month in ``palette``; :meth:`show_month` fills it."""
         super().__init__(parent)
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
@@ -41,7 +42,7 @@ class MonthBoard(QWidget):
         grid.setSpacing(SPACE_S)
         self.cells: list[DayCell] = []
         for index in range(WEEKS_SHOWN * 7):
-            cell = DayCell()
+            cell = DayCell(palette)
             cell.picked.connect(self.picked.emit)
             grid.addWidget(cell, index // 7, index % 7)
             self.cells.append(cell)

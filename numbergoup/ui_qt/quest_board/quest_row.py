@@ -10,12 +10,14 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QVBoxLayout
+from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_M, SPACE_S
-from numbergoup.domain.quest_board import QuestState
+from numbergoup.domain.quest_board import QUEST_BONUS, STAGE_BONUS, STEP_XP, QuestState
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.elided import ElidedLabel
-from numbergoup.wording.quest_board import next_text, share_text
+from numbergoup.ui_qt.widgets.tip import tip
+from numbergoup.wording.quest_board import next_text, progress_text, share_text
 
 BAR_STEPS = 1000
 
@@ -23,15 +25,24 @@ BAR_STEPS = 1000
 class QuestRow(QFrame):
     """One quest: its title and steps done, a bar of how far along, and the next step."""
 
-    def __init__(self, state: QuestState, opened: Callable[[int], None]) -> None:
-        """Show ``state``; a click calls ``opened`` with the quest's id."""
+    def __init__(self, state: QuestState, opened: Callable[[int], None], palette: Palette) -> None:
+        """Show ``state`` in ``palette``; a click calls ``opened`` with the quest's id."""
         super().__init__()
         self.state = state
         self._opened = opened
         self.setObjectName("questRow")
         set_kind(self, reached=state.finished)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Open the quest")
+        self.setToolTip(
+            tip(
+                palette,
+                state.quest.title,
+                progress_text(state),
+                f"Each step earns {STEP_XP} XP, a stage {STAGE_BONUS} more"
+                f" and the whole quest {QUEST_BONUS}.",
+                "Click to open it.",
+            )
+        )
         box = QVBoxLayout(self)
         box.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
         box.setSpacing(4)

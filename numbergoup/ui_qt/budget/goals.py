@@ -42,14 +42,15 @@ class GoalsView(QWidget):
         box.setSpacing(8)
         self.cards = RowList()
         box.addWidget(self.cards, 1)
-        self.strip = GrowthStrip(self.send, self.record)
+        self.strip = GrowthStrip(self.send, self.record, host.colours)
         box.addWidget(self.strip)
 
     def show_goals(self, goals: list[GoalProgress], growth: Growth) -> None:
         """Show ``goals`` and this month's ``growth``."""
         self.goals, self.growth = goals, growth
         today = self.host.book.today()
-        cards = [GoalCard(p, today, self.add_to, self.goal_menu) for p in goals]
+        colours = self.host.colours
+        cards = [GoalCard(p, today, self.add_to, self.goal_menu, colours) for p in goals]
         for card in cards:
             card.set_compact(self.compact)
         self.cards.show_rows(list[QWidget](cards) or [faint(NO_GOALS)])

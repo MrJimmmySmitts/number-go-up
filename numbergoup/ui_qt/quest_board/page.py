@@ -27,13 +27,21 @@ from PySide6.QtWidgets import (
 
 from numbergoup.design import SPACE_M, SPACE_XL
 from numbergoup.domain.errors import UserError
-from numbergoup.domain.quest_board import QuestState, Step, finishing
+from numbergoup.domain.quest_board import (
+    QUEST_BONUS,
+    STAGE_BONUS,
+    STEP_XP,
+    QuestState,
+    Step,
+    finishing,
+)
 from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StepDialog
 from numbergoup.ui_qt.quest_board.files import export_quest
 from numbergoup.ui_qt.quest_board.step_row import StepRow
 from numbergoup.ui_qt.rewards import reward
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
+from numbergoup.ui_qt.widgets.tip import tip
 from numbergoup.wording.quest_board import NO_STEPS, progress_text, stage_text
 
 if TYPE_CHECKING:
@@ -141,6 +149,15 @@ class QuestPage(QWidget):
         self.progress.setText(progress_text(state))
         self.bar.setValue(round(state.fraction * BAR_STEPS))
         set_kind(self.bar, reached=state.finished)
+        explained = tip(
+            self.host.colours,
+            f"{round(state.fraction * 100)}% done",
+            progress_text(state),
+            f"Each step earns {STEP_XP} XP, a stage {STAGE_BONUS} more"
+            f" and the whole quest {QUEST_BONUS}.",
+        )
+        self.progress.setToolTip(explained)
+        self.bar.setToolTip(explained)
         rows: list[QWidget] = []
         for stage in state.stages:
             if stage.name or len(state.stages) > 1:
@@ -148,7 +165,10 @@ class QuestPage(QWidget):
                 heading.setObjectName("stageHeading")
                 heading.setTextFormat(Qt.TextFormat.PlainText)
                 rows.append(heading)
-            rows += [StepRow(step, self.toggle, self.step_menu) for step in stage.steps]
+            rows += [
+                StepRow(step, self.toggle, self.step_menu, self.host.colours)
+                for step in stage.steps
+            ]
         self.list.show_rows(rows or [faint(NO_STEPS)])
 
     # ----- steps -----
