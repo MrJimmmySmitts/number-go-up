@@ -19,6 +19,7 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.motion import moves
 from numbergoup.palette import rarity_colour, tint
 from numbergoup.sound import SoundPlayer
+from numbergoup.sound.packs import won_text
 from numbergoup.ui_qt import motion
 from numbergoup.ui_qt.widgets.pill import Pill
 from numbergoup.ui_qt.widgets.sparks import BIG, SMALL, burst
@@ -40,6 +41,8 @@ def celebration(outcome: Outcome, palette: Palette) -> tuple[list[str], list[str
     if outcome.character_level_up:
         level = outcome.character_level_up
         lines.append(f"You are now level {level}  ·  {character_title(level)}")
+        if won_text(level):
+            lines.append(won_text(level))
     if lines:
         headings.append("LEVEL UP")
     if outcome.new_records:

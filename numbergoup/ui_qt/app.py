@@ -45,6 +45,7 @@ from numbergoup.palette import (
 )
 from numbergoup.service.book import Book
 from numbergoup.sound import MAX_VOLUME, SoundPlayer
+from numbergoup.sound.packs import PACK_SETTING, usable
 from numbergoup.ui_qt import motion, tips
 from numbergoup.ui_qt.hold import HoldController
 from numbergoup.ui_qt.licence.dialog import LicenceDialog
@@ -94,6 +95,9 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
             book.data_folder / "sounds",
             bool(book.setting("sound", True)),
             book.setting("sound.volume", MAX_VOLUME),
+        )
+        self.sounds.pack = usable(
+            book.setting(PACK_SETTING, None), book.progress.character().level
         )
         self.music = MusicPlayer(
             bool(book.setting(MUSIC_SETTING, True)),

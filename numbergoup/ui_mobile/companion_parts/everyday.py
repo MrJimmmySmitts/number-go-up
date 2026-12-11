@@ -15,6 +15,7 @@ from numbergoup.pocket.board import VIEW_SETTING, Board, board_of, view_or_daily
 from numbergoup.pocket.today import Today, records_of, today_of
 from numbergoup.service.book import Book
 from numbergoup.sound import MAX_VOLUME, clamp_volume
+from numbergoup.sound.packs import PACK_SETTING, Pack, usable, won
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
 
 SOUND_SETTING = "sound"  # as on the desktop
@@ -38,6 +39,24 @@ class Everyday(OpenProfile):
                 clamp_volume(book.setting(VOLUME_SETTING, MAX_VOLUME)),
             )
         )
+
+    def sound_pack(self) -> Pack:
+        """Return the sound pack chosen on this phone, if the character has won it; else Tavern."""
+        return self._with_book(
+            lambda book: usable(book.setting(PACK_SETTING, None), book.progress.character().level)
+        )
+
+    def next_sound_pack(self) -> Pack:
+        """Move on to the next sound pack the character has won (round to Tavern); return it."""
+
+        def step(book: Book) -> Pack:
+            packs = won(book.progress.character().level)
+            current = usable(book.setting(PACK_SETTING, None), book.progress.character().level)
+            chosen = packs[(packs.index(current) + 1) % len(packs)]
+            book.set_setting(PACK_SETTING, chosen.value)
+            return chosen
+
+        return self._with_book(step)
 
     def set_sound(self, on: bool) -> None:
         """Turn sound on or off for the open profile."""

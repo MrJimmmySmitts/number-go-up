@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.pocket.today import Today, TodayTask
+from numbergoup.sound.packs import won_at
 from numbergoup.wording.coin import coin_text
 
 ALL_DONE_DAILY = "Everything's done for today."
@@ -45,6 +46,9 @@ def outcome_text(item: TodayTask, outcome: Outcome) -> str:
             message += " (critical: double coin!)"
     if outcome.character_level_up:
         message += f"  ·  Level {outcome.character_level_up}!"
+        pack = won_at(outcome.character_level_up)
+        if pack:
+            message += f"  ·  New sound pack: {pack.label}"
     if outcome.board_cleared:
         message += "  ·  Board cleared!"
     elif outcome.first_today:

@@ -355,17 +355,27 @@ class PhoneAppTests(PhoneTestCase):
         self.companion.unlock(self.make_profile(), PASSWORD)
         self.app.show_main()
         button = self.page.appbar.actions[1]  # after the coin
-        self.assertEqual(button.tooltip, "Sound on")
+        self.assertTrue(button.tooltip.startswith("Sound on · Tavern pack"), button.tooltip)
         button.on_click(SimpleNamespace(control=button))
-        self.assertEqual(
-            (button.tooltip, self.companion.sound_settings()[0]), ("Sound off", False)
-        )
+        self.assertTrue(button.tooltip.startswith("Sound off"), button.tooltip)
+        self.assertFalse(self.companion.sound_settings()[0])
         with mock.patch.object(self.app._sounds, "play") as play:
             button.on_click(SimpleNamespace(control=button))
         play.assert_called_once_with("complete")
         with mock.patch.object(self.companion, "set_sound", side_effect=UserError("Locked.")):
             button.on_click(SimpleNamespace(control=button))
-        self.assertEqual(button.tooltip, "Sound on", "unchanged when it couldn't be saved")
+        self.assertTrue(button.tooltip.startswith("Sound on"), "unchanged when it wasn't saved")
+        with (
+            mock.patch.object(self.app._sounds, "play") as play,
+            mock.patch.object(self.app, "toast") as toast,
+        ):
+            button.on_long_press(SimpleNamespace(control=button))
+        play.assert_called_once_with("complete")
+        self.assertIn("Tavern", toast.call_args.args[0], "only Tavern is won at level 1")
+        with mock.patch.object(
+            self.companion, "next_sound_pack", side_effect=UserError("Locked.")
+        ):
+            button.on_long_press(SimpleNamespace(control=button))
         with mock.patch.object(self.companion, "sound_settings", side_effect=OSError("disk")):
             self.app._start_sounds()
         self.assertFalse(self.app._sounds.enabled)

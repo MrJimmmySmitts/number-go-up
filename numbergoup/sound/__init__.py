@@ -28,6 +28,7 @@ if sys.platform == "win32":
 
 from numbergoup.domain.combo import Combo
 from numbergoup.sound.effects import COMBO_STEPS, SOUND_BUILDERS, build, is_effect, reward_sound
+from numbergoup.sound.packs import Pack, voiced_name
 from numbergoup.sound.synth import SAMPLE_RATE
 
 if TYPE_CHECKING:
@@ -178,6 +179,8 @@ class SoundPlayer:
         self._output: SoundOutput = output if output is not None else DesktopOutput()
         self.combo = Combo(COMBO_STEPS)
         """Tasks finished close together, which climbs the completion's pitch."""
+        self.pack = Pack.TAVERN
+        """The sound pack every effect plays in (its files are made when first played)."""
         with contextlib.suppress(OSError):
             folder.mkdir(parents=True, exist_ok=True)
             for old in folder.glob("*.wav"):
@@ -249,6 +252,7 @@ class SoundPlayer:
         """
         if not self.enabled or self._volume == 0 or os.environ.get(SILENT_ENV):
             return
+        name = voiced_name(name, self.pack)
         try:
             path = self.path_for(name)
         except (OSError, wave.Error, EOFError):

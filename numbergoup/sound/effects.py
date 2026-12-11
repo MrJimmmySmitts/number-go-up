@@ -18,6 +18,7 @@ from collections.abc import Callable
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
+from numbergoup.sound.packs import split_name, voiced
 from numbergoup.sound.synth import (
     METAL,
     PENTATONIC,
@@ -353,18 +354,29 @@ SOUND_BUILDERS: dict[str, Callable[[], list[float]]] = {
 """The effects made ahead, by name."""
 
 
-def build(name: str) -> list[float]:
-    """Return the samples for effect ``name``: one of :data:`SOUND_BUILDERS`, or a completion.
-
-    Raises:
-        KeyError: ``name`` isn't an effect.
-    """
+def _build(name: str) -> list[float]:
     if name in SOUND_BUILDERS:
         return SOUND_BUILDERS[name]()
     parsed = _parse(name)
     if parsed is None:
         raise KeyError(name)
     return _completion(*parsed)
+
+
+def build(name: str) -> list[float]:
+    """Return the samples for effect ``name``.
+
+    That's one of :data:`SOUND_BUILDERS` or a completion, in a sound pack's voice
+    if it names one (``complete@arcane``; see :mod:`numbergoup.sound.packs`).
+
+    Raises:
+        KeyError: ``name`` isn't an effect.
+    """
+    split = split_name(name)
+    if split is None:
+        raise KeyError(name)
+    base, pack = split
+    return voiced(_build(base), pack)
 
 
 def reward_sound(outcome: Outcome, step: int) -> str:
@@ -387,5 +399,9 @@ def reward_sound(outcome: Outcome, step: int) -> str:
 
 
 def is_effect(name: str) -> bool:
-    """Return whether ``name`` is an effect :func:`build` can make."""
-    return name in SOUND_BUILDERS or _parse(name) is not None
+    """Return whether ``name`` is an effect :func:`build` can make (in any pack)."""
+    split = split_name(name)
+    if split is None:
+        return False
+    base = split[0]
+    return base in SOUND_BUILDERS or _parse(base) is not None
