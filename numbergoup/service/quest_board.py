@@ -36,6 +36,7 @@ from numbergoup.domain.quest_file import (
     write_quest,
 )
 from numbergoup.domain.quest_stages import StageSetting, clean_track
+from numbergoup.domain.settings import MAIN_QUEST
 from numbergoup.service.hub import TOPIC_QUESTS, TOPIC_TASKS, Hub
 from numbergoup.service.progress import ProgressService
 from numbergoup.storage.quest_board import QuestStore
@@ -53,8 +54,44 @@ class QuestBoardService:
     # ----- reading -----
 
     def board(self) -> list[QuestState]:
-        """Return every quest: those under way first, then new ones, then finished ones."""
-        return order_quests(self._store.states())
+        """Return every quest: the Main Quest, those under way, new ones, then finished ones."""
+        ordered = order_quests(self._store.states())
+        main = self._main_uid()
+        return sorted(ordered, key=lambda state: state.quest.uid != main)
+
+    # ----- the Main Quest -----
+
+    def _main_uid(self) -> str:
+        stored = self._hub.setting(MAIN_QUEST, "")
+        return stored if isinstance(stored, str) else ""  # synced: anything else is ignored
+
+    def main(self) -> QuestState | None:
+        """Return the Main Quest, whose next step shows on the daily board, if one's picked.
+
+        A finished or deleted quest is no longer the Main Quest.
+        """
+        uid = self._main_uid()
+        if not uid:
+            return None
+        found = next((s for s in self._store.states() if s.quest.uid == uid), None)
+        return None if found is None or found.finished else found
+
+    def is_main(self, quest_id: int) -> bool:
+        """Return whether the quest ``quest_id`` is the Main Quest."""
+        main = self.main()
+        return main is not None and main.quest.id == quest_id
+
+    def set_main(self, quest_id: int | None) -> bool:
+        """Make the quest ``quest_id`` the Main Quest (``None``: no Main Quest).
+
+        Returns whether there's a Main Quest now (a finished quest can't be one).
+        """
+        state = None if quest_id is None else self.quest(quest_id)
+        if state is not None and state.finished:
+            raise UserError("That quest is finished: pick one still under way.")
+        self._hub.set_setting(MAIN_QUEST, "" if state is None else state.quest.uid)
+        self._hub.notify(TOPIC_QUESTS)
+        return state is not None
 
     def quest(self, quest_id: int) -> QuestState:
         """Return one quest with its steps (``UserError`` if it's gone)."""

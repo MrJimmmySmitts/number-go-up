@@ -12,8 +12,9 @@ UNLINKED_DEVICES = "sync.unlinked"  # device ids this copy turns away (stays on 
 CHALLENGE_REROLL = "challenges.reroll"  # today's reroll count, so both devices deal the same set
 ROUTINE_SURVEY = "routine.survey"  # "due" on a new profile until the survey is finished or skipped
 LICENCE_KEY = "licence.key"  # the full version's key, so one key unlocks every linked device
+MAIN_QUEST = "quest.main"  # the uid of the quest whose next step shows on the daily board
 
-SHARED_SETTINGS = frozenset({CHARACTER_NAME, CHALLENGE_REROLL, LICENCE_KEY})
+SHARED_SETTINGS = frozenset({CHARACTER_NAME, CHALLENGE_REROLL, LICENCE_KEY, MAIN_QUEST})
 
 
 def is_shared(key: str) -> bool:

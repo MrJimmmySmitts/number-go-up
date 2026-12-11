@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
-from checks import import_quest
+from checks import import_quest, unlock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -28,6 +28,7 @@ try:
         QuestBoardScreen,
     )
     from numbergoup.ui_mobile.views.quest_forms import QuestForm, StageForm, StepForm
+    from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -175,6 +176,28 @@ class QuestBoardTabTests(unittest.TestCase):
         fire(box.on_change, ft.Event("change", box))
         self.assertFalse(self.with_data(later.id).disabled, "open once it's cleared")
         self.host.sounds.reward.assert_called()
+
+    def test_the_main_quest_goes_on_the_town_square(self) -> None:
+        book = self.companion._book
+        assert book is not None
+        self.addCleanup(unlock(book))
+        quest_id = self.imported()
+        self.screen.show_quest(quest_id)
+        fire(self.with_data("main").on_click)
+        self.assertIn("Main Quest", self.host.toasts[-1])
+        square = TownSquareScreen(self.host)
+        square.refresh()
+        shown = texts(square.control)
+        self.assertIn("Book a mentor session", shown)
+        done = next(n for n in walk(square.control) if getattr(n, "data", None) == "main-quest")
+        fire(done.on_click)
+        self.assertEqual(self.companion.quest(quest_id).done, 1)
+        self.host.sounds.reward.assert_called()
+        self.assertIn("Order the credit reports", texts(square.control))
+        self.screen.show_quest(quest_id)
+        fire(self.with_data("main").on_click)
+        square.refresh()
+        self.assertNotIn("Order the credit reports", texts(square.control))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """The Town Square tab: level and XP, today's journal, quick add, and the Adventurer's Board.
 
-The board has the desktop's Daily / Weekly / Challenges switch, and the phone
+The board has the desktop's Daily / Weekly / Challenges switch (the daily view
+starting with the Main Quest's next step, if there is one), and the phone
 remembers its view on its own. Tasks that can be done now are held to complete;
 a weekly duty due another day is shown with its badge, as on the desktop. Done
 today stays at the foot, with Undo.
@@ -36,6 +37,7 @@ from numbergoup.ui_mobile.views.board_view import (
 from numbergoup.ui_mobile.views.emblems import stat_chips
 from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.main_quest_card import main_quest_card
 
 TITLE = "Town Square"
 
@@ -83,9 +85,10 @@ class TownSquareScreen:
     # ----- the board's views -----
 
     def _daily(self, today: Today) -> list[ft.Control]:
+        card = main_quest_card(self.host, self.refresh)
+        controls: list[ft.Control] = [card] if card is not None else []
         if not today.duties and not today.daily:
-            return [self._note(ALL_DONE_DAILY)]
-        controls: list[ft.Control] = []
+            return [*controls, self._note(ALL_DONE_DAILY)]
         for heading, items in (("Duties today", today.duties), ("Daily", today.daily)):
             if items:
                 controls.append(_heading(heading, self.host.colours))

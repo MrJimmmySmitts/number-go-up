@@ -13,11 +13,17 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QVBoxLa
 from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_M, SPACE_S
-from numbergoup.domain.quest_board import QUEST_BONUS, STAGE_BONUS, STEP_XP, QuestState
+from numbergoup.domain.quest_board import (
+    GATE_BONUS,
+    STAGE_BONUS,
+    STEP_XP,
+    QuestState,
+    quest_bonus,
+)
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.elided import ElidedLabel
 from numbergoup.ui_qt.widgets.tip import card
-from numbergoup.wording.quest_board import next_text, progress_text, share_text
+from numbergoup.wording.quest_board import MAIN_QUEST, next_text, progress_text, share_text
 
 BAR_STEPS = 1000
 
@@ -25,8 +31,18 @@ BAR_STEPS = 1000
 class QuestRow(QFrame):
     """One quest: its title and steps done, a bar of how far along, and the next step."""
 
-    def __init__(self, state: QuestState, opened: Callable[[int], None], palette: Palette) -> None:
-        """Show ``state`` in ``palette``; a click calls ``opened`` with the quest's id."""
+    def __init__(
+        self,
+        state: QuestState,
+        opened: Callable[[int], None],
+        palette: Palette,
+        *,
+        main: bool = False,
+    ) -> None:
+        """Show ``state`` in ``palette``; a click calls ``opened`` with the quest's id.
+
+        The ``main`` quest (the Main Quest) is marked ⚔.
+        """
         super().__init__()
         self.state = state
         self._opened = opened
@@ -37,12 +53,13 @@ class QuestRow(QFrame):
             card(
                 palette,
                 state.quest.title,
-                kind="Quest",
+                kind=MAIN_QUEST if main else "Quest",
                 details=(progress_text(state),),
                 effects=(
                     f"+{STEP_XP} XP a step",
+                    f"+{GATE_BONUS} XP more a checkpoint",
                     f"+{STAGE_BONUS} XP a stage",
-                    f"+{QUEST_BONUS} XP for the whole quest",
+                    f"+{quest_bonus(state.total)} XP for the whole quest",
                 ),
                 hint="Click to open it.",
                 flavour="Every great journey is a list of small steps.",
@@ -54,7 +71,7 @@ class QuestRow(QFrame):
 
         top = QHBoxLayout()
         top.setSpacing(8)
-        self.title = ElidedLabel(state.quest.title)
+        self.title = ElidedLabel(f"⚔ {state.quest.title}" if main else state.quest.title)
         self.title.setObjectName("goalName")
         self.share = QLabel(share_text(state))
         self.share.setObjectName("goalShare")

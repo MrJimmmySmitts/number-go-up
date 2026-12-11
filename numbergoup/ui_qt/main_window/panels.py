@@ -118,6 +118,11 @@ class SquarePanels:
         self.routine.refresh()
         self.calendar.refresh()
 
+    def refresh_main_quest(self) -> None:
+        """Redraw the Main Quest's strip on every board that has built its daily view."""
+        for board in self.boards:
+            board.refresh_main_quest()
+
     def save_pending(self) -> date:
         """Save journal bullets and any unsaved note now; return the journal's day."""
         self.journal.flush()

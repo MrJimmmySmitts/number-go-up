@@ -23,6 +23,7 @@ from numbergoup.ui_mobile.views.quest_forms import QuestForm, StageForm, StepFor
 from numbergoup.wording.quest_board import (
     CHECKPOINT,
     FINISHED,
+    MAIN_QUEST,
     NO_STEPS,
     linked,
     next_text,
@@ -118,10 +119,21 @@ class QuestBoardScreen:
     def _quest(self, state: QuestState) -> list[ft.Control]:
         colours = self.host.colours
         colour = colours.green if state.finished else roles(colours).accent_text
+        main = self.host.companion.main_quest()
+        is_main = main is not None and main.quest.id == state.quest.id
         top = ft.Row(
             [
                 ft.TextButton(f"‹ {ALL_QUESTS}", on_click=lambda _e: self.show_quest(None)),
                 ft.Container(expand=True),
+                ft.IconButton(
+                    ft.Icons.STAR if is_main else ft.Icons.STAR_BORDER,
+                    tooltip=f"Stop it being the {MAIN_QUEST}"
+                    if is_main
+                    else f"Make it the {MAIN_QUEST}: its next step goes on the Town Square",
+                    on_click=lambda _e: self.toggle_main(state, is_main),
+                    visible=not state.finished,
+                    data="main",
+                ),
                 ft.IconButton(
                     ft.Icons.EDIT,
                     tooltip="Change or delete the quest",
@@ -229,6 +241,17 @@ class QuestBoardScreen:
             border_radius=CORNER_M,
             bgcolor=colours.surface,
         )
+
+    def toggle_main(self, state: QuestState, is_main: bool) -> None:
+        """Make ``state`` the Main Quest, or stop it being one."""
+        quest_id = None if is_main else state.quest.id
+        if self.host.attempt(lambda: self.host.companion.set_main_quest(quest_id)):
+            self.host.toast(
+                f"No longer the {MAIN_QUEST}."
+                if is_main
+                else f"The {MAIN_QUEST}: its next step is on the Town Square."
+            )
+        self.refresh()
 
     def toggle(self, step: Step, done: bool) -> None:
         """Tick ``step`` off (saying what it earned), or put it back to do."""

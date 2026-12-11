@@ -153,6 +153,10 @@ class QuestPageHost(HasBook, Coloured, Feedback, Sounded, QuestBoardVisits, Prot
     """What a quest's page uses: the board, and sounds for what ticking a step earns."""
 
 
+class MainQuestHost(HasBook, Coloured, Feedback, Sounded, QuestBoardVisits, Protocol):
+    """What the Main Quest's strip on the daily board uses: ticking, and opening the quest."""
+
+
 class BudgetHost(HasBook, Coloured, Feedback, Protocol):
     """What the Coffers panel uses."""
 
@@ -202,8 +206,11 @@ class CardHost(Coloured, Feedback, TaskMenus, Holds, Protocol):
     """What a task card uses."""
 
 
-class BoardHost(CardHost, FreshStartHost, NewTasks, Sounded, Protocol):
-    """What a gallery board uses (it makes cards, starts a new task, and can start fresh)."""
+class BoardHost(CardHost, FreshStartHost, NewTasks, MainQuestHost, Protocol):
+    """What a gallery board uses.
+
+    It makes cards, starts a new task, can start fresh, and shows the Main Quest.
+    """
 
 
 class ChallengeHost(CardHost, HasBook, Sounded, Protocol):

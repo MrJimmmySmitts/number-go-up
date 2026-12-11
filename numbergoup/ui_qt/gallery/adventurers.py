@@ -138,6 +138,12 @@ class AdventurersBoard(QStackedWidget):
         for view in self.views.values():
             view.fit_to(short=short, narrow=narrow)
 
+    def refresh_main_quest(self) -> None:
+        """Redraw the Main Quest's strip, if the daily view has been built."""
+        daily = self.views.get(DEFAULT_VIEW)
+        if isinstance(daily, GalleryBoard) and daily.main_quest is not None:
+            daily.main_quest.refresh()
+
     def refresh(self) -> None:
         """Redraw the view showing; the others are redrawn when they're next shown."""
         self.view.refresh()

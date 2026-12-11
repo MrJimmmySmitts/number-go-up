@@ -1,7 +1,8 @@
 """A quest's page (Qt): its stages and steps, in the panels' place, to tick off one by one.
 
 The Quest Board opens it. At the top are the way back, the quest's title, and
-**+ Step**, **Export**, **Change** and **Delete**; below, what it's for and how
+**Main Quest** (its next step then shows on the daily board), **+ Step**,
+**Export**, **Change** and **Delete**; below, what it's for and how
 far along it is, then each stage with its steps. Ticking a step earns XP (with a
 bonus for a checkpoint, for finishing a stage, and more for the whole quest),
 shown rising from it; un-ticking takes it back. A right-click on a stage's
@@ -48,6 +49,7 @@ from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.wording.quest_board import (
     FINISHED,
+    MAIN_QUEST,
     NO_STEPS,
     SEALED_HINT,
     progress_text,
@@ -81,6 +83,9 @@ class QuestPage(QWidget):
         self.title.setTextFormat(Qt.TextFormat.PlainText)
         top.addWidget(self.back)
         top.addWidget(self.title, 1)
+        self.main_button = self._button("", self.toggle_main, "secondary")
+        self.main_button.setCheckable(True)
+        top.addWidget(self.main_button)
         self.add_button = self._button("+ Step", self.add_step, "primary")
         self.export_button = self._button("Export", self.export, "secondary")
         self.change_button = self._button("Change", self.change, "secondary")
@@ -160,6 +165,19 @@ class QuestPage(QWidget):
         if state is None:
             return
         self.title.setText(state.quest.title)
+        main = self.host.book.quest_board.is_main(state.quest.id)
+        self.main_button.setChecked(main)
+        self.main_button.setText(f"⚔ {MAIN_QUEST}" if main else f"☆ Make it the {MAIN_QUEST}")
+        self.main_button.setVisible(not state.finished)
+        self.main_button.setToolTip(
+            card(
+                self.host.colours,
+                MAIN_QUEST,
+                details=("Its next step shows above the daily tasks, to do among them",),
+                hint="Click again to stop." if main else "Only one quest at a time.",
+                flavour="Every hero has one road that matters most.",
+            )
+        )
         self.summary.setText(state.quest.summary)
         self.summary.setVisible(bool(state.quest.summary))
         self.progress.setText(progress_text(state))
@@ -245,6 +263,21 @@ class QuestPage(QWidget):
         reward(self, origin, outcome, colours, self.host.sounds, big=finishes is not None)
         if finishes is not None:
             self.host.say(FINISHED[finishes], seconds=4)
+
+    def toggle_main(self) -> None:
+        """Make this the Main Quest, or stop it being one."""
+        state = self.state
+        if state is None:
+            return
+        board = self.host.book.quest_board
+        main = board.is_main(state.quest.id)
+        if self.host.call(board.set_main, None if main else state.quest.id) is not None:
+            self.host.say(
+                f"“{state.quest.title}” is no longer the {MAIN_QUEST}."
+                if main
+                else f"“{state.quest.title}” is the {MAIN_QUEST}: its next step is on the board."
+            )
+        self._draw()
 
     def add_step(self) -> None:
         """Open the window for adding a step."""

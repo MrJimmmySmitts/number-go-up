@@ -147,9 +147,10 @@ class Refreshing:
             self.pages.calendar.refresh()
 
     def _refresh_quest_board(self) -> None:
-        """Redraw the Quest Board panel, and the quest's page if it's showing."""
+        """Redraw the Quest Board panel, the Main Quest's strips, and the quest's page."""
         if self.panels is not None:
             self.panels.quest_board.refresh()
+            self.panels.refresh_main_quest()
         if self.pages is not None and self.pages.quest_open:
             self.pages.quest.refresh()
 

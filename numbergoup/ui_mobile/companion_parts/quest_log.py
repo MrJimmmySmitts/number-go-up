@@ -11,6 +11,8 @@ from datetime import date
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState
+from numbergoup.licensing import Feature
+from numbergoup.service.book import Book
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
 
 
@@ -24,6 +26,19 @@ class QuestLog(OpenProfile):
     def quest(self, quest_id: int) -> QuestState:
         """Return one quest with its steps (``UserError`` if it's gone)."""
         return self._with_book(lambda book: book.quest_board.quest(quest_id))
+
+    def main_quest(self) -> QuestState | None:
+        """Return the Main Quest (its next step goes on the board), if picked and unlocked."""
+
+        def found(book: Book) -> QuestState | None:
+            unlocked = book.licence.has(Feature.QUEST_BOARD)
+            return book.quest_board.main() if unlocked else None
+
+        return self._with_book(found)
+
+    def set_main_quest(self, quest_id: int | None) -> None:
+        """Make the quest ``quest_id`` the Main Quest (``None``: no Main Quest)."""
+        self._change(lambda book: book.quest_board.set_main(quest_id))
 
     def new_quest(self, title: str, summary: str = "") -> QuestState:
         """Start a quest with no steps yet."""

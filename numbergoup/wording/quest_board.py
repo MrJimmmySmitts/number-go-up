@@ -53,6 +53,7 @@ def stage_text(stage: Stage) -> str:
 
 
 CHECKPOINT = "Checkpoint"
+MAIN_QUEST = "Main Quest"
 SEALED_HINT = "Sealed until the checkpoint before it is cleared."
 FINISHED = {
     "checkpoint": "Checkpoint cleared: the next stage is open.",

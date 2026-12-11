@@ -1,4 +1,7 @@
-"""A titled gallery of task cards (Qt): daily tasks (with search and filters) or weekly duties."""
+"""A titled gallery of task cards (Qt): daily tasks (with search and filters) or weekly duties.
+
+The daily one shows the Main Quest's next step above its cards.
+"""
 
 from __future__ import annotations
 
@@ -25,6 +28,7 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_qt.gallery.card_grid import CardGrid
+from numbergoup.ui_qt.gallery.main_quest import MainQuestStrip
 from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, LEAST_WIDTH, MOST_WIDTH, TaskCard
 from numbergoup.ui_qt.start_fresh import start_fresh
 from numbergoup.ui_qt.style import set_kind
@@ -88,7 +92,10 @@ class GalleryBoard(QFrame):
             set_kind(self.more, size="small")
             top.addWidget(self.more)
         self._filters: QWidget | None = None
+        self.main_quest: MainQuestStrip | None = None
         if kind == self.DAILY:
+            self.main_quest = MainQuestStrip(host)
+            box.addWidget(self.main_quest)
             self._filters = QWidget()
             self._filters.setLayout(self._build_filters())
             box.addWidget(self._filters)
@@ -139,6 +146,8 @@ class GalleryBoard(QFrame):
     def refresh(self) -> None:
         """Rebuild the cards, staying on the same page."""
         page = self.gallery.current
+        if self.main_quest is not None:
+            self.main_quest.refresh()
         self.gallery.clear()
         if self.kind == self.DAILY:
             self._fill_daily()

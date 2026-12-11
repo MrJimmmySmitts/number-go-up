@@ -10,7 +10,7 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
-from checks import present
+from checks import present, unlock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -183,6 +183,32 @@ class QuestBoardTests(unittest.TestCase):
         self.app.processEvents()
         self.assertIn("Chapter complete", self.status())
         self.assertTrue(self.page.step_rows()[1].box.isEnabled())
+
+    def test_the_main_quest_shows_its_next_step_on_the_daily_board(self) -> None:
+        self.addCleanup(unlock(self.book))
+        quest_id = self.import_cart()
+        board = self.window.panels.boards[0] if self.window.panels else None
+        assert board is not None
+        board.show_view("daily")
+        strip = board.views["daily"].main_quest  # type: ignore[union-attr]
+        assert strip is not None
+        self.assertFalse(strip.isVisibleTo(board), "no Main Quest yet")
+        self.page.toggle_main()
+        self.app.processEvents()
+        self.assertTrue(self.page.main_button.isChecked())
+        self.assertIn("Main Quest", self.status())
+        self.assertTrue(strip.isVisibleTo(board))
+        self.assertEqual(strip.title.text(), "Book a mentor session")
+        self.assertTrue(self.panel.rows()[0].title.text().startswith("⚔ "))
+        before = self.book.progress.character().total
+        strip.done.click()
+        self.app.processEvents()
+        self.assertEqual(self.book.progress.character().total, before + STEP_XP + STAGE_BONUS)
+        self.assertEqual(strip.title.text(), "Order the credit reports")
+        self.assertEqual(self.book.quest_board.quest(quest_id).done, 1)
+        self.page.toggle_main()
+        self.app.processEvents()
+        self.assertFalse(strip.isVisibleTo(board))
 
     def test_exporting_writes_a_quest_file(self) -> None:
         quest_id = self.import_cart()
