@@ -18,6 +18,7 @@ from numbergoup.domain.skills import Skill
 from numbergoup.palette import stat_colour
 from numbergoup.ui_qt.widgets.emblem_view import EmblemView
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
+from numbergoup.ui_qt.widgets.tip import tip
 
 COLUMNS = 3
 EMBLEM = 24
@@ -35,6 +36,7 @@ class StatLevels(QWidget):
     def __init__(self, palette: Palette, parent: QWidget | None = None) -> None:
         """Build the grid; call :meth:`show_levels` to fill it in."""
         super().__init__(parent)
+        self._palette = palette
         grid = self._grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(SPACE_XL)
@@ -99,6 +101,11 @@ class StatLevels(QWidget):
             self.levels[skill].setText(f"Lv {level.level}")
             self._bars[skill].set(level.fraction)
             self._cells[skill].setToolTip(
-                f"{skill.label}, level {level.level}: {level.into} / {level.needed} XP"
-                f"\nTrained by {skill.blurb}."
+                tip(
+                    self._palette,
+                    f"{skill.label} · level {level.level}",
+                    f"{level.into:,} / {level.needed:,} XP:"
+                    f" {level.needed - level.into:,} more to level {level.level + 1}.",
+                    f"Trained by {skill.blurb}.",
+                )
             )

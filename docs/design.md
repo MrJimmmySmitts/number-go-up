@@ -159,6 +159,17 @@ Reduced). The rules are in `numbergoup/motion.py`.
 - **Reduced keeps the information**: reward chips still show where the task was,
   without rising; bars still fill, quickly.
 
+### Tooltips
+
+Read-only parts explain themselves in a tooltip: the level badge (XP to the next level and
+the next rank), the rank line, the XP bar, the streak, each stat (its XP and what trains
+it), and on a task card its rarity, streak, XP, coin, category, emblems and hold ring.
+Each tooltip is a heading in the highlight, bold, over a line or two of plain words
+(`ui_qt/widgets/tip.py`'s `tip`). They share one look in every theme: the raised surface,
+the theme's text, a hairline border of the highlight (`style.tooltip_stylesheet`). Qt
+would colour a widget's tooltip with the widget's own stylesheet (a pill's gold on gold),
+so `ThemedTips` shows each one for its window instead.
+
 ### Glow and touch
 
 Glow means something, so it is kept for four things: keyboard focus, high rarity,

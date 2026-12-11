@@ -30,6 +30,7 @@ from numbergoup.square.layout import PanelKind
 from numbergoup.ui_qt.square.settings_menu import SettingsButton
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.count_up import CountUp
+from numbergoup.ui_qt.widgets.tip import tip
 from numbergoup.wording.coin import coin_text
 
 if TYPE_CHECKING:
@@ -84,7 +85,6 @@ class TitleBar(QFrame):
         row.addLayout(names, 1)
         self.coin = _label("", "titleCoin")
         self._coin_count = CountUp(self.coin, coin_text)
-        self.coin.setToolTip("Coin: every finished task earns it")
         row.addWidget(self.coin, alignment=Qt.AlignmentFlag.AlignVCenter)
         row.addSpacing(SPACE_M)
 
@@ -123,11 +123,21 @@ class TitleBar(QFrame):
     def set_info(self, text: str) -> None:
         """Show ``text`` (the date and today's summary) beside the title."""
         self.info.setText(text)
+        self.info.setToolTip(
+            tip(self._host.colours, "Today", text, "Records has every day's totals.")
+        )
         self._fit(self.width())
 
     def set_coin(self, amount: int) -> None:
         """Show the coin there is to spend, counting up when it grows."""
         self._coin_count.show(amount)
+        self.coin.setToolTip(
+            tip(
+                self._host.colours,
+                f"{coin_text(amount)} to spend",
+                "Every task you finish earns coin; rarer tasks earn more.",
+            )
+        )
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
         """Fit the bar to its width: drop the summary, then the buttons' names, if short."""

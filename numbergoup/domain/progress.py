@@ -59,6 +59,12 @@ def character_title(level: int) -> str:
     return next(title for minimum, title in _TITLES if level >= minimum)
 
 
+def next_title(level: int) -> tuple[int, str] | None:
+    """Return the next rank above ``level`` and the level it comes at, or None at the top."""
+    above = [(minimum, title) for minimum, title in _TITLES if minimum > level]
+    return min(above) if above else None
+
+
 @dataclass(frozen=True)
 class Records:
     """Personal bests and running totals."""

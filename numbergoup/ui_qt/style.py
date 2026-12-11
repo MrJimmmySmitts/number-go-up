@@ -18,6 +18,8 @@ from numbergoup.design import (
     LABEL_LARGE,
     LABEL_MEDIUM,
     SMALLEST_TEXT,
+    SPACE_M,
+    SPACE_S,
     TITLE_LARGE,
     TITLE_MEDIUM,
     TITLE_SMALL,
@@ -92,7 +94,6 @@ def stylesheet(palette: Palette) -> str:
         background: {p.field};
     }}
     QCheckBox::indicator:checked {{ background: {p.primary}; border: 1px solid {p.primary}; }}
-    QToolTip {{ background: {p.raised}; color: {p.text}; border: 1px solid {p.border}; }}
     QLabel#small {{ color: {p.muted}; font-size: {BODY_SMALL.size}px; }}
     QLabel#faint {{ color: {p.muted}; font-size: {BODY_SMALL.size}px; }}
     QLabel#tiny {{ color: {p.muted}; font-size: {SMALLEST_TEXT}px; font-weight: 700; }}
@@ -177,6 +178,7 @@ def stylesheet(palette: Palette) -> str:
     {calendar_stylesheet(p)}
     {budget_stylesheet(p)}
     {pressed_stylesheet(p)}
+    {tooltip_stylesheet(p)}
     """
 
 
@@ -201,6 +203,24 @@ def pressed_stylesheet(p: Palette) -> str:
     }}
     QPushButton[kind="link"]:pressed {{ color: {p.primary_hover}; }}
     """
+
+
+def tooltip_stylesheet(p: Palette) -> str:
+    """Return the tooltips' style: the raised surface, a hairline of the highlight round it.
+
+    Tooltips are windows of their own and take the stylesheet of the widget they are
+    shown for; :class:`~numbergoup.ui_qt.widgets.tip.ThemedTips` shows each for the
+    nearest themed page or window (whose stylesheet, :func:`stylesheet`, includes this),
+    so a widget's own colours never leak into its tip.
+    """
+    edge = mix(p.border, p.primary, 0.65)
+    return (
+        # Both names: Qt's tooltip label is a QLabel too, and the id outranks the page's
+        # label rules, so its padding and size always hold.
+        f"QToolTip, QLabel#qtooltip_label {{ background: {p.raised}; color: {p.text};"
+        f" border: 1px solid {edge};"
+        f" padding: {SPACE_S}px {SPACE_M}px; font-size: {BODY_SMALL.size}px; }}"
+    )
 
 
 def rgba(colour: str, alpha: float) -> str:

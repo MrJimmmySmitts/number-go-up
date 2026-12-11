@@ -1,0 +1,178 @@
+"""Tests for the tooltips: their themed look, and what the read-only parts explain."""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+from dataclasses import replace
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+try:
+    from PySide6.QtWidgets import QApplication, QLabel, QWidget
+    from qt_fakes import qt_app
+except ImportError:  # the Qt UI is optional
+    QApplication = None  # type: ignore[assignment,misc]
+
+from checks import add_default_tasks, present
+from sealbox.keys import ScryptCost
+
+from numbergoup.design import roles
+from numbergoup.domain.progress import next_title
+from numbergoup.palette import Background, Highlight, theme
+from numbergoup.profiles import ProfileStore
+from numbergoup.service.book import Book
+
+try:
+    from numbergoup.ui_qt.character import CharacterStrip
+    from numbergoup.ui_qt.gallery.task_card import TaskCard
+    from numbergoup.ui_qt.style import stylesheet, tooltip_stylesheet
+    from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
+    from numbergoup.ui_qt.widgets.level_badge import LevelBadge
+    from numbergoup.ui_qt.widgets.pill import Pill
+    from numbergoup.ui_qt.widgets.tip import tip
+except ImportError:  # no PySide6
+    pass
+
+CHEAP = ScryptCost(n=2**10)
+TODAY = date(2026, 12, 10)
+
+
+class RankTests(unittest.TestCase):
+    def test_the_next_rank_and_its_level(self) -> None:
+        self.assertEqual(next_title(1), (3, "Apprentice"))
+        self.assertEqual(next_title(3), (5, "Journeyman"))
+        self.assertIsNone(next_title(25), "Legend is the top")
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class TooltipLookTests(unittest.TestCase):
+    app: QApplication
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = qt_app()
+
+    def test_a_tip_has_a_heading_in_the_highlight_and_escapes_its_words(self) -> None:
+        palette = theme(Background.MIDNIGHT, Highlight.ARCANE)
+        text = tip(palette, "Might <b>", "1 & 2")
+        self.assertIn(f"color: {roles(palette).accent_text}", text)
+        self.assertIn("Might &lt;b&gt;", text)
+        self.assertIn("1 &amp; 2", text)
+        self.assertNotIn("<b>Might <b>", text)
+
+    def test_tooltips_take_the_themes_surface_and_highlight(self) -> None:
+        for background in Background:
+            for highlight in Highlight:
+                palette = theme(background, highlight)
+                sheet = tooltip_stylesheet(palette)
+                with self.subTest(background=background.value, highlight=highlight.value):
+                    self.assertIn(f"background: {palette.raised}", sheet)
+                    self.assertIn(f"color: {palette.text}", sheet)
+                    self.assertIn("border: 1px solid", sheet)
+        palette = theme(Background.SEA, Highlight.EMERALD)
+        self.assertIn(tooltip_stylesheet(palette), stylesheet(palette), "every page has it")
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class ExplainedPartsTests(unittest.TestCase):
+    app: QApplication
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = qt_app()
+
+    def setUp(self) -> None:
+        from numbergoup.ui_qt.app import MainWindow
+
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        store = ProfileStore(Path(self._dir.name), cost=CHEAP)
+        database, _ = store.create("Jim", "correct horse")
+        self.book = Book(
+            database, clock=lambda: TODAY, now=lambda: datetime(2026, 12, 10, 12, tzinfo=UTC)
+        )
+        add_default_tasks(self.book)
+        self.book.tasks.log(self.book.tasks.states()[0].task.id)
+        self.window = MainWindow(self.book)
+        self.window.resize(1440, 900)
+        self.window.show()
+        self.app.processEvents()
+        self.addCleanup(self.window.close)
+
+    def strip(self) -> CharacterStrip:
+        return present(next(iter(self.window.findChildren(CharacterStrip)), None))
+
+    def test_the_character_explains_its_level_streak_and_xp(self) -> None:
+        strip = self.strip()
+        character = self.book.progress.character()
+        badge = present(strip.findChild(LevelBadge)).toolTip()
+        self.assertIn(f"Level {character.level}", badge)
+        self.assertIn(f"{character.needed - character.into:,} XP to level", badge)
+        self.assertIn("Next rank: Apprentice, at level 3", badge)
+        pills = {pill.text(): pill.toolTip() for pill in strip.findChildren(Pill)}
+        streak = next(t for text, t in pills.items() if "streak" in text)
+        self.assertIn("Days in a row", streak)
+        xp = next(label for label in strip.findChildren(QLabel) if label.text().endswith(" XP"))
+        self.assertIn("more to reach level", xp.toolTip())
+
+    def test_each_stat_explains_what_trains_it(self) -> None:
+        tips = [w.toolTip() for w in self.strip().stats.findChildren(QWidget) if w.toolTip()]
+        self.assertEqual(len(tips), 6, "one for each stat")
+        self.assertTrue(all("Trained by" in t and "more to level" in t for t in tips))
+
+    def test_a_task_card_explains_its_reward_rarity_and_hold(self) -> None:
+        cards = self.window.findChildren(TaskCard)
+        card = next(c for c in cards if not c.done)
+        pills = [pill.toolTip() for pill in card.findChildren(Pill)]
+        self.assertTrue(any(f"{card.state.reward} XP for finishing it" in t for t in pills))
+        self.assertTrue(any("coin" in t.lower() for t in pills))
+        self.assertIn("Press and hold", present(card.findChild(HoldOrb)).toolTip())
+        rarity = next(
+            label
+            for label in card.findChildren(QLabel)
+            if card.task.rarity.label.upper() in label.text()
+        )
+        self.assertIn(f"Worth {card.task.rarity.xp} XP", rarity.toolTip())
+        done = TaskCard(self.window, replace(card.state, done_today=True))
+        self.addCleanup(done.deleteLater)
+        self.assertIn("Done today", present(done.findChild(HoldOrb)).toolTip())
+        self.assertTrue(any(" XP earned" in pill.toolTip() for pill in done.findChildren(Pill)))
+
+    def test_a_tip_shows_in_the_theme_not_its_widgets_colours(self) -> None:
+        from PySide6.QtCore import QEvent
+        from PySide6.QtGui import QColor, QHelpEvent
+        from PySide6.QtWidgets import QToolTip
+
+        from numbergoup.ui_qt.widgets.tip import ThemedTips
+
+        tips = ThemedTips()
+        self.app.installEventFilter(tips)
+        self.addCleanup(lambda: self.app.removeEventFilter(tips))
+        self.addCleanup(QToolTip.hideText)
+        card = next(iter(self.window.findChildren(TaskCard)))
+        pill = card.findChildren(Pill)[0]  # styled in its own colours
+        centre = pill.rect().center()
+        QApplication.sendEvent(
+            pill, QHelpEvent(QEvent.Type.ToolTip, centre, pill.mapToGlobal(centre))
+        )
+        self.app.processEvents()
+        label = next(
+            w
+            for w in self.app.topLevelWidgets()
+            if isinstance(w, QLabel) and w.objectName() == "qtooltip_label" and w.isVisible()
+        )
+        self.assertEqual(label.text(), pill.toolTip())
+        corner = label.grab().toImage().pixelColor(3, 3)  # inside the border, outside the text
+        self.assertEqual(corner.name(), QColor(self.window.colours.raised).name())
+
+    def test_the_title_bar_explains_the_coin_and_today(self) -> None:
+        bar = present(self.window.title_bar)
+        self.assertIn("to spend", bar.coin.toolTip())
+        self.assertIn("Today", bar.info.toolTip())

@@ -11,6 +11,7 @@ from sketchkit.qt.sketch import QtSketch
 from numbergoup.domain.skills import Skill
 from numbergoup.emblems import draw_emblems
 from numbergoup.palette import stat_colour
+from numbergoup.ui_qt.widgets.tip import tip
 
 LARGEST = 64  # pixels: the emblems never grow past this, however much room there is
 
@@ -33,7 +34,14 @@ class EmblemView(QWidget):
         self._faded = faded
         self.setMinimumHeight(28)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.setToolTip("Trains " + ", ".join(skill.label for skill in skills))
+        names = ", ".join(skill.label for skill in skills)
+        self.setToolTip(
+            tip(palette, f"Trains {names}", "Its XP is shared between them.")
+            if len(skills) > 1
+            else tip(palette, f"Trains {names}", "Its XP all goes to it.")
+            if skills
+            else ""
+        )
 
     def colour(self, skill: Skill) -> str:
         """Return the colour ``skill``'s emblem is drawn in."""
