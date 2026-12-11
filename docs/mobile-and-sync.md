@@ -169,9 +169,9 @@ later, on the same Wi-Fi:
   Square, Calendar, Coffers, Quests, Games, Records, with the full name as the tooltip). `hold` is the
   press-and-hold row; its ring fills over the same time as on the desktop. Screens take a
   small `views.host.ScreenHost`, as on the desktop. The app holds each screen in a container of
-  its own inside the fading `AnimatedSwitcher`: Flet builds what the switcher holds afresh
-  whenever that changes, and a screen held directly told it of every change to its rows, so
-  each tap (Weeklies, Challenges) sent the list back to the top. A scrolling screen fills its
+  its own that fades in, kept while that screen shows, in a plain container. (Not Flet's
+  `AnimatedSwitcher`: it builds what it holds with a new key whenever it is redrawn, so a tap,
+  a toast or the coin changing sent the list back to the top.) A scrolling screen fills its
   list through `steady_rows.SteadyRows`, which keeps the list's rows and changes only what is
   inside them, so a redraw sends only what changed.
 - **No toolkit below the screens:** `ui_mobile/companion.py` holds the profiles, the open one,

@@ -105,15 +105,21 @@ class Screens(AppCore):
         if self._game is not None:  # (leaving a game stops its clock)
             self._game.stop()
             self._game = None
-        ms = duration(MEDIUM_MS, self._motion)
-        self._body.duration = self._body.reverse_duration = ms
         shown = self._body.content
-        if not (isinstance(shown, ft.Container) and shown.content is control):
-            # The switcher builds what it holds afresh (a new key) whenever that
-            # changes, and a screen it held itself told it of every change to its
-            # rows: the list went back to the top at each tap. A holder of its
-            # own never changes, so only a new screen does that (and fades in).
-            self._body.content = ft.Container(control, expand=True)
+        if isinstance(shown, ft.Container) and shown.content is control:
+            self._page.update()  # the same screen: it stays, and keeps its place
+            return
+        # A new screen gets a holder of its own that fades in. (Not Flet's
+        # AnimatedSwitcher: it builds what it holds with a new key each time it
+        # is redrawn, by a tap, a toast or the coin, and the list went back to
+        # the top.)
+        ms = duration(MEDIUM_MS, self._motion)
+        fade = ft.Animation(ms, ft.AnimationCurve.EASE_OUT_CUBIC) if ms else None
+        holder = ft.Container(control, expand=True, opacity=0 if ms else 1, animate_opacity=fade)
+        self._body.content = holder
+        if ms:
+            self._page.update()  # shown clear first, then faded in
+            holder.opacity = 1
         self._page.update()
 
     def _show_bare(self, control: ft.Control) -> None:

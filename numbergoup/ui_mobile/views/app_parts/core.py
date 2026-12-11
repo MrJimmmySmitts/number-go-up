@@ -45,7 +45,7 @@ class AppCore:
     _companion: Companion
     _sounds: SoundPlayer
     _output: FletOutput
-    _body: ft.AnimatedSwitcher  # the screen showing, fading into the next
+    _body: ft.Container  # holds the screen showing, in a holder that fades in
     _screens: list[Tab]  # by tab
     _coin: ft.Text | None  # the coin in the top bar, while a profile's tabs show
     _auto: AutoSync | None

@@ -56,14 +56,8 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self._sounds = SoundPlayer(companion.store.folder / "sounds", False)
         self._output = FletOutput(page, self._sounds.files())
         self._sounds.output = self._output
-        # Screens fade into each other (as long as the Animations setting says).
-        self._body = ft.AnimatedSwitcher(
-            content=ft.Container(),
-            transition=ft.AnimatedSwitcherTransition.FADE,
-            switch_in_curve=ft.AnimationCurve.EASE_OUT_CUBIC,
-            switch_out_curve=ft.AnimationCurve.EASE_IN_CUBIC,
-            expand=True,
-        )
+        # The screen showing; each new one fades in (as the Animations setting says).
+        self._body = ft.Container(expand=True)
         page.title = APP_NAME
         page.dark_theme = ft.Theme(color_scheme_seed=DEFAULT_THEME.primary)
         page.theme_mode = ft.ThemeMode.DARK  # every theme is dark

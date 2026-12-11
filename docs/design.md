@@ -247,8 +247,10 @@ The phone follows the same rules in Flet, with its own Theme screen (the menu â–
   Full, the row sinks a little (`animate_scale`); Epic and Legendary rows glow softly
   at rest (a shadow in their colour).
 - **Rewards**: the coin in the top bar pops when it changes, at Full.
-- **Transitions**: screens fade into each other (an `AnimatedSwitcher` around the
-  page's body), over `MEDIUM_MS` at Full, shorter at Reduced, at once with Off.
+- **Transitions**: a new screen fades in (its holder's opacity, animated), over
+  `MEDIUM_MS` at Full, shorter at Reduced, at once with Off. Never Flet's
+  `AnimatedSwitcher`: it builds what it holds with a new key each time it is redrawn,
+  so a tap or a toast sent the screen's list back to the top.
 - **Cheap**: each effect is drawn by Flet on the phone from one property change, so a
   press sends one small update and the frame budgets (`task audit:perf`) hold. Sparks
   and painted glows stay on the desktop: on the phone they would cost a canvas redraw

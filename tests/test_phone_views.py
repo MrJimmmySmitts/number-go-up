@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     import flet as ft
-    from phone_fakes import FakeHost, find, fire, texts
+    from phone_fakes import FakeHost, find, fire, texts, walk
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -321,9 +321,8 @@ class PhoneAppTests(PhoneTestCase):
         self.assertEqual(tabs[0].tooltip, "Town Square")
 
     def test_a_tap_on_a_screen_leaves_its_holder_alone(self) -> None:
-        # Flet's AnimatedSwitcher builds what it holds afresh, with a new key,
-        # whenever that changes, and a screen it held itself told it of each
-        # change to its rows: Weeklies, Challenges, any tap went to the top.
+        # Flet's AnimatedSwitcher builds what it holds with a new key each time
+        # it is redrawn (a tap, a toast, the coin), so the list went to the top.
         from numbergoup.pocket.board import WEEKLY
 
         profile_id = self.make_profile()
@@ -337,7 +336,13 @@ class PhoneAppTests(PhoneTestCase):
         switch.selected = [WEEKLY]
         fire(switch.on_change)
         self.app._redraw()  # (as when a sync brings something in)
+        self.app.toast("Done: a toast comes and goes")
+        self.app.show_coin()
         self.assertIs(self.app._body.content, holder, "the same holder: the place is kept")
+        self.assertNotIn(
+            "AnimatedSwitcher", [type(n).__name__ for n in walk(self.app._body)], "never"
+        )
+        self.assertEqual(holder.opacity, 1, "faded in")
         self.app._tab(1)
         self.assertIsNot(self.app._body.content, holder, "another tab: a new one, faded in")
 
