@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from numbergoup.domain.constants import APP_NAME
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 MAKER = "AlloWorld"
 YEAR = 2026
 PRIVACY_URL = "https://github.com/MrJimmmySmitts/number-go-up/blob/main/docs/privacy.md"

@@ -1,6 +1,6 @@
 [project]
 name = "numbergoup"
-version = "0.6.0"
+version = "0.7.0"
 description = "Number Go Up: a loot table of life tasks that levels you up."
 requires-python = ">=3.12"
 license = "LicenseRef-Proprietary"
