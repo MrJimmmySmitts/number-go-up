@@ -114,16 +114,21 @@ class WifiTests(unittest.TestCase):
         self.synced = threading.Event()
         self.failures: list[str] = []
         self.paired: list[str] = []
+        self.told_paired = threading.Event()
         self.server = SyncServer(
             self.desktop.replica,
             host=LOCAL,
             port=0,
             on_synced=lambda _result: self.synced.set(),
-            on_paired=self.paired.append,
+            on_paired=self.on_paired,
             on_failed=self.failed,
         )
         self.server.start()
         self.addCleanup(self.server.stop)
+
+    def on_paired(self, name: str) -> None:
+        self.paired.append(name)
+        self.told_paired.set()
 
     def failed(self, reason: str) -> None:
         self.failures.append(reason)
@@ -139,7 +144,10 @@ class WifiTests(unittest.TestCase):
         return offer.invite(LOCAL, self.server.port)
 
     def pair_phone(self, folder: str = "phone") -> End:
+        self.told_paired.clear()
         bundle = pair_with(self.offer(), "Pixel")
+        # The server tells of a pairing after it sends the bundle, so it may come a moment later.
+        self.assertTrue(self.told_paired.wait(10), "the desktop never told of the pairing")
         store = ProfileStore(self.root / folder, cost=QUICK)
         store.add_linked(bundle)
         phone = End(store, bundle.profile_id, store.unlock(bundle.profile_id, PASSWORD), "Pixel")
