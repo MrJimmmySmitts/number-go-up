@@ -4,7 +4,10 @@ Notes, the journal, the calendar's Coming up, the Quest Board and the Coffers ar
 same panels as on the Town Square, told they are narrow (their ``fit_to``), so they
 behave the same in both. They talk to :class:`MiniPanelHost`: its messages show in
 the mini window, its dialogs open over it, and what needs the full window (the full
-calendar, a quest's page) goes back to full view first. A page the full version adds
+calendar, a quest's page) goes back to full view first. A quest clicked on the Quest
+Board opens as a checklist in the page itself
+(:class:`~numbergoup.ui_qt.quest_board.checklist.QuestChecklist`); its **Full page**
+button is the way to the quest's page. A page the full version adds
 shows how to unlock it while it's locked.
 """
 
@@ -20,6 +23,7 @@ from numbergoup.ui_qt.budget.panel import BudgetPanel
 from numbergoup.ui_qt.calendar.panel import CalendarPanel
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
+from numbergoup.ui_qt.quest_board.checklist import QuestChecklist
 from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.windows.mini_parts import note
@@ -34,6 +38,7 @@ if TYPE_CHECKING:
 
     from numbergoup.licensing import Feature
     from numbergoup.service.book import Book
+    from numbergoup.sound import SoundPlayer
     from numbergoup.ui_qt.host import MiniHost
 
 T = TypeVar("T")
@@ -57,6 +62,11 @@ class MiniPanelHost:
     def colours(self) -> Palette:
         """The current palette."""
         return self._host.colours
+
+    @property
+    def sounds(self) -> SoundPlayer:
+        """The app's sounds, for what a ticked quest step earns."""
+        return self._host.sounds
 
     def dialog_parent(self) -> QWidget:
         """Open dialogs over the mini window."""
@@ -98,7 +108,7 @@ def make_page(key: str, host: MiniPanelHost) -> QWidget:
     elif key == CALENDAR:
         panel = CalendarPanel(host)
     elif key == QUEST_BOARD:
-        panel = QuestBoardPanel(host)
+        panel = QuestBoardPanel(host, checklist=QuestChecklist(host))
     elif key == COFFERS:
         panel = BudgetPanel(host)
     else:
