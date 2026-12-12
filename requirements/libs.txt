@@ -14,7 +14,7 @@ arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#su
 # same kits tag.
 theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.2.1
 greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.1
-magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.2.1
+magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.3.0
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
 expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.2.1
 # Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball.

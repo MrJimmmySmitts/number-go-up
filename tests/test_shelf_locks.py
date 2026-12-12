@@ -12,10 +12,12 @@ import sys
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from magicallocks import levels
 from magicallocks.levels import OPENS
 from magicallocks.lock import SIZES, Lock, Size
 from magicallocks.spec import SPEC as LOCKS_SPEC
@@ -40,6 +42,12 @@ class LocksOnTheShelfTests(unittest.TestCase):
         self.assertEqual(SPEC.draw, LOCKS_SPEC.draw)
         self.assertIn("character's level", SPEC.touch_help[-1])
 
+    def test_every_size_opens_while_the_locks_are_tried_out(self) -> None:
+        self.assertTrue(levels.ALL_OPEN, "Magical Locks' switch, for testing")
+        for key, _name in SIZES:
+            self.assertIsNone(make(1, key).closed_until, key)
+
+    @mock.patch.object(levels, "ALL_OPEN", False)
     def test_the_characters_level_is_the_arcanists(self) -> None:
         self.assertIsNone(make(1, "beginner").closed_until, "the padlock is open to anyone")
         chest = make(1, "intermediate", Player(level=OPENS[Size.CHEST] - 1))

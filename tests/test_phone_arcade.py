@@ -12,6 +12,7 @@ import unittest
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -32,6 +33,7 @@ from dungeondelve.delve.game import Delve
 from dungeondelve.table import Table
 from expeditions.classic import Snake
 from expeditions.wild.expedition import Expedition
+from magicallocks import levels
 from magicallocks.lock import Lock, Size
 from sealbox.keys import ScryptCost
 from sketchkit.camera import TAPPABLE
@@ -223,16 +225,20 @@ class LocksPlayTests(unittest.TestCase):
         assert isinstance(game, Lock)
         return game
 
-    def test_a_tap_seals_and_unseals_and_a_hold_dissipates(self) -> None:
+    def test_the_first_tap_opens_then_taps_seal_and_a_hold_dissipates(self) -> None:
         play = self.play(Size.PADLOCK)
         game = self.lock(play)
-        play.tap(*self.at(play, (2, 2)))
-        self.assertEqual(game.seals, {(2, 2)})
-        play.tap(*self.at(play, (2, 2)))
+        play.tap(*self.at(play, (4, 4)))
+        self.assertIn((4, 4), game.dissipated, "the first tap dissipates")
+        self.assertEqual((game.energy((4, 4)), game.seals), (0, set()), "a quiet patch")
+        charged = sorted(c for c in game.cells() if c not in game.dissipated)
+        play.tap(*self.at(play, charged[0]))
+        self.assertEqual(game.seals, {charged[0]})
+        play.tap(*self.at(play, charged[0]))
         self.assertEqual(game.seals, set(), "a second tap takes it off")
-        self.assertFalse(game.dissipated)
-        play.hold(*self.at(play, (4, 4)))
-        self.assertIn((4, 4), game.dissipated)
+        safe = next(c for c in charged if c not in game.traps)
+        play.hold(*self.at(play, safe))
+        self.assertIn(safe, game.dissipated)
         snake = snake_play()
         snake.hold(100, 100)
         self.assertEqual(snake.game.inputs, [], "only a game whose taps flag takes a hold")
@@ -736,6 +742,7 @@ class LocksScreenTests(PhoneTestCase):
         super().setUp()
         self.host = FakeHost(self.companion)
 
+    @mock.patch.object(levels, "ALL_OPEN", False)
     def test_a_size_is_picked_and_remembered(self) -> None:
         screen = self.screen()
         self.assertEqual(screen.play.variant, "beginner")

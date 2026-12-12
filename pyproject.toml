@@ -16,7 +16,7 @@ dependencies = [
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.2.1",
     "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.1",
-    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.2.1",
+    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.3.0",
     # Expeditions (Snake), by release tag.
     "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.2.1",
     # Dungeon Delve (Pinball), by release tag.

@@ -208,8 +208,9 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   game, and a way back. It pauses when the app goes to the background.
 - **Touch controls**, per game:
   - Snake: four arrow buttons under the board (turns queue as with keys); tap to start.
-  - Minesweeper: tap to flag (and again to unflag), press and hold to uncover, tap a
-    number to clear round it; drag to move round the field, pinch to zoom.
+  - Minesweeper (Magical Locks): the first tap uncovers; after that, tap to flag (and
+    again to unflag), press and hold to uncover, tap a number to clear round it; drag to
+    move round the field, pinch to zoom.
   - Brick Breaker: slide along a strip under the play area to move the paddle; tap to serve.
   - Pinball: touch and hold the left or right half of the screen for each flipper; a
     Launch button below the table pulls the plunger while held; a Nudge button.

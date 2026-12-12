@@ -137,15 +137,15 @@ def evening(screen: GameScreen, frame: int) -> None:
         game.day.seconds = DAY
 
 
-ARCANIST = Player(level=8)
+ARCANIST = Player(level=10)
 """Every lock open (a new character can open only the padlock)."""
 
 
 def mines_start(screen: GameScreen, frame: int) -> None:
-    """Dissipate a stone in the middle, which starts the lock."""
+    """Tap a stone in the middle (the first tap dissipates), which starts the lock."""
     if frame == 0:
         x, y = screen.play.fit().to_screen(15.5, 8.5)
-        screen.play.hold(x, y)
+        screen.play.tap(x, y)
 
 
 def mines_pan(screen: GameScreen, frame: int) -> None:
@@ -191,6 +191,16 @@ CASES = [
         "locks vault panning",
         PHONE_SHELF[Cabinet.MINES],
         "vault",
+        (360, 560),
+        mines_pan,
+        40,
+        2.0,
+        ARCANIST,
+    ),
+    Case(
+        "locks sanctum panning",
+        PHONE_SHELF[Cabinet.MINES],
+        "sanctum",
         (360, 560),
         mines_pan,
         40,

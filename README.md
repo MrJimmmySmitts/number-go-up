@@ -264,8 +264,10 @@ real tasks do.
   [expeditions](https://github.com/MrJimmmySmitts/expeditions).
   **Magical Locks** (once Minesweeper) is ready too: click a rune stone to dissipate it,
   right-click to seal a trap, click a number to clear round it; pick the padlock, chest,
-  door or vault, and beat your best time. Your level opens the bigger locks (a size you've
-  won before stays open). **The Forge** (once Brick Breaker) too: move the paddle
+  door, vault or sanctum (solved a sector at a time), and beat your best time. The first
+  click always opens a quiet patch, and no lock needs a guess. Your level opens the
+  bigger locks (a size you've won before stays open; for now, while they're tried out,
+  every size is open). **The Forge** (once Brick Breaker) too: move the paddle
   with the arrow keys or the mouse, serve with Enter, ↑ or a click, and clear two walls
   with three balls (that's its **Classic** mode; **Forge** is its main game). The forge
   makes each wall a blade: break ore and carbon to raise its quality and keep off slag,
@@ -458,7 +460,7 @@ feature of the app is meant to become a product of its own in the same way (the 
 | --- | --- | --- |
 | The Forge (`theforge`) | [the-forge](https://github.com/MrJimmmySmitts/the-forge): Brick Breaker's forge and classic, with its own smith levels, saves and builds for Windows, Linux and Android | `shelf/bricks`: in Brick Breaker's old cabinet, with the character's level as the smith's, the cosmetics worn as its trim, and a prize box for each blade Fine or better |
 | The Greenhouse (`greenhouse`) | [greenhouse](https://github.com/MrJimmmySmitts/greenhouse): the Garden Shed's rules, with gardener levels, new crops, its own save and builds for Windows, Linux and Android | `service/shed`, `ui_qt/shed/page`, `ui_mobile/views/shed_view`: over the ledger's `shed` entries (synced), with the character's level as the gardener's |
-| Magical Locks (`magicallocks`) | [magical-locks](https://github.com/MrJimmmySmitts/magical-locks): Minesweeper as magical locks (rune stones, seals and traps), four sizes with arcanist levels, its own save and builds for Windows, Linux and Android | `shelf/mines`: in Minesweeper's cabinet (its key and records), with the character's level as the arcanist's, and the sizes won before staying open |
+| Magical Locks (`magicallocks`) | [magical-locks](https://github.com/MrJimmmySmitts/magical-locks): Minesweeper as magical locks (rune stones, seals and traps), five sizes with arcanist levels (the sanctum in sectors), locks that need no guess, its own save and builds for Windows, Linux and Android | `shelf/mines`: in Minesweeper's cabinet (its key and records), with the character's level as the arcanist's, and the sizes won before staying open |
 | Expeditions (`expeditions`) | [expeditions](https://github.com/MrJimmmySmitts/expeditions): Snake's open world as a party of adventurers in the wilderness, and the classic, with party levels, its own save and builds for Windows, Linux and Android | `shelf/snake`: in Snake's cabinet (its key and records), with the character's level as the party's, the cosmetics worn as its outfit, and a prize box for each new ring and chest |
 | Dungeon Delve (`dungeondelve`) | [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve): Pinball's table as a dungeon gone down floor by floor (quests, the stairs, named combos), and the classic table, with delver levels that only help, its own save and builds for Windows, Linux and Android | `shelf/pinball`: in Pinball's cabinet (its key and records; its old games are Classic's), with the character's level as the delver's |
 | Arcane Supplies (`arcanesupplies`) | [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies): the Storefront as a magic shop kept for a week (three factions' standings, evenings to restock, a smuggler and the guard's heat), and the classic single day, with shopkeeper levels that open shelves and wares, its own save and builds for Windows, Linux and Android | `shelf/store`: in the Storefront's cabinet (its key and records; its old games are Classic's), wide on the desktop and upright on the phone, with the character's level as the shopkeeper's |
@@ -509,8 +511,8 @@ building it: [docs/install-android.md](docs/install-android.md). The design:
   and behind Money the month, its entries and the plan, each tapped to change); the Quest
   Board (the quests, New quest, and a quest's steps to tick off, + Step, and a tap to change
   one); Side Quests (the games as cards: Expeditions (Explore or Classic, with Prizes; arrow
-  buttons), Magical Locks (tap to seal, press and hold to dissipate, drag and pinch to move
-  and zoom), The Forge (Forge or Classic, with Prizes; slide along the strip to move, tap to serve, Quench), Dungeon Delve (Delve or Classic; hold either
+  buttons), Magical Locks (the first tap opens; then tap to seal, press and hold to
+  dissipate, drag and pinch to move and zoom), The Forge (Forge or Classic, with Prizes; slide along the strip to move, tap to serve, Quench), Dungeon Delve (Delve or Classic; hold either
   half of the table to flip, hold Launch, tap Nudge), the Greenhouse (tap a supply,
   then tap pots) and Arcane Supplies (Week or Classic, upright; tap shelves, Haggle, Rush and Turn away, and in the evening tap a shelf to change it, Order and Open)); and Records,
   with the desktop's sounds. It syncs by itself when opened and shortly after

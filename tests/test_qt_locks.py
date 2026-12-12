@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -22,6 +23,7 @@ except ImportError:  # the Qt UI is optional
 
 from arcadekit.core import Phase
 from checks import present
+from magicallocks import levels
 from magicallocks.lock import Lock, Size
 from sealbox.keys import ScryptCost
 
@@ -83,15 +85,16 @@ class LocksPageTests(unittest.TestCase):
         self.assertIn("right-click to seal", self.page.controls.text())
 
     def test_clicking_dissipates_and_right_clicking_seals(self) -> None:
-        self.click((0, 8), right=True)
-        self.assertEqual(self.game().seals, {(0, 8)})
-        self.view.tick(0.1)
-        self.assertEqual(self.page.bar.score.text(), "9")
-        self.assertIs(self.game().phase, Phase.READY, "a seal doesn't start the clock")
-        self.click((4, 4))
+        self.click((4, 4), right=True)  # the first click opens, whichever button
+        self.assertEqual(self.game().seals, set())
         self.assertIs(self.game().phase, Phase.PLAYING)
         self.assertIn((4, 4), self.game().dissipated)
         self.assertNotIn((4, 4), self.game().traps)
+        charged = next(c for c in self.game().cells() if c not in self.game().dissipated)
+        self.click(charged, right=True)
+        self.assertEqual(self.game().seals, {charged})
+        self.view.tick(0.1)
+        self.assertEqual(self.page.bar.score.text(), "9")
         self.assertFalse(self.view.grab().isNull())
 
     def test_a_trap_ends_it_and_shows_the_lock(self) -> None:
@@ -121,6 +124,7 @@ class LocksPageTests(unittest.TestCase):
         self.assertAlmostEqual(self.book.arcade.fastest(Cabinet.MINES, "beginner") or 0, 0.5)
         self.assertEqual(self.page.bar.score.text(), "0", "every trap sealed")
 
+    @mock.patch.object(levels, "ALL_OPEN", False)
     def test_a_size_not_yet_open_is_closed_and_one_won_before_stays_open(self) -> None:
         self.page.bar.variant_buttons["intermediate"].click()
         self.assertEqual((self.game().size, self.game().closed_until), (Size.CHEST, 3))
