@@ -25,7 +25,7 @@ from numbergoup.domain.schedule import EVERY_DAY
 from numbergoup.domain.settings import ROUTINE_SURVEY
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
 from numbergoup.domain.tasks import Task, TaskKind
-from numbergoup.domain.text import clean_text
+from numbergoup.domain.text import clean_text, now_on
 from numbergoup.service.hub import TOPIC_TASKS, Hub
 from numbergoup.storage.settings import SettingsStore
 from numbergoup.storage.tasks import TaskStore
@@ -208,7 +208,14 @@ class RoutineService:
             self._store.save_task(task)
             return task
         return self._store.insert_task(
-            item.title, item.rarity, item.skills, item.category, pinned, weekdays=weekdays, uid=uid
+            item.title,
+            item.rarity,
+            item.skills,
+            item.category,
+            pinned,
+            weekdays=weekdays,
+            uid=uid,
+            created_at=now_on(self._hub.today()),
         )
 
     def _add(self, asked: Question, answer: Answer, weekdays: int) -> Task:
@@ -222,6 +229,7 @@ class RoutineService:
             guess_category(answer.title),
             asked.pinned,
             weekdays=weekdays,
+            created_at=now_on(self._hub.today()),
         )
 
     def _titles(self) -> set[str]:

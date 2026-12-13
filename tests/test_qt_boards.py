@@ -196,7 +196,10 @@ class QtBoardTests(unittest.TestCase):
         card = self.hold_duty_due(WEDNESDAY - timedelta(days=1))
         self.assertIsNone(card.locked)
         self.assertEqual(card.late, "was due Tuesday")
-        QTest.qWait(80)
+        for _ in range(100):  # until it charges: a busy machine is slow to start
+            if card.orb.progress > 0:
+                break
+            QTest.qWait(20)
         self.assertGreater(card.orb.progress, 0, "it charges, and asks when full")
         self.window.end_hold(card, quiet=True)
 

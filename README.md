@@ -58,9 +58,9 @@ in three columns:
   Once every daily is done, **Also done today?** suggests a few more everyday things from
   the built-in list that aren't your tasks yet (the same on the computer and the phone,
   **🎲 Other ideas** for others): tick one off and it earns its XP and coin and joins your
-  tasks, though not your dailies. A weekly duty missed earlier in the week (**MISSED
-  MON**) can still be held: it asks first, then counts for the day it was missed, with
-  its full XP and coin. Duties due later in the week wait for their day.
+  tasks, though not your dailies. A weekly duty that was missed (**MISSED FRI**) can still
+  be held until it is next due, even into the next week: it asks first, then counts for
+  the day it was missed, with its full XP and coin. Duties due later wait for their day.
 - **The Main Quest**, if there is one: its title (a click opens it), a progress bar, the
   milestone it's on and that milestone's steps, each with an open ring to click when it's done
   (drawn like the task cards' rings). A small switch

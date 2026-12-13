@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 from typing import TYPE_CHECKING
 
 from numbergoup.domain.categories import Category
@@ -47,6 +48,16 @@ class TaskStore:
         rows = self._db.connection.execute("SELECT * FROM tasks")
         return {row["id"]: self._task_from_row(row) for row in rows}
 
+    def created_days(self) -> dict[int, date]:
+        """Return the day each task was made, by id (a damaged date is left out)."""
+        made: dict[int, date] = {}
+        for row in self._db.connection.execute("SELECT id, created_at FROM tasks"):
+            try:
+                made[row["id"]] = date.fromisoformat(str(row["created_at"])[:10])
+            except ValueError:
+                continue
+        return made
+
     def task(self, task_id: int) -> Task | None:
         """Return one live task, or ``None``."""
         row = self._db.connection.execute(
@@ -77,8 +88,9 @@ class TaskStore:
         *,
         weekdays: int = 0,
         uid: str = "",
+        created_at: str = "",
     ) -> Task:
-        """Store a new task (with ``uid``, or a random one)."""
+        """Store a new task (with ``uid``, or a random one), made at ``created_at`` or now."""
         with self._db.transaction() as connection:
             cursor = connection.execute(
                 "INSERT INTO tasks"
@@ -89,7 +101,7 @@ class TaskStore:
                     title,
                     rarity.value,
                     skills_to_text(skills),
-                    now_text(),
+                    created_at or now_text(),
                     category.value,
                     int(starred),
                     weekdays & EVERY_DAY,

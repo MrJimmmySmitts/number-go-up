@@ -125,6 +125,46 @@ class LateDutyTests(BookCase):
         self.assertTrue(monday.done, "Monday shows done")
         self.assertEqual(board_of(self.book).week, [], "nothing left to do")
 
+    def test_last_weeks_missed_duty_can_be_done_late_until_it_is_next_due(self) -> None:
+        task = self.book.tasks.add(
+            "Bins out", Rarity.COMMON, (DEFAULT_SKILL,), weekdays=weekday_bit(FRIDAY)
+        )
+        self.day = WEDNESDAY + timedelta(days=5)  # the Monday after
+        self.assertEqual([d.badge for d in board_of(self.book).week], ["FRI", "MISSED FRI"])
+        duty = board_of(self.book).week[1]
+        self.assertEqual(duty.late, "was due Friday")
+        self.book.tasks.log(task.id)
+        self.assertEqual(
+            [d.badge for d in board_of(self.book).week], ["FRI"], "done late; this Friday waits"
+        )
+        self.day = FRIDAY + timedelta(days=7)
+        (duty,) = board_of(self.book).week
+        self.assertEqual(duty.badge, "TODAY", "and due again on Friday")
+
+    def test_last_weeks_missed_duty_goes_once_it_is_due_again(self) -> None:
+        self.day = WEDNESDAY + timedelta(days=5)  # Monday
+        self.book.tasks.add("Sweep", Rarity.COMMON, (DEFAULT_SKILL,), weekdays=weekday_bit(MONDAY))
+        self.assertEqual([d.badge for d in board_of(self.book).week], ["TODAY"])
+
+    def test_last_weeks_duty_done_on_time_is_not_carried(self) -> None:
+        task = self.book.tasks.add(
+            "Bins out", Rarity.COMMON, (DEFAULT_SKILL,), weekdays=weekday_bit(FRIDAY)
+        )
+        self.day = FRIDAY
+        self.book.tasks.log(task.id)
+        self.day = FRIDAY + timedelta(days=3)  # Monday
+        self.assertEqual([d.badge for d in board_of(self.book).week], ["FRI"])
+        self.assertEqual(
+            [d.day for d in self.book.tasks.weekly_duties()], [FRIDAY + timedelta(days=7)]
+        )
+
+    def test_a_duty_made_this_week_was_not_missed_last_week(self) -> None:
+        self.day = WEDNESDAY + timedelta(days=5)  # Monday
+        self.book.tasks.add(
+            "Bins out", Rarity.COMMON, (DEFAULT_SKILL,), weekdays=weekday_bit(FRIDAY)
+        )
+        self.assertEqual([d.badge for d in board_of(self.book).week], ["FRI"])
+
     def test_later_duties_still_wait(self) -> None:
         self.assertEqual(duty_marks(FRIDAY, WEDNESDAY), ("FRI", "is due Friday", ""))
         self.assertEqual(duty_marks(WEDNESDAY, WEDNESDAY), ("TODAY", "", ""))
