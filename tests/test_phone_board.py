@@ -125,7 +125,7 @@ class CompanionBoardTests(BoardTestCase):
         self.assertTrue(board.any_duties)
         marks = [(d.task.title, d.badge) for d in board.week]
         self.assertEqual(
-            marks, [("Water plants", "TODAY"), ("Mow", "SAT"), ("Bins out", "MISSED MON")]
+            marks, [("Water plants", "TODAY"), ("Bins out", "MISSED MON"), ("Mow", "SAT")]
         )
         water = board.week[0].task
         self.companion.complete(water.task_id)

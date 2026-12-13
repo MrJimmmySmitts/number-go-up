@@ -196,16 +196,23 @@ The rules:
 ## The workflow
 
 1. **Plan.** Read the code you'll change and its tests. For anything bigger than a fix,
-   say the plan first. Decisions the user hasn't made are theirs to make.
-2. **Change** in small steps, with their tests, keeping the layers.
-3. **Check.** `task fix`, then `task check`. Nothing is done until it passes. Say so
-   plainly when something fails or was skipped.
-4. **Docs.** Update README (layout table, features) and `docs/` with the change.
-5. **Commit.** One sensible commit per piece of work: a short summary line, then what
+   say the plan first. Decisions the user hasn't made are theirs to make: ask, even on
+   small changes.
+2. **Reproduce first.** For a bug report, recreate what the user saw (their day, the
+   shape of their data, the screen they used) with a quick script or a failing test
+   before changing code. A fix reasoned out without it is a guess.
+3. **Change** in small steps, with their tests, keeping the layers. While working, run
+   only the tests that matter (`task test -- -k name`, or one file).
+4. **Check** once, at the end: `task fix`, then `task check`. Nothing is done until it
+   passes. Say so plainly when something fails or was skipped. Run an audit only where
+   the change is in its area (`audit:design` for how a screen looks, `audit:perf` for
+   the phone's drawing), not by habit.
+5. **Docs.** Update README (layout table, features) and `docs/` with the change.
+6. **Commit.** One sensible commit per piece of work: a short summary line, then what
    changed and why. Write the message to a file and use `git commit -F <file>`: on
    Windows, never pass it through a PowerShell here-string or a pipe. Asking for a
    commit includes pushing it.
-6. **Versions** stay below 1.0 (1.0.0 is the finished app): a feature release bumps
+7. **Versions** stay below 1.0 (1.0.0 is the finished app): a feature release bumps
    the minor version. To release, bump `pyproject.toml`, `mobile/pyproject.toml` and
    `numbergoup/domain/about.py`, run `task release:check -- vX.Y.0`, commit, push, and
    push the tag only when asked. The workflow makes a draft release to check and

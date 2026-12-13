@@ -406,7 +406,9 @@ class BrowseTests(ServiceTestCase):
         self.assertNotIn("Take out the bins", self.titles(self.book.challenges.today()))
         self.clock.day = TODAY + timedelta(days=4)
         later = self.book.tasks.weekly_duties()
-        self.assertEqual(later[0].day, TODAY + timedelta(days=6))
+        waiting = [d for d in later if not d.done]
+        self.assertEqual((waiting[0].task.title, waiting[0].day.weekday()), ("Sweep the floor", 3))
+        self.assertIn(TODAY + timedelta(days=6), [d.day for d in later])
         self.assertEqual([d.done for d in later if d.day.weekday() == 0], [True])
 
     def test_every_day_schedule_goes_first_in_daily(self) -> None:

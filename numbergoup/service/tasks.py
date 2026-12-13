@@ -13,7 +13,7 @@ from numbergoup.domain.completions import Completion
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.schedule import EVERY_DAY, covered, weekday_bit
+from numbergoup.domain.schedule import EVERY_DAY, covered, duty_days, weekday_bit
 from numbergoup.domain.skills import (
     DEFAULT_SKILL,
     Skill,
@@ -153,13 +153,14 @@ class TaskService:
         return daily
 
     def weekly_duties(self) -> list[DutyState]:
-        """Return this week's duties: today's first, then later this week, then earlier.
+        """Return this week's duties: today's first, then missed ones, then later this week.
 
         A duty counts as done on a day if it was logged that day, or later, before it
         next came due: one done late covers the day it was missed
-        (:func:`~numbergoup.domain.schedule.covered`). A duty missed last week (after
-        it was made) stays, to be done late, until it is next due, so a new week doesn't
-        wipe it.
+        (:func:`~numbergoup.domain.schedule.covered`). A duty whose last due day passed
+        without it (even last week's, so a new week doesn't wipe it) is missed, and shows
+        once, as that day, to be done late; once done, its later days show again. A duty
+        made today has missed nothing.
         """
         today = self._hub.today()
         monday = today - timedelta(days=today.weekday())
@@ -172,17 +173,14 @@ class TaskService:
                 continue
             due = [day for day in fortnight if state.task.weekdays & weekday_bit(day)]
             done = covered(due, days.get(state.task.id, set()), monday + timedelta(days=7))
-            this_week = [day for day in due if day >= monday]
-            last = [day for day in due if day < monday and day >= made.get(state.task.id, day)]
-            last = last[-1:]
-            if last and last[0] not in done and not any(day <= today for day in this_week):
-                this_week = last + this_week  # missed last week, and not due again yet
-            duties.extend(DutyState(state, day, day in done) for day in this_week)
+            new = made.get(state.task.id) == today
+            shown = duty_days(due, done, today, new=new)
+            duties.extend(DutyState(state, day, day in done) for day in shown)
 
         def order(duty: DutyState) -> tuple[int, int, str]:
             if duty.day == today:
                 group = 0
-            elif duty.day > today:
+            elif duty.day < today:
                 group = 1
             else:
                 group = 2

@@ -130,9 +130,8 @@ class LateDutyTests(BookCase):
             "Bins out", Rarity.COMMON, (DEFAULT_SKILL,), weekdays=weekday_bit(FRIDAY)
         )
         self.day = WEDNESDAY + timedelta(days=5)  # the Monday after
-        self.assertEqual([d.badge for d in board_of(self.book).week], ["FRI", "MISSED FRI"])
-        duty = board_of(self.book).week[1]
-        self.assertEqual(duty.late, "was due Friday")
+        (duty,) = board_of(self.book).week
+        self.assertEqual((duty.badge, duty.late), ("MISSED FRI", "was due Friday"), "one card")
         self.book.tasks.log(task.id)
         self.assertEqual(
             [d.badge for d in board_of(self.book).week], ["FRI"], "done late; this Friday waits"

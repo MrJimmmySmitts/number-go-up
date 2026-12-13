@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 WEEKDAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
@@ -39,3 +39,21 @@ def covered(due: list[date], logged: set[date], week_end: date) -> set[date]:
         if any(day <= log < until for log in logged):
             done.add(day)
     return done
+
+
+def duty_days(due: list[date], done: set[date], today: date, *, new: bool = False) -> list[date]:
+    """Return which of a duty's ``due`` days (last week's and this) the Weeklies show.
+
+    This week's days show, and last week's last one too until the duty is next due. If
+    one before ``today`` isn't ``done``, it was missed: only the missed days (and today)
+    show, to be done late, until they are. A ``new`` duty (made today) missed nothing.
+    """
+    monday = today - timedelta(days=today.weekday())
+    shown = [day for day in due if day >= monday]
+    last = [day for day in due if day < monday][-1:]
+    if last and not any(day <= today for day in shown):
+        shown = last + shown
+    missed = [day for day in shown if day < today and day not in done and not new]
+    if missed:
+        return [day for day in shown if day in missed or day == today]
+    return [day for day in shown if day >= monday]
