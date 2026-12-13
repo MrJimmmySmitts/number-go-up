@@ -14,6 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
+    from arcadeshell.qt.view import HOLD_MS
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
@@ -64,10 +65,19 @@ class LocksPageTests(unittest.TestCase):
         assert isinstance(game, Lock)
         return game
 
-    def click(self, cell: tuple[int, int], *, right: bool = False) -> None:
+    def at(self, cell: tuple[int, int]) -> QPoint:
         point = self.view.fit().to_screen(cell[0] + 0.5, cell[1] + 0.5)
+        return QPoint(round(point[0]), round(point[1]))
+
+    def click(self, cell: tuple[int, int], *, right: bool = False) -> None:
         button = Qt.MouseButton.RightButton if right else Qt.MouseButton.LeftButton
-        QTest.mouseClick(self.view, button, pos=QPoint(round(point[0]), round(point[1])))
+        QTest.mouseClick(self.view, button, pos=self.at(cell))
+
+    def hold(self, cell: tuple[int, int]) -> None:
+        """Hold the click on ``cell`` long enough to dissipate it, as a held finger does."""
+        QTest.mousePress(self.view, Qt.MouseButton.LeftButton, pos=self.at(cell))
+        QTest.qWait(HOLD_MS + 150)
+        QTest.mouseRelease(self.view, Qt.MouseButton.LeftButton, pos=self.at(cell))
 
     def status(self) -> str:
         return present(self.window._status).text()
@@ -82,15 +92,20 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(list(self.page.bar.variant_buttons), [size.key for size in Size])
         self.assertTrue(self.page.bar.variant_buttons["beginner"].isChecked())
         self.assertEqual(self.view.note(), "", "no banner over the field")
-        self.assertIn("right-click to seal", self.page.controls.text())
+        self.assertIn("click to seal a trap", self.page.controls.text())
+        self.assertIn("hold the click to dissipate", self.page.controls.text())
 
-    def test_clicking_dissipates_and_right_clicking_seals(self) -> None:
+    def test_the_first_click_opens_then_a_click_seals_as_on_the_phone(self) -> None:
         self.click((4, 4), right=True)  # the first click opens, whichever button
         self.assertEqual(self.game().seals, set())
         self.assertIs(self.game().phase, Phase.PLAYING)
         self.assertIn((4, 4), self.game().dissipated)
         self.assertNotIn((4, 4), self.game().traps)
         charged = next(c for c in self.game().cells() if c not in self.game().dissipated)
+        self.click(charged)
+        self.assertEqual(self.game().seals, {charged}, "a click seals, as the phone's tap")
+        self.click(charged, right=True)
+        self.assertEqual(self.game().seals, set(), "either button takes it off")
         self.click(charged, right=True)
         self.assertEqual(self.game().seals, {charged})
         self.view.tick(0.1)
@@ -100,7 +115,7 @@ class LocksPageTests(unittest.TestCase):
     def test_a_trap_ends_it_and_shows_the_lock(self) -> None:
         self.click((4, 4))
         trap = min(self.game().traps)
-        self.click(trap)
+        self.hold(trap)  # a held click dissipates, and this one springs a trap
         self.view.tick(0.02)
         self.assertTrue(self.game().over)
         self.assertEqual(self.status(), "Game over. Better luck next time.")
@@ -108,6 +123,11 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(self.view.note(), "", "no banner hides the field")
         self.assertFalse(self.view.grab().isNull(), "the traps and wrong seals draw")
         self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 1)
+        sprung = self.game()
+        QTest.mouseDClick(self.view, Qt.MouseButton.LeftButton, pos=self.view.rect().center())
+        self.assertIsNot(self.game(), sprung, "a double click plays again")
+        self.assertFalse(self.game().over)
+        self.assertEqual(self.game().size, sprung.size)
 
     def test_opening_the_lock_sets_a_best_time(self) -> None:
         self.click((4, 4))
@@ -152,7 +172,7 @@ class LocksPageTests(unittest.TestCase):
 
     def test_the_card_counts_wins(self) -> None:
         self.click((4, 4))
-        self.click(min(self.game().traps))
+        self.hold(min(self.game().traps))
         self.view.tick(0.02)
         self.window.close_game()
         cards = present(self.window.panels).side_quests.cards

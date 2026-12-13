@@ -267,8 +267,9 @@ real tasks do.
   shows the odds, and lets you wear what you own or buy one with the shards a duplicate
   turns into. It's a game of its own too, in
   [expeditions](https://github.com/MrJimmmySmitts/expeditions).
-  **Magical Locks** (once Minesweeper) is ready too: click a rune stone to dissipate it,
-  right-click to seal a trap, click a number to clear round it; pick the padlock, chest,
+  **Magical Locks** (once Minesweeper) is ready too, played as on the phone: the first
+  click dissipates a rune stone, then a click seals a trap and a held click dissipates;
+  click a number to clear round it, and double-click a finished lock for another; pick the padlock, chest,
   door, vault or sanctum (solved a sector at a time), and beat your best time. The first
   click always opens a quiet patch, and no lock needs a guess. Your level opens the
   bigger locks (a size you've won before stays open; for now, while they're tried out,

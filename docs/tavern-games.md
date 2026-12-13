@@ -210,7 +210,9 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
   - Snake: four arrow buttons under the board (turns queue as with keys); tap to start.
   - Minesweeper (Magical Locks): the first tap uncovers; after that, tap to flag (and
     again to unflag), press and hold to uncover, tap a number to clear round it; drag to
-    move round the field, pinch to zoom.
+    move round the field, pinch to zoom. The desktop plays the same way since Magical
+    Locks 0.3.1 (arcadeshell in alloworld-kits v0.5.2): a click flags, a click held for
+    half a second uncovers, and a double click on a finished lock starts another.
   - Brick Breaker: slide along a strip under the play area to move the paddle; tap to serve.
   - Pinball: touch and hold the left or right half of the screen for each flipper; a
     Launch button below the table pulls the plunger while held; a Nudge button.
