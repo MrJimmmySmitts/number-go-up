@@ -229,9 +229,13 @@ class CompanionTests(unittest.TestCase):
         self.pair_and_unlock()
         self.phone.sync()
         self.assertTrue(self.synced.wait(10), "the desktop has finished with its database")
-        self.desktop.unlink(self.phone._with_book(lambda book: book.device))
-        with self.assertRaisesRegex(UserError, "unlinked"):
+        device = self.phone._with_book(lambda book: book.device)
+        self.desktop.unlink(device, "Pixel")
+        # The phone is told what to do, on the computer, to fix it.
+        with self.assertRaisesRegex(UserError, "unlinked .+ Link a phone .+ Let it sync again"):
             self.phone.sync()
+        self.desktop.relink(device)
+        self.phone.sync()  # the same copy syncs again: nothing on it is lost
 
     def test_screens_need_an_unlocked_profile(self) -> None:
         with self.assertRaisesRegex(UserError, "Unlock"):

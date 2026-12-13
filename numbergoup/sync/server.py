@@ -25,6 +25,11 @@ from numbergoup.sync.pairing import LinkBundle, PairingOffer, pairing_key, send_
 from numbergoup.sync.session import GuardedReplica, Replica, Runner, SyncResult, server_session
 
 DEFAULT_PORT = 47474
+UNLINKED = (
+    "The computer unlinked this phone, so it won't sync. On the computer, open Link a phone"
+    " and choose Let it sync again beside this phone, then sync here."
+)
+"""What an unlinked phone is told: how to fix it on the computer, keeping its copy."""
 _T = TypeVar("_T")
 
 
@@ -99,7 +104,7 @@ class SyncServer(Listener[PairingOffer]):
             refuse(channel, "That device needs to be paired again.")
             return
         if not replica.welcome(client.device):
-            refuse(channel, "This phone was unlinked. Remove the profile here and pair it again.")
+            refuse(channel, UNLINKED)
             return
         server_handshake(channel, client, hello, replica.derive_key)
         result = server_session(channel, replica, client)

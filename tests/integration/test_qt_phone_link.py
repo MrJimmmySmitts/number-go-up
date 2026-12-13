@@ -32,6 +32,7 @@ except ImportError:  # the Qt UI is optional
 from checks import present
 from sealbox.keys import ScryptCost
 
+from numbergoup.domain.clock import new_device_id
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
@@ -268,10 +269,42 @@ class LinkWindowTests(QtTestCase):
         self.assertIn("Pixel", rows)
         self.assertTrue(any(t.startswith("Last synced") for t in rows), rows)
 
+        device = phone_book.device
+        self.assertTrue(any(device[:6] in t for t in rows), "the row shows a short device id")
+
         window.unlink(self.window.book.linked_devices()[0], confirm=False)
-        self.assertIn("No phones yet.", [w.text() for w in window.findChildren(QLabel)])
-        with self.assertRaisesRegex(RefusedError, "unlinked"):
+        self.assertEqual(self.window.book.linked_devices(), [])
+        self.app.processEvents()
+        texts = [w.text() for w in window.findChildren(QLabel) if w.isVisible()]
+        self.assertIn("Unlinked phones", texts)
+        self.assertIn("Pixel", texts, "the unlinked phone is listed by name")
+        with self.assertRaisesRegex(RefusedError, "Let it sync again"):
             self.in_background(lambda: sync_with(LOCAL, port, replica))
+
+        self.button(window, "Let it sync again").click()  # the same copy, kept on the phone
+        self.app.processEvents()
+        self.assertEqual(self.window.book.unlinked_phones(), [])
+        phone_book.journal.add(phone_book.today(), "after the unlink")
+        result = self.in_background(lambda: sync_with(LOCAL, port, replica))
+        self.assertGreaterEqual(result.sent, 1)
+        self.assertIn(
+            "after the unlink", [e.text for e in self.window.book.journal.entries_on(today)]
+        )
+
+    def test_phones_with_the_same_name_are_told_apart(self) -> None:
+        window = self.open_link_window()
+        book = self.window.book
+        older, newer = new_device_id(), new_device_id()
+        for device, when in ((older, "2026-12-01T09:00:00"), (newer, "2026-12-12T18:30:00")):
+            with mock.patch("numbergoup.sync.peers.now_text", return_value=when):
+                book.record_sent(device, "Pixel", "")
+        window.refresh_devices()
+        self.app.processEvents()
+        texts = [w.text() for w in window.findChildren(QLabel) if w.isVisible()]
+        newest = [t for t in texts if newer[:6] in t]
+        oldest = [t for t in texts if older[:6] in t]
+        self.assertTrue(newest and "latest" in newest[0], texts)
+        self.assertTrue(oldest and "latest" not in oldest[0], texts)
 
     def test_a_wrong_code_is_reported_and_the_code_is_used_up(self) -> None:
         window = self.open_link_window()

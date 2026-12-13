@@ -127,16 +127,19 @@ later, on the same Wi-Fi:
   then to scanning the QR again. Windows will ask once to allow the app through the firewall.
 - **The desktop's screens (`ui_qt/`).** "Link a phone" in the header opens `link_window`: the
   invite as a QR code (`widgets/qr_code`, drawn dark on white in both themes), the code to
-  type, its countdown, a New code button, and the linked phones with when each last synced and
-  an Unlink button. `phone_link.PhoneLink` owns the server and the discovery responder and
+  type, its countdown, a New code button, and the linked phones with when each last synced,
+  the start of its device id (the latest marked where names repeat) and an Unlink button,
+  then any unlinked phones with Let it sync again. `phone_link.PhoneLink` owns the server and the discovery responder and
   reports with Qt signals; `runner.UiRunner` does the server's database work on the UI thread.
   Nothing listens until the profile has a linked phone or the window opens, so Windows only
   asks about the firewall once someone links a phone. It tries port 47474, then any free one.
   Unsaved journal and note typing is saved before a phone's changes are merged. Each sync shows
   in the status line ("Synced with Pixel: 3 in, 1 out.").
 - **Unlinking.** It forgets the phone and adds its device id to a device-only setting
-  (`sync.unlinked`); the server turns that id away from then on. To link the phone again,
-  remove the profile there and pair it again: the new copy gets a new device id.
+  (`sync.unlinked`, with its name in `sync.unlinked.names`; `service/turned_away`); the
+  server turns that id away from then on and tells the phone how to fix it on the computer.
+  Let it sync again takes the id off the list: the phone's next sync sends what it has and
+  gets everything back. Pairing again (a fresh copy, a new device id) also works.
 - **Code layout.** The `sync/` package is layer 3, between `storage` and `service`: `changes`,
   `merge` and `peers` (phase 3); `channel`, `handshake`, `session`, `pairing`, `server`,
   `client` and `discovery` (phase 4). The hybrid logical clock is `domain/clock.py`. A `Book` is
@@ -148,7 +151,7 @@ later, on the same Wi-Fi:
 - **Screens (`ui_mobile/views/`):** `login_view` (a welcome screen with no profiles, else
   the password), `link_view` (type the code; the computer's address if it can't be found),
   `square_view` (the Town Square: level and XP, today's journal with a line to add to it,
-  and the Bounty Board, its desktop columns stacked: the Main Quest's stage with Done on
+  and the Bounty Board, its desktop columns stacked: the Main Quest's milestone with Done on
   each step (and a switch to the challenges), or today's challenges with New set; then a
   Dailies / Weeklies switch, quick add and a box to find in the list: today's duties and
   daily tasks, or the week's duties marked Today, their day or Missed; tasks that can be
@@ -161,8 +164,9 @@ later, on the same Wi-Fi:
   month's free to grow with Send to goal, + Income and + Expense; or Money, the month against
   the plan, its entries and the plan, each tapped to change or delete; `goals_view`,
   `money_view`, `budget_forms`), `quest_board_view` (the Quest Board: a card for each
-  quest, New quest, and a quest's stages and steps with boxes to tick, + Step, and a tap
-  to change or delete; `quest_forms`), `forms` (the pop-up forms they share, and the date
+  quest, Craft and the Quest Tome, and a quest's milestones and steps with boxes to tick,
+  + Step, a tap to change or delete a step, and the pencil to reshape or delete the quest
+  in Quest Craft; `quest_forms`, `quest_craft_view`, `quest_tome_view`), `forms` (the pop-up forms they share, and the date
   picker), `quests_view` (Side Quests: the games as cards, each with its record and Play),
   `records_view`, and `app` (the shell: the coin, Sync and Lock in the top bar, the Town
   Square, Calendar, Coffers, Quest Board, Side Quests and Records along the bottom, one word each:

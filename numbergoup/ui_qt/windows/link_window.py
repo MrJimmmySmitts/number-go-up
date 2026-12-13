@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.text import short_date
+from numbergoup.service.turned_away import UnlinkedPhone
 from numbergoup.sync.pairing import format_code
 from numbergoup.sync.peers import Peer
 from numbergoup.ui_qt.style import set_kind, stylesheet
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.host import LinkHost
 
 TICK_MS = 1000
+SHORT_ID = 6
 NO_CODE = "—"
 
 
@@ -51,6 +53,35 @@ def last_synced_text(peer: Peer) -> str:
     except ValueError:
         return "Synced"
     return f"Last synced {short_date(when.date())}, {when:%H:%M}"
+
+
+def short_id(device: str) -> str:
+    """Return the start of a device id: enough to tell two phones of one name apart."""
+    return device[:SHORT_ID]
+
+
+def latest_of_names(peers: list[Peer]) -> set[str]:
+    """Return the devices that synced last among phones sharing a name with another.
+
+    Pairing the same phone again leaves its old row, under the same name; marking
+    the latest one says which row is the phone in your hand.
+    """
+    by_name: dict[str, list[Peer]] = {}
+    for peer in peers:
+        by_name.setdefault((peer.name or "").casefold(), []).append(peer)
+    return {
+        max(group, key=lambda peer: peer.last_synced or "").device
+        for group in by_name.values()
+        if len(group) > 1
+    }
+
+
+def peer_detail(peer: Peer, *, latest: bool) -> str:
+    """Return a linked phone's second line: when it last synced, its short id, and if latest."""
+    parts = [last_synced_text(peer), short_id(peer.device)]
+    if latest:
+        parts.append("latest")
+    return " · ".join(parts)
 
 
 def countdown_text(seconds: float) -> str:
@@ -127,8 +158,8 @@ class LinkWindow(QWidget):
         linked.addWidget(
             label(
                 "Phones sync while Number Go Up is open on this computer."
-                " Unlinking turns a phone away: to link it again, remove the profile on the"
-                " phone and pair it again.",
+                " Unlinking turns a phone away until you choose Let it sync again; the"
+                " phone keeps its copy meanwhile.",
                 "faint",
             )
         )
@@ -205,7 +236,7 @@ class LinkWindow(QWidget):
     # ----- linked phones -----
 
     def refresh_devices(self) -> None:
-        """Redraw the list of linked phones."""
+        """Redraw the lists of linked phones and of unlinked ones."""
         while self.devices.count():
             item = self.devices.takeAt(0)
             widget = item.widget() if item is not None else None
@@ -214,24 +245,40 @@ class LinkWindow(QWidget):
         peers = self.link.devices()
         if not peers:
             self.devices.addWidget(label("No phones yet.", "small"))
-            return
+        latest = latest_of_names(peers)
         for peer in peers:
-            self.devices.addWidget(self._device_row(peer))
+            self.devices.addWidget(self._device_row(peer, latest=peer.device in latest))
+        unlinked = self.link.unlinked()
+        if unlinked:
+            self.devices.addWidget(label("Unlinked phones", "strong"))
+            for phone in unlinked:
+                self.devices.addWidget(self._unlinked_row(phone))
 
-    def _device_row(self, peer: Peer) -> QWidget:
+    def _device_row(self, peer: Peer, *, latest: bool) -> QWidget:
+        unlink = QPushButton("Unlink")
+        set_kind(unlink, kind="link", danger=True)
+        unlink.clicked.connect(functools.partial(self.unlink, peer))
+        return self._row(peer.name or "Phone", peer_detail(peer, latest=latest), unlink)
+
+    def _unlinked_row(self, phone: UnlinkedPhone) -> QWidget:
+        relink = QPushButton("Let it sync again")
+        set_kind(relink, kind="link")
+        relink.clicked.connect(functools.partial(self.relink, phone))
+        detail = f"Turned away · {short_id(phone.device)}"
+        return self._row(phone.name or "A phone", detail, relink)
+
+    @staticmethod
+    def _row(name: str, detail: str, button: QPushButton) -> QWidget:
         row = QWidget()
         layout = QHBoxLayout(row)
         layout.setContentsMargins(0, 0, 0, 0)
         text = QVBoxLayout()
         text.setSpacing(0)
-        text.addWidget(label(peer.name or "Phone", "strong"))
-        text.addWidget(label(last_synced_text(peer), "small"))
+        text.addWidget(label(name, "strong"))
+        text.addWidget(label(detail, "small"))
         layout.addLayout(text, 1)
-        unlink = QPushButton("Unlink")
-        unlink.setCursor(Qt.CursorShape.PointingHandCursor)
-        set_kind(unlink, kind="link", danger=True)
-        unlink.clicked.connect(functools.partial(self.unlink, peer))
-        layout.addWidget(unlink)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        layout.addWidget(button)
         return row
 
     def unlink(self, peer: Peer, _checked: bool = False, *, confirm: bool = True) -> None:
@@ -241,12 +288,19 @@ class LinkWindow(QWidget):
             answer = QMessageBox.question(
                 self,
                 APP_NAME,
-                f"Unlink {name}? It won't be able to sync with this profile any more.",
+                f"Unlink {name}? It won't be able to sync with this profile until you"
+                " choose Let it sync again.",
             )
             if answer != QMessageBox.StandardButton.Yes:
                 return
-        if self.host.call(self.link.unlink, peer.device) is not None:
+        if self.host.call(self.link.unlink, peer.device, peer.name) is not None:
             self.host.say(f"Unlinked {name}.")
+            self.refresh_devices()
+
+    def relink(self, phone: UnlinkedPhone, _checked: bool = False) -> None:
+        """Let ``phone`` sync again, with the copy it already has."""
+        if self.host.call(self.link.relink, phone.device) is not None:
+            self.host.say(f"{phone.name or 'That phone'} can sync again.")
             self.refresh_devices()
 
     # ----- closing -----

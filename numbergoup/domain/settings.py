@@ -9,6 +9,7 @@ from __future__ import annotations
 
 CHARACTER_NAME = "character.name"
 UNLINKED_DEVICES = "sync.unlinked"  # device ids this copy turns away (stays on this device)
+UNLINKED_NAMES = "sync.unlinked.names"  # their names, by device id, to list them (stays here)
 CHALLENGE_REROLL = "challenges.reroll"  # today's reroll count, so both devices deal the same set
 ROUTINE_SURVEY = "routine.survey"  # "due" on a new profile until the survey is finished or skipped
 LICENCE_KEY = "licence.key"  # the full version's key, so one key unlocks every linked device

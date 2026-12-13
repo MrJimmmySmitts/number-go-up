@@ -23,6 +23,7 @@ from PySide6.QtCore import QObject, Qt, Signal, SignalInstance
 
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
+from numbergoup.service.turned_away import UnlinkedPhone
 from numbergoup.sync.changes import Change
 from numbergoup.sync.discovery import DISCOVERY_PORT, Responder, local_address
 from numbergoup.sync.merge import MergeResult
@@ -198,6 +199,14 @@ class PhoneLink(QObject):
         """Return the phones that have synced with this profile."""
         return self._book.linked_devices()
 
-    def unlink(self, device: str) -> None:
-        """Forget a phone and turn it away from now on."""
-        self._book.unlink(device)
+    def unlink(self, device: str, name: str = "") -> None:
+        """Forget a phone (called ``name``) and turn it away from now on."""
+        self._book.unlink(device, name)
+
+    def unlinked(self) -> list[UnlinkedPhone]:
+        """Return the phones turned away, which can be let sync again."""
+        return self._book.unlinked_phones()
+
+    def relink(self, device: str) -> None:
+        """Let an unlinked phone sync again, with the copy it already has."""
+        self._book.relink(device)

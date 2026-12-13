@@ -182,5 +182,8 @@ happens, with only the desktop downloads.
   or off.
 - **Lock** closes the profile.
 - **Unlinking:** on the computer, **Settings**, **Link a phone** lists the linked phones with an
-  **Unlink** button. An unlinked phone can't sync again until it's removed (uninstall the
-  app) and linked again.
+  **Unlink** button. Each shows when it last synced and the start of its device id; if two
+  share a name (the same phone paired twice), the one that synced last is marked *latest*.
+  An unlinked phone is turned away (it says so when it syncs) and is listed under
+  **Unlinked phones**: **Let it sync again** lets it back in, with the copy it has, so
+  nothing done on it is lost.

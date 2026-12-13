@@ -7,7 +7,6 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from numbergoup.domain.settings import UNLINKED_DEVICES
 from numbergoup.games.ledger import utc_now
 from numbergoup.service.arcade import ArcadeService
 from numbergoup.service.budget import BudgetService
@@ -38,6 +37,7 @@ from numbergoup.service.quest_board import QuestBoardService
 from numbergoup.service.routine import RoutineService
 from numbergoup.service.shed import ShedService
 from numbergoup.service.tasks import TaskService
+from numbergoup.service.turned_away import TurnedAway, UnlinkedPhone
 from numbergoup.storage.database import Database
 from numbergoup.sync import peers
 from numbergoup.sync.changes import Change, changes_for, changes_since
@@ -64,6 +64,7 @@ class Book:
         """Work with ``database``; ``clock`` supplies today's date and ``now`` the time (UTC)."""
         self._db = database
         self._hub = Hub(database, clock)
+        self._turned_away = TurnedAway(self._hub)
         self.progress = ProgressService(self._hub)
         self.journal = JournalService(self._hub, self.progress)
         self.tasks = TaskService(self._hub, self.progress)
@@ -133,25 +134,27 @@ class Book:
         """Return the devices this profile has synced with."""
         return peers.peers(self._db.connection)
 
-    def unlink(self, peer: str) -> None:
-        """Forget a linked device and turn it away from now on.
+    def unlink(self, peer: str, name: str = "") -> None:
+        """Forget a linked device (called ``name``) and turn it away from now on.
 
-        To link that phone again, remove the profile there and pair it again:
-        the new copy gets a new device id.
+        It stays listed (:meth:`unlinked_phones`) so it can be let sync again
+        with :meth:`relink`.
         """
-        unlinked = self.unlinked_devices() | {peer}
         with self._db.transaction() as connection:
             peers.forget(connection, peer)
-        self._hub.set_setting(UNLINKED_DEVICES, sorted(unlinked))
+            self._turned_away.add(peer, name)
 
     def unlinked_devices(self) -> set[str]:
         """Return the device ids that were unlinked (they're turned away)."""
-        stored = self._hub.setting(UNLINKED_DEVICES, [])
-        return (
-            {item for item in stored if isinstance(item, str)}
-            if isinstance(stored, list)
-            else set()
-        )
+        return self._turned_away.devices()
+
+    def unlinked_phones(self) -> list[UnlinkedPhone]:
+        """Return the unlinked phones, by name, to list them."""
+        return self._turned_away.phones()
+
+    def relink(self, peer: str) -> None:
+        """Let an unlinked device sync again; it gets everything on its next sync."""
+        self._turned_away.remove(peer)
 
     def merge(self, changes: list[Change], *, source: str | None = None) -> MergeResult:
         """Merge a linked device's changes in, then re-score journal days they touched."""
