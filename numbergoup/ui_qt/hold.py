@@ -23,6 +23,8 @@ class HoldTarget(Protocol):
     state: TaskState
     orb: HoldOrb
     locked: str | None
+    late: str | None
+    """When set, it was missed (``was due Monday``): completing it asks first."""
 
     @property
     def done(self) -> bool:

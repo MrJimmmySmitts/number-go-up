@@ -40,6 +40,7 @@ from numbergoup.pocket.words import (
     NO_DUTIES,
     summary_text,
 )
+from numbergoup.ui_qt.bounty.suggestions import suggestion_rows
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.emblem_view import EmblemView
 from numbergoup.ui_qt.widgets.tip import card
@@ -175,13 +176,16 @@ class MiniTasks(QScrollArea):
         row.addWidget(words)
         return chip
 
-    def _held(self, item: TodayTask, states: dict[int, TaskState]) -> list[QWidget]:
+    def _held(
+        self, item: TodayTask, states: dict[int, TaskState], late: str = ""
+    ) -> list[QWidget]:
         state = states.get(item.task_id)
-        return [] if state is None else [MiniRow(self.host, item, state)]
+        return [] if state is None else [MiniRow(self.host, item, state, late)]
 
     def _daily(self, today: Today, states: dict[int, TaskState]) -> list[QWidget]:
         if not today.duties and not today.daily:
-            return [note(ALL_DONE_DAILY)]
+            more = suggestion_rows(self.host) if today.done else []
+            return [note(ALL_DONE_DAILY), *more]
         rows: list[QWidget] = []
         for title, items in (("Duties today", today.duties), ("Daily", today.daily)):
             if items:
@@ -200,8 +204,9 @@ class MiniTasks(QScrollArea):
             if duty.due:
                 rows.append(waiting_row(duty, palette, self.not_yet))
             else:
-                rows.append(badge(duty.badge, palette.primary, palette))
-                rows += self._held(duty.task, states)
+                colour = palette.red if duty.late else palette.primary
+                rows.append(badge(duty.badge, colour, palette))
+                rows += self._held(duty.task, states, duty.late)
         return rows
 
     def _challenges(self, states: dict[int, TaskState]) -> list[QWidget]:

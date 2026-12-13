@@ -15,6 +15,7 @@ from sketchkit.palette import Palette
 from numbergoup.design import BODY_LARGE, CORNER_M, LABEL_SMALL, SPACE_M, SPACE_S, SPACE_XS, roles
 from numbergoup.pocket.board import WeekDuty
 from numbergoup.pocket.words import NEW_SET, NEW_SET_TIP, subtitle
+from numbergoup.ui_mobile.views.pictures import coin_line
 
 
 def choice_switch(
@@ -47,9 +48,9 @@ def badge(text: str, colour: str) -> ft.Control:
 
 def badge_colour(duty: WeekDuty, colours: Palette) -> str:
     """Return a duty's badge colour: today's in the main colour, missed in red, later muted."""
-    if not duty.due:
-        return roles(colours).accent_text
-    return colours.red if duty.badge.startswith("MISSED") else colours.muted
+    if duty.late:
+        return colours.red
+    return colours.muted if duty.due else roles(colours).accent_text
 
 
 def waiting_row(
@@ -62,7 +63,7 @@ def waiting_row(
                 ft.Column(
                     [
                         ft.Text(duty.task.title, size=BODY_LARGE.size, color=colours.muted),
-                        ft.Text(subtitle(duty.task), size=12, color=colours.muted),
+                        coin_line(subtitle(duty.task), 12, color=colours.muted),
                     ],
                     spacing=SPACE_XS,
                     expand=True,

@@ -55,7 +55,9 @@ class WeekDuty:
     badge: str
     """``TODAY``, its day (``THU``), or ``MISSED MON``, as on the desktop."""
     due: str
-    """Empty when it's due today; else why it can't be done now (``is due Thursday``)."""
+    """Empty when it can be done now; else why not yet (``is due Thursday``)."""
+    late: str = ""
+    """When it was missed, the day it was due (``was due Monday``): it can be done late."""
 
 
 @dataclass(frozen=True)
@@ -69,14 +71,18 @@ class Board:
     """Today's challenges not yet done."""
 
 
-def duty_marks(day: date, today: date) -> tuple[str, str]:
-    """Return a duty's badge and, unless it's due ``today``, why it can't be done now."""
+def duty_marks(day: date, today: date) -> tuple[str, str, str]:
+    """Return a duty's badge, why it can't be done yet (if it's due later), and if it's late.
+
+    A duty due today has neither; one due later this week can't be done yet; one
+    missed earlier in the week can be done late, after a warning.
+    """
     name = WEEKDAY_NAMES[day.weekday()].upper()
     if day == today:
-        return "TODAY", ""
+        return "TODAY", "", ""
     if day > today:
-        return name, f"is due {day:%A}"
-    return f"MISSED {name}", f"was due {day:%A}"
+        return name, f"is due {day:%A}", ""
+    return f"MISSED {name}", "", f"was due {day:%A}"
 
 
 def board_of(book: Book) -> Board:

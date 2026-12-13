@@ -64,6 +64,7 @@ class TaskCard(QFrame):
         *,
         badge: tuple[str, str] | None = None,
         locked: str | None = None,
+        late: str | None = None,
         parent: QWidget | None = None,
     ) -> None:
         """Build the tile (the caller places it).
@@ -73,7 +74,8 @@ class TaskCard(QFrame):
             state: The task and how it stands today.
             badge: Text and colour for a small tag, such as ``("TODAY", blue)``.
             locked: If set, what holding the card says instead of completing it, after the
-                title ("is due Friday", "was due Monday").
+                title ("is due Friday").
+            late: If set, it was missed ("was due Monday"): holding it asks, then does it late.
             parent: The widget the card belongs to.
         """
         super().__init__(parent)
@@ -82,6 +84,7 @@ class TaskCard(QFrame):
         self.state = state
         self.task = state.task
         self.locked = locked
+        self.late = late
         finished = state.done_today
         colour = rarity_colour(self.task.rarity, palette)
         rest = palette.raised if finished or locked else palette.surface
@@ -112,6 +115,8 @@ class TaskCard(QFrame):
         card = task_card(state)
         if locked:
             card = replace(card, hint=f"It {locked}.")
+        elif late:
+            card = replace(card, hint=f"It {late}: hold it to do it late.")
         self.setToolTip(item(palette, card))  # one card for the whole task, as an item
 
     # ----- the card's parts -----
@@ -232,6 +237,8 @@ class TaskCard(QFrame):
             self.orb.set_hover(True)
         if self.locked:
             hint = self.locked
+        elif self.late:
+            hint = f"{self.late}: hold to do it late"
         elif self.done:
             hint = "done today (Records lists it, with undo)"
         else:

@@ -18,6 +18,7 @@ from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
+from numbergoup.ui_qt.bounty.suggestions import suggestion_rows
 from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, TaskCard
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.row_list import RowList
@@ -146,7 +147,9 @@ class TaskList(QWidget):
         else:
             self.subtitle.setText(f"{len(states)} to go  ·  {done} done today")
         if not states:
-            return [self._daily_message(done)]
+            unfiltered = not query and self.category is None and self.rarity is None
+            more = suggestion_rows(self.host) if done and unfiltered else []
+            return [self._daily_message(done), *more]
         rows: list[QWidget] = [TaskCard(self.host, state) for state in states[:SEARCH_LIMIT]]
         hidden = len(states) - SEARCH_LIMIT
         if hidden > 0:
@@ -193,16 +196,16 @@ class TaskList(QWidget):
         rows: list[QWidget] = []
         for duty in waiting:
             name = WEEKDAY_NAMES[duty.day.weekday()].upper()
-            locked = None
+            locked = late = None
             if duty.day == today:
                 badge = ("TODAY", roles(palette).accent_text)
             elif duty.day > today:
                 badge = (name, palette.muted)
                 locked = f"is due {duty.day:%A}"
-            else:
+            else:  # missed: it can be done late, after a warning
                 badge = (f"MISSED {name}", palette.red)
-                locked = f"was due {duty.day:%A}"
-            rows.append(TaskCard(self.host, duty.state, badge=badge, locked=locked))
+                late = f"was due {duty.day:%A}"
+            rows.append(TaskCard(self.host, duty.state, badge=badge, locked=locked, late=late))
         return rows
 
 

@@ -20,6 +20,7 @@ from numbergoup.motion import moves
 from numbergoup.palette import rarity_colour, tint
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_qt import motion
+from numbergoup.ui_qt.pictures import show_coins
 from numbergoup.ui_qt.widgets.coins import burst_coins
 from numbergoup.ui_qt.widgets.pill import Pill
 from numbergoup.ui_qt.widgets.sparks import BIG, SMALL, burst
@@ -148,9 +149,10 @@ def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | 
     )
     box.addWidget(heading)
     for line in lines:
-        label = QLabel(line)
+        label = QLabel()
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         label.setStyleSheet("font-weight: 600;")
+        show_coins(label, line)
         box.addWidget(label)
     if lasting:
         put_away = QLabel("Click to put it away")

@@ -16,19 +16,23 @@ try:
     from PySide6.QtCore import QEvent, QPoint, Qt
     from PySide6.QtGui import QColor
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QWidget
+    from PySide6.QtWidgets import QApplication, QLabel, QWidget
     from qt_fakes import qt_app
 
     from numbergoup.ui_qt import motion
+    from numbergoup.ui_qt.pictures import picture_pixmap, show_coins, with_coins
     from numbergoup.ui_qt.rewards import TOAST_MS, Toast, celebrate
-    from numbergoup.ui_qt.widgets.coins import CoinBurst, burst_coins, coin_pixmap
+    from numbergoup.ui_qt.widgets.coins import CoinBurst, burst_coins
+    from numbergoup.ui_qt.widgets.pill import Pill
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from numbergoup.coin_burst import COIN_SIZE
 from numbergoup.domain.progress import Outcome
 from numbergoup.motion import Motion
 from numbergoup.palette import DEFAULT_THEME
+from numbergoup.pictures import COIN, MAGICAL_LOCK
+from numbergoup.wording.coin import COIN as COIN_SIGN
+from numbergoup.wording.coin import coin_text
 from numbergoup.wording.moments import Coins
 
 
@@ -62,9 +66,27 @@ class CoinBurstTests(unittest.TestCase):
             QTest.qWait(10)
         return bool(ready())
 
-    def test_the_coin_is_the_pixel_picture(self) -> None:
-        picture = coin_pixmap()
-        self.assertEqual((picture.width(), picture.height()), (COIN_SIZE, COIN_SIZE))
+    def test_the_pictures_load(self) -> None:
+        for name, size in ((COIN, 32), (MAGICAL_LOCK, 64)):
+            picture = picture_pixmap(name)
+            self.assertEqual((picture.width(), picture.height()), (size, size))
+
+    def test_a_coin_sign_shows_as_the_coin_picture(self) -> None:
+        label = QLabel()
+        show_coins(label, f"Fish & chips: +{coin_text(4)}")
+        self.assertEqual(label.textFormat(), Qt.TextFormat.RichText)
+        self.assertIn("<img", label.text())
+        self.assertIn("coin.png", label.text())
+        self.assertIn("Fish &amp; chips", label.text(), "words stay words")
+        self.assertNotIn(COIN_SIGN, label.text())
+        self.assertNotIn("<img", with_coins("<b>no coin</b>", 12).replace("&lt;", ""))
+
+    def test_a_pill_with_coin_shows_the_picture_and_one_without_stays_plain(self) -> None:
+        coin = Pill(coin_text(4), "#000000", "#FFFFFF")
+        self.assertIn("<img", coin.text())
+        self.assertGreater(coin.minimumWidth(), 0)
+        xp = Pill("+15 XP", "#000000", "#FFFFFF")
+        self.assertEqual((xp.text(), xp.textFormat()), ("+15 XP", Qt.TextFormat.PlainText))
 
     def test_at_full_the_coins_burst_from_where_it_was_earned_then_go(self) -> None:
         coins = burst_coins(self.parent, QPoint(400, 300), Coins.MANY)

@@ -177,28 +177,44 @@ class RoutineService:
             self._hub.notify(TOPIC_TASKS)
         return Added(tuple(added), tuple(already))
 
-    def _add(self, asked: Question, answer: Answer, weekdays: int) -> Task:
-        item = catalogue_item(answer.title)
-        uid = catalogue_uid(answer.title) or ""
+    def adopt(self, title: str) -> Task:
+        """Make default task ``title`` one of yours, unpinned and unscheduled; return it.
+
+        It's how a suggestion that was done joins your tasks: off Daily tasks, so it can
+        come up as a challenge.
+
+        Raises:
+            UserError: If it isn't a default task, or you already have it.
+        """
+        item = catalogue_item(title)
+        if item is None:
+            raise UserError("That isn't one of the suggestions.")
+        if self.has(item.title):
+            raise UserError("That's already one of your tasks.")
+        task = self._default_task(item, pinned=False, weekdays=0)
+        self._hub.notify(TOPIC_TASKS)
+        return task
+
+    def _default_task(self, item: CatalogueItem, *, pinned: bool, weekdays: int) -> Task:
+        """Add default task ``item`` (bringing back a deleted copy, with its history)."""
+        uid = catalogue_uid(item.title) or ""
         restored = self._store.deleted_task_id(uid) if uid else None
-        if item is not None and restored is not None:
+        if restored is not None:
             self._store.restore_task(restored)
             task = self._store.task(restored)
             assert task is not None
-            task.starred = asked.pinned
+            task.starred = pinned
             task.weekdays = weekdays
             self._store.save_task(task)
             return task
+        return self._store.insert_task(
+            item.title, item.rarity, item.skills, item.category, pinned, weekdays=weekdays, uid=uid
+        )
+
+    def _add(self, asked: Question, answer: Answer, weekdays: int) -> Task:
+        item = catalogue_item(answer.title)
         if item is not None:
-            return self._store.insert_task(
-                item.title,
-                item.rarity,
-                item.skills,
-                item.category,
-                asked.pinned,
-                weekdays=weekdays,
-                uid=uid,
-            )
+            return self._default_task(item, pinned=asked.pinned, weekdays=weekdays)
         return self._store.insert_task(
             answer.title,
             asked.rarity,

@@ -15,7 +15,9 @@ from numbergoup.domain.errors import UserError
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.motion import Motion
 from numbergoup.palette import DEFAULT_THEME
+from numbergoup.pictures import COIN as COIN_PICTURE
 from numbergoup.ui_mobile.companion import Companion
+from numbergoup.wording.coin import COIN
 
 
 class FakeHost:
@@ -115,6 +117,34 @@ def texts(control: object) -> list[str]:
         for node in walk(control)
         if isinstance(node, ft.Text) and isinstance(node.value, str)
     ]
+
+
+def lines(control: object) -> list[str]:
+    """Return every line of words shown in ``control``, as :func:`texts` does.
+
+    A line drawn with the coin's picture (:func:`~numbergoup.ui_mobile.views.pictures.coin_line`)
+    is read back as one string, the picture as the coin sign.
+    """
+    found: list[str] = []
+
+    def visit(node: object) -> None:
+        if isinstance(node, ft.Row) and any(
+            isinstance(piece, ft.Image) and piece.data == COIN_PICTURE for piece in node.controls
+        ):
+            found.append(
+                "".join(
+                    COIN if isinstance(piece, ft.Image) else str(getattr(piece, "value", ""))
+                    for piece in node.controls
+                )
+            )
+            return
+        if isinstance(node, ft.Text) and isinstance(node.value, str):
+            found.append(node.value)
+        for child in children(node):
+            visit(child)
+
+    visit(control)
+    return found
 
 
 def find(control: object, kind: type, **attributes: object) -> Any:

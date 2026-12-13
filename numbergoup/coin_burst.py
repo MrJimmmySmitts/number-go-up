@@ -4,8 +4,8 @@ Coins spring up out of the thing done, spread, fall back under their own weight
 and fade, each turning over as it goes. :func:`coin_paths` deals their paths from a
 seeded generator, so a burst of a given size looks the same each time, and
 :func:`place` says where a coin is ``t`` of the way through (0 to 1), in pixels
-from where it started. The picture is pixel art, drawn at whole multiples of its
-:data:`COIN_SIZE` with no smoothing.
+from where it started. The picture is :data:`numbergoup.pictures.COIN`, drawn
+:data:`COIN_SIZE` across, smoothed as it shrinks.
 
 A burst is movement, so it runs only at Full Animations (:func:`~numbergoup.motion.moves`);
 how many coins burst comes from :class:`~numbergoup.wording.moments.Coins`.
@@ -16,18 +16,17 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass
-from functools import cache
-from importlib import resources
 
 from numbergoup.motion import LONG_MS
 
-COIN_FILE = "coin.png"
-COIN_SIZE = 32
-"""The coin picture's width and height, in pixels."""
+COIN_SIZE = 24
+"""How wide and high a coin is drawn in a burst, in pixels (the picture, 32, made smaller)."""
 BURST_MS = 2 * LONG_MS
 """How long a burst lasts: a reward moment, twice the token so the coins can land."""
 FADE_FROM = 0.6
 """How far through the burst the coins start to fade."""
+REACH = 128.0
+"""How far, in pixels, a burst's coins spread (a shower twice as far)."""
 SHOWER_AT = 20
 """From this many coins on, a burst reaches twice as far."""
 RISE = 3.0
@@ -58,7 +57,7 @@ class CoinAt:
 
 def reach(count: int) -> float:
     """Return how far, in pixels, a burst of ``count`` coins reaches."""
-    return float(COIN_SIZE * (8 if count >= SHOWER_AT else 4))
+    return REACH * (2 if count >= SHOWER_AT else 1)
 
 
 def coin_paths(count: int) -> list[CoinPath]:
@@ -87,9 +86,3 @@ def place(path: CoinPath, t: float, distance: float) -> CoinAt:
     width = COIN_SIZE * max(0.25, abs(math.cos(math.pi * path.turns * t)))
     opacity = 1.0 if t <= FADE_FROM else max(0.0, (1 - t) / (1 - FADE_FROM))
     return CoinAt(x, y, width, opacity)
-
-
-@cache
-def coin_png() -> bytes:
-    """Return the coin picture (PNG, :data:`COIN_SIZE` square)."""
-    return resources.files("numbergoup").joinpath("data", COIN_FILE).read_bytes()

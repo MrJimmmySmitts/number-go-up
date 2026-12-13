@@ -8,6 +8,7 @@ open profile's sound setting.
 
 from __future__ import annotations
 
+from numbergoup.catalogue import CatalogueItem
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
@@ -96,6 +97,18 @@ class Everyday(OpenProfile):
     def new_challenges(self) -> None:
         """Deal a new set of today's challenges (the computer deals the same set)."""
         self._change(lambda book: book.challenges.reroll())
+
+    def suggestions(self) -> list[CatalogueItem]:
+        """Return today's suggestions for once the dailies are done (the computer's too)."""
+        return self._with_book(lambda book: book.suggestions.today())
+
+    def more_suggestions(self) -> None:
+        """Deal other suggestions for today."""
+        self._change(lambda book: book.suggestions.reroll())
+
+    def do_suggestion(self, title: str) -> Outcome:
+        """Add suggestion ``title`` to the tasks and log it done today."""
+        return self._change(lambda book: book.suggestions.do(title))
 
     def records(self) -> list[tuple[str, str]]:
         """Return what the Records screen shows."""

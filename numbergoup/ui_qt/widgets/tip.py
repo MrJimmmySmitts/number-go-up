@@ -22,13 +22,19 @@ from PySide6.QtGui import QHelpEvent
 from PySide6.QtWidgets import QApplication, QToolTip, QWidget
 from sketchkit.palette import Palette
 
-from numbergoup.design import TITLE_SMALL, roles
+from numbergoup.design import BODY_MEDIUM, TITLE_SMALL, roles
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.palette import rarity_colour, stat_colour
 from numbergoup.ui_qt import tips
+from numbergoup.ui_qt.pictures import with_coins
 from numbergoup.wording.item_cards import ItemCard
 from numbergoup.wording.tips import TipLevel
+
+
+def _coined(text: str, size: int) -> str:
+    """Return ``text`` escaped, with the coin's picture ``size`` pixels high for its signs."""
+    return with_coins(escape(text), size, escaped=True)
 
 
 def item(palette: Palette, card: ItemCard) -> str:
@@ -45,13 +51,14 @@ def item(palette: Palette, card: ItemCard) -> str:
         title_colour = roles(palette).accent_text
     lines = [
         f'<span style="color: {title_colour}; font-weight: 700;'
-        f' font-size: {TITLE_SMALL.size}px;">{escape(card.title)}</span>'
+        f' font-size: {TITLE_SMALL.size}px;">{_coined(card.title, TITLE_SMALL.size)}</span>'
     ]
     lines += [f'<span style="color: {palette.muted};">{escape(card.kind)}</span>'] * bool(
         card.kind
     )
     lines += [
-        f'<span style="color: {palette.text};">{escape(line)}</span>' for line in card.details
+        f'<span style="color: {palette.text};">{_coined(line, BODY_MEDIUM.size)}</span>'
+        for line in card.details
     ]
     lines += [
         f'<span style="color: {palette.green};">{escape(line)}</span>' for line in card.effects

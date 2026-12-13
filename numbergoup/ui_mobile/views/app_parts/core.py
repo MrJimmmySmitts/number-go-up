@@ -16,11 +16,13 @@ from typing import TYPE_CHECKING, Any
 import flet as ft
 from sketchkit.palette import Palette
 
+from numbergoup.design import BODY_MEDIUM
 from numbergoup.domain.errors import UserError
 from numbergoup.motion import Motion
 from numbergoup.palette import DEFAULT_THEME
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_mobile.companion import Companion
+from numbergoup.ui_mobile.views.pictures import coin_line
 
 if TYPE_CHECKING:
     from arcadeshell.flet.screen import GameScreen
@@ -94,7 +96,11 @@ class AppCore:
         # Inverse colours (dark on light in dark mode), or white on red for a problem.
         self._page.show_dialog(
             ft.SnackBar(
-                ft.Text(message, color=colours.on_primary if error else colours.surface),
+                coin_line(
+                    message,
+                    BODY_MEDIUM.size,
+                    color=colours.on_primary if error else colours.surface,
+                ),
                 bgcolor=colours.red if error else colours.text,
                 duration=ft.Duration(seconds=4),
                 behavior=ft.SnackBarBehavior.FLOATING,  # above the bottom bar

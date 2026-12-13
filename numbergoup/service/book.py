@@ -36,6 +36,7 @@ from numbergoup.service.progress import ProgressService
 from numbergoup.service.quest_board import QuestBoardService
 from numbergoup.service.routine import RoutineService
 from numbergoup.service.shed import ShedService
+from numbergoup.service.suggestions import SuggestionService
 from numbergoup.service.tasks import TaskService
 from numbergoup.service.turned_away import TurnedAway, UnlinkedPhone
 from numbergoup.storage.database import Database
@@ -70,6 +71,7 @@ class Book:
         self.tasks = TaskService(self._hub, self.progress)
         self.routine = RoutineService(self._hub)
         self.challenges = ChallengeService(self._hub, self.tasks)
+        self.suggestions = SuggestionService(self._hub, self.tasks, self.routine)
         self.notes = NoteService(self._hub)
         self.calendar = CalendarService(self._hub)
         self.budget = BudgetService(self._hub)

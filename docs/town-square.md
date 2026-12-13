@@ -274,8 +274,9 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
      title bar.
    - **The Adventurer's Board**: a Daily / Weekly / Challenges switch, as on the desktop.
      - *Daily*: today's daily tasks, held to complete, as now.
-     - *Weekly*: the week's duties not yet done, each marked Today, its day, or Missed. Only
-       today's can be held, as on the desktop.
+     - *Weekly*: the week's duties not yet done, each marked Today, its day, or Missed. Today's
+       can be held, and (since 2026-12-13) a missed one too, after a warning: done late, it
+       counts for the day it was missed.
      - *Challenges*: today's challenges, held to complete, with a button that deals a new
        set (the same set as the desktop's, from the same day and reroll).
      - Done today stays at the foot, with Undo.

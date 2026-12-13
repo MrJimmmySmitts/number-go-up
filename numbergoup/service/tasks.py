@@ -13,7 +13,7 @@ from numbergoup.domain.completions import Completion
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.schedule import EVERY_DAY, weekday_bit
+from numbergoup.domain.schedule import EVERY_DAY, covered, weekday_bit
 from numbergoup.domain.skills import (
     DEFAULT_SKILL,
     Skill,
@@ -155,7 +155,9 @@ class TaskService:
     def weekly_duties(self) -> list[DutyState]:
         """Return this week's duties: today's first, then later this week, then earlier.
 
-        A duty counts as done on a day if it was logged that day.
+        A duty counts as done on a day if it was logged that day, or later, before it
+        next came due: one done late covers the day it was missed
+        (:func:`~numbergoup.domain.schedule.covered`).
         """
         today = self._hub.today()
         monday = today - timedelta(days=today.weekday())
@@ -165,12 +167,9 @@ class TaskService:
         for state in self.states():
             if not state.task.is_duty:
                 continue
-            logged = days.get(state.task.id, set())
-            duties.extend(
-                DutyState(state, day, day in logged)
-                for day in week
-                if state.task.weekdays & weekday_bit(day)
-            )
+            due = [day for day in week if state.task.weekdays & weekday_bit(day)]
+            done = covered(due, days.get(state.task.id, set()), week[-1] + timedelta(days=1))
+            duties.extend(DutyState(state, day, day in done) for day in due)
 
         def order(duty: DutyState) -> tuple[int, int, str]:
             if duty.day == today:

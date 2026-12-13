@@ -45,6 +45,7 @@ from numbergoup.ui_qt.calendar.panel import CalendarPanel
 from numbergoup.ui_qt.character import CHARACTER_NAME, DEFAULT_NAME
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
+from numbergoup.ui_qt.pictures import show_coins
 from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.transitions import changing
@@ -239,7 +240,7 @@ class MiniWindow(QWidget):
         """Redraw what depends on tasks and XP: the coin and the Tasks page."""
         palette = self.host.colours
         coins = coin_text(self._book.coin.balance())
-        self.coin.setText(coins)
+        show_coins(self.coin, coins)
         self.coin.setToolTip(tip_item(palette, replace(coin_card(), title=f"{coins} to spend")))
         self.tasks.refresh()
 

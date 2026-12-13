@@ -16,12 +16,13 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
-from numbergoup.design import CORNER_M, SPACE_M, SPACE_XS
+from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, SPACE_XS
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf import COMING, OWN_PAGES, built
+from numbergoup.ui_qt.pictures import scaled_picture
 from numbergoup.ui_qt.style import rgba, set_kind
 from numbergoup.ui_qt.widgets.glow import Glow
-from numbergoup.wording.arcade import GAME_ICONS, record_note
+from numbergoup.wording.arcade import GAME_ICONS, GAME_PICTURES, record_note
 
 if TYPE_CHECKING:
     from numbergoup.games.arcade.scores import Scores
@@ -61,6 +62,8 @@ class QuestCard(QFrame):
         icon.setObjectName("roomIcon")
         icon.setFixedSize(ICON_SIZE, ICON_SIZE)
         icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        if cabinet in GAME_PICTURES:  # its own picture, in the icon's place
+            icon.setPixmap(scaled_picture(GAME_PICTURES[cabinet], ICON_SIZE - 2 * SPACE_S))
         icon.setStyleSheet(f"background: {rgba(colour, 0.16)}; border-radius: {CORNER_M}px;")
         row.addWidget(icon, 0, Qt.AlignmentFlag.AlignTop)
 

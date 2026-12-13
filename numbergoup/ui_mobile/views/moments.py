@@ -23,12 +23,13 @@ from numbergoup.coin_burst import (
     PEAK,
     CoinPath,
     coin_paths,
-    coin_png,
     place,
     reach,
 )
-from numbergoup.design import CORNER_L, SMALLEST_TEXT, SPACE_L, SPACE_S, SPACE_XS
+from numbergoup.design import BODY_MEDIUM, CORNER_L, SMALLEST_TEXT, SPACE_L, SPACE_S, SPACE_XS
 from numbergoup.motion import Motion, moves
+from numbergoup.pictures import COIN
+from numbergoup.ui_mobile.views.pictures import coin_line, picture
 from numbergoup.wording.moments import Moment, Showing, moment_of
 
 if TYPE_CHECKING:
@@ -56,8 +57,11 @@ def announce(host: ScreenHost, outcome: Outcome, said: str) -> Moment:
 def _lines(moment: Moment, said: str, colour: str) -> list[ft.Control]:
     """Return a moment's heading over its lines and ``said``, in ``colour``."""
     heading = ft.Text(moment.heading, size=SMALLEST_TEXT, weight=ft.FontWeight.W_700, color=colour)
-    lines = [ft.Text(line, weight=ft.FontWeight.W_600, color=colour) for line in moment.lines]
-    return [heading, *lines, ft.Text(said, color=colour)]
+    size = BODY_MEDIUM.size
+    lines = [
+        coin_line(line, size, weight=ft.FontWeight.W_600, color=colour) for line in moment.lines
+    ]
+    return [heading, *lines, coin_line(said, size, color=colour)]
 
 
 def _pop_up(host: ScreenHost, moment: Moment, said: str) -> ft.SnackBar:
@@ -79,7 +83,10 @@ def _dialog(host: ScreenHost, moment: Moment, said: str) -> ft.AlertDialog:
     dialog = ft.AlertDialog(
         title=ft.Text(moment.heading, weight=ft.FontWeight.W_700, color=colours.amber),
         content=ft.Column(
-            [ft.Text(line, color=colours.text) for line in (*moment.lines, said)],
+            [
+                coin_line(line, BODY_MEDIUM.size, color=colours.text)
+                for line in (*moment.lines, said)
+            ],
             spacing=SPACE_S,
             tight=True,
         ),
@@ -96,12 +103,7 @@ def _dialog(host: ScreenHost, moment: Moment, said: str) -> ft.AlertDialog:
 def _coin(left: float, top: float, motion: Motion) -> ft.Container:
     """Return one coin at ``left``, ``top``, ready to move as ``motion`` allows."""
     return ft.Container(
-        ft.Image(
-            coin_png(),
-            width=COIN_SIZE,
-            height=COIN_SIZE,
-            filter_quality=ft.FilterQuality.NONE,  # pixel art stays sharp
-        ),
+        picture(COIN, COIN_SIZE),
         left=left,
         top=top,
         opacity=1,

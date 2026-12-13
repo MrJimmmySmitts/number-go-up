@@ -20,6 +20,7 @@ from numbergoup.palette import rarity_colour
 from numbergoup.pocket.today import TodayTask
 from numbergoup.pocket.words import subtitle
 from numbergoup.ui_mobile.views.emblems import emblem_canvas
+from numbergoup.ui_mobile.views.pictures import coin_line
 
 FRAME_SECONDS = 0.016
 RING_SIZE = 34
@@ -103,7 +104,7 @@ def hold_row(
                 ft.Column(
                     [
                         ft.Text(item.title, size=BODY_LARGE.size, weight=ft.FontWeight.W_600),
-                        ft.Text(subtitle(item), size=12, color=colour),
+                        coin_line(subtitle(item), 12, color=colour),
                     ],
                     spacing=SPACE_XS,
                     expand=True,

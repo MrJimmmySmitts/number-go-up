@@ -21,6 +21,7 @@ from numbergoup.palette import rarity_colour
 from numbergoup.pocket.board import WeekDuty
 from numbergoup.pocket.today import TodayTask
 from numbergoup.pocket.words import subtitle
+from numbergoup.ui_qt.pictures import show_coins
 from numbergoup.ui_qt.widgets.hold_orb import HoldOrb
 from numbergoup.ui_qt.widgets.pill import Pill
 from numbergoup.ui_qt.widgets.tip import card
@@ -51,8 +52,13 @@ def _framed(name: str, palette: Palette, *, edge: str | None = None) -> QFrame:
 class MiniRow(QFrame):
     """A task to do now; hold it until its ring fills to complete it."""
 
-    def __init__(self, host: MiniHost, item: TodayTask, state: TaskState) -> None:
-        """Build the row for ``item`` (``state`` is the same task, for the hold)."""
+    def __init__(
+        self, host: MiniHost, item: TodayTask, state: TaskState, late: str | None = None
+    ) -> None:
+        """Build the row for ``item`` (``state`` is the same task, for the hold).
+
+        A ``late`` one was missed (``was due Monday``): holding it asks before it's done.
+        """
         super().__init__()
         palette = host.colours
         self.host = host
@@ -60,6 +66,7 @@ class MiniRow(QFrame):
         self.state = state
         self.task = state.task
         self.locked: str | None = None
+        self.late = late or None
         colour = rarity_colour(item.rarity, palette)
         self.setObjectName("miniRow")
         self.setStyleSheet(
@@ -83,11 +90,12 @@ class MiniRow(QFrame):
             f" color: {palette.text if item.rarity is Rarity.COMMON else colour};"
         )
         words.addWidget(title)
-        second = QLabel(subtitle(item))
+        second = QLabel()
         second.setStyleSheet(
             f"background: transparent; border: none; color: {colour};"
             f" font-size: {LABEL_SMALL.size}px;"
         )
+        show_coins(second, subtitle(item))
         words.addWidget(second)
         row.addLayout(words, 1)
 
@@ -138,12 +146,13 @@ def waiting_row(duty: WeekDuty, palette: Palette, not_yet: Callable[[WeekDuty], 
     top.addStretch(1)
     box.addLayout(top)
     for text, size in ((duty.task.title, None), (subtitle(duty.task), LABEL_SMALL.size)):
-        label = QLabel(text)
+        label = QLabel()
         label.setWordWrap(True)
         label.setStyleSheet(
             f"background: transparent; border: none; color: {palette.muted};"
             + (f" font-size: {size}px;" if size else "")
         )
+        show_coins(label, text)
         box.addWidget(label)
     return frame
 

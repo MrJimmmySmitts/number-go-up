@@ -42,9 +42,11 @@ from numbergoup.pocket.board import (
     side_or_quest,
     view_or_daily,
 )
+from numbergoup.pocket.words import ALSO_DONE
 from numbergoup.service.book import Book
 from numbergoup.square.stored import BOARD_VIEWS
 from numbergoup.ui_mobile.companion import Companion
+from numbergoup.wording.late import DO_LATE, NOT_NOW
 
 TODAY = date(2026, 12, 3)  # a Thursday
 MONDAY = TODAY - timedelta(days=3)
@@ -100,9 +102,9 @@ class _Computer:
 
 class DutyMarksTests(unittest.TestCase):
     def test_marked_as_on_the_desktop(self) -> None:
-        self.assertEqual(duty_marks(TODAY, TODAY), ("TODAY", ""))
-        self.assertEqual(duty_marks(SATURDAY, TODAY), ("SAT", "is due Saturday"))
-        self.assertEqual(duty_marks(MONDAY, TODAY), ("MISSED MON", "was due Monday"))
+        self.assertEqual(duty_marks(TODAY, TODAY), ("TODAY", "", ""))
+        self.assertEqual(duty_marks(SATURDAY, TODAY), ("SAT", "is due Saturday", ""))
+        self.assertEqual(duty_marks(MONDAY, TODAY), ("MISSED MON", "", "was due Monday"))
 
     def test_a_stored_view_is_checked(self) -> None:
         for view in BOARD_VIEWS:
@@ -247,20 +249,53 @@ class BoardScreenTests(BoardTestCase):
         self.assertIn("Mow", texts(self.square.control))
         self.assertNotIn("Bins out", texts(self.square.control))
 
-    def test_weekly_holds_only_todays(self) -> None:
+    def test_weekly_holds_todays_and_missed_ones(self) -> None:
         self.choose("list", WEEKLY)
         shown = texts(self.square.control)
         for badge in ("TODAY", "SAT", "MISSED MON"):
             self.assertIn(badge, shown)
         held = [n for n in walk(self.square.control) if isinstance(n, ft.GestureDetector)]
         challenges = len(self.companion.board().challenges)
-        self.assertEqual(len(held) - challenges, 1, "only today's duty is held")
+        self.assertEqual(len(held) - challenges, 2, "today's duty, and the missed one")
         waiting = [
             n for n in walk(self.square.control) if isinstance(n, ft.Container) and n.on_click
         ]
-        self.assertEqual(len(waiting), 2)
+        self.assertEqual(len(waiting), 1, "Saturday's waits")
         fire(waiting[0].on_click)
         self.assertEqual(self.host.toasts[-1], "Mow is due Saturday.")
+        check(self.square.control)
+
+    def test_a_missed_duty_asks_then_is_done_late(self) -> None:
+        self.choose("list", WEEKLY)
+        missed = next(duty for duty in self.companion.board().week if duty.late)
+        self.assertEqual(missed.task.title, "Bins out")
+        for answer, done in ((NOT_NOW, False), (DO_LATE, True)):
+            self.square._ask_late(missed.task, missed.late)
+            dialog = self.host.page.show_dialog.call_args.args[0]
+            self.assertIsInstance(dialog, ft.AlertDialog)
+            self.assertIn("Bins out was due Monday", dialog.content.value)
+            button = next(b for b in dialog.actions if b.content == answer)
+            fire(button.on_click)
+            late = [duty for duty in self.companion.board().week if duty.late]
+            self.assertEqual(not late, done, answer)
+        self.host.sounds.reward.assert_called_once()
+
+    def test_once_everything_is_done_it_suggests_more(self) -> None:
+        self.assertNotIn(ALSO_DONE, texts(self.square.control), "not while some are left")
+        today = self.companion.today()
+        for task in [*today.duties, *today.daily]:
+            self.companion.complete(task.task_id)
+        self.square.refresh()
+        self.assertIn(ALSO_DONE, texts(self.square.control))
+        suggested = self.companion.suggestions()
+        for idea in suggested:
+            self.assertIn(idea.title, texts(self.square.control))
+        title = suggested[0].title
+        fire(find(self.square.control, ft.OutlinedButton, data=title).on_click)
+        self.host.sounds.reward.assert_called()
+        self.assertNotIn(title, [item.title for item in self.companion.suggestions()])
+        fire(find(self.square.control, ft.TextButton, data="other-ideas").on_click)
+        self.assertNotEqual(self.companion.suggestions(), suggested[1:])
         check(self.square.control)
 
     def test_weekly_with_nothing_waiting_or_no_duties(self) -> None:

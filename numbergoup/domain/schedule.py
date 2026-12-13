@@ -25,3 +25,17 @@ def describe_schedule(weekdays: int) -> str:
     if len(names) == 1:
         return names[0]
     return ", ".join(names[:-1]) + " & " + names[-1]
+
+
+def covered(due: list[date], logged: set[date], week_end: date) -> set[date]:
+    """Return which of a duty's ``due`` days are done, from the days it was ``logged``.
+
+    A log on a due day covers that day; one after it, before the duty is next due
+    (or the week ends, at ``week_end``), covers it too: done late. So each log covers
+    at most one day.
+    """
+    done: set[date] = set()
+    for day, until in zip(due, [*due[1:], week_end], strict=True):
+        if any(day <= log < until for log in logged):
+            done.add(day)
+    return done

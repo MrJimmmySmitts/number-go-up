@@ -153,10 +153,11 @@ class RewardTests(WidgetTestCase):
 
     def test_xp_and_coin_chips_rise_with_a_streak_bonus(self) -> None:
         from numbergoup.ui_qt.rewards import float_awards
+        from numbergoup.ui_qt.widgets.pill import Pill
 
         earned = outcome(xp=12, coin=1, bonus_percent=20)
         chips = float_awards(self.parent, QPoint(590, 300), earned, DEFAULT_THEME)
-        texts = [label.text() for label in chips.findChildren(QLabel)]
+        texts = [label.words for label in chips.findChildren(Pill)]
         self.assertEqual(texts[:2], ["+12 XP", f"+{coin_text(1)}"])
         self.assertIn("streak +20%", texts)
         self.assertFalse(any("STR" in text for text in texts), "no stats")
@@ -164,10 +165,11 @@ class RewardTests(WidgetTestCase):
 
     def test_a_critical_a_combo_and_the_first_of_the_day_show_on_the_chips(self) -> None:
         from numbergoup.ui_qt.rewards import COMBO_SHOWN, float_awards
+        from numbergoup.ui_qt.widgets.pill import Pill
 
         earned = outcome(coin=2, critical=True, first_today=True)
         chips = float_awards(self.parent, QPoint(10, 300), earned, DEFAULT_THEME, COMBO_SHOWN)
-        texts = [label.text() for label in chips.findChildren(QLabel)]
+        texts = [label.words for label in chips.findChildren(Pill)]
         self.assertIn(f"+{coin_text(2)}  ×2", texts)
         self.assertIn(f"combo ×{COMBO_SHOWN}", texts)
         self.assertIn("first of the day", texts)
@@ -277,6 +279,7 @@ class Target:
         self.orb = HoldOrb(DEFAULT_THEME, DEFAULT_THEME.amber, parent=parent)
         self.locked = locked
         self.done = done
+        self.late: str | None = None
 
 
 class HoldControllerTests(WidgetTestCase):

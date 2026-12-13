@@ -6,6 +6,7 @@ from arcadeshell.records import clock_text
 
 from numbergoup.games.arcade.scores import Scores
 from numbergoup.games.cabinets import Cabinet
+from numbergoup.pictures import MAGICAL_LOCK
 from numbergoup.service.arcade import Finished
 
 GAME_ICONS = {
@@ -16,6 +17,9 @@ GAME_ICONS = {
     Cabinet.SHED: "🪴",
     Cabinet.STORE: "🔮",
 }
+"""Each game's icon as a character, where a picture can't go (a game's own title bar)."""
+GAME_PICTURES = {Cabinet.MINES: MAGICAL_LOCK}
+"""The games with a picture of their own (:mod:`numbergoup.pictures`), shown for the icon."""
 
 
 def finished_text(done: Finished) -> str:

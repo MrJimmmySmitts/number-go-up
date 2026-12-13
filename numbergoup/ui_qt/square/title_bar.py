@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 from numbergoup.design import SPACE_L, SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.square.layout import PanelKind
+from numbergoup.ui_qt.pictures import coin_size, with_coins
 from numbergoup.ui_qt.square.settings_menu import SettingsButton
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.count_up import CountUp
@@ -86,7 +87,10 @@ class TitleBar(QFrame):
         names.addLayout(title_row)
         row.addLayout(names, 1)
         self.coin = _label("", "titleCoin")
-        self._coin_count = CountUp(self.coin, coin_text)
+        self.coin.setTextFormat(Qt.TextFormat.RichText)
+        self._coin_count = CountUp(
+            self.coin, lambda amount: with_coins(coin_text(amount), coin_size(self.coin))
+        )
         row.addWidget(self.coin, alignment=Qt.AlignmentFlag.AlignVCenter)
         row.addSpacing(SPACE_M)
 

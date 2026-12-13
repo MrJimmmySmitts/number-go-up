@@ -15,7 +15,8 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf import built
 from numbergoup.ui_mobile.quests import SideQuests
 from numbergoup.ui_mobile.views.host import ScreenHost
-from numbergoup.wording.arcade import GAME_ICONS, record_note
+from numbergoup.ui_mobile.views.pictures import picture
+from numbergoup.wording.arcade import GAME_ICONS, GAME_PICTURES, record_note
 
 TITLE = "Side Quests"
 SUBTITLE = "Games, for fun between tasks."
@@ -45,11 +46,7 @@ class SideQuestsScreen:
         note = greenhouse_note(quests.shed) if shed else record_note(quests.scores, cabinet)
         words = ft.Column(
             [
-                ft.Text(
-                    f"{GAME_ICONS[cabinet]} {cabinet.label}",
-                    size=BODY_LARGE.size,
-                    weight=ft.FontWeight.W_600,
-                ),
+                _title(cabinet),
                 ft.Text(cabinet.blurb, size=12, color=colours.muted),
                 ft.Text(note, size=11, color=colours.muted),
             ],
@@ -68,3 +65,16 @@ class SideQuestsScreen:
             bgcolor=colours.surface,
             border=ft.Border.all(1, colours.border),
         )
+
+
+def _title(cabinet: Cabinet) -> ft.Control:
+    """Return a game's name after its icon: its own picture if it has one, else its character."""
+    name = ft.Text(cabinet.label, size=BODY_LARGE.size, weight=ft.FontWeight.W_600)
+    if cabinet not in GAME_PICTURES:
+        return ft.Text(
+            f"{GAME_ICONS[cabinet]} {cabinet.label}",
+            size=BODY_LARGE.size,
+            weight=ft.FontWeight.W_600,
+        )
+    icon = picture(GAME_PICTURES[cabinet], BODY_LARGE.size * 1.5)
+    return ft.Row([icon, name], spacing=SPACE_XS, tight=True)

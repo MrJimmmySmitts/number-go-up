@@ -10,7 +10,9 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from numbergoup.coin_burst import COIN_SIZE, FADE_FROM, coin_paths, coin_png, place, reach
+from numbergoup.coin_burst import COIN_SIZE, FADE_FROM, coin_paths, place, reach
+from numbergoup.pictures import COIN, MAGICAL_LOCK, picture_path, picture_png
+from numbergoup.wording.coin import coin_pieces, coin_text
 from numbergoup.wording.moments import Coins
 
 
@@ -41,11 +43,24 @@ class CoinBurstTests(unittest.TestCase):
     def test_a_shower_reaches_further(self) -> None:
         self.assertGreater(reach(Coins.SHOWER), reach(Coins.MANY))
 
-    def test_the_coin_is_a_png_of_its_size(self) -> None:
-        data = coin_png()
-        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
-        width, height = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
-        self.assertEqual((width, height), (COIN_SIZE, COIN_SIZE))
+    def test_the_pictures_are_pngs_of_their_sizes(self) -> None:
+        for name, size in ((COIN, 32), (MAGICAL_LOCK, 64)):
+            data = picture_png(name)
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", name)
+            width, height = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+            self.assertEqual((width, height), (size, size), name)
+            self.assertTrue(picture_path(name).is_file())
+        with self.assertRaises(ValueError):
+            picture_path("../secrets")
+
+    def test_a_burst_coin_is_smaller_than_its_picture(self) -> None:
+        self.assertLess(COIN_SIZE, 32)
+
+    def test_words_split_at_each_coin(self) -> None:
+        self.assertEqual(coin_pieces("+" + coin_text(4)), ["+", None, " 4"])
+        self.assertEqual(coin_pieces("no coin here"), ["no coin here"])
+        self.assertEqual(coin_pieces(coin_text(1) + coin_text(2)), [None, " 1", None, " 2"])
+        self.assertEqual(coin_pieces(""), [])
 
 
 if __name__ == "__main__":

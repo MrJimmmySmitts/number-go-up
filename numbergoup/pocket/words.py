@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from numbergoup.catalogue import CatalogueItem
 from numbergoup.domain.progress import Outcome
+from numbergoup.games.coin import coin_for
 from numbergoup.pocket.today import Today, TodayTask
 from numbergoup.sound.packs import won_at
 from numbergoup.wording.coin import coin_text
@@ -12,6 +14,14 @@ NO_DUTIES = "No weekly duties yet. Give a task its days on the computer."
 ALL_DONE_DUTIES = "All caught up on this week's duties."
 NO_CHALLENGES = "No challenges left today. Deal a new set for more."
 NEW_SET = "New set"
+ALSO_DONE = "Also done today?"
+ALSO_DONE_TIP = (
+    "Everyday things you might have done as well, or could still do. Tick one off to "
+    "earn its XP and coin; it joins your tasks (not your dailies)."
+)
+DID_IT = "Did it"
+OTHER_IDEAS = "Other ideas"
+OTHER_IDEAS_TIP = "Deal other suggestions for today"
 NEW_SET_TIP = "Deal a new set of today's challenges"
 ADD_TASK = "Add a task"
 FIND_TASK = "Find in the list"
@@ -56,3 +66,10 @@ def outcome_text(item: TodayTask, outcome: Outcome) -> str:
     elif outcome.first_today:
         message += "  ·  First of the day"
     return message
+
+
+def idea_line(item: CatalogueItem) -> str:
+    """Return a suggestion's second line, such as ``Uncommon  ·  +25 XP  ·  🪙 3  ·  STR``."""
+    stats = " ".join(skill.short for skill in item.skills)
+    parts = [item.rarity.label, f"+{item.rarity.xp} XP", coin_text(coin_for(item.rarity)), stats]
+    return "  ·  ".join(part for part in parts if part)

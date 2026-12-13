@@ -14,10 +14,12 @@ from typing import TYPE_CHECKING
 
 import flet as ft
 
+from numbergoup.design import BODY_LARGE, SPACE_XS
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.licensing import Feature
 from numbergoup.motion import MEDIUM_MS, SHORT_MS, duration, moves
+from numbergoup.pictures import COIN
 from numbergoup.shelf import built, phone_spec_for
 from numbergoup.ui_mobile.views.app_parts.core import AppCore
 from numbergoup.ui_mobile.views.budget_view import TITLE as BUDGET
@@ -30,6 +32,7 @@ from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.licence_view import licence_screen, view_only
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
+from numbergoup.ui_mobile.views.pictures import COIN_SCALE, picture
 from numbergoup.ui_mobile.views.quest_board_view import QuestBoardScreen
 from numbergoup.ui_mobile.views.quests_view import TITLE as SIDE_QUESTS
 from numbergoup.ui_mobile.views.quests_view import SideQuestsScreen
@@ -38,7 +41,6 @@ from numbergoup.ui_mobile.views.shed_view import shed_screen
 from numbergoup.ui_mobile.views.square_view import TITLE as TOWN_SQUARE
 from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 from numbergoup.ui_mobile.views.theme_view import theme_screen
-from numbergoup.wording.coin import coin_text
 from numbergoup.wording.quest_board import TITLE as QUEST_BOARD
 
 QUESTS = 4  # the Side Quests tab
@@ -181,7 +183,12 @@ class Screens(AppCore):
         self._page.appbar = ft.AppBar(
             title=ft.Text(profile.name if profile else APP_NAME),
             actions=[
-                self._coin,
+                ft.Row(
+                    [picture(COIN, BODY_LARGE.size * COIN_SCALE), self._coin],
+                    spacing=SPACE_XS,
+                    tight=True,
+                    tooltip=COIN_TIP,
+                ),
                 self._sound_button(),
                 ft.IconButton(ft.Icons.SYNC, tooltip="Sync", on_click=lambda _e: self.sync()),
                 ft.IconButton(ft.Icons.LOCK, tooltip="Lock", on_click=lambda _e: self.lock()),
@@ -256,7 +263,7 @@ class Screens(AppCore):
     def show_coin(self) -> None:
         """Show the coin there is to spend in the top bar (a task was done, or one came in)."""
         if self._coin is not None:
-            text = coin_text(self._companion.coin())
+            text = f"{self._companion.coin():,}"  # beside the coin's picture
             grew = bool(self._coin.value) and text != self._coin.value
             self._coin.value = text
             if grew and moves(self._motion):  # a little pop, then back (Full only)

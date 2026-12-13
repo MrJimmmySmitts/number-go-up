@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     import flet as ft
-    from phone_fakes import FakeHost, find, fire, texts, walk
+    from phone_fakes import FakeHost, find, fire, lines, texts, walk
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -177,7 +177,7 @@ class TownSquareScreenTests(PhoneTestCase):
         from numbergoup.pocket.words import subtitle
 
         juggle = next(i for i in self.companion.today().daily if i.title == "Juggle three balls")
-        self.assertIn(subtitle(juggle), texts(self.today.control), "each row shows its coin")
+        self.assertIn(subtitle(juggle), lines(self.today.control), "each row shows its coin")
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         self.today._complete(dishes)
         self.assertEqual(self.host.shown, [("coin",)], "the top bar's coin changes")
@@ -271,7 +271,6 @@ class PhoneAppTests(PhoneTestCase):
     def test_starts_at_login_then_main_then_locks(self) -> None:
         from numbergoup.ui_mobile.views.quest_board_view import NO_QUESTS_HERE
         from numbergoup.ui_mobile.views.quests_view import SUBTITLE
-        from numbergoup.wording.coin import coin_text
 
         profile_id = self.make_profile()
         self.app.start()
@@ -281,15 +280,17 @@ class PhoneAppTests(PhoneTestCase):
         self.assertIsNotNone(self.page.appbar)
         self.assertTrue(any(t.startswith("Level 1") for t in self.shown()))
         self.auto_sync.return_value.now.assert_called_once_with()
-        coin = self.page.appbar.actions[0]
-        self.assertEqual(coin.value, coin_text(0), "the coin in the top bar")
+        coin_row = self.page.appbar.actions[0]
+        self.assertEqual(coin_row.controls[0].data, "coin", "the coin's picture in the top bar")
+        coin = coin_row.controls[1]
+        self.assertEqual(coin.value, "0", "and what there is to spend")
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         self.companion.complete(dishes.task_id)
         self.app._tab(3)
         self.assertIn(NO_QUESTS_HERE, self.shown(), "the Quest Board")
         self.app._tab(4)
         self.assertIn(SUBTITLE, self.shown())
-        self.assertNotEqual(coin.value, coin_text(0), "redrawn with each tab")
+        self.assertNotEqual(coin.value, "0", "redrawn with each tab")
         self.app._tab(5)
         self.assertIn("Tasks logged", self.shown())
         self.app._tab(9)  # no such tab: it stays on Records

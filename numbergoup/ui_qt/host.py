@@ -206,7 +206,11 @@ class CardHost(Coloured, Feedback, TaskMenus, Holds, Protocol):
     """What a task card uses."""
 
 
-class BoardHost(CardHost, FreshStartHost, NewTasks, MainQuestHost, Protocol):
+class SuggestionHost(HasBook, Coloured, Feedback, Sounded, Protocol):
+    """What the suggestions once the dailies are done use (``bounty.suggestions``)."""
+
+
+class BoardHost(CardHost, SuggestionHost, FreshStartHost, NewTasks, MainQuestHost, Protocol):
     """What the Bounty Board uses.
 
     It makes cards, adds tasks, opens the survey, can start fresh, and shows the

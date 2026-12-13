@@ -1,7 +1,7 @@
 """A burst of coins (Qt): the pixel coin springing out of something done.
 
 The paths are :mod:`numbergoup.coin_burst`'s, shared with the phone. The coin is
-drawn without smoothing, so the pixel art stays sharp as it turns. A burst is
+the app's picture, a little smaller than it's drawn, smoothed as it turns. A burst is
 movement, so it runs only at Full Animations; at Reduced one coin shows where it
 was earned and fades without moving, and at Off there is none (the chips and the
 sound still say what was earned).
@@ -10,23 +10,14 @@ sound still say what was earned).
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QPointF, QRect, Qt, QVariantAnimation
-from PySide6.QtGui import QPainter, QPaintEvent, QPixmap
+from PySide6.QtGui import QPainter, QPaintEvent
 from PySide6.QtWidgets import QWidget
 
-from numbergoup.coin_burst import BURST_MS, COIN_SIZE, coin_paths, coin_png, place, reach
+from numbergoup.coin_burst import BURST_MS, COIN_SIZE, coin_paths, place, reach
 from numbergoup.motion import Motion, moves
+from numbergoup.pictures import COIN
 from numbergoup.ui_qt import motion
-
-_pixmap: list[QPixmap] = []  # loaded once, the first time a burst is drawn
-
-
-def coin_pixmap() -> QPixmap:
-    """Return the coin picture (loaded once)."""
-    if not _pixmap:
-        picture = QPixmap()
-        picture.loadFromData(coin_png(), "PNG")
-        _pixmap.append(picture)
-    return _pixmap[0]
+from numbergoup.ui_qt.pictures import picture_pixmap
 
 
 class CoinBurst(QWidget):
@@ -77,12 +68,14 @@ class CoinBurst(QWidget):
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Draw each coin where its path has it, turning and fading."""
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)
-        picture = coin_pixmap()
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)  # shrunk, so smoothed
+        picture = picture_pixmap(COIN)
         if self.still:
             painter.setOpacity(1 - self._t)
             corner = self._origin - QPointF(COIN_SIZE / 2, COIN_SIZE / 2)
-            painter.drawPixmap(round(corner.x()), round(corner.y()), picture)
+            painter.drawPixmap(
+                QRect(round(corner.x()), round(corner.y()), COIN_SIZE, COIN_SIZE), picture
+            )
             return
         for path in self._paths:
             at = place(path, self._t, self._reach)

@@ -50,6 +50,8 @@ from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.main_quest_card import main_quest_card
 from numbergoup.ui_mobile.views.moments import announce
 from numbergoup.ui_mobile.views.steady_rows import SteadyRows
+from numbergoup.ui_mobile.views.suggestions_view import suggestion_controls
+from numbergoup.wording.late import DO_LATE, NOT_NOW, late_question
 
 TITLE = "Town Square"
 BOARD = "Bounty Board"
@@ -119,7 +121,8 @@ class TownSquareScreen:
 
     def _daily(self, today: Today) -> list[ft.Control]:
         if not today.duties and not today.daily:
-            return [self._note(ALL_DONE_DAILY)]
+            more = suggestion_controls(self.host, self.refresh) if today.done else []
+            return [self._note(ALL_DONE_DAILY), *more]
         controls: list[ft.Control] = []
         for heading, items in (("Duties today", today.duties), ("Daily", today.daily)):
             if found := [item for item in items if self._found(item)]:
@@ -144,15 +147,17 @@ class TownSquareScreen:
         if duty.due:
             return waiting_row(duty, colours, self._not_yet)
         return ft.Column(
-            [badge(duty.badge, badge_colour(duty, colours)), self._held(duty.task)], spacing=4
+            [badge(duty.badge, badge_colour(duty, colours)), self._held(duty.task, duty.late)],
+            spacing=4,
         )
 
-    def _held(self, item: TodayTask) -> ft.Control:
+    def _held(self, item: TodayTask, late: str = "") -> ft.Control:
+        """Return ``item`` to hold; a ``late`` one (a missed duty) asks before it's done."""
         return hold_row(
             self.host.page,
             item,
             self.host.colours,
-            self._complete,
+            (lambda held: self._ask_late(held, late)) if late else self._complete,
             self._too_soon,
             on_press=self._charge,
             on_let_go=self.host.sounds.stop,
@@ -226,6 +231,30 @@ class TownSquareScreen:
 
     def _charge(self, item: TodayTask) -> None:
         self.host.sounds.play(f"charge_{item.rarity.value}")
+
+    def _ask_late(self, item: TodayTask, late: str) -> None:
+        """Ask whether to do ``item`` late (it ``late``); do it if so."""
+        heading, question = late_question(item.title, late)
+        page = self.host.page
+
+        def answered(do_it: bool) -> None:
+            page.pop_dialog()
+            if do_it:
+                self._complete(item)
+            else:
+                self.host.sounds.stop()
+                self.refresh()
+
+        page.show_dialog(
+            ft.AlertDialog(
+                title=ft.Text(heading),
+                content=ft.Text(question),
+                actions=[
+                    ft.TextButton(NOT_NOW, on_click=lambda _e: answered(False)),
+                    ft.FilledButton(DO_LATE, on_click=lambda _e: answered(True)),
+                ],
+            )
+        )
 
     def _complete(self, item: TodayTask) -> None:
         outcome: list[Outcome] = []

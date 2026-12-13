@@ -214,7 +214,8 @@ light along a card's inside edge, fading inward.
 - **Finishing a task or a step**: the sound, the XP and coin chips, a small burst of
   sparks (`ui_qt/widgets/sparks.py`) in the task's rarity colour, and a few coins.
 - **Coins** (`coin_burst.py`, drawn by `ui_qt/widgets/coins.py` and the phone's
-  `views/moments.py`): the pixel coin, drawn without smoothing at its own size, springs up,
+  `views/moments.py`): the pixel coin (`pictures.py`), drawn at 24 px (smoothed, from
+  32), springs up,
   spreads, turns over and falls back as it fades, over `2 × LONG_MS`. A step bursts 6, a
   milestone, level-up, critical or rare loot 12, and a whole quest or a cleared board 24,
   reaching twice as far.
@@ -228,6 +229,16 @@ light along a card's inside edge, fading inward.
   counting are changes of light and text, so they run at Full and, short, at Reduced.
   With Animations off none of them run; the chips, sound, toast and status line still
   say what was earned.
+
+### Pictures
+
+- **The coin** (`data/coin.png`) is drawn wherever coin shows, in place of the coin
+  sign the words carry (`wording/coin.py`): on the desktop as rich text
+  (`ui_qt/pictures.py`, most of the line's height, centred on it), on the phone as a row
+  of the words and the picture (`ui_mobile/views/pictures.py`, 1.2 times the text).
+- **Games with a picture of their own** (`GAME_PICTURES`; Magical Locks' lock, 64 px)
+  show it on their Side Quests card, crisp at half size on the desktop; a game's own title
+  bar, drawn by arcadeshell, keeps its character icon.
 
 ### Transitions
 

@@ -192,10 +192,13 @@ class QtBoardTests(unittest.TestCase):
         self.assertEqual(self.status(), "Sweep the floor is due Thursday.")
         self.assertEqual(card.orb.progress, 0)
 
-    def test_missed_duties_say_when_they_were_due(self) -> None:
+    def test_missed_duties_charge_to_be_done_late(self) -> None:
         card = self.hold_duty_due(WEDNESDAY - timedelta(days=1))
-        self.assertEqual(self.status(), "Sweep the floor was due Tuesday.")
-        self.assertEqual(card.orb.progress, 0)
+        self.assertIsNone(card.locked)
+        self.assertEqual(card.late, "was due Tuesday")
+        QTest.qWait(80)
+        self.assertGreater(card.orb.progress, 0, "it charges, and asks when full")
+        self.window.end_hold(card, quiet=True)
 
     def test_search_and_filters(self) -> None:
         self.tasks.show_list("duties")

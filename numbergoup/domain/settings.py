@@ -11,11 +11,14 @@ CHARACTER_NAME = "character.name"
 UNLINKED_DEVICES = "sync.unlinked"  # device ids this copy turns away (stays on this device)
 UNLINKED_NAMES = "sync.unlinked.names"  # their names, by device id, to list them (stays here)
 CHALLENGE_REROLL = "challenges.reroll"  # today's reroll count, so both devices deal the same set
+SUGGESTION_REROLL = "suggestions.reroll"  # the same, for the suggestions once the dailies are done
 ROUTINE_SURVEY = "routine.survey"  # "due" on a new profile until the survey is finished or skipped
 LICENCE_KEY = "licence.key"  # the full version's key, so one key unlocks every linked device
 MAIN_QUEST = "quest.main"  # the uid of the quest whose next step shows on the daily board
 
-SHARED_SETTINGS = frozenset({CHARACTER_NAME, CHALLENGE_REROLL, LICENCE_KEY, MAIN_QUEST})
+SHARED_SETTINGS = frozenset(
+    {CHARACTER_NAME, CHALLENGE_REROLL, SUGGESTION_REROLL, LICENCE_KEY, MAIN_QUEST}
+)
 
 
 def is_shared(key: str) -> bool:
