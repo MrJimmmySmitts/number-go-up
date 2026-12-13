@@ -1,4 +1,4 @@
-"""The Bounty Board's first column (Qt): the Main Quest's current stage, or today's challenges.
+"""The Bounty Board's quest column (Qt): the Main Quest's current stage, or today's challenges.
 
 With a Main Quest (made one from its page, in the full version), the column shows
 the quest, how far along it is, and every open step of the stage it's on, each

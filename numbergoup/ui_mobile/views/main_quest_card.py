@@ -1,7 +1,7 @@
 """The Main Quest's card on the phone's Bounty Board: the stage it's on, a step at a time.
 
 The board shows it above the Dailies and Weeklies while there's a Main Quest, as
-the desktop's first column does: its title and progress, the stage it's on, and
+the desktop's quest column does: its title and progress, the stage it's on, and
 that stage's steps still to do, each with **Done**, which ticks it off with the
 quest's reward. The Quest Board tab picks which quest is the Main Quest.
 """
@@ -16,6 +16,7 @@ from numbergoup.design import CORNER_M, CORNER_XS, LABEL_SMALL, SPACE_M, SPACE_S
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import STEP_XP, QuestState, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.moments import announce
 from numbergoup.wording.quest_board import MAIN_QUEST, share_text, stage_text, told
 
 TIP = "The Main Quest's milestone you're on: the road is long, today asks only the next step"
@@ -90,6 +91,5 @@ def _step_row(host: ScreenHost, step: Step, done: Callable[[], None]) -> ft.Cont
 def _tick(host: ScreenHost, step: Step, done: Callable[[], None]) -> None:
     earned: list[Outcome] = []
     if host.attempt(lambda: earned.append(host.companion.tick_step(step.id))):
-        host.sounds.reward(earned[0])
-        host.toast(told(step.title, earned[0]))
+        announce(host, earned[0], told(step.title, earned[0]))
     done()

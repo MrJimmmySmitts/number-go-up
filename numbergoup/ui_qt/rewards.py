@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, QTimer
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
     QFrame,
     QGraphicsOpacityEffect,
@@ -14,16 +15,16 @@ from PySide6.QtWidgets import (
 from sketchkit.palette import Palette, mix
 
 from numbergoup.design import SMALLEST_TEXT, SPACE_M, SPACE_XL, SPACE_XS
-from numbergoup.domain.progress import Outcome, character_title
-from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.progress import Outcome
 from numbergoup.motion import moves
 from numbergoup.palette import rarity_colour, tint
 from numbergoup.sound import SoundPlayer
-from numbergoup.sound.packs import won_text
 from numbergoup.ui_qt import motion
+from numbergoup.ui_qt.widgets.coins import burst_coins
 from numbergoup.ui_qt.widgets.pill import Pill
 from numbergoup.ui_qt.widgets.sparks import BIG, SMALL, burst
 from numbergoup.wording.coin import coin_text
+from numbergoup.wording.moments import RARE_LOOT, Showing, moment_of
 
 COMBO_SHOWN = 3
 """The shortest combo whose length floats up with the reward."""
@@ -35,41 +36,18 @@ TOAST_MS = 3200
 
 
 def celebration(outcome: Outcome, palette: Palette) -> tuple[list[str], list[str], str] | None:
-    """Return the toast's headings, lines and fill colour, or ``None`` if nothing to celebrate."""
-    headings: list[str] = []
-    lines: list[str] = []
-    if outcome.character_level_up:
-        level = outcome.character_level_up
-        lines.append(f"You are now level {level}  ·  {character_title(level)}")
-        if won_text(level):
-            lines.append(won_text(level))
-    if lines:
-        headings.append("LEVEL UP")
-    if outcome.new_records:
-        headings.append("NEW RECORD")
-        lines += outcome.new_records
-    if outcome.board_cleared:
-        headings.append("BOARD CLEARED")
-        lines.append("Every task on the board is done. The tavern raises a mug.")
-    if outcome.quest_milestone == "quest":
-        headings.append("QUEST COMPLETE")
-        lines.append(f"{outcome.milestone_name}: a trophy for the hall")
-        if outcome.prize_box:
-            lines.append(f"A prize box for {outcome.prize_box} waits in Side Quests")
-    elif outcome.quest_milestone == "stage":
-        headings.append("MILESTONE REACHED")
-        lines.append(outcome.milestone_name or "Every step done")
-    if outcome.critical:
-        headings.append("CRITICAL")
-        lines.append(f"Double coin: {coin_text(outcome.coin)}")
-    fill = palette.primary
-    if outcome.rarity in (Rarity.EPIC, Rarity.LEGENDARY) and outcome.task is not None:
-        fill = rarity_colour(outcome.rarity, palette)
-        headings.insert(0, outcome.rarity.label.upper())
-        lines.insert(0, outcome.task.title)
-    if not lines:
+    """Return the toast's headings, lines and fill colour, or ``None`` if nothing to celebrate.
+
+    The words are :func:`~numbergoup.wording.moments.moment_of`'s, shared with the
+    phone; Epic and Legendary loot is filled in its rarity's colour.
+    """
+    moment = moment_of(outcome)
+    if not moment.lines:
         return None
-    return headings, lines, fill
+    fill = palette.primary
+    if outcome.rarity in RARE_LOOT and outcome.task is not None:
+        fill = rarity_colour(outcome.rarity, palette)
+    return list(moment.headings), list(moment.lines), fill
 
 
 def float_awards(
@@ -123,15 +101,38 @@ def float_awards(
     return holder
 
 
+class Toast(QFrame):
+    """A celebration across a page's top: brief ones go by themselves, lasting ones on a click."""
+
+    def __init__(self, parent: QWidget, *, lasting: bool) -> None:
+        """Make an empty toast over ``parent``; a ``lasting`` one waits to be clicked."""
+        super().__init__(parent)
+        self.lasting = lasting
+        self.setObjectName("toast")
+        if lasting:
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.setToolTip("Click to put it away")
+        else:
+            self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Put a lasting toast away when it's clicked."""
+        event.accept()
+        self.deleteLater()
+
+
 def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | None:
-    """Show a toast across the top of ``parent`` for level-ups, records and rare loot."""
+    """Show a toast across the top of ``parent`` for level-ups, records, quests and rare loot.
+
+    A brief moment's toast goes after :data:`TOAST_MS`; a lasting one (a whole quest
+    finished) stays until it's clicked.
+    """
     content = celebration(outcome, palette)
     if content is None:
         return None
     headings, lines, fill = content
-    toast = QFrame(parent)
-    toast.setObjectName("toast")
-    toast.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+    lasting = moment_of(outcome).showing is Showing.LASTING
+    toast = Toast(parent, lasting=lasting)
     toast.setStyleSheet(
         f"QFrame#toast {{ background: {fill}; border-radius: 16px; }}"
         f" QLabel {{ color: {palette.on_primary}; background: transparent; }}"
@@ -151,10 +152,17 @@ def celebrate(parent: QWidget, outcome: Outcome, palette: Palette) -> QWidget | 
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         label.setStyleSheet("font-weight: 600;")
         box.addWidget(label)
+    if lasting:
+        put_away = QLabel("Click to put it away")
+        put_away.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        put_away.setStyleSheet(f"font-size: {SMALLEST_TEXT}px;")
+        box.addWidget(put_away)
     toast.adjustSize()
     toast.move((parent.width() - toast.width()) // 2, 14)
     toast.show()
     toast.raise_()
+    if lasting:
+        return toast
     timer = QTimer(toast)  # owned by the toast: gone with it
     timer.setSingleShot(True)
     timer.timeout.connect(toast.deleteLater)
@@ -197,10 +205,11 @@ def reward(
     celebrate_after_ms: int = 0,
     big: bool = False,
 ) -> None:
-    """Play the reward sound, burst sparks and float the XP up, and celebrate anything big.
+    """Play the reward sound, burst sparks and coins, float the XP up, and celebrate the big.
 
     The sound climbs the combo (:meth:`~numbergoup.sound.SoundPlayer.reward`). The
-    sparks and chips start at ``origin``. Sparks are the task's rarity colour, a
+    sparks, coins and chips start at ``origin``; how many coins is the moment's
+    (:func:`~numbergoup.wording.moments.moment_of`). Sparks are the task's rarity colour, a
     bigger burst for a level-up, a critical, a cleared board or when ``big`` (a stage
     or quest finished), and an Epic or Legendary task or a cleared board flashes. The
     celebration waits ``celebrate_after_ms`` (so it doesn't cover the chips at once).
@@ -211,7 +220,8 @@ def reward(
         colour = rarity_colour(outcome.rarity, palette)
     large = big or outcome.character_level_up or outcome.board_cleared or outcome.critical
     burst(parent, origin, colour, BIG if large else SMALL)
-    if outcome.rarity in (Rarity.EPIC, Rarity.LEGENDARY) or outcome.board_cleared:
+    burst_coins(parent, origin, moment_of(outcome).coins)
+    if outcome.rarity in RARE_LOOT or outcome.board_cleared:
         flash(parent, colour)
     float_awards(parent, origin, outcome, palette, combo)
     if not outcome.celebrated:

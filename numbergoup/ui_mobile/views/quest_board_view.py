@@ -21,6 +21,7 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState, Stage, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.moments import announce
 from numbergoup.ui_mobile.views.quest_craft_view import CraftView
 from numbergoup.ui_mobile.views.quest_forms import StageForm, StepForm
 from numbergoup.ui_mobile.views.quest_tome_view import tome_controls
@@ -292,8 +293,7 @@ class QuestBoardScreen:
                 earned.append(companion.tick_step(step.id))
 
             if self.host.attempt(tick):
-                self.host.sounds.reward(earned[0])
-                self.host.toast(told(step.title, earned[0]))
+                announce(self.host, earned[0], told(step.title, earned[0]))
         else:
             self.host.attempt(lambda: companion.untick_step(step.id))
         self.refresh()

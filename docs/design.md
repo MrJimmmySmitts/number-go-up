@@ -206,14 +206,25 @@ light along a card's inside edge, fading inward.
 
 ### Reward moments
 
-- **Finishing a task or a step**: the sound, the XP and coin chips, and a small burst
-  of sparks (`ui_qt/widgets/sparks.py`) in the task's rarity colour.
+- **What's shown** comes from `wording/moments.py`, shared by both UIs: an *inline*
+  moment (a task, a step) is told where it happened; a *brief* one (a milestone, every
+  daily done, a record, a level-up, a critical, Epic or Legendary loot) is a toast that
+  goes after a few seconds (a coloured snack bar on the phone); a *lasting* one (a whole
+  quest) stays until it's clicked (a dialog on the phone).
+- **Finishing a task or a step**: the sound, the XP and coin chips, a small burst of
+  sparks (`ui_qt/widgets/sparks.py`) in the task's rarity colour, and a few coins.
+- **Coins** (`coin_burst.py`, drawn by `ui_qt/widgets/coins.py` and the phone's
+  `views/moments.py`): the pixel coin, drawn without smoothing at its own size, springs up,
+  spreads, turns over and falls back as it fades, over `2 × LONG_MS`. A step bursts 6, a
+  milestone, level-up, critical or rare loot 12, and a whole quest or a cleared board 24,
+  reaching twice as far.
 - **A level-up, a finished stage or a whole quest**: a bigger burst. A level-up also
   flares the level badge's glow up and back down, and a stage or quest says so in the
   status line.
 - **Numbers count up** (`ui_qt/widgets/count_up.py`): the coin in the title bar and the
   character's XP. Spending or losing shows at once.
-- **At each level**: sparks only burst at Full (they move). The badge's flare and the
+- **At each level**: sparks and coins only burst at Full (they move); at Reduced one
+  coin shows where it was earned and fades, and with Animations off there is none. The badge's flare and the
   counting are changes of light and text, so they run at Full and, short, at Reduced.
   With Animations off none of them run; the chips, sound, toast and status line still
   say what was earned.

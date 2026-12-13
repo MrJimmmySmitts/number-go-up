@@ -1,9 +1,9 @@
 """The Town Square tab: level and XP, today's journal, and the Bounty Board.
 
-The board stacks the desktop's columns: the Main Quest's stage (with a switch
-to the challenges) or, with no Main Quest, the challenges; then a Dailies /
-Weeklies switch over the list, with boxes to add a task and to find one in the
-list. The phone remembers its own list and side. Tasks that can be done now are
+The board stacks the desktop's columns: a Dailies / Weeklies switch over the
+list, with boxes to add a task and to find one in the list; then the Main
+Quest's stage (with a switch to the challenges) or, with no Main Quest, the
+challenges. The phone remembers its own list and side. Tasks that can be done now are
 held to complete; a weekly duty due another day is shown with its badge, as on
 the desktop. Done today stays at the foot, with Undo.
 """
@@ -48,6 +48,7 @@ from numbergoup.ui_mobile.views.emblems import stat_chips
 from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.main_quest_card import main_quest_card
+from numbergoup.ui_mobile.views.moments import announce
 from numbergoup.ui_mobile.views.steady_rows import SteadyRows
 
 TITLE = "Town Square"
@@ -85,12 +86,12 @@ class TownSquareScreen:
             self._character(today),
             self._journal(today),
             _heading(BOARD, self.host.colours),
-            *self._quest_or_challenges(),
             choice_switch(LIST_NAMES, listed, self._choose_list, "list"),
             self.add_field,
             self.find_field,
         ]
         controls += self._daily(today) if listed == DAILY else self._weekly()
+        controls += self._quest_or_challenges()
         if today.done:
             controls.append(_heading("Done today", self.host.colours))
             controls += [self._done_row(item) for item in today.done]
@@ -229,8 +230,7 @@ class TownSquareScreen:
     def _complete(self, item: TodayTask) -> None:
         outcome: list[Outcome] = []
         if self.host.attempt(lambda: outcome.append(self.host.companion.complete(item.task_id))):
-            self.host.sounds.reward(outcome[0])
-            self.host.toast(outcome_text(item, outcome[0]))
+            announce(self.host, outcome[0], outcome_text(item, outcome[0]))
             self.host.show_coin()
         else:
             self.host.sounds.stop()

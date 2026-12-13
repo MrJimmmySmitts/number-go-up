@@ -1,10 +1,11 @@
 """The Bounty Board panel (Qt): the Main Quest or challenges, the task list and the tools.
 
-It's the one place for tasks, in three columns: the Main Quest's current stage
-(or today's challenges) on the left, the Dailies or Weeklies in the middle, and
-the tools for finding and adding tasks on the right. Which columns show depends
-on the width it has: under two cards' width only the task list shows, then the
-first column joins it, and with room for the tools as well all three show.
+It's the one place for tasks, in three columns: the Dailies or Weeklies on the
+left, the Main Quest's current milestone (or today's challenges) in the middle,
+and the tools for finding and adding tasks on the right. Which columns show
+depends on the width it has: under two cards' width only the task list shows,
+then the quest column joins it, and with room for the tools as well all three
+show.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ TITLE = "Bounty Board"
 TOOLS_WIDTH = 22 * 8
 """About as wide as the tools column needs (on the 8 px grid)."""
 TWO_COLUMNS = 2 * LEAST_WIDTH
-"""The narrowest the board is with the first column beside the task list."""
+"""The narrowest the board is with the quest column beside the task list."""
 THREE_COLUMNS = TWO_COLUMNS + TOOLS_WIDTH
 """The narrowest the board is with the tools showing too."""
 
@@ -49,8 +50,8 @@ class BountyBoard(QFrame):
         heading = QLabel(TITLE)
         heading.setObjectName("heading")
         heading.setToolTip(
-            "Every task in one place: the Main Quest or today's challenges, your dailies and "
-            "weeklies, and the tools to find and add more."
+            "Every task in one place: your dailies and weeklies, the Main Quest or today's "
+            "challenges, and the tools to find and add more."
         )
         top.addWidget(heading)
         top.addStretch(1)
@@ -61,16 +62,16 @@ class BountyBoard(QFrame):
         self.tools = ToolsColumn(host, self.tasks)
         for column in (self.quest, self.tasks):  # the stretch shares the width, not their words
             column.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        columns.addWidget(self.quest, 5)
         columns.addWidget(self.tasks, 6)
+        columns.addWidget(self.quest, 5)
         columns.addWidget(self.tools, 0)  # as wide as its buttons need
         box.addLayout(columns, 1)
         self.columns = 3
 
     def cards(self) -> list[TaskCard]:
-        """Return the task cards showing now: the challenges' (if shown), then the list's."""
+        """Return the task cards showing now: the list's, then the challenges' (if shown)."""
         shown = self.quest.cards() if self.quest.isVisibleTo(self) else []
-        return [*shown, *self.tasks.cards()]
+        return [*self.tasks.cards(), *shown]
 
     def refresh(self) -> None:
         """Redraw every column from the current data."""
@@ -79,7 +80,7 @@ class BountyBoard(QFrame):
         self.tools.refresh()
 
     def refresh_main_quest(self) -> None:
-        """Redraw the first column (the Main Quest changed)."""
+        """Redraw the quest column (the Main Quest changed)."""
         self.quest.refresh()
 
     def fit_to(self, *, short: bool, narrow: bool) -> None:

@@ -189,11 +189,19 @@ class BoardScreenTests(BoardTestCase):
         switch.selected = [key]
         fire(switch.on_change)
 
-    def test_the_board_stacks_challenges_then_the_dailies(self) -> None:
+    def test_the_board_stacks_the_dailies_then_the_challenges(self) -> None:
         shown = texts(self.square.control)
         self.assertIn("Bounty Board", shown)
-        for item in self.companion.board().challenges:
+        board = self.companion.board()
+        for item in board.challenges:
             self.assertIn(item.title, shown)
+        challenges = {item.title for item in board.challenges}
+        first_challenge = min(shown.index(title) for title in challenges)
+        today = self.companion.today()
+        daily = {item.title for item in [*today.duties, *today.daily]} - challenges
+        dailies = [i for i, text in enumerate(shown) if text in daily]
+        self.assertTrue(dailies, "some daily shows")
+        self.assertLess(max(dailies), first_challenge, "the dailies, then the challenges")
         with self.assertRaises(AssertionError):
             self.switch("side")  # no Main Quest: the challenges only
         switch = self.switch("list")

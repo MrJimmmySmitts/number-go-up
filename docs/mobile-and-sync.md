@@ -151,11 +151,11 @@ later, on the same Wi-Fi:
 - **Screens (`ui_mobile/views/`):** `login_view` (a welcome screen with no profiles, else
   the password), `link_view` (type the code; the computer's address if it can't be found),
   `square_view` (the Town Square: level and XP, today's journal with a line to add to it,
-  and the Bounty Board, its desktop columns stacked: the Main Quest's milestone with Done on
-  each step (and a switch to the challenges), or today's challenges with New set; then a
-  Dailies / Weeklies switch, quick add and a box to find in the list: today's duties and
-  daily tasks, or the week's duties marked Today, their day or Missed; tasks that can be
-  done now are pressed and held, each with its XP and coin; what's done today stays at
+  and the Bounty Board, its desktop columns stacked: a Dailies / Weeklies switch, quick add
+  and a box to find in the list: today's duties and daily tasks, or the week's duties
+  marked Today, their day or Missed; tasks that can be done now are pressed and held, each
+  with its XP and coin; then the Main Quest's milestone with Done on each step (and a
+  switch to the challenges), or today's challenges with New set; what's done today stays at
   the foot with Undo; the phone keeps its own list and side), `board_view` (the
   switches, badges and a duty due another day), `calendar_view` (the Calendar: Coming up, the next two weeks' events and day notes by
   day, or the month, a grid of days with dots, whose picked day lists and adds events and

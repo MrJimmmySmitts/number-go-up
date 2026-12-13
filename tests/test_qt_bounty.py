@@ -108,6 +108,16 @@ class BountyBoardTests(unittest.TestCase):
         texts = {b.text() for b in board.tools.findChildren(type(board.tools.new))}
         self.assertTrue({"＋ New task…", "Routine survey", "One question"} <= texts)
 
+    def test_the_dailies_come_first_then_the_quest_then_the_tools(self) -> None:
+        board = self.board
+        board.fit_width(THREE_COLUMNS)
+        self.app.processEvents()
+        lefts = [column.x() for column in (board.tasks, board.quest, board.tools)]
+        self.assertLess(lefts[0], lefts[1], "the list, then the quest column")
+        self.assertLess(lefts[1], lefts[2], "then the tools")
+        cards = board.cards()
+        self.assertEqual(cards[: len(board.tasks.cards())], board.tasks.cards(), "list first")
+
     def test_the_columns_follow_the_width(self) -> None:
         board = self.board
         for width, columns in ((THREE_COLUMNS, 3), (THREE_COLUMNS - 1, 2), (TWO_COLUMNS - 1, 1)):

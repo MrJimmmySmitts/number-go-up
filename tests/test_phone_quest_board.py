@@ -98,8 +98,12 @@ class QuestBoardTabTests(unittest.TestCase):
         box = self.with_data(self.companion.quest(quest_id).steps[0].id)
         box.value = True
         fire(box.on_change, ft.Event("change", box))
+        pop_up = self.host.page.show_dialog.call_args.args[0]  # a milestone pops up
+        self.assertIsInstance(pop_up, ft.SnackBar)
+        said = texts(pop_up)
+        self.assertEqual(said[:2], ["MILESTONE REACHED", "Advice"])
         self.assertEqual(
-            self.host.toasts[-1],
+            said[-1],
             f"Book a mentor session: +{STEP_XP + STAGE_BONUS} XP. "
             "Milestone reached: Advice. Its bonus XP is yours, and the next is open.",
         )
