@@ -14,7 +14,6 @@ from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_M, SPACE_S
 from numbergoup.domain.quest_board import (
-    GATE_BONUS,
     STAGE_BONUS,
     STEP_XP,
     QuestState,
@@ -57,8 +56,7 @@ class QuestRow(QFrame):
                 details=(progress_text(state),),
                 effects=(
                     f"+{STEP_XP} XP a step",
-                    f"+{GATE_BONUS} XP more a checkpoint",
-                    f"+{STAGE_BONUS} XP a stage",
+                    f"+{STAGE_BONUS} XP a milestone reached",
                     f"+{quest_bonus(state.total)} XP for the whole quest",
                 ),
                 hint="Click to open it.",

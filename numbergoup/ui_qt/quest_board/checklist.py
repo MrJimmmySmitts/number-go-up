@@ -1,11 +1,11 @@
 """A quest's checklist in the Quest Board panel (Qt), for the mini window: tick steps in place.
 
 Clicking a quest in the mini window's Quest Board shows this in the list's place, not
-the full page: the quest's title and bar, and its stages and steps, scrolled to the
-stage of the first step still to do. Its **Quests** (back to the list) and
+the full page: the quest's title and bar, and its milestones and steps, scrolled to
+the milestone of the first step still to do. Its **Quests** (back to the list) and
 **⤢ Full page** (the quest's page, on purpose) buttons go where the panel puts them:
 in its banner. Ticking a step earns XP as on the full page; a right-click
-changes the step or its notes. Changing stages, the Main Quest, exporting and
+changes the step or its notes. Changing milestones, the Main Quest, exporting and
 deleting stay on the full page.
 """
 
@@ -51,11 +51,11 @@ FULL_PAGE = "⤢ Full page"
 
 def _words(stage: Stage) -> tuple[tuple[object, ...], ...]:
     """Return what ``stage``'s rows show that a tick doesn't change."""
-    return tuple((s.id, s.title, s.details, s.notes, s.gate) for s in stage.steps)
+    return tuple((s.id, s.title, s.details, s.notes) for s in stage.steps)
 
 
 class QuestChecklist(QWidget):
-    """One quest's stages and steps, small, to tick off without leaving the panel."""
+    """One quest's milestones and steps, small, to tick off without leaving the panel."""
 
     closed = Signal()
     """Asked to go back to the list of quests."""
@@ -75,7 +75,7 @@ class QuestChecklist(QWidget):
         box.setSpacing(SPACE_S)
         self.back = self._button(BACK, self.closed.emit, "Back to the list of quests (Esc)")
         self.full = self._button(
-            FULL_PAGE, self.open_full, "Open the quest's full page, to change its stages"
+            FULL_PAGE, self.open_full, "Open the quest's full page, to change its milestones"
         )
 
         self.title = QLabel("")
@@ -140,7 +140,7 @@ class QuestChecklist(QWidget):
         return next((row for row in self.step_rows() if step and row.step.id == step.id), None)
 
     def scroll_to_current(self) -> None:
-        """Scroll so the stage of the first step still to do starts at the top."""
+        """Scroll so the milestone of the first step still to do starts at the top."""
         self._pending = self.current_row()
         holder = self.list.widget()
         layout = holder.layout() if holder is not None else None
@@ -151,7 +151,7 @@ class QuestChecklist(QWidget):
     def _catch_up(self) -> None:
         """Scroll to the step :meth:`scroll_to_current` asked for, as the rows settle.
 
-        Rows wrap their words to the width they get, so where a stage starts moves
+        Rows wrap their words to the width they get, so where a milestone starts moves
         after a draw; this runs again each time the list's height changes, until the
         user scrolls.
         """
@@ -213,7 +213,7 @@ class QuestChecklist(QWidget):
             card(
                 self.host.colours,
                 stage.name or "Steps",
-                kind="A stage",
+                kind="A milestone" if stage.milestone else "Steps in no milestone",
                 details=(SEALED_HINT,) if stage.sealed else (),
                 hint="Its day and track are set on the full page.",
             )

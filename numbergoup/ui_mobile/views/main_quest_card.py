@@ -14,11 +14,11 @@ import flet as ft
 
 from numbergoup.design import CORNER_M, CORNER_XS, LABEL_SMALL, SPACE_M, SPACE_S, SPACE_XS, roles
 from numbergoup.domain.progress import Outcome
-from numbergoup.domain.quest_board import QuestState, Step
+from numbergoup.domain.quest_board import STEP_XP, QuestState, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
-from numbergoup.wording.quest_board import MAIN_QUEST, share_text, stage_text, step_xp, told
+from numbergoup.wording.quest_board import MAIN_QUEST, share_text, stage_text, told
 
-TIP = "The Main Quest's stage you're on: the road is long, today asks only the next step"
+TIP = "The Main Quest's milestone you're on: the road is long, today asks only the next step"
 
 
 def main_quest_card(host: ScreenHost, state: QuestState, done: Callable[[], None]) -> ft.Control:
@@ -62,12 +62,11 @@ def main_quest_card(host: ScreenHost, state: QuestState, done: Callable[[], None
 
 def _step_row(host: ScreenHost, step: Step, done: Callable[[], None]) -> ft.Control:
     """Return one step still to do, with **Done**."""
-    title = f"⚑ {step.title}" if step.gate else step.title
     return ft.Row(
         [
             ft.Column(
                 [
-                    ft.Text(title, weight=ft.FontWeight.W_600),
+                    ft.Text(step.title, weight=ft.FontWeight.W_600),
                     *(
                         [ft.Text(step.details, size=12, max_lines=2, color=host.colours.muted)]
                         if step.details
@@ -79,7 +78,7 @@ def _step_row(host: ScreenHost, step: Step, done: Callable[[], None]) -> ft.Cont
                 expand=True,
             ),
             ft.FilledButton(
-                f"Done +{step_xp(step)}",
+                f"Done +{STEP_XP}",
                 on_click=lambda _e: _tick(host, step, done),
                 data="main-quest",
                 tooltip="Tick it off",

@@ -1,4 +1,4 @@
-"""The Quest Board: quests made here or imported from a quest file, and their steps.
+"""The Quest Board: quests crafted here, from the Quest Tome or a quest file, and their steps.
 
 Everything typed or read from a file is checked here (see
 :mod:`numbergoup.domain.quest_file`). Each change notifies
@@ -19,14 +19,13 @@ from numbergoup.domain.quest_board import (
     QuestState,
     clean_details,
     clean_notes,
-    clean_quest_title,
     clean_stage,
     clean_step_title,
-    clean_summary,
     finishing,
     order_quests,
     sealing,
 )
+from numbergoup.domain.quest_craft import Draft, checked, plan_of_draft, settings_of
 from numbergoup.domain.quest_file import (
     MAX_FILE_BYTES,
     TOO_BIG,
@@ -36,7 +35,6 @@ from numbergoup.domain.quest_file import (
     read_quest_file,
     write_quest,
 )
-from numbergoup.domain.quest_forge import Answers, forge
 from numbergoup.domain.quest_guide import GUIDE_SUFFIXES, MAX_GUIDE_BYTES, read_guide
 from numbergoup.domain.quest_stages import StageSetting, clean_track
 from numbergoup.domain.settings import MAIN_QUEST
@@ -124,10 +122,6 @@ class QuestBoardService:
             self._hub.notify(TOPIC_TASKS)
         return self.quest(quest_id)
 
-    def create(self, title: str, summary: str = "") -> QuestState:
-        """Start a new quest with no steps yet."""
-        return self._add(QuestPlan(clean_quest_title(title), clean_summary(summary)))
-
     def import_file(self, path: Path) -> QuestState:
         """Add the quest in the file at ``path`` (``QuestFileError`` if it can't).
 
@@ -145,13 +139,25 @@ class QuestBoardService:
             raise QuestFileError(f"That file can't be read ({error.strerror}).") from None
         return self._add(read_guide(data) if guide else read_quest_file(data))
 
-    def preview(self, answers: Answers) -> QuestPlan:
-        """Return the plan the Quest Forge makes from ``answers`` today, without adding it."""
-        return forge(answers, self._hub.today())
+    def craft(self, draft: Draft) -> QuestState:
+        """Add the quest drafted in Quest Craft (``UserError`` if it can't be one)."""
+        return self._add(plan_of_draft(checked(draft)))
 
-    def forge(self, answers: Answers) -> QuestState:
-        """Add the quest the Quest Forge makes from ``answers``."""
-        return self._add(self.preview(answers))
+    def recraft(self, quest_id: int, draft: Draft) -> QuestState:
+        """Reshape the quest ``quest_id`` to ``draft``, all at once, and return it.
+
+        Its steps in the draft (by id) keep what's ticked, their details and notes;
+        the rest are deleted, with the XP they earned. A step in the draft whose id
+        is gone (deleted on another device meanwhile) is added as a new one.
+        """
+        state = self.quest(quest_id)
+        tidy = checked(draft)
+        rows = [(step.id, "", step.title) for step in tidy.loose]
+        rows += [(step.id, m.name, step.title) for m in tidy.milestones for step in m.steps]
+        self._store.reshape(state.quest, tidy.goal, tidy.summary, settings_of(tidy), rows)
+        after = self.quest(quest_id)
+        self._notify_xp(state.xp, after.xp)
+        return after
 
     def add_from_tome(self, key: str) -> QuestState:
         """Add the Quest Tome's quest ``key`` (see :mod:`numbergoup.quest_tome`)."""
@@ -159,12 +165,6 @@ class QuestBoardService:
         if plan is None:
             raise UserError("That quest isn't in the Quest Tome.")
         return self._add(copy.deepcopy(plan))
-
-    def change(self, quest_id: int, title: str, summary: str) -> None:
-        """Change a quest's title and what it's for."""
-        self.quest(quest_id)
-        self._store.update_quest(quest_id, clean_quest_title(title), clean_summary(summary))
-        self._hub.notify(TOPIC_QUESTS)
 
     def delete(self, quest_id: int) -> QuestState:
         """Take a quest and its steps off the board (their XP goes too); return it."""
@@ -183,29 +183,19 @@ class QuestBoardService:
             raise UserError("That step no longer exists.")
         return self.quest(quest_id)
 
-    def add_step(
-        self, quest_id: int, title: str, details: str = "", stage: str = "", gate: bool = False
-    ) -> None:
-        """Add a step at the end of ``stage`` (a new stage goes last), a checkpoint if ``gate``."""
+    def add_step(self, quest_id: int, title: str, details: str = "", stage: str = "") -> None:
+        """Add a step at the end of the milestone ``stage`` (a new one goes last)."""
         state = self.quest(quest_id)
         self._store.insert_step(
-            state.quest, clean_stage(stage), clean_step_title(title), clean_details(details), gate
+            state.quest, clean_stage(stage), clean_step_title(title), clean_details(details)
         )
-        self._hub.notify(TOPIC_QUESTS)
+        self._notify_xp(state.xp, self.quest(quest_id).xp)
 
-    def change_step(
-        self, step_id: int, title: str, details: str = "", gate: bool | None = None
-    ) -> None:
-        """Change what a step says, and whether it's a checkpoint (unchanged if ``None``)."""
-        state = self._step_quest(step_id)
-        step = next(step for step in state.steps if step.id == step_id)
-        self._store.update_step(
-            step_id,
-            clean_step_title(title),
-            clean_details(details),
-            step.gate if gate is None else gate,
-        )
-        self._notify_xp(state.xp, self.quest(state.quest.id).xp)
+    def change_step(self, step_id: int, title: str, details: str = "") -> None:
+        """Change what a step says."""
+        self._step_quest(step_id)
+        self._store.update_step(step_id, clean_step_title(title), clean_details(details))
+        self._hub.notify(TOPIC_QUESTS)
 
     def set_notes(self, step_id: int, notes: str) -> None:
         """Keep your own notes on a step."""
@@ -214,10 +204,10 @@ class QuestBoardService:
         self._hub.notify(TOPIC_QUESTS)
 
     def set_stage(self, quest_id: int, stage: str, due: date | None, track: str = "") -> None:
-        """Set the day a quest's ``stage`` is to be reached by, and its track."""
+        """Set the day a quest's milestone ``stage`` is to be reached by, and its track."""
         state = self.quest(quest_id)
         if not any(found.name == stage for found in state.stages):
-            raise UserError("That stage no longer exists.")
+            raise UserError("That milestone no longer exists.")
         self._store.set_stage(state.quest, stage, StageSetting(due, clean_track(track)))
         self._hub.notify(TOPIC_QUESTS)
 
@@ -228,19 +218,18 @@ class QuestBoardService:
         self._notify_xp(state.xp, self.quest(state.quest.id).xp)
 
     def tick(self, step_id: int) -> Outcome:
-        """Tick a step off today, and say what it earned (with stage and quest bonuses)."""
+        """Tick a step off today, and say what it earned (with milestone and quest bonuses)."""
         state = self._step_quest(step_id)
         step = next(step for step in state.steps if step.id == step_id)
         if step.done is not None:
             raise UserError("That step is already done.")
-        if (gate := sealing(state, step_id)) is not None:
-            raise UserError(f"Sealed: clear the checkpoint “{gate.title}” first.")
+        if (waiting := sealing(state, step_id)) is not None:
+            raise UserError(f"Sealed: reach the milestone “{waiting.name}” first.")
         finishes = finishing(state, step_id)
         snapshot = self._progress.snapshot()
         self._store.set_done(step_id, self._hub.today())
         earned = self.quest(state.quest.id).xp - state.xp
         outcome = self._progress.outcome(snapshot, earned, 0, None, None)
-        milestone = finishes or ("checkpoint" if step.gate else None)
         name = state.quest.title if finishes == "quest" else step.stage
         box = None
         if finishes == "quest" and self._prizes is not None:
@@ -248,8 +237,8 @@ class QuestBoardService:
         self._notify_xp(0, earned)
         return replace(
             outcome,
-            quest_milestone=milestone,
-            milestone_name=name if milestone else "",
+            quest_milestone=finishes,
+            milestone_name=name if finishes else "",
             prize_box=box.label if box is not None else "",
         )
 

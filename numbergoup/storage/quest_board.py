@@ -2,7 +2,9 @@
 
 A step names its quest by the quest's uid (the same on every device), so a quest
 and its steps sync as separate rows and still find each other. Steps whose quest
-is gone (deleted on another device before they arrived) are left out.
+is gone (deleted on another device before they arrived) are left out. The steps'
+``gate`` column (once a checkpoint) is no longer read or set: older devices still
+sync it.
 """
 
 from __future__ import annotations
@@ -40,7 +42,6 @@ def _step_from_row(row: sqlite3.Row) -> Step:
         title=row["title"],
         details=row["details"],
         done=date.fromisoformat(row["done"]) if row["done"] else None,
-        gate=bool(row["gate"]),
         notes=row["notes"],
     )
 
@@ -125,25 +126,17 @@ class QuestStore:
             ).fetchone()
             rows = [
                 (uid[0], stage.name, float(position), step.title, step.details,
-                 today.isoformat() if step.done else "", int(step.gate), step.notes, stamp, stamp)
+                 today.isoformat() if step.done else "", step.notes, stamp, stamp)
                 for position, (stage, step) in enumerate(
                     ((stage, step) for stage in plan.stages for step in stage.steps), start=1
                 )
             ]  # fmt: skip
             connection.executemany(
-                "INSERT INTO quest_steps (quest, stage, position, title, details, done, gate,"
-                " notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO quest_steps (quest, stage, position, title, details, done,"
+                " notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 rows,
             )
         return quest_id
-
-    def update_quest(self, quest_id: int, title: str, summary: str) -> None:
-        """Change a quest's title and what it's for."""
-        with self._db.transaction() as connection:
-            connection.execute(
-                "UPDATE board_quests SET title = ?, summary = ?, updated_at = ? WHERE id = ?",
-                (title, summary, now_text(), quest_id),
-            )
 
     def set_stage(self, quest: Quest, stage: str, setting: StageSetting) -> None:
         """Set what ``stage`` of ``quest`` is due by and its track."""
@@ -160,27 +153,69 @@ class QuestStore:
             connection.execute("DELETE FROM quest_steps WHERE quest = ?", (quest.uid,))
             connection.execute("DELETE FROM board_quests WHERE id = ?", (quest.id,))
 
-    def insert_step(
-        self, quest: Quest, stage: str, title: str, details: str, gate: bool = False
-    ) -> None:
+    def insert_step(self, quest: Quest, stage: str, title: str, details: str) -> None:
         """Add a step at the end of ``stage`` (a new stage goes last)."""
         stamp = now_text()
         position = self._stage_end(quest, stage)
         with self._db.transaction() as connection:
             connection.execute(
-                "INSERT INTO quest_steps (quest, stage, position, title, details, gate,"
-                " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (quest.uid, stage, position, title, details, int(gate), stamp, stamp),
+                "INSERT INTO quest_steps (quest, stage, position, title, details,"
+                " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (quest.uid, stage, position, title, details, stamp, stamp),
             )
 
-    def update_step(self, step_id: int, title: str, details: str, gate: bool) -> None:
-        """Change what a step says, and whether it's a checkpoint."""
+    def update_step(self, step_id: int, title: str, details: str) -> None:
+        """Change what a step says."""
         with self._db.transaction() as connection:
             connection.execute(
-                "UPDATE quest_steps SET title = ?, details = ?, gate = ?, updated_at = ?"
-                " WHERE id = ?",
-                (title, details, int(gate), now_text(), step_id),
+                "UPDATE quest_steps SET title = ?, details = ?, updated_at = ? WHERE id = ?",
+                (title, details, now_text(), step_id),
             )
+
+    def reshape(
+        self,
+        quest: Quest,
+        title: str,
+        summary: str,
+        settings: Mapping[str, StageSetting],
+        steps: list[tuple[int | None, str, str]],
+    ) -> None:
+        """Make ``quest`` its new title, summary, stage settings and ``steps``, all at once.
+
+        ``steps`` are ``(id, stage, title)`` in order: a step of the quest's (by id)
+        keeps its details, notes and whether it's done; one with no id, or an id
+        that isn't the quest's, is new. The quest's other steps are deleted.
+        """
+        stamp = now_text()
+        with self._db.transaction() as connection:
+            connection.execute(
+                "UPDATE board_quests SET title = ?, summary = ?, stages = ?, updated_at = ?"
+                " WHERE id = ?",
+                (title, summary, write_settings(settings), stamp, quest.id),
+            )
+            owned = {
+                int(row[0])
+                for row in connection.execute(
+                    "SELECT id FROM quest_steps WHERE quest = ?", (quest.uid,)
+                )
+            }
+            kept = {step_id for step_id, _stage, _title in steps if step_id in owned}
+            connection.executemany(
+                "DELETE FROM quest_steps WHERE id = ?", [(gone,) for gone in owned - kept]
+            )
+            for position, (step_id, stage, step_title) in enumerate(steps, start=1):
+                if step_id in kept:
+                    connection.execute(
+                        "UPDATE quest_steps SET stage = ?, position = ?, title = ?,"
+                        " updated_at = ? WHERE id = ?",
+                        (stage, float(position), step_title, stamp, step_id),
+                    )
+                else:
+                    connection.execute(
+                        "INSERT INTO quest_steps (quest, stage, position, title,"
+                        " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+                        (quest.uid, stage, float(position), step_title, stamp, stamp),
+                    )
 
     def set_notes(self, step_id: int, notes: str) -> None:
         """Keep your own ``notes`` on a step."""

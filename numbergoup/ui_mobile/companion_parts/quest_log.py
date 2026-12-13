@@ -1,4 +1,4 @@
-"""The Quest Board tab's actions: the quests, and starting, changing and ticking them off.
+"""The Quest Board tab's actions: the quests, and crafting, reshaping and ticking them off.
 
 :class:`QuestLog` is the part of the companion the phone's Quest Board uses, as
 the desktop's panel and page can do (quest files are imported on the computer,
@@ -11,7 +11,7 @@ from datetime import date
 
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState
-from numbergoup.domain.quest_forge import Answers
+from numbergoup.domain.quest_craft import Draft
 from numbergoup.licensing import Feature
 from numbergoup.service.book import Book
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
@@ -41,44 +41,36 @@ class QuestLog(OpenProfile):
         """Make the quest ``quest_id`` the Main Quest (``None``: no Main Quest)."""
         self._change(lambda book: book.quest_board.set_main(quest_id))
 
-    def forge_quest(self, answers: Answers) -> QuestState:
-        """Add the quest the Quest Forge makes from ``answers``."""
-        return self._change(lambda book: book.quest_board.forge(answers))
+    def craft_quest(self, draft: Draft) -> QuestState:
+        """Add the quest drafted in Quest Craft."""
+        return self._change(lambda book: book.quest_board.craft(draft))
+
+    def recraft_quest(self, quest_id: int, draft: Draft) -> QuestState:
+        """Reshape the quest ``quest_id`` to ``draft``."""
+        return self._change(lambda book: book.quest_board.recraft(quest_id, draft))
 
     def add_from_tome(self, key: str) -> QuestState:
         """Add the Quest Tome's quest ``key``."""
         return self._change(lambda book: book.quest_board.add_from_tome(key))
 
-    def new_quest(self, title: str, summary: str = "") -> QuestState:
-        """Start a quest with no steps yet."""
-        return self._change(lambda book: book.quest_board.create(title, summary))
-
-    def change_quest(self, quest_id: int, title: str, summary: str) -> None:
-        """Change a quest's title and what it's for."""
-        self._change(lambda book: book.quest_board.change(quest_id, title, summary))
-
     def delete_quest(self, quest_id: int) -> QuestState:
         """Take a quest and its steps off the board; return it."""
         return self._change(lambda book: book.quest_board.delete(quest_id))
 
-    def add_step(
-        self, quest_id: int, title: str, details: str = "", stage: str = "", gate: bool = False
-    ) -> None:
-        """Add a step at the end of ``stage``, a checkpoint if ``gate``."""
-        self._change(lambda book: book.quest_board.add_step(quest_id, title, details, stage, gate))
+    def add_step(self, quest_id: int, title: str, details: str = "", stage: str = "") -> None:
+        """Add a step at the end of the milestone ``stage``."""
+        self._change(lambda book: book.quest_board.add_step(quest_id, title, details, stage))
 
-    def change_step(
-        self, step_id: int, title: str, details: str = "", gate: bool | None = None
-    ) -> None:
-        """Change what a step says, and whether it's a checkpoint (unchanged if ``None``)."""
-        self._change(lambda book: book.quest_board.change_step(step_id, title, details, gate))
+    def change_step(self, step_id: int, title: str, details: str = "") -> None:
+        """Change what a step says."""
+        self._change(lambda book: book.quest_board.change_step(step_id, title, details))
 
     def set_step_notes(self, step_id: int, notes: str) -> None:
         """Keep your own notes on a step."""
         self._change(lambda book: book.quest_board.set_notes(step_id, notes))
 
     def set_stage(self, quest_id: int, stage: str, due: date | None, track: str = "") -> None:
-        """Set the day a quest's ``stage`` is to be reached by, and its track."""
+        """Set the day a quest's milestone ``stage`` is to be reached by, and its track."""
         self._change(lambda book: book.quest_board.set_stage(quest_id, stage, due, track))
 
     def delete_step(self, step_id: int) -> None:

@@ -27,7 +27,7 @@ Six weeks out to the first night in the new place.
   Kettle, mugs, toilet paper, chargers, bedding, tools, snacks.
 - [ ] Defrost the fridge
 - [ ] Clean the old place, or book cleaners
-- [ ] Checkpoint: Everything packed and labelled
+- [ ] Everything packed and labelled
 
 ## Moving day and after
 - [ ] Do a final walk-through of the old place

@@ -12,7 +12,7 @@ From nothing to a simple conversation.
 - [ ] Learn numbers to 100
 - [ ] Learn the 100 most common words
 - [ ] Learn to ask simple questions
-- [ ] Checkpoint: Introduce yourself out loud for one minute
+- [ ] Introduce yourself out loud for one minute
 
 ## Month 2: building sentences
 - [ ] Learn the present tense of common verbs
@@ -26,4 +26,4 @@ From nothing to a simple conversation.
 - [ ] Learn the past tense of common verbs
 - [ ] Read a short children's book or graded reader
 - [ ] Order food or ask directions in the language
-- [ ] Checkpoint: Hold a 15-minute conversation
+- [ ] Hold a 15-minute conversation

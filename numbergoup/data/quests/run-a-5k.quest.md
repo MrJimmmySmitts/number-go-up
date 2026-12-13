@@ -11,13 +11,13 @@ From the couch to crossing a finish line, in about nine weeks.
 - [ ] Week 1: three sessions of 1 minute running, 90 seconds walking, for 20 minutes
 - [ ] Week 2: three sessions of 90 seconds running, 2 minutes walking
 - [ ] Week 3: three sessions of 3-minute runs between walks
-- [ ] Checkpoint: Run 3 minutes without stopping
+- [ ] Run 3 minutes without stopping
 
 ## Weeks 4 to 6: build up
 - [ ] Week 4: runs of 5 minutes between short walks
 - [ ] Week 5: run 20 minutes without stopping, once
 - [ ] Week 6: run 25 minutes without stopping, once
-- [ ] Checkpoint: Run 20 minutes without stopping
+- [ ] Run 20 minutes without stopping
 
 ## Weeks 7 to 9: race ready
 - [ ] Week 7: three runs of 25 minutes

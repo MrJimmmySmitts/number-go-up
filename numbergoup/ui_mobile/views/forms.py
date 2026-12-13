@@ -105,10 +105,18 @@ class Form:
 class DayButton:
     """A button showing a day; tapping it opens the date picker. It can allow no day."""
 
-    def __init__(self, host: ScreenHost, day: date | None, *, optional: bool = False) -> None:
-        """Start on ``day``; ``optional`` adds a **No day** button."""
+    def __init__(
+        self,
+        host: ScreenHost,
+        day: date | None,
+        *,
+        optional: bool = False,
+        changed: Callable[[date | None], None] | None = None,
+    ) -> None:
+        """Start on ``day``; ``optional`` adds a **No day** button; ``changed`` hears each pick."""
         self.host = host
         self.day = day
+        self.changed = changed
         self.button = ft.OutlinedButton("", icon=ft.Icons.EVENT, on_click=lambda _e: self.pick())
         self.clear_button = ft.TextButton(NO_DAY, on_click=lambda _e: self.set_day(None))
         self.clear_button.visible = optional
@@ -122,6 +130,8 @@ class DayButton:
     def set_day(self, day: date | None) -> None:
         """Show ``day`` (``None``: no day)."""
         self.day = day
+        if self.changed is not None:
+            self.changed(day)
         self._show()
         self.host.page.update()
 

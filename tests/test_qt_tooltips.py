@@ -147,8 +147,8 @@ class TooltipTests(unittest.TestCase):
         from numbergoup.ui_qt.budget.money_dialog import MoneyDialog
         from numbergoup.ui_qt.calendar.event_dialog import EventDialog
         from numbergoup.ui_qt.licence.dialog import LicenceDialog
-        from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StageDialog, StepDialog
-        from numbergoup.ui_qt.quest_board.forge import ForgeDialog
+        from numbergoup.ui_qt.quest_board.craft import CraftDialog
+        from numbergoup.ui_qt.quest_board.dialogs import StageDialog, StepDialog
         from numbergoup.ui_qt.quest_board.tome import TomeDialog
         from numbergoup.ui_qt.windows.new_task_dialog import NewTaskDialog
         from numbergoup.ui_qt.windows.records import RecordsWindow
@@ -158,10 +158,10 @@ class TooltipTests(unittest.TestCase):
         window = self.window
         made: list[QWidget] = [
             GoalDialog(window), MoneyDialog(window, Flow.SPENDING), EventDialog(window, THURSDAY),
-            LicenceDialog(window), QuestDialog(window), StepDialog(window, state),
-            StepDialog(window, state, state.steps[0]), StageDialog(window, state, state.stages[0]),
-            ForgeDialog(window), TomeDialog(window), NewTaskDialog(window), RecordsWindow(window),
-            ThemeDialog(window),
+            LicenceDialog(window), CraftDialog(window), CraftDialog(window, state),
+            StepDialog(window, state), StepDialog(window, state, state.steps[0]),
+            StageDialog(window, state, state.stages[0]), TomeDialog(window), NewTaskDialog(window),
+            RecordsWindow(window), ThemeDialog(window),
         ]  # fmt: skip
         missing: list[str] = []
         for dialog in made:

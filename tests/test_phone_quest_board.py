@@ -27,7 +27,8 @@ try:
         NO_QUESTS_HERE,
         QuestBoardScreen,
     )
-    from numbergoup.ui_mobile.views.quest_forms import ForgeForm, QuestForm, StageForm, StepForm
+    from numbergoup.ui_mobile.views.quest_craft_view import CraftView
+    from numbergoup.ui_mobile.views.quest_forms import StageForm, StepForm
     from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
@@ -100,7 +101,7 @@ class QuestBoardTabTests(unittest.TestCase):
         self.assertEqual(
             self.host.toasts[-1],
             f"Book a mentor session: +{STEP_XP + STAGE_BONUS} XP. "
-            "Chapter complete: Advice. Its bonus XP is yours.",
+            "Milestone reached: Advice. Its bonus XP is yours, and the next is open.",
         )
         self.assertEqual(self.companion.quest(quest_id).xp, before + STEP_XP + STAGE_BONUS)
         rows = list(self.screen.list.controls)
@@ -121,10 +122,24 @@ class QuestBoardTabTests(unittest.TestCase):
             "the list starts again at the top",
         )
 
-    def test_starting_a_quest_and_adding_steps(self) -> None:
-        form = QuestForm(self.host, self.screen.refresh, opened=self.screen.show_quest)
-        form.title.value = "Plan the IT side"
-        form.form.save()
+    def craft(self) -> CraftView:
+        craft = self.screen.craft
+        assert craft is not None
+        return craft
+
+    def test_crafting_a_quest_and_adding_steps(self) -> None:
+        fire(self.with_data("craft").on_click)
+        craft = self.craft()
+        fire(self.with_data("craft").on_click)
+        self.assertIn("goal", self.host.toasts[-1], "no goal: refused")
+        goal = next(n for n in walk(self.screen.control) if getattr(n, "label", "") == "The goal")
+        goal.value = "Plan the IT side"
+        fire(goal.on_change, ft.Event("change", goal))
+        fire(self.with_data("craft").on_click)
+        self.assertIn("milestone 1 a name", self.host.toasts[-1])
+        craft.remove_milestone(craft.draft.milestones[0])  # a goal alone: steps added later
+        fire(self.with_data("craft").on_click)
+        self.assertIsNone(self.screen.craft, "closed")
         quest_id = self.screen.open
         self.assertIsNotNone(quest_id)
         assert quest_id is not None
@@ -137,35 +152,66 @@ class QuestBoardTabTests(unittest.TestCase):
         empty.form.save()
         self.assertIn("can't be empty", self.host.toasts[-1])
 
-    def test_changing_and_deleting_a_quest(self) -> None:
+    def test_crafting_milestones_and_steps_in_and_out(self) -> None:
+        fire(self.with_data("craft").on_click)
+        craft = self.craft()
+        craft.draft.goal = "Bakery stall"
+        first = craft.draft.milestones[0]
+        first.name, first.steps[0].title = "Plan it", "Find a market"
+        craft.add_step(first)
+        first.steps[1].title = "Price the bread"
+        craft.add_milestone()
+        craft.draft.milestones[1].name = "Open"
+        craft.draft.milestones[1].steps[0].title = "Bake"
+        self.assertEqual(sum(t == "Step" for t in self.labels()), 3, "a field for each step")
+        craft.remove_step(first, first.steps[0])
+        fire(self.with_data("craft").on_click)
+        state = self.companion.quest(self.screen.open or 0)
+        self.assertEqual([(s.name, [x.title for x in s.steps]) for s in state.stages],
+                         [("Plan it", ["Price the bread"]), ("Open", ["Bake"])])  # fmt: skip
+        self.assertIn("Crafted “Bakery stall”: 2 steps.", self.host.toasts)
+
+    def labels(self) -> list[str]:
+        return [str(n.label) for n in walk(self.screen.control) if getattr(n, "label", None)]
+
+    def test_reshaping_and_deleting_a_quest(self) -> None:
         quest_id = self.imported()
         self.screen.show_quest(quest_id)
-        form = QuestForm(self.host, self.screen.refresh, self.companion.quest(quest_id))
-        form.title.value = "Launch the cart"
-        form.form.save()
+        box = self.with_data(self.companion.quest(quest_id).steps[0].id)
+        box.value = True
+        fire(box.on_change, ft.Event("change", box))
+        fire(self.with_data("recraft").on_click)
+        craft = self.craft()
+        self.assertIn("✓ Step (done)", self.labels())
+        craft.draft.goal = "Launch the cart"
+        craft.remove_milestone(craft.draft.milestones[0])
+        fire(self.with_data("craft").on_click)
+        self.assertIn("removes 1 ticked step(s)", " ".join(self.shown()), "asks first")
+        fire(self.with_data("craft").on_click)
+        self.assertIsNone(self.screen.craft)
+        self.assertEqual(self.screen.open, quest_id)
         self.assertIn("Launch the cart", self.shown())
-        form = QuestForm(self.host, self.screen.refresh, self.companion.quest(quest_id))
-        form.form.delete()
-        self.assertTrue(form.form.question.visible, "asks first")
-        form.form.delete()
+        self.assertEqual(self.companion.quest(quest_id).xp, 0)
+        fire(self.with_data("recraft").on_click)
+        fire(self.with_data("delete-quest").on_click)
+        self.assertIn("Delete “Launch the cart”?", " ".join(self.shown()), "asks first")
+        fire(self.with_data("delete-quest").on_click)
         self.assertIn("Deleted the quest “Launch the cart”.", self.host.toasts)
         self.assertIsNone(self.screen.open, "back to the list: it's gone")
         self.assertIn(NO_QUESTS_HERE, self.shown())
 
-    def test_checkpoints_seal_notes_show_and_stages_get_a_day_and_track(self) -> None:
+    def test_milestones_seal_notes_show_and_milestones_get_a_day_and_track(self) -> None:
         quest_id = self.imported()
         self.screen.show_quest(quest_id)
         first = self.companion.quest(quest_id).steps[0]
         form = StepForm(self.host, self.companion.quest(quest_id), self.screen.refresh, first)
-        form.gate.value = True
         form.notes.value = "Asked Sam: Thursday."
         form.details.value = "See https://example.org/mentor."
         form.form.save()
         shown = self.shown()
-        self.assertIn("⚑ CHECKPOINT", shown)
         self.assertIn("✎ Asked Sam: Thursday.", shown)
         later = self.companion.quest(quest_id).steps[1]
-        self.assertTrue(self.with_data(later.id).disabled, "sealed until the checkpoint")
+        self.assertTrue(self.with_data(later.id).disabled, "sealed until Advice is reached")
         linked = [
             span.url
             for node in walk(self.screen.control)
@@ -175,13 +221,13 @@ class QuestBoardTabTests(unittest.TestCase):
         state = self.companion.quest(quest_id)
         stage = StageForm(self.host, state, state.stages[1], self.screen.refresh)
         stage.day.set_day(date(2027, 2, 1))
-        stage.track.value = "Cart"
         stage.form.save()
-        self.assertIn("🔒 MONEY · 0 / 1 · CART · BY 1 FEB 2027", self.shown())
+        self.assertIn("🔒 MONEY · 0 / 1 · BY 1 FEB 2027", self.shown())
         box = self.with_data(first.id)
         box.value = True
         fire(box.on_change, ft.Event("change", box))
-        self.assertFalse(self.with_data(later.id).disabled, "open once it's cleared")
+        self.assertFalse(self.with_data(later.id).disabled, "open once Advice is reached")
+        self.assertIn("◆ ADVICE · 1 / 1", self.shown())
         self.host.sounds.reward.assert_called()
 
     def test_the_main_quest_goes_on_the_town_square(self) -> None:
@@ -227,18 +273,6 @@ class QuestBoardTabTests(unittest.TestCase):
         self.assertFalse(self.screen.tome_open)
         self.assertIsNotNone(self.screen.open, "the new quest opens")
         self.assertIn(tome()[0].plan.title, self.shown())
-
-    def test_the_forge_makes_a_quest_and_opens_it(self) -> None:
-        form = ForgeForm(self.host, self.screen.refresh, self.screen.show_quest)
-        form.form.save()
-        self.assertIn("goal", self.host.toasts[-1], "no goal: refused")
-        form.goal.value = "Learn the guitar"
-        form.kind.value = "1"  # learn a skill
-        form.form.save()
-        self.assertIsNotNone(self.screen.open)
-        shown = self.shown()
-        self.assertIn("Learn the guitar", shown)
-        self.assertTrue(any("SET UP" in text for text in shown))
 
 
 if __name__ == "__main__":

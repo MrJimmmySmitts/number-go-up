@@ -1,10 +1,10 @@
 """A step on a quest's page (Qt): a box to tick it off, its title, details and your notes.
 
 Ticking the box calls the page's ``toggle``; a right-click offers changing the
-step, its notes, making it a checkpoint, or deleting it. A checkpoint is marked as
-one; a step in a sealed stage can't be ticked until the checkpoint before it is
-cleared. Web addresses in the details are links, opened in the browser when
-clicked (the app itself fetches nothing).
+step, its notes, its milestone's day and track, or deleting it. A step in a sealed
+milestone can't be ticked until the milestone before it is reached. Web addresses
+in the details are links, opened in the browser when clicked (the app itself
+fetches nothing).
 """
 
 from __future__ import annotations
@@ -17,10 +17,10 @@ from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLabel, QVBoxLayou
 from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_S, SPACE_XS
-from numbergoup.domain.quest_board import Step
+from numbergoup.domain.quest_board import STEP_XP, Step
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.tip import card
-from numbergoup.wording.quest_board import CHECKPOINT, SEALED_HINT, linked, step_xp
+from numbergoup.wording.quest_board import SEALED_HINT, linked
 
 
 def linked_html(text: str, colour: str) -> str:
@@ -49,7 +49,7 @@ class StepRow(QFrame):
     ) -> None:
         """Show ``step`` in ``palette``; ticking calls ``toggle`` and a right-click ``menu``.
 
-        A ``sealed`` step (its stage waits on a checkpoint) can't be ticked yet.
+        A ``sealed`` step (its milestone waits on the one before) can't be ticked yet.
         """
         super().__init__()
         self.step = step
@@ -70,19 +70,6 @@ class StepRow(QFrame):
         words = QVBoxLayout()
         words.setSpacing(SPACE_XS)
         row.addLayout(words, 1)
-        self.gate = QLabel(f"⚑ {CHECKPOINT.upper()}")
-        self.gate.setObjectName("tiny")
-        self.gate.setToolTip(
-            card(
-                palette,
-                CHECKPOINT,
-                kind="A gate",
-                details=("The stages after it stay sealed until it's cleared.",),
-                flavour="The gatekeeper does not accept “nearly”.",
-            )
-        )
-        words.addWidget(self.gate)
-        self.gate.setVisible(step.gate)
         self.title = QLabel(step.title)
         self.title.setObjectName("stepTitle")
         self.title.setTextFormat(Qt.TextFormat.PlainText)
@@ -123,7 +110,7 @@ class StepRow(QFrame):
             card(
                 palette,
                 step.title,
-                kind=CHECKPOINT if step.gate else "Quest step",
+                kind="Quest step",
                 details=(SEALED_HINT,) if sealed else (),
                 hint="Right-click to change it, keep notes, or delete it.",
             )
@@ -135,6 +122,6 @@ class StepRow(QFrame):
         elif sealed:
             tip = card(palette, "Sealed", details=(SEALED_HINT,))
         else:
-            tip = card(palette, "Tick it off", effects=(f"+{step_xp(step)} XP",))
+            tip = card(palette, "Tick it off", effects=(f"+{STEP_XP} XP",))
         self.box.setToolTip(tip)
         set_kind(self.title, done=step.done is not None)

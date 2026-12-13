@@ -287,7 +287,7 @@ def _board_cleared() -> list[float]:
 
 
 def _chapter() -> list[float]:
-    """A short brass call: a quest's stage (a chapter) or checkpoint is done."""
+    """A short brass call: a quest's milestone is reached."""
     return mix(
         [
             (0.0, brass(261.63, 0.25, volume=0.3)),
@@ -383,7 +383,7 @@ def reward_sound(outcome: Outcome, step: int) -> str:
     """Return the sound for what ``outcome`` earned, at combo ``step``.
 
     Finishing a quest plays its fanfare, a level-up its own, clearing the board its
-    cascade, and finishing a quest's stage or checkpoint the chapter's call; a task
+    cascade, and reaching a quest's milestone the chapter's call; a task
     plays its layered completion (:func:`completion`); anything else (a quest step,
     the journal) plays the completion of a common task, still up the combo.
     """
@@ -393,7 +393,7 @@ def reward_sound(outcome: Outcome, step: int) -> str:
         return "level_up"
     if outcome.board_cleared:
         return "board_cleared"
-    if outcome.quest_milestone in ("stage", "checkpoint"):
+    if outcome.quest_milestone == "stage":
         return "chapter"
     return completion(outcome.rarity or Rarity.COMMON, step, outcome.critical, outcome.first_today)
 

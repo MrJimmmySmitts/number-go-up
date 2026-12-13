@@ -6,7 +6,7 @@ Three months of essentials put aside, a step at a time.
   Rent or mortgage, bills, food, transport, minimum debt payments.
 - [ ] Add them up: that's one month
 - [ ] Set the goal: three months of essentials
-- [ ] Checkpoint: Write the goal down, with a date
+- [ ] Write the goal down, with a date
 
 ## Set it up
 - [ ] Open a separate savings account, away from your everyday one

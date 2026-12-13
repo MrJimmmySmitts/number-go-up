@@ -31,6 +31,7 @@ from numbergoup.domain.quest_board import (
     order_quests,
     quest_xp,
 )
+from numbergoup.domain.quest_craft import Draft
 from numbergoup.domain.quest_file import MAX_FILE_BYTES, QuestFileError, read_quest_text
 from numbergoup.domain.quest_stages import StageSetting
 from numbergoup.service.book import Book
@@ -144,7 +145,7 @@ class QuestServiceTests(unittest.TestCase):
         self.assertEqual(self.board.quest(state.quest.id).steps[0].done, THURSDAY)
 
     def test_making_a_quest_by_hand(self) -> None:
-        state = self.board.create("  Plan the  IT side ", "Contracts")
+        state = self.board.craft(Draft("  Plan the  IT side ", "Contracts"))
         self.assertEqual((state.quest.title, state.total), ("Plan the IT side", 0))
         quest_id = state.quest.id
         self.board.add_step(quest_id, "Register an ABN", stage="Setup")
@@ -155,18 +156,16 @@ class QuestServiceTests(unittest.TestCase):
                          [("Setup", ["Register an ABN", "Get insurance"]),
                           ("Sales", ["Write a rate card"])])  # fmt: skip
         self.board.change_step(state.steps[0].id, "Register the ABN", "On abr.gov.au")
-        self.board.change(quest_id, "IT plan", "")
         self.board.delete_step(state.steps[1].id)
         state = self.board.quest(quest_id)
-        self.assertEqual(state.quest.title, "IT plan")
         self.assertEqual([(x.title, x.details) for x in state.steps],
                          [("Register the ABN", "On abr.gov.au"),
                           ("Write a rate card", "Hourly and fixed")])  # fmt: skip
 
     def test_bad_typing_is_refused(self) -> None:
         with self.assertRaises(UserError):
-            self.board.create("   ")
-        quest_id = self.board.create("Q").quest.id
+            self.board.craft(Draft("   "))
+        quest_id = self.board.craft(Draft("Q")).quest.id
         for bad in ("", "x" * 201):
             with self.assertRaises(UserError):
                 self.board.add_step(quest_id, bad)

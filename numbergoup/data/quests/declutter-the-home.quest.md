@@ -16,7 +16,7 @@ One room at a time, keeping what you use and love.
 - [ ] Sort clothes: what you wore this year stays
 - [ ] Clear the bedside tables
 - [ ] Sort shoes and bags
-- [ ] Checkpoint: The bedroom is clear
+- [ ] The bedroom is clear
 
 ## The living spaces
 - [ ] Sort books, games and media

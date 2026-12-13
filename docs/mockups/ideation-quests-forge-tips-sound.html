@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number Go Up: quests, The Forge, tooltips and sound</title>
+<style>
+:root{--bg:#12141c;--panel:#1b1e29;--panel2:#232736;--line:#2e3346;--ink:#ece6d8;--mut:#b2aa98;--gold:#d9a441;--goldink:#1b1508;--green:#6fbf73;--blue:#7ea2ff;--red:#e88a7a;
+ --common:#b9b4a6;--uncommon:#6fbf73;--rare:#6aa8ff;--epic:#b98cff;--legendary:#f0a640}
+*{box-sizing:border-box}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.15;margin:0;font-weight:700;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}
+h2{font-size:28px;color:var(--gold);margin-top:6px}
+h3{font-size:19px;margin:22px 0 6px}
+p{margin:.5em 0;max-width:76ch}
+a{color:var(--gold)}
+code{font:13.5px Consolas,ui-monospace,monospace;background:var(--panel2);padding:1px 5px;border-radius:4px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+header{padding:40px 0 20px}
+.kick{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.lede{font-size:18px;color:var(--mut)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:9px;padding-bottom:9px}
+nav a{flex:none;font-size:14px;font-weight:600;text-decoration:none;color:var(--ink);padding:4px 12px;border-radius:999px;border:1px solid var(--line)}
+nav a:hover{border-color:var(--gold)}
+section{padding:34px 0 18px;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 4px;font-size:17px}
+.card p,.card li{font-size:15px}
+.card ul{margin:6px 0;padding-left:20px}
+.pick{border-color:var(--gold)}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);margin-right:4px}
+.badge.gold{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+.badge.s{color:var(--green);border-color:var(--green)}
+.badge.m{color:var(--blue);border-color:var(--blue)}
+.badge.l{color:var(--red);border-color:var(--red)}
+.note{border-left:4px solid var(--gold);background:var(--panel);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;max-width:80ch}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:10px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.scroll{overflow-x:auto}
+ol.rank{padding-left:22px}ol.rank li{margin:6px 0}
+.tip{position:relative;display:inline-block;margin:6px 8px 6px 0;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:help;font-size:14px}
+.tip .box{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:4;width:270px;background:#0d0f15;border:1px solid var(--gold);border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 6px 18px #0008}
+.tip:hover .box,.tip:focus .box{display:block}
+.box b{display:block;font-family:Georgia,serif;font-size:15px}
+.box i{display:block;color:var(--mut);margin-top:6px}
+.box .k{color:var(--mut);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+button.snd{font:600 13.5px "Segoe UI",sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;margin:4px 6px 4px 0}
+button.snd:hover{border-color:var(--gold)}
+button.snd::before{content:"▶ ";color:var(--gold)}
+.demo{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:12px}
+.task{position:relative;width:320px;padding:14px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);user-select:none;cursor:pointer;overflow:visible}
+.task .fill{position:absolute;inset:0;border-radius:12px;background:var(--r,var(--gold));opacity:.18;transform-origin:left;transform:scaleX(0)}
+.task .t{position:relative;font-weight:600}
+.task .m{position:relative;font-size:13px;color:var(--mut)}
+.task.done{border-color:var(--r,var(--gold))}
+.task.done .t{text-decoration:line-through;text-decoration-color:var(--mut)}
+.chip{position:absolute;right:14px;top:8px;font:700 13px "Segoe UI";padding:1px 8px;border-radius:999px;background:var(--gold);color:var(--goldink);pointer-events:none;animation:rise .9s ease-out forwards}
+.chip.c{right:70px;background:#e8c766}
+@keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-38px)}}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none;animation:fly .7s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+select{font:14px "Segoe UI";background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+label.ctl{font-size:14px;color:var(--mut)}
+.combo{font-size:14px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.chip,.spark{animation:none;display:none}}
+footer{padding:30px 0 60px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header class="wrap">
+ <div class="kick">Number Go Up · ideation · 11 Dec 2026</div>
+ <h1>Quests, The Forge, tooltips and the dopamine factory</h1>
+ <p class="lede">Four areas: what's there now, what's missing, and options with a recommendation for each. Nothing here is built yet. The sound section has demos you can play (turn your volume down first).</p>
+</header>
+<nav><div class="wrap"><a href="#quests">1 · Quests</a><a href="#forge">2 · The Forge</a><a href="#tips">3 · Tooltips</a><a href="#sound">4 · Sounds and effects</a><a href="#order">Suggested order</a></div></nav>
+
+<main class="wrap">
+
+<!-- ================= QUESTS ================= -->
+<section id="quests">
+<h2>1 · The quest system</h2>
+<h3>What's there now</h3>
+<p>The Quest Board (<code>domain/quest_board.py</code>) holds a quest as a title, a summary and steps grouped by stage. Each step has a title, details and a done date. A step earns 15 XP, a finished stage 40 and a finished quest 150. Quests come in as <code>.quest.md</code> files or are typed in by hand. There are no presets and no way to go from a goal to a plan.</p>
+
+<h3>Your Cart and IT quest: why it feels incomplete</h3>
+<p>The file is there (<code>Cart and IT Launch Roadmap.quest.md</code>, 74 steps in 12 stages). If it isn't on your board, import it: <b>Quest Board → Import</b>. Importing won't make it feel complete, though, for two separate reasons.</p>
+<div class="grid">
+ <div class="card">
+  <h3>A · What the board can't hold</h3>
+  <p>The HTML guide has more in it than the quest format can carry, so importing loses it:</p>
+  <ul>
+   <li><b>Gates</b> become plain text that starts with "Checkpoint:". Nothing stops you starting M4 before M3's gate is cleared.</li>
+   <li><b>Notes on a step</b> ("who you spoke to, quotes, answers") have nowhere to go. Details are the guide's text, not yours.</li>
+   <li><b>Target dates</b> for each milestone, and the "Weeks 4–8" timing, end up as text in the stage name.</li>
+   <li><b>Tracks</b> (Cart vs IT) are lost. Twelve stages show as one long list.</li>
+   <li><b>The quote log, the contacts and the pre-loan guide</b> stay in the HTML only.</li>
+   <li><b>Links</b> show as plain text you can't click.</li>
+   <li><b>Two sets of ticks.</b> A step ticked in the HTML isn't ticked in the app, and the other way round.</li>
+  </ul>
+ </div>
+ <div class="card">
+  <h3>B · What the plan itself is missing</h3>
+  <p>Gaps in the roadmap. Check each one with your mentor or accountant; they are prompts, not advice:</p>
+  <ul>
+   <li><b>The business plan and 12-month cash forecast.</b> M4 relies on them, but no step writes them.</li>
+   <li><b>Costing and pricing:</b> cost per cup, break-even cups per session, price list. M6 costs the menu, but nothing sets prices or a break-even target.</li>
+   <li><b>Running the cart:</b> water refills, grey-water disposal, waste, where the trailer is stored and how it's secured.</li>
+   <li><b>A wet-weather and winter plan</b>, and a rule for when a session is called off.</li>
+   <li><b>Recurring obligations after launch:</b> BAS, permit and FoodTrader renewals, food-safety records, gas and rego renewals. These suit <i>routines</i> better than quest steps.</li>
+   <li><b>The IT tracks are thin.</b> IT3 is four broad steps. Missing: pricing, a portfolio or case study, first-client outreach, invoicing and bookkeeping tools.</li>
+   <li><b>Money tie-in:</b> no Coffers goal for the deposit or a cash buffer, though the app has savings goals.</li>
+   <li><b>What comes after week 23:</b> a final "next chapter" checkpoint (keep going, grow or change course).</li>
+  </ul>
+ </div>
+</div>
+<div class="note"><b>Suggestion.</b> Fix A in the app (below). Fix B by updating the guide and its quest file with the <code>guide-quest</code> skill, then re-import. With steps keyed by fixed IDs, a re-import could keep the ticks you already have.</div>
+
+<h3>Ideas for the system</h3>
+<div class="grid">
+ <div class="card pick">
+  <span class="badge gold">Recommended first</span><span class="badge m">Medium</span>
+  <h3>1. Main Quest → today's board</h3>
+  <p>This is the biggest gap. Quests sit apart from the daily loop that gives the dopamine. Mark one quest as the <b>Main Quest</b>; its next open step appears on Daily tasks as a gold "Quest step" card. Ticking it in either place ticks both. The quest moves forward because you see it every day.</p>
+ </div>
+ <div class="card">
+  <span class="badge gold">Recommended</span><span class="badge s">Small–Medium</span>
+  <h3>2. A richer step</h3>
+  <ul>
+   <li><b>Gate</b> flag: <code>- [ ] !Checkpoint ...</code> in the file. It locks the next stage, which shows sealed with a wax seal until the gate is cleared.</li>
+   <li><b>Notes</b> of your own, kept apart from the guide's details, so a re-import doesn't wipe them.</li>
+   <li><b>Target date</b> for each stage, which shows on the Calendar.</li>
+   <li><b>Track</b> tag (<code>## M3 Find the trailer {cart}</code>) to filter or colour stages.</li>
+   <li>Links you can click in details.</li>
+  </ul>
+ </div>
+ <div class="card">
+  <span class="badge gold">Recommended</span><span class="badge m">Medium</span>
+  <h3>3. The Quest Tome: preset quests</h3>
+  <p>Starter quests shipped in <code>data/quests/*.quest.md</code>. Pick one, preview it, skip the stages you don't need, then accept. Some starters:</p>
+  <ul>
+   <li>Start a side business · Get loan-ready · Launch a small website</li>
+   <li>Move house · Plan a big trip · Organise an event</li>
+   <li>Learn a language (A1) · Learn an instrument · Run a first 5 km</li>
+   <li>Declutter the home · Build an emergency fund · Ship an app</li>
+  </ul>
+  <p>These are generic, so they suit everyone, including people who buy the licence.</p>
+ </div>
+ <div class="card">
+  <span class="badge m">Medium–Large</span>
+  <h3>4. The Quest Forge: from a goal to a plan</h3>
+  <p>A short interview, like the routine survey, that builds a quest from fill-in templates. It works offline, with no AI:</p>
+  <ol>
+   <li>What's the goal? (one line)</li>
+   <li>What kind is it? <i>Learn · Make · Launch · Change a habit · Event · Save up</i></li>
+   <li>By when?</li>
+   <li>What's done already? (ticks off starter steps)</li>
+   <li>How many hours a week?</li>
+  </ol>
+  <p>Each kind has stage templates: <i>Launch</i> = Research → Plan → Money → Build → Ready checkpoint → Launch → Review. The answers fill in names, dates and the size of each step. You get a draft to edit before you accept it.</p>
+ </div>
+ <div class="card">
+  <span class="badge s">Small</span>
+  <h3>5. Bespoke quests from a guide</h3>
+  <p>For something as specific as the cart, templates won't be enough. Keep doing it the way you have: research a guide (with Claude and the <code>guide-quest</code> skill), then import it. Make that easier: <b>Import</b> should also accept the HTML guide itself, since it already holds a quest block.</p>
+ </div>
+ <div class="card">
+  <span class="badge s">Small</span>
+  <h3>6. Quest rewards that feel like a story</h3>
+  <ul>
+   <li>Finishing a stage plays a "Chapter complete" banner with the stage name and a small fanfare.</li>
+   <li>Finishing a quest gives a trophy or emblem on the character sheet, plus a prize box.</li>
+   <li>Scale XP by quest size, so a 74-step quest pays more at the end than a 6-step one.</li>
+   <li>A gate step counts as a mini boss: bigger XP and its own sound.</li>
+  </ul>
+ </div>
+</div>
+</section>
+
+<!-- ================= FORGE ================= -->
+<section id="forge">
+<h2>2 · The Forge is still "Brick Breaker"</h2>
+<p>The cause is one line. The game's cabinet still has the old name and blurb, and every screen reads the name from the cabinet: the side-quest card, scores and prizes.</p>
+<div class="scroll"><table>
+<tr><th>Where</th><th>Now</th><th>Change to</th></tr>
+<tr><td><code>numbergoup/games/cabinets.py:36</code></td><td><code>BRICKS = ("bricks", "Brick Breaker", "Bounce the ball to break every brick.")</code></td><td><code>("bricks", "The Forge", "…")</code>, with a Forge blurb. The key <code>"bricks"</code> stays, so your scores and prize boxes stay too.</td></tr>
+<tr><td><code>numbergoup/wording/arcade.py:14</code></td><td>🧱 icon</td><td>⚒️ or 🔥</td></tr>
+<tr><td>README lines 181, 206, 212, 448</td><td>"Brick Breaker" in the feature list and phone notes</td><td>"The Forge (once Brick Breaker)", like Expeditions and Magical Locks</td></tr>
+<tr><td>README 355, 368; <code>prizes/catalogue.py:146</code>; <code>arcade/variants.py:3</code>; <code>cabinets.py:4</code></td><td>Docstrings and the layout table</td><td>The same wording</td></tr>
+<tr><td><code>docs/tavern-games.md</code>, <code>docs/town-square.md</code></td><td>History of how it was built</td><td>Leave as is: it's a record of the past</td></tr>
+</table></div>
+<p>Check the <code>the-forge</code> repository's own help and title text too. This is a small, safe change to do next.</p>
+</section>
+
+<!-- ================= TOOLTIPS ================= -->
+<section id="tips">
+<h2>3 · Tooltips on everything</h2>
+<p>Not dumb at all. In an RPG, hovering over things is half the fun. Right now there are about 61 tooltips across 36 files, out of roughly 100+ buttons and inputs in the desktop UI alone. The item-card look already exists (<code>ui_qt/widgets/tip.py</code>: a coloured title, what it is, what it does, a line of flavour), so this is mostly writing and wiring.</p>
+
+<h3>Three kinds of tooltip</h3>
+<p>Hover over these to see examples:</p>
+<div>
+ <span class="tip" tabindex="0">✓ Task card (Rare)<span class="box"><span class="k">Useful</span><b style="color:var(--rare)">Clean the gutters</b>Rare · Household · hold 1.2 s<br>+40 XP · +6 coin · STR<br>Streak: 3 weeks<i>"The gutters remember every storm."</i></span></span>
+ <span class="tip" tabindex="0">Level 12 badge<span class="box"><span class="k">Stat</span><b>Level 12 · Journeyman</b>1,840 / 2,300 XP to level 13<br>About 9 tasks at your usual pace<i>"The guild has started to learn your name."</i></span></span>
+ <span class="tip" tabindex="0">⚙ Settings<span class="box"><span class="k">Flavour</span><b>The Tinkerer's Bench</b>Sound, motion, themes and the rest.<i>"Mind the cogs. They bite."</i></span></span>
+ <span class="tip" tabindex="0">Quest step (gate)<span class="box"><span class="k">Useful</span><b style="color:var(--gold)">Checkpoint · M3</b>Clear this to unseal M4: Finance.<br>+60 XP when cleared<i>"The gatekeeper does not accept 'nearly'."</i></span></span>
+ <span class="tip" tabindex="0">Empty column<span class="box"><span class="k">Flavour</span><b>Nothing here</b><i>"Dust and a lone spider. Even the spider looks bored."</i></span></span>
+</div>
+<div class="grid">
+ <div class="card"><h3>Useful</h3><p>Facts the element doesn't show: XP, coin, rarity, hold time, due date, streak, what a button changes. Always comes first.</p></div>
+ <div class="card"><h3>Stat</h3><p>Numbers and forecasts: XP to the next level, "about 9 tasks", the best day this month, money left in a budget line.</p></div>
+ <div class="card"><h3>Flavour</h3><p>Where there's nothing more to say: a themed name and a line of lore. Lines come from a bank (<code>wording/flavour.py</code>), picked the same way each time for an element, so they don't flicker. A few hundred lines covers the app.</p></div>
+</div>
+
+<h3>Sample flavour lines</h3>
+<ul>
+ <li>Close: <i>"Every door in this tavern closes. Most of them even open again."</i></li>
+ <li>Search: <i>"The scribe squints at the ledger."</i></li>
+ <li>Calendar: <i>"Moons and market days, all in a row."</i></li>
+ <li>Delete: <i>"Into the hearth it goes. Ashes don't come back."</i> (with the real warning first)</li>
+ <li>Coin counter: <i>"Counted twice. The innkeeper counts it a third time."</i></li>
+ <li>Journal: <i>"Ink, a quiet hour and the truth, more or less."</i></li>
+ <li>Volume slider: <i>"How loud the bards may be."</i></li>
+ <li>Theme picker: <i>"Repaint the tavern. The regulars won't notice."</i></li>
+</ul>
+
+<h3>Making "everything" stay true</h3>
+<ul>
+ <li><b>A test that enforces it:</b> build each page offscreen, walk every widget and fail if a button, input, badge or card has no tooltip, with a short allow-list for exceptions. New screens can't skip it.</li>
+ <li><b>On the phone</b> there's no hover. Tooltips there come up on a long press, which Flet supports, but a long press already holds a task to complete it. Keep phone tooltips to icons and badges, or add an ⓘ "Lore" sheet.</li>
+ <li><b>A setting</b> to choose: Full (useful + flavour) · Useful only · Off. Some days you'll want them quiet.</li>
+ <li>This replaces the older rule of "item-card tooltips only where needed". I'll update my notes to match.</li>
+</ul>
+</section>
+
+<!-- ================= SOUND ================= -->
+<section id="sound">
+<h2>4 · Sounds and effects: the dopamine factory</h2>
+<h3>What's there now</h3>
+<p>All sound is made in code (<code>numbergoup/sound.py</code>): no sample files, nothing to license, and it works offline. There are four effects: <b>complete</b> (a bright bell chord), <b>level up</b> (a C–E–G–C run into a held chord), <b>undo</b> (two falling notes) and the <b>charge</b> sweep that rises while you hold a task, longer for rarer tasks. On screen: sparks, XP and coin chips that float up, and a toast for level-ups, records and Epic or Legendary finishes.</p>
+<p>That's a solid base. Three things are missing: <b>variety</b> (the same chime every time stops registering), <b>escalation</b> (the 10th task today sounds like the 1st) and <b>a payoff that scales</b> (a Legendary finish only changes the toast's colour).</p>
+
+<h3>Principles</h3>
+<div class="grid">
+ <div class="card"><h3>Anticipation, then release</h3><p>The hold charge is the anticipation. The moment it fills needs a sharp <b>latch</b> (a click or snap) before the chime, so the release lands clearly.</p></div>
+ <div class="card"><h3>The combo ladder</h3><p>Each task finished within a few minutes of the last plays one step higher up a pentatonic scale, so every pitch sounds good. The run resets after a quiet spell. This is the single biggest win: a session of tasks becomes a melody.</p></div>
+ <div class="card"><h3>Small variations</h3><p>Small random changes in pitch (±2%), timing and which coin sound plays. The ear never hears exactly the same sound twice, so it doesn't tune it out.</p></div>
+ <div class="card"><h3>Layers by rarity</h3><p>Common = chime. Uncommon + shimmer. Rare + harp run. Epic + low brass hit and a flash. Legendary + fanfare, slow motion and a full banner.</p></div>
+ <div class="card"><h3>Rare surprises</h3><p>About 1 in 20 completions gets a "critical": double coin, a gold flash and its own sting. A little unpredictability keeps it exciting.</p></div>
+ <div class="card"><h3>Respect the settings</h3><p>Every effect follows the Animations level (Full / Reduced / Off) and the volume. Reduced keeps the sound but nothing moves. Keep sounds short (under 1 s) except big moments.</p></div>
+</div>
+
+<h3>Try it: hold to complete</h3>
+<p>Hold the card (mouse or Space) until it fills, then let go. Do several in a row to hear the combo ladder climb. Pick a rarity to hear the layers.</p>
+<div class="demo">
+ <div class="task" id="task" tabindex="0" role="button" aria-label="Hold to complete"><div class="fill" id="fill"></div><div class="t">Water the plants</div><div class="m" id="tmeta">Hold to complete</div></div>
+ <div>
+  <label class="ctl">Rarity <select id="rar"><option>common</option><option>uncommon</option><option selected>rare</option><option>epic</option><option>legendary</option></select></label><br>
+  <label class="ctl"><input type="checkbox" id="crit"> Force a critical</label><br>
+  <span class="combo" id="combo">Combo: 0</span>
+ </div>
+</div>
+
+<h3>Sound sketches</h3>
+<p>Each is made the same way as the app's sounds, so any of them could be built with <code>sound.py</code>'s tone-and-mix approach.</p>
+<div class="scroll"><table>
+<tr><th>Moment</th><th>Idea</th><th>Play</th></tr>
+<tr><td>Task complete (now)</td><td>The current bell chord, for comparison</td><td><button class="snd" data-s="current">current</button></td></tr>
+<tr><td>Latch</td><td>A short snap as the hold fills, before the chime</td><td><button class="snd" data-s="latch">latch</button></td></tr>
+<tr><td>Coins</td><td>A clink for each coin, slightly scattered, with random pitch</td><td><button class="snd" data-s="coins">coins</button></td></tr>
+<tr><td>XP count-up</td><td>Soft ticks while the XP number counts up</td><td><button class="snd" data-s="ticks">ticks</button></td></tr>
+<tr><td>Rarity tails</td><td>What's added on top of the chime</td><td><button class="snd" data-s="uncommon">uncommon</button><button class="snd" data-s="rare">rare</button><button class="snd" data-s="epic">epic</button><button class="snd" data-s="legendary">legendary</button></td></tr>
+<tr><td>Critical</td><td>A bright sting plus extra coins</td><td><button class="snd" data-s="crit">critical</button></td></tr>
+<tr><td>Board cleared</td><td>Last task of a board: a falling cascade into a big chord. A good moment for confetti.</td><td><button class="snd" data-s="cleared">cleared</button></td></tr>
+<tr><td>First task of the day</td><td>A warm "the tavern opens" two-note welcome</td><td><button class="snd" data-s="first">first</button></td></tr>
+<tr><td>Quest stage / gate</td><td>"Chapter complete": a short brass-like call</td><td><button class="snd" data-s="chapter">chapter</button></td></tr>
+<tr><td>Prize box</td><td>A rising swell, a pop, then a sting for the rarity</td><td><button class="snd" data-s="box">prize box</button></td></tr>
+<tr><td>Reroll challenges</td><td>Dice rattle</td><td><button class="snd" data-s="dice">dice</button></td></tr>
+<tr><td>Refused / error</td><td>A dull wooden thunk: clear but not harsh</td><td><button class="snd" data-s="thunk">thunk</button></td></tr>
+<tr><td>Level up (now)</td><td>The current one, for comparison</td><td><button class="snd" data-s="levelup">level up</button></td></tr>
+</table></div>
+
+<h3>A completion, step by step (Full motion)</h3>
+<div class="scroll"><table>
+<tr><th>Time</th><th>Sound</th><th>On screen</th></tr>
+<tr><td>0 → hold</td><td>Charge sweep rising (as now), in the rarity's colour</td><td>The card fills from the left; the orb glows brighter</td></tr>
+<tr><td>Hold full</td><td>Latch snap</td><td>The card dips 2 px (pressed), a wax seal stamps the tick</td></tr>
+<tr><td>+60 ms</td><td>Chime, pitched to the combo step</td><td>Sparks in the rarity colour; the title is struck through as if with a quill</td></tr>
+<tr><td>+150 ms</td><td>Coin clinks, one per coin (up to 5)</td><td>Coins fly to the coin counter, which bumps as they land</td></tr>
+<tr><td>+250 ms</td><td>XP ticks</td><td>The XP bar fills with a glowing tip; the number counts up</td></tr>
+<tr><td>+400 ms</td><td>Rarity tail (Uncommon and up)</td><td>Epic and up: a short screen flash; Legendary: slow motion and a banner</td></tr>
+<tr><td>Then</td><td>—</td><td>The card folds away and the board closes the gap smoothly</td></tr>
+</table></div>
+
+<h3>Sound packs (and a reward)</h3>
+<div class="grid">
+ <div class="card pick"><span class="badge gold">Default</span><h3>Tavern</h3><p>Bells, coins, wood and parchment. The current direction, with more foley added.</p></div>
+ <div class="card"><h3>Arcane</h3><p>Glassy crystals, airy pads, sparkling runs. Goes with Magical Locks.</p></div>
+ <div class="card"><h3>Forge</h3><p>Anvil strikes, hiss and embers. Goes with The Forge.</p></div>
+ <div class="card"><h3>Chiptune</h3><p>Square-wave blips: the arcade cabinet look.</p></div>
+</div>
+<p>Packs could be <b>cosmetics from prize boxes</b>, like the backdrops already are. That ties the dopamine loop into the collection loop. Because everything is made in code, a pack is a set of functions, not audio files.</p>
+</section>
+
+<!-- ================= ORDER ================= -->
+<section id="order">
+<h2>Suggested order</h2>
+<ol class="rank">
+ <li><b>The Forge rename</b> <span class="badge s">Small</span>: one line plus the docs. Quick to do.</li>
+ <li><b>Completion juice v1</b> <span class="badge m">Medium</span>: latch, combo ladder, coin clinks, XP ticks, rarity tails, critical, board cleared. This has the most effect on how the app feels.</li>
+ <li><b>Main Quest on the daily board, plus gates and notes</b> <span class="badge m">Medium</span>: then update and re-import the Cart and IT quest, with the plan's gaps filled in.</li>
+ <li><b>Tooltips everywhere</b> <span class="badge m">Medium</span>: the flavour bank, the test that enforces it, then page by page.</li>
+ <li><b>The Quest Tome (presets)</b>, then <b>the Quest Forge (goal → plan)</b> <span class="badge l">Large</span>.</li>
+ <li><b>Sound packs as prizes</b> <span class="badge m">Medium</span>.</li>
+</ol>
+<div class="note"><b>Decisions for you:</b> which quest ideas to build (1–6), whether Main Quest steps should count toward Daily tasks' streaks, whether the tooltip setting has an Off option, and which sound sketches you liked.</div>
+</section>
+</main>
+<footer class="wrap">A working document. The sound sketches use your browser's Web Audio to approximate how sound.py would make each one.</footer>
+
+<script>
+let ac=null;const A=()=>ac||(ac=new (window.AudioContext||window.webkitAudioContext)());
+const master=()=>{const c=A();if(!c._m){c._m=c.createGain();c._m.gain.value=.35;c._m.connect(c.destination)}return c._m};
+const BELL=[[1,1],[2,.35],[3,.12],[4.2,.06]];
+function tone(f,at,dur,vol=.6,decay=6,partials=BELL,type="sine"){const c=A(),t=c.currentTime+at;
+ partials.forEach(([m,a])=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f*m;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a*.5,t+.006);g.gain.setTargetAtTime(0,t+.006,1/decay);
+  o.connect(g).connect(master());o.start(t);o.stop(t+dur+.1)})}
+function noise(at,dur,vol=.4,freq=2000,q=1,type="bandpass"){const c=A(),t=c.currentTime+at,n=Math.ceil(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=freq;fl.Q.value=q;const g=c.createGain();g.gain.value=vol;s.connect(fl).connect(g).connect(master());s.start(t)}
+function sweep(at,dur,f0,f1,vol=.25,type="triangle"){const c=A(),t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.9);g.gain.linearRampToValueAtTime(0,t+dur+.03);o.connect(g).connect(master());o.start(t);o.stop(t+dur+.05)}
+function brass(f,at,dur,vol=.3){const c=A(),t=c.currentTime+at,o=c.createOscillator(),fl=c.createBiquadFilter(),g=c.createGain();o.type="sawtooth";o.frequency.value=f;fl.type="lowpass";
+ fl.frequency.setValueAtTime(300,t);fl.frequency.linearRampToValueAtTime(2200,t+.08);fl.frequency.setTargetAtTime(700,t+.1,.2);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.04);g.gain.setTargetAtTime(0,t+dur*.6,dur/3);o.connect(fl).connect(g).connect(master());o.start(t);o.stop(t+dur+.5)}
+const j=(x,p=.02)=>x*(1+(Math.random()*2-1)*p);
+const S={
+ current(k=1){tone(784*k,0,.22,.6,10);tone(1046.5*k,.075,.55,1,6);tone(1318.5*k,.075,.45,.5,7);tone(3136*k,.08,.14,.22,24,[[1,1]])},
+ latch(){noise(0,.05,.9,3500,2);tone(180,0,.06,.5,40,[[1,1]])},
+ coins(n=4,at=0){for(let i=0;i<n;i++){const t=at+i*.055+Math.random()*.02,f=j([2637,2960,3136,3520][Math.floor(Math.random()*4)],.03);tone(f,t,.18,.35,22,[[1,1],[2.76,.4],[5.4,.15]])}},
+ ticks(n=8,at=0){for(let i=0;i<n;i++)tone(1800+i*60,at+i*.035,.04,.18,60,[[1,1]])},
+ uncommon(at=0){[2093,2637,3136,4186].forEach((f,i)=>tone(j(f),at+i*.03,.3,.15,10,[[1,1]]))},
+ rare(at=0){[523,587,659,784,880,1047,1175,1319,1568].forEach((f,i)=>tone(f,at+i*.032,.6,.3,5,[[1,1],[2,.2]]))},
+ epic(at=0){brass(98,at,.9,.35);brass(147,at,.9,.25);brass(196,at,.9,.2);tone(55,at,.8,.9,4,[[1,1]]);noise(at,.4,.3,400,.7,"lowpass");S.rare(at+.15)},
+ legendary(at=0){const n=[392,392,392,523.25];[0,.12,.24,.36].forEach((t,i)=>brass(n[i],at+t,i==3?1.4:.1,.3));[523.25,659.25,784,1046.5].forEach(f=>tone(f,at+.36,1.6,.45,2));tone(65.4,at+.36,1.2,.9,3,[[1,1]]);S.uncommon(at+.5);S.uncommon(at+.8)},
+ crit(at=0){tone(1568,at,.4,.5,8);tone(2093,at+.05,.6,.5,6);noise(at,.2,.25,6000,1,"highpass");S.coins(8,at+.1)},
+ cleared(){[2093,1760,1568,1319,1175,1047,880,784].forEach((f,i)=>tone(f,i*.05,.3,.3,12,[[1,1],[2,.2]]));[261.6,329.6,392,523.25,659.25].forEach(f=>tone(f,.45,1.8,.4,1.6));S.uncommon(.5);S.coins(6,.55)},
+ first(){tone(392,0,.6,.5,4,[[1,1],[2,.3],[3,.1]]);tone(587.3,.18,.9,.5,3,[[1,1],[2,.3],[3,.1]])},
+ chapter(){brass(261.6,0,.25,.3);brass(392,.18,.25,.3);brass(523.25,.36,1,.32);brass(329.6,.36,1,.2);tone(1046.5,.36,1,.3,3)},
+ box(){sweep(0,.9,200,1400,.18);noise(0,.9,.1,1200,.5);noise(.92,.06,.9,2500,1.5);S.current(1.0);setTimeout(()=>S.rare(),980)},
+ dice(){for(let i=0;i<7;i++)noise(i*.045+Math.random()*.03,.03,.7,900+Math.random()*1500,3)},
+ thunk(){tone(110,0,.25,.8,18,[[1,1],[2,.3]]);noise(0,.08,.5,500,1,"lowpass")},
+ levelup(){const n=[523.25,659.25,784,1046.5];n.forEach((f,i)=>tone(f,i*.085,.3,.7,8));[...n,1318.5].forEach(f=>tone(f,.36,1.05,.45,3));tone(2093,.36,.25,.2,14,[[1,1]]);tone(2637,.44,.25,.16,14,[[1,1]])}
+};
+document.querySelectorAll("button.snd").forEach(b=>b.onclick=()=>{A().resume();S[b.dataset.s]()});
+
+/* hold-to-complete demo */
+const HOLD={common:500,uncommon:700,rare:900,epic:1200,legendary:1500};
+const RC={common:"var(--common)",uncommon:"var(--uncommon)",rare:"var(--rare)",epic:"var(--epic)",legendary:"var(--legendary)"};
+const PENTA=[1,9/8,5/4,3/2,5/3,2,9/4,5/2,3,10/3,4];
+const task=document.getElementById("task"),fill=document.getElementById("fill"),meta=document.getElementById("tmeta"),rar=document.getElementById("rar"),comboEl=document.getElementById("combo");
+let holdStart=0,raf=0,charge=null,combo=0,last=0,done=false;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function paintR(){task.style.setProperty("--r",RC[rar.value]);if(!done)meta.textContent=`${rar.value[0].toUpperCase()+rar.value.slice(1)} · hold ${HOLD[rar.value]/1000}s`}
+rar.onchange=paintR;paintR();
+function start(e){if(e)e.preventDefault();A().resume();if(done){reset();return}if(holdStart)return;holdStart=performance.now();
+ const d=HOLD[rar.value]/1000;const c=A(),o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.setValueAtTime(280,c.currentTime);o.frequency.exponentialRampToValueAtTime(1100,c.currentTime+d);
+ g.gain.setValueAtTime(.02,c.currentTime);g.gain.linearRampToValueAtTime(.18,c.currentTime+d);o.connect(g).connect(master());o.start();charge={o,g};
+ const step=()=>{const p=Math.min((performance.now()-holdStart)/HOLD[rar.value],1);fill.style.transform=`scaleX(${p})`;if(p<1)raf=requestAnimationFrame(step);else finish()};raf=requestAnimationFrame(step)}
+function stopCharge(){if(charge){const c=A();charge.g.gain.cancelScheduledValues(c.currentTime);charge.g.gain.setTargetAtTime(0,c.currentTime,.02);charge.o.stop(c.currentTime+.1);charge=null}}
+function cancel(){if(!holdStart||done)return;cancelAnimationFrame(raf);holdStart=0;stopCharge();fill.style.transform="scaleX(0)"}
+function finish(){holdStart=0;stopCharge();done=true;task.classList.add("done");
+ const now=performance.now();combo=now-last<8000?Math.min(combo+1,PENTA.length-1):0;last=now;comboEl.textContent=`Combo: ${combo+1}${combo?" ↑":""}`;
+ const r=rar.value,crit=document.getElementById("crit").checked||Math.random()<.05;
+ S.latch();setTimeout(()=>{S.current(PENTA[combo]);S.coins(crit?8:3+["common","uncommon","rare","epic","legendary"].indexOf(r),.09);S.ticks(6,.2);
+  if(r!=="common")S[r](.35);if(crit)S.crit(.3)},60);
+ meta.textContent=crit?"CRITICAL! · tap to reset":"Done · tap to reset";
+ if(!reduce){chip(`+${15*(1+["common","uncommon","rare","epic","legendary"].indexOf(r))} XP`,"");chip(`+${crit?8:3} ⛁`,"c");sparks(RC[r],crit?28:14)}}
+function reset(){done=false;task.classList.remove("done");fill.style.transform="scaleX(0)";paintR()}
+function chip(t,cls){const s=document.createElement("span");s.className="chip "+cls;s.textContent=t;task.appendChild(s);setTimeout(()=>s.remove(),950)}
+function sparks(col,n){for(let i=0;i<n;i++){const s=document.createElement("span");s.className="spark";s.style.background=col;s.style.left="20px";s.style.top="22px";
+ const a=Math.random()*Math.PI*2,d=30+Math.random()*60;s.style.setProperty("--dx",Math.cos(a)*d+"px");s.style.setProperty("--dy",Math.sin(a)*d+"px");task.appendChild(s);setTimeout(()=>s.remove(),750)}}
+task.addEventListener("pointerdown",start);["pointerup","pointerleave","pointercancel"].forEach(ev=>task.addEventListener(ev,cancel));
+task.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat)start(e)});task.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")cancel()});
+</script>
+</body>
+</html>

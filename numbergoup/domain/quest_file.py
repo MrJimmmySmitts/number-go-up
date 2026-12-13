@@ -10,16 +10,17 @@ A quest file (``.quest.md``) looks like this::
       One-on-one, 45 minutes, free.
       > Rang them on Monday: call back Thursday.
     - [x] Order the credit reports
-    - [ ] Checkpoint: Write your top 10 questions
+    - [ ] Write your top 10 questions
 
 The first line is the quest's title (``# ...``); any lines after it, before the
-first stage or step, say what it's for. Each ``## ...`` heading starts a stage
-(deeper headings too); steps before the first stage have none. A stage's heading
-may end with its settings in braces: a track (one word) and ``due`` a day. A step
-is a bullet (``-``, ``*``, ``+`` or ``1.``), with ``[ ]`` or ``[x]`` if it's done;
-one starting "Checkpoint:" (or ``!``) is a checkpoint. The indented lines under
-it are its details, and those starting ``>`` your own notes on it. Blank lines
-and ``<!-- ... -->`` comment lines are skipped.
+first milestone or step, say what it's for. Each ``## ...`` heading starts a
+milestone (deeper headings too); steps before the first milestone have none. A
+milestone's heading may end with its settings in braces: a track (one word) and
+``due`` a day. A step is a bullet (``-``, ``*``, ``+`` or ``1.``), with ``[ ]`` or
+``[x]`` if it's done. The indented lines under it are its details, and those
+starting ``>`` your own notes on it. Blank lines and ``<!-- ... -->`` comment
+lines are skipped. Older files marked checkpoints with "Checkpoint:" (or ``!``):
+the mark is dropped, as every milestone is a checkpoint now.
 
 A file comes from outside, so :func:`read_quest_file` checks everything: its
 size, that it's UTF-8 text, the number of steps and every field's length. It
@@ -51,9 +52,9 @@ SUFFIX = ".quest.md"
 TOO_BIG = f"That file is too big for a quest (over {MAX_FILE_BYTES // 1024} KB)."
 
 _STAGE = re.compile(r"#{2,6}\s+(.*?)(?:\s*\{([^{}]*)\})?")
-_GATE = re.compile(r"(?:!\s*|(?:checkpoint|gate)\s*:\s*)(.*)", re.IGNORECASE)
+_OLD_GATE = re.compile(r"(?:!\s*|(?:checkpoint|gate)\s*:\s*)(.*)", re.IGNORECASE)
+"""How older files marked a checkpoint step, a mark now dropped."""
 _DUE = re.compile(r"due:?\s*(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
-CHECKPOINT = "Checkpoint: "
 _STEP = re.compile(r"(?:[-*+]|\d{1,3}[.)])\s+(?:\[([ xX])\]\s*)?(.*)")
 _COMMENT = re.compile(r"<!--.*-->")
 
@@ -69,7 +70,6 @@ class StepPlan:
     title: str
     details: str = ""
     done: bool = False
-    gate: bool = False
     notes: str = ""
 
 
@@ -180,11 +180,10 @@ class _Reader:
             if self.plan.step_count >= MAX_STEPS:
                 raise QuestFileError(f"A quest can have at most {MAX_STEPS} steps.")
             title = step[2]
-            gate = _GATE.fullmatch(title)
+            old_gate = _OLD_GATE.fullmatch(title)
             self.step = StepPlan(
-                _checked(number, clean_step_title, gate[1] if gate else title),
+                _checked(number, clean_step_title, old_gate[1] if old_gate else title),
                 done=step[1] in ("x", "X"),
-                gate=gate is not None,
             )
             self.step_line = number
             self._stage().steps.append(self.step)
@@ -193,7 +192,8 @@ class _Reader:
             self.summary.append(text)
             return
         raise QuestFileError(
-            f"Line {number}: expected a “## stage”, a “- [ ] step” or a step's indented details."
+            f"Line {number}: expected a “## milestone”, a “- [ ] step” "
+            "or a step's indented details."
         )
 
     def finish(self) -> QuestPlan:
@@ -238,8 +238,7 @@ def write_quest(plan: QuestPlan) -> str:
         if (heading := _heading(stage, index)) is not None:
             lines.append(heading)
         for step in stage.steps:
-            title = (CHECKPOINT if step.gate else "") + step.title
-            lines.append(f"- [{'x' if step.done else ' '}] {title}")
+            lines.append(f"- [{'x' if step.done else ' '}] {step.title}")
             lines += [f"  {line}" for line in step.details.splitlines() if line.strip()]
             lines += [f"  > {line}" for line in step.notes.splitlines()]
     return "\n".join(lines) + "\n"
@@ -253,10 +252,7 @@ def plan_of(state: QuestState) -> QuestPlan:
         [
             StagePlan(
                 stage.name,
-                [
-                    StepPlan(s.title, s.details, s.done is not None, s.gate, s.notes)
-                    for s in stage.steps
-                ],
+                [StepPlan(s.title, s.details, s.done is not None, s.notes) for s in stage.steps],
                 StageSetting(stage.due, stage.track),
             )
             for stage in state.stages

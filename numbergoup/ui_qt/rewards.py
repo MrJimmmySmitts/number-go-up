@@ -57,8 +57,8 @@ def celebration(outcome: Outcome, palette: Palette) -> tuple[list[str], list[str
         if outcome.prize_box:
             lines.append(f"A prize box for {outcome.prize_box} waits in Side Quests")
     elif outcome.quest_milestone == "stage":
-        headings.append("CHAPTER COMPLETE")
-        lines.append(outcome.milestone_name or "A stage of the quest is done")
+        headings.append("MILESTONE REACHED")
+        lines.append(outcome.milestone_name or "Every step done")
     if outcome.critical:
         headings.append("CRITICAL")
         lines.append(f"Double coin: {coin_text(outcome.coin)}")

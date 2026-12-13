@@ -1,7 +1,8 @@
-"""The windows for a quest, a step and a stage (Qt).
+"""The windows for a step and a milestone (Qt).
 
-Start or change a quest; add or change a step (and whether it's a checkpoint, and
-your notes on it); set a stage's day to reach it by and its track.
+Add or change a step (and your notes on it); set a milestone's day to reach it by
+and its track. A quest itself is made and reshaped in Quest Craft
+(:mod:`numbergoup.ui_qt.quest_board.craft`).
 
 The service checks what's typed: a refusal is said in the status line, and the
 window stays open with what was typed.
@@ -13,7 +14,6 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QDialog,
     QHBoxLayout,
@@ -26,11 +26,8 @@ from PySide6.QtWidgets import (
 
 from numbergoup.design import SPACE_S, SPACE_XL
 from numbergoup.domain.quest_board import (
-    GATE_BONUS,
-    MAX_QUEST_TITLE,
     MAX_STAGE,
     MAX_STEP_TITLE,
-    MAX_SUMMARY,
     QuestState,
     Stage,
     Step,
@@ -97,43 +94,8 @@ class _Window(QDialog):
         raise NotImplementedError
 
 
-class QuestDialog(_Window):
-    """Start a new quest, or change ``state``'s title and what it's for."""
-
-    def __init__(self, host: QuestBoardHost, state: QuestState | None = None) -> None:
-        """Build the window, filled in from ``state`` when changing a quest."""
-        super().__init__(
-            host, "Change the quest" if state else "New quest", "Save" if state else "Start"
-        )
-        self.state = state
-        self.made: int | None = None
-        """The new quest's id, once started."""
-        quest = state.quest if state else None
-        self.title_field = self.line(
-            quest.title if quest else "", "What's the quest? Such as Launch the coffee cart",
-            MAX_QUEST_TITLE,
-        )  # fmt: skip
-        self.summary_field = self.line(
-            quest.summary if quest else "", "What it's for (optional)", MAX_SUMMARY
-        )
-        self.finish()
-
-    def save(self) -> None:
-        """Start or change the quest and close; keep the window open if it can't be saved."""
-        title, summary = self.title_field.text(), self.summary_field.text()
-        board = self.host.book.quest_board
-        if self.state is None:
-            made = self.host.call(board.create, title, summary)
-            if made is None:
-                return
-            self.made = made.quest.id
-        elif self.host.call(board.change, self.state.quest.id, title, summary) is None:
-            return
-        self.accept()
-
-
 class StepDialog(_Window):
-    """Add a step to ``state``'s quest (in a stage picked or typed), or change ``step``."""
+    """Add a step to ``state``'s quest (in a milestone picked or typed), or change ``step``."""
 
     def __init__(self, host: QuestBoardHost, state: QuestState, step: Step | None = None) -> None:
         """Build the window, filled in from ``step`` when changing one."""
@@ -147,13 +109,13 @@ class StepDialog(_Window):
         self.stage_field.addItems([stage.name for stage in state.stages if stage.name])
         self.stage_field.setCurrentIndex(self.stage_field.count() - 1)
         self.stage_field.setToolTip(
-            card(host.colours, "Stage", details=("Pick one, or type a new one",))
+            card(host.colours, "Milestone", details=("Pick one, or type a new one",))
         )
         line = self.stage_field.lineEdit()
         if line is not None:
-            line.setPlaceholderText("Stage (optional), such as M1 Credit health")
+            line.setPlaceholderText("Milestone (optional), such as M1 Credit health")
             line.setMaxLength(MAX_STAGE)
-        self.stage_field.setVisible(step is None)  # a step stays in its stage
+        self.stage_field.setVisible(step is None)  # a step stays in its milestone
         self.box.addWidget(self.stage_field)
         self.title_field = self.line(step.title if step else "", "The step", MAX_STEP_TITLE)
         self.details_field = QPlainTextEdit(step.details if step else "")
@@ -163,18 +125,6 @@ class StepDialog(_Window):
             card(host.colours, "Details", details=("What the step needs: links, people, costs",))
         )
         self.box.addWidget(self.details_field)
-        self.gate_box = QCheckBox("A checkpoint: the stages after it wait until it's done")
-        self.gate_box.setChecked(step.gate if step else False)
-        self.gate_box.setToolTip(
-            card(
-                host.colours,
-                "Checkpoint",
-                kind="A gate",
-                details=("Later stages stay sealed until it's ticked off.",),
-                effects=(f"+{GATE_BONUS} XP more when it's cleared",),
-            )
-        )
-        self.box.addWidget(self.gate_box)
         self.notes_field = QPlainTextEdit(step.notes if step else "")
         self.notes_field.setPlaceholderText("Your notes: who you spoke to, quotes, answers…")
         self.notes_field.setFixedHeight(90)
@@ -189,15 +139,12 @@ class StepDialog(_Window):
     def save(self) -> None:
         """Add or change the step and close; keep the window open if it can't be saved."""
         title, details = self.title_field.text(), self.details_field.toPlainText()
-        gate = self.gate_box.isChecked()
         board = self.host.book.quest_board
         if self.step is None:
             stage = self.stage_field.currentText()
-            saved = self.host.call(
-                board.add_step, self.state.quest.id, title, details, stage, gate
-            )
+            saved = self.host.call(board.add_step, self.state.quest.id, title, details, stage)
         else:
-            saved = self.host.call(board.change_step, self.step.id, title, details, gate)
+            saved = self.host.call(board.change_step, self.step.id, title, details)
             if saved is not None and self.notes_field.toPlainText() != self.step.notes:
                 saved = self.host.call(
                     board.set_notes, self.step.id, self.notes_field.toPlainText()
@@ -207,11 +154,11 @@ class StepDialog(_Window):
 
 
 class StageDialog(_Window):
-    """Set the day a stage is to be reached by, and the track it's on."""
+    """Set the day a milestone is to be reached by, and the track it's on."""
 
     def __init__(self, host: QuestBoardHost, state: QuestState, stage: Stage) -> None:
         """Build the window, filled in from ``stage``'s settings."""
-        super().__init__(host, f"Stage: {stage.name}", "Save")
+        super().__init__(host, f"Milestone: {stage.name}", "Save")
         self.state = state
         self.stage = stage
         self.due: date | None = stage.due
@@ -237,14 +184,17 @@ class StageDialog(_Window):
             card(
                 host.colours,
                 "Track",
-                details=("One word: stages on the same track can be shown on their own",),
+                details=(
+                    "One word: milestones on the same track can be shown on their own",
+                    "Each track is its own road: only its own milestones seal it",
+                ),
             )
         )
         self.finish()
         self.set_due(self.due)
 
     def set_due(self, due: date | None) -> None:
-        """Set (or clear, with ``None``) the day to reach the stage by."""
+        """Set (or clear, with ``None``) the day to reach the milestone by."""
         self.due = due
         self.day_button.setText(f"Reach it by {due:%d %B %Y}  ▾" if due else "No day set  ▾")
         self.clear_button.setVisible(due is not None)
@@ -260,7 +210,7 @@ class StageDialog(_Window):
             self.set_due(picked)
 
     def save(self) -> None:
-        """Save the stage's settings and close; keep the window open if they can't be saved."""
+        """Save the milestone's settings and close; keep the window open if they can't be."""
         board = self.host.book.quest_board
         saved = self.host.call(
             board.set_stage,

@@ -39,7 +39,7 @@ FRIDAY = date(2026, 12, 11)
 QUEST = (
     "# Launch the cart\n"
     "## Advice\n- [ ] Book a mentor\n  Ask about permits.\n"
-    "- [ ] Checkpoint: Write your questions\n"
+    "- [ ] Write your questions\n"
     "## Loan\n- [ ] Order credit reports\n"
 )
 
@@ -163,7 +163,6 @@ class BountyBoardTests(unittest.TestCase):
         self.assertEqual([r.step.title for r in rows], ["Book a mentor", "Write your questions"])
         self.assertIn("Advice", column.stage_label.text())
         self.assertIn("Ask about permits.", rows[0].toolTip())
-        self.assertTrue(rows[1].title.text().startswith("⚑"), "a checkpoint is marked")
         self.assertIsInstance(rows[0].done, RingButton, "an open ring, as on the task cards")
         self.assertFalse(rows[0].done.done, "open until it's clicked")
         self.assertEqual(rows[0].done.text(), "", "no tick showing before it's done")

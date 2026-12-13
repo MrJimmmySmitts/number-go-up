@@ -6,7 +6,7 @@ From an idea to walking out of the arrival hall.
 - [ ] Set a budget
 - [ ] Check passports are valid long enough
 - [ ] Check visas and entry rules for each country
-- [ ] Checkpoint: Dates and budget agreed
+- [ ] Dates and budget agreed
 
 ## Book the big things
 - [ ] Book flights

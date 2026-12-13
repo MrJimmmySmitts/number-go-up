@@ -22,11 +22,11 @@ try:
     from PySide6.QtWidgets import QApplication, QLabel, QMessageBox
     from qt_fakes import choosing, qt_app
 
+    from numbergoup.ui_qt.quest_board import craft as craft_module
     from numbergoup.ui_qt.quest_board import files as files_module
-    from numbergoup.ui_qt.quest_board import forge as forge_module
     from numbergoup.ui_qt.quest_board import page as page_module
     from numbergoup.ui_qt.quest_board import tome as tome_module
-    from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StageDialog, StepDialog
+    from numbergoup.ui_qt.quest_board.dialogs import StageDialog, StepDialog
     from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
     from numbergoup.wording.quest_board import NO_QUESTS
 except ImportError:  # the Qt UI is optional
@@ -167,14 +167,15 @@ class QuestBoardTests(unittest.TestCase):
             original(widget, visible)
 
         step = Step(1, "Advice", 1.0, "Book a mentor", "45 minutes, https://example.org", None)
-        step = replace(step, notes="Bring the plan", gate=True)
+        step = replace(step, notes="Bring the plan")
         with mock.patch.object(QWidget, "setVisible", watched):
             StepRow(step, lambda _row, _done: None, lambda _at, _step: None, self.window.colours)
         self.assertEqual(shown_alone, [])
 
-    def test_making_a_quest_and_its_steps_by_hand(self) -> None:
-        dialog = QuestDialog(self.window)
-        dialog.title_field.setText("Plan the IT side")
+    def test_adding_steps_to_a_quest_by_hand(self) -> None:
+        dialog = craft_module.CraftDialog(self.window)
+        dialog.goal.setText("Plan the IT side")
+        dialog.remove_milestone(dialog.cards[0])  # a goal alone: steps added on its page
         dialog.save()
         self.assertIsNotNone(dialog.made)
         self.window.open_quest(present(dialog.made))
@@ -190,14 +191,10 @@ class QuestBoardTests(unittest.TestCase):
         empty.save()  # no title: refused, and the window stays
         self.assertIn("can't be empty", self.status())
 
-    def test_checkpoints_seal_later_stages_and_stages_get_days_and_tracks(self) -> None:
+    def test_milestones_seal_the_next_and_get_days_and_tracks(self) -> None:
         quest_id = self.import_cart()
-        with choosing(page_module, "Make it a checkpoint"):
-            self.page.step_menu(QPoint(0, 0), self.page.step_rows()[0].step)
-        self.app.processEvents()
         first, later, _ = self.page.step_rows()
-        self.assertTrue(first.gate.isVisibleTo(first))
-        self.assertFalse(later.box.isEnabled(), "sealed until the checkpoint is cleared")
+        self.assertFalse(later.box.isEnabled(), "sealed until Advice is reached")
         change = StepDialog(self.window, self.book.quest_board.quest(quest_id), first.step)
         change.notes_field.setPlainText("Sam said Thursday.")
         change.details_field.setPlainText("Book at https://example.org/mentor.")
@@ -213,7 +210,7 @@ class QuestBoardTests(unittest.TestCase):
         stage.save()
         self.app.processEvents()
         headings = [w.text() for w in self.page.list.rows() if w.objectName() == "stageHeading"]
-        self.assertIn("🔒 Money · 0 / 2 · cart · by 1 Feb 2027", headings)
+        self.assertIn("Money · 0 / 2 · cart · by 1 Feb 2027", headings, "its own track: open")
         self.assertTrue(self.page.track_picker.isVisibleTo(self.page))
         self.page.track_picker.setCurrentText("cart")
         self.assertEqual([r.step.title for r in self.page.step_rows()],
@@ -221,8 +218,9 @@ class QuestBoardTests(unittest.TestCase):
         self.page.track_picker.setCurrentText(page_module.ALL_TRACKS)
         self.page.step_rows()[0].box.click()
         self.app.processEvents()
-        self.assertIn("Chapter complete", self.status())
-        self.assertTrue(self.page.step_rows()[1].box.isEnabled())
+        self.assertIn("Milestone reached: Advice", self.status())
+        headings = [w.text() for w in self.page.list.rows() if w.objectName() == "stageHeading"]
+        self.assertEqual(headings[0], "◆ Advice · 1 / 1")
 
     def test_the_main_quest_leads_the_bounty_board(self) -> None:
         self.addCleanup(unlock(self.book))
@@ -262,22 +260,53 @@ class QuestBoardTests(unittest.TestCase):
         self.assertFalse(self.window.quest_open)
         self.assertEqual(len(self.panel.rows()), 1)
 
-    def test_the_forge_previews_the_plan_and_forges_it(self) -> None:
-        dialog = forge_module.ForgeDialog(self.window)
-        self.assertFalse(dialog.forge_button.isEnabled(), "no goal yet")
-        self.assertIn("goal", dialog.preview.toPlainText())
+    def test_crafting_a_quest_checks_the_draft_and_opens_it(self) -> None:
+        dialog = craft_module.CraftDialog(self.window)
+        self.assertFalse(dialog.save_button.isEnabled(), "no goal yet")
+        self.assertIn("goal", dialog.problem.text())
         dialog.goal.setText("Open a bakery stall")
-        dialog.pace.setCurrentIndex(2)  # more than five hours: a week a stage
-        self.assertTrue(dialog.forge_button.isEnabled())
-        self.assertIn("Shape the idea · by 17 Dec 2026", dialog.preview.toPlainText())
-        dialog.set_by(THURSDAY)  # not after today
-        self.assertFalse(dialog.forge_button.isEnabled())
-        dialog.set_by(None)
-        dialog.forge_button.click()
+        self.assertIn("milestone 1 a name", dialog.problem.text())
+        first = dialog.cards[0]
+        first.name.setText("Plan it")
+        self.assertIn("“Plan it” a step", dialog.problem.text())
+        first.lines[0].field.setText("Find a market")
+        first.entered(first.lines[0])  # Enter: the next line
+        first.lines[1].field.setText("Price the bread")
+        second = dialog.add_milestone()
+        second.name.setText("Open")
+        second.lines[0].field.setText("Bake")
+        self.assertTrue(dialog.save_button.isEnabled())
+        self.assertEqual(dialog.problem.text(), "Open a bakery stall: 3 steps in 2 milestones")
+        second.remove_step(second.lines[0])
+        self.assertFalse(dialog.save_button.isEnabled())
+        dialog.remove_milestone(second)
+        dialog.save()
         self.app.processEvents()
-        self.assertIsNotNone(dialog.made)
-        self.assertIn("Forged the quest “Open a bakery stall”", self.status())
-        self.assertEqual(self.book.quest_board.board()[0].quest.title, "Open a bakery stall")
+        self.assertIn("Crafted the quest “Open a bakery stall” (2 steps)", self.status())
+        state = self.book.quest_board.quest(present(dialog.made))
+        self.assertEqual([s.title for s in state.steps], ["Find a market", "Price the bread"])
+
+    def test_crafting_from_a_page_reshapes_the_quest_asking_before_ticks_go(self) -> None:
+        quest_id = self.import_cart()
+        self.page.step_rows()[0].box.click()  # Advice reached
+        self.app.processEvents()
+        dialog = craft_module.CraftDialog(self.window, self.book.quest_board.quest(quest_id))
+        self.assertEqual([c.name.text() for c in dialog.cards], ["Advice", "Money"])
+        self.assertEqual([line.mark.text() for line in dialog.cards[0].lines], ["✓"])
+        dialog.cards[1].name.setText("Money and credit")
+        dialog.remove_milestone(dialog.cards[0])
+        with mock.patch.object(craft_module.QMessageBox, "question") as question:
+            question.return_value = QMessageBox.StandardButton.No
+            dialog.save()
+            self.assertIsNone(dialog.made, "kept the ticked step")
+            question.return_value = QMessageBox.StandardButton.Yes
+            dialog.save()
+        self.app.processEvents()
+        self.assertIn("Reshaped the quest", self.status())
+        state = self.book.quest_board.quest(quest_id)
+        self.assertEqual(([s.name for s in state.stages], state.xp), (["Money and credit"], 0))
+        self.assertEqual([r.step.title for r in self.page.step_rows()],
+                         ["Order the credit reports", "Write the budget"])  # fmt: skip
 
     def test_exporting_writes_a_quest_file(self) -> None:
         quest_id = self.import_cart()

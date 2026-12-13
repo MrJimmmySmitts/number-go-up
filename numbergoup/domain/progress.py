@@ -123,9 +123,9 @@ class Outcome:
     board_cleared: bool = False
     """Whether it finished every task on Daily tasks for today."""
     quest_milestone: str | None = None
-    """What a ticked quest step finished: ``"quest"``, ``"stage"`` or ``"checkpoint"``."""
+    """What a ticked quest step finished: ``"quest"`` or ``"stage"`` (a milestone reached)."""
     milestone_name: str = ""
-    """The stage (or quest) a quest step finished, named in the celebration."""
+    """The milestone (or quest) a quest step finished, named in the celebration."""
     prize_box: str = ""
     """The game whose prize box finishing a quest earned (its label), if one was."""
 

@@ -3,11 +3,11 @@
 Each quest is a row with a bar of steps done and what's next; clicking it opens
 its page in the panels' place, or, given a
 :class:`~numbergoup.ui_qt.quest_board.checklist.QuestChecklist` (the mini window's),
-its checklist in the list's place. **+ Quest** starts one by hand; **Forge** makes
-one from a goal and five answers; **Tome** adds a ready-made one from the Quest Tome;
+its checklist in the list's place. **Craft** drafts one by hand (a goal, its
+milestones and their steps); **Tome** adds a ready-made one from the Quest Tome;
 **Import** adds one from a quest file (``.quest.md``) or an HTML guide. Narrow,
-Forge, Tome and Import go into a **More** menu, so no button's words are cut. One
-cell small, the panel shows only the first few quests.
+Tome and Import go into a **More** menu, so no button's words are cut. One cell
+small, the panel shows only the first few quests.
 """
 
 from __future__ import annotations
@@ -26,9 +26,8 @@ from PySide6.QtWidgets import (
 )
 
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
-from numbergoup.ui_qt.quest_board.dialogs import QuestDialog
+from numbergoup.ui_qt.quest_board.craft import CraftDialog
 from numbergoup.ui_qt.quest_board.files import import_quest
-from numbergoup.ui_qt.quest_board.forge import ForgeDialog
 from numbergoup.ui_qt.quest_board.quest_row import QuestRow
 from numbergoup.ui_qt.quest_board.tome import TomeDialog
 from numbergoup.ui_qt.style import set_kind
@@ -36,7 +35,7 @@ from numbergoup.ui_qt.transitions import changing
 from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.ui_qt.widgets.tip import card
-from numbergoup.wording.quest_board import FORGE, NO_QUESTS, SUBTITLE, TITLE, TOME, trophies_text
+from numbergoup.wording.quest_board import CRAFT, NO_QUESTS, SUBTITLE, TITLE, TOME, trophies_text
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestBoardHost
@@ -47,7 +46,7 @@ SMALL_QUESTS = 2
 
 
 class QuestBoardPanel(QFrame):
-    """The Quest Board in the Town Square: a row for each quest, with + Quest and Import."""
+    """The Quest Board in the Town Square: a row for each quest, with Craft, Tome and Import."""
 
     def __init__(
         self,
@@ -78,19 +77,18 @@ class QuestBoardPanel(QFrame):
         top.addWidget(self.heading)
         top.addWidget(self.subtitle)
         top.addStretch(1)
-        self.new_button = self._button("+ Quest", self.new_quest, "primary")
-        self.forge_button = self._button("⚒ Forge", self.open_forge, "secondary")
+        self.new_button = self._button("⚒ Craft", self.new_quest, "primary")
         self.tome_button = self._button("📜 Tome", self.open_tome, "secondary")
         self.import_button = self._button("Import", self.import_file, "secondary")
         self.more_button = self._button("More ▾", self._show_more, "secondary")
         self.more_button.setToolTip(card(
-            host.colours, "More ways to start", details=(f"{FORGE}, {TOME} and Import",)
+            host.colours, "More ways to start", details=(f"{TOME} and Import",)
         ))  # fmt: skip
         self.more_button.hide()
         for button, (title, line, flavour) in (
-            (self.new_button, ("New quest", "Start one by hand, step by step", "")),
-            (self.forge_button, (
-                FORGE, "Five questions make a plan for any goal", "Strike while it's hot."
+            (self.new_button, (
+                CRAFT, "Draft a quest: a goal, its milestones and their steps",
+                "Every great quest starts on a scrap of parchment.",
             )),
             (self.tome_button, (TOME, "Add a ready-made quest", "Dog-eared, but wise.")),
             (self.import_button, (
@@ -142,14 +140,13 @@ class QuestBoardPanel(QFrame):
             self.checklist.full.setVisible(not listing)
         self.new_button.setVisible(listing)
         self.more_button.setVisible(listing and self.narrow)
-        for button in (self.forge_button, self.tome_button, self.import_button):
+        for button in (self.tome_button, self.import_button):
             button.setVisible(listing and not self.narrow)
 
     def more_menu(self) -> QMenu:
-        """Return the **More** menu: the Quest Forge, the Quest Tome and Import."""
+        """Return the **More** menu: the Quest Tome and Import."""
         menu = QMenu(self)
         for label, command in (
-            (f"⚒ {FORGE}…", self.open_forge),
             (f"📜 {TOME}…", self.open_tome),
             ("Import…", self.import_file),
         ):
@@ -193,14 +190,8 @@ class QuestBoardPanel(QFrame):
     # ----- going places -----
 
     def new_quest(self) -> None:
-        """Ask for a new quest's title, start it and open it."""
-        dialog = QuestDialog(self.host)
-        if dialog.exec() and dialog.made is not None:
-            self.open_quest(dialog.made)
-
-    def open_forge(self) -> None:
-        """Open the Quest Forge; open the quest forged in it."""
-        dialog = ForgeDialog(self.host)
+        """Open Quest Craft; open the quest crafted in it."""
+        dialog = CraftDialog(self.host)
         if dialog.exec() and dialog.made is not None:
             self.open_quest(dialog.made)
 

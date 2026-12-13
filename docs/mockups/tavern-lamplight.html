@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Number Go Up - Banner theme (mockup)</title>
+<style>
+/* A flat theme: one background colour and one highlight colour. No gradients. */
+:root { --serif: Georgia, "Times New Roman", serif; --sans: "Segoe UI", system-ui, sans-serif; }
+
+[data-bg="midnight"] { --window: #05070D; --surface: #0B101B; --raised: #111827; }
+[data-bg="abyss"]    { --window: #040405; --surface: #0A0A0D; --raised: #111116; }
+[data-bg="violet"]   { --window: #07050D; --surface: #0E0B19; --raised: #151125; }
+[data-bg="sea"]      { --window: #03080A; --surface: #091316; --raised: #0E1B1F; }
+[data-bg="obsidian"] { --window: #070605; --surface: #0F0D0B; --raised: #161311; }
+
+[data-hl="gold"]      { --hl: 233, 185, 73; }
+[data-hl="arcane"]    { --hl: 169, 139, 255; }
+[data-hl="moonlight"] { --hl: 142, 197, 255; }
+[data-hl="emerald"]   { --hl: 79, 209, 161; }
+[data-hl="ember"]     { --hl: 255, 138, 91; }
+
+body {
+  --text: #EEE8DD; --muted: #A9A398; --line: rgba(255, 255, 255, .07);
+  --accent: rgb(var(--hl));
+  margin: 0; background: var(--window); color: var(--text); font: 14px/1.45 var(--sans);
+}
+.window { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+/* Choices */
+.choices { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+.choices span.label { color: var(--muted); font-size: 12px; margin-right: 8px; }
+.choices button {
+  font: 12px var(--sans); color: var(--muted); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer;
+}
+.choices button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+
+/* Title bar */
+header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+.kicker { color: var(--accent); font-size: 11px; letter-spacing: .4em; }
+h1 { font: 36px/1.1 var(--serif); margin: 4px 0 0; }
+.date { color: var(--muted); }
+.coin {
+  display: flex; align-items: center; gap: 8px; font: 22px var(--serif);
+  background: var(--surface); border: 1px solid rgba(var(--hl), .3); border-radius: 999px; padding: 6px 16px;
+}
+.coin i { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px rgba(var(--hl), .6); }
+
+/* Panels: depth from flat tone steps, shadow, a faint halo and a lit top edge */
+.grid { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
+.column { display: grid; gap: 24px; }
+.panel {
+  background: var(--surface); border: 1px solid rgba(var(--hl), .16); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 16px 34px rgba(0, 0, 0, .55), 0 0 30px rgba(var(--hl), .07);
+}
+.banner {
+  display: flex; align-items: center; gap: 8px; padding: 12px 24px;
+  background: color-mix(in srgb, rgb(var(--hl)) 13%, var(--surface));
+  border-bottom: 1px solid rgba(var(--hl), .38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.banner h2 { margin: 0; font: 16px var(--serif); color: var(--accent); text-shadow: 0 0 12px rgba(var(--hl), .45); }
+.banner .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.banner .meta { margin-left: auto; color: var(--muted); font-size: 12px; }
+.body { padding: 16px 24px 24px; }
+
+.btn {
+  font: 600 12px var(--sans); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer;
+  background: var(--accent); color: var(--window); box-shadow: 0 0 16px rgba(var(--hl), .45);
+}
+
+/* Character */
+.who { display: flex; gap: 16px; align-items: center; }
+.badge {
+  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; text-align: center;
+  border: 2px solid var(--accent); color: var(--accent); font: 22px/1 var(--serif);
+  box-shadow: 0 0 0 4px rgba(var(--hl), .08), 0 0 20px rgba(var(--hl), .35);
+}
+.badge small { display: block; font: 11px var(--sans); }
+.name { font: 22px var(--serif); }
+.sub { color: var(--muted); font-size: 12px; }
+.bar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; margin-top: 4px; }
+.bar b { display: block; height: 100%; background: var(--c, var(--accent)); }
+.xp b { box-shadow: 0 0 10px rgba(var(--hl), .7); }
+.row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 16px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px 16px; margin-top: 16px; font-size: 12px; }
+.stats span { color: var(--c); float: right; }
+
+.big { font: 28px var(--serif); color: var(--accent); }
+.step { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
+.box { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--muted); }
+.box.done { background: var(--accent); border-color: var(--accent); }
+
+/* Task cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.card {
+  display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px;
+  background: var(--raised); border-left: 3px solid var(--r);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 4px 12px rgba(0, 0, 0, .45);
+}
+.tile { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--r) 18%, transparent); color: var(--r); font-size: 18px; }
+.card .rarity { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--r); }
+.card .title { font-weight: 600; }
+.card .xp { font-size: 12px; color: var(--muted); }
+.card .xp em { font-style: normal; color: var(--accent); }
+.check { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line);
+  display: grid; place-items: center; color: var(--muted); }
+</style>
+</head>
+<body data-bg="midnight" data-hl="gold">
+<div class="window">
+  <div class="choices">
+    <div><span class="label">Background</span>
+      <button data-bg="midnight" aria-pressed="true">Midnight</button>
+      <button data-bg="abyss" aria-pressed="false">Abyss</button>
+      <button data-bg="violet" aria-pressed="false">Deep violet</button>
+      <button data-bg="sea" aria-pressed="false">Deep sea</button>
+      <button data-bg="obsidian" aria-pressed="false">Obsidian</button>
+    </div>
+    <div><span class="label">Highlight</span>
+      <button data-hl="gold" aria-pressed="true">Gold</button>
+      <button data-hl="arcane" aria-pressed="false">Arcane</button>
+      <button data-hl="moonlight" aria-pressed="false">Moonlight</button>
+      <button data-hl="emerald" aria-pressed="false">Emerald</button>
+      <button data-hl="ember" aria-pressed="false">Ember</button>
+    </div>
+  </div>
+
+  <header>
+    <div>
+      <div class="kicker">NUMBER GO UP</div>
+      <h1>The Town Square</h1>
+      <div class="date">Friday 11 December · 3 done today</div>
+    </div>
+    <div class="coin"><i></i>1,284</div>
+  </header>
+
+  <div class="grid">
+    <div class="column">
+      <section class="panel">
+        <div class="banner"><span class="dot"></span><h2>Your Character</h2></div>
+        <div class="body">
+          <div class="who">
+            <div class="badge"><div><small>LV</small>12</div></div>
+            <div><div class="name">Jim</div><div class="sub">Wandering Steward · 9-day streak</div></div>
+          </div>
+          <div class="row"><span>Experience</span><span>1,740 / 2,000 XP</span></div>
+          <div class="bar xp"><b style="width:87%"></b></div>
+          <div class="stats">
+            <div style="--c:#F87171">Might <span>Lv 6</span><div class="bar"><b style="width:40%"></b></div></div>
+            <div style="--c:#F472B6">Vigour <span>Lv 8</span><div class="bar"><b style="width:65%"></b></div></div>
+            <div style="--c:#60A5FA">Wits <span>Lv 11</span><div class="bar"><b style="width:80%"></b></div></div>
+            <div style="--c:#FB923C">Hearth <span>Lv 9</span><div class="bar"><b style="width:30%"></b></div></div>
+            <div style="--c:#A78BFA">Spirit <span>Lv 5</span><div class="bar"><b style="width:55%"></b></div></div>
+            <div style="--c:#2DD4BF">Kinship <span>Lv 7</span><div class="bar"><b style="width:20%"></b></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="banner"><span class="dot"></span><h2>The Coffers</h2><span class="meta">December</span></div>
+        <div class="body">
+          <div class="row" style="margin-top:0"><span>Left to spend</span><span>of $1,600</span></div>
+          <div class="big">$412</div>
+          <div class="bar"><b style="width:74%"></b></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="banner"><span class="dot"></span><h2>Quest Board</h2><span class="meta">Stage 3 of 12</span></div>
+        <div class="body">
+          <div class="step"><span class="box done"></span>Register the business name</div>
+          <div class="step"><span class="box done"></span>Price the coffee cart</div>
+          <div class="step"><span class="box"></span>Book the council inspection</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="banner"><span class="dot"></span><h2>Daily Tasks</h2><span class="meta">6 to go</span>
+        <button class="btn" style="margin-left:16px">+ New task</button></div>
+      <div class="body">
+        <div class="cards">
+          <div class="card" style="--r:#B8B0A2"><div class="tile">♥</div><div><div class="rarity">Common</div><div class="title">Morning stretch</div><div class="xp"><em>+10 XP</em> · +2 coin · Health</div></div><div class="check">✓</div></div>
+          <div class="card" style="--r:#4ADE80"><div class="tile">⌂</div><div><div class="rarity">Uncommon</div><div class="title">Cook a proper dinner</div><div class="xp"><em>+25 XP</em> · +5 coin · Cooking</div></div><div class="check">✓</div></div>
+          <div class="card" style="--r:#60A5FA"><div class="tile">✎</div><div><div class="rarity">Rare</div><div class="title">Read for 30 minutes</div><div class="xp"><em>+40 XP</em> · +8 coin · Learning</div></div><div class="check">✓</div></div>
+          <div class="card" style="--r:#4ADE80"><div class="tile">☏</div><div><div class="rarity">Uncommon</div><div class="title">Call Mum</div><div class="xp"><em>+25 XP</em> · +5 coin · Social</div></div><div class="check">✓</div></div>
+          <div class="card" style="--r:#C084FC"><div class="tile">✦</div><div><div class="rarity">Epic</div><div class="title">Deep-clean the kitchen</div><div class="xp"><em>+75 XP</em> · +15 coin · Housework</div></div><div class="check">✓</div></div>
+          <div class="card" style="--r:#F59E0B"><div class="tile">★</div><div><div class="rarity">Legendary</div><div class="title">Ship the coffee cart site</div><div class="xp"><em>+150 XP</em> · +30 coin · Work</div></div><div class="check">✓</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+for (const kind of ["bg", "hl"]) {
+  const buttons = document.querySelectorAll(`.choices button[data-${kind}]`);
+  buttons.forEach(b => b.onclick = () => {
+    document.body.dataset[kind] = b.dataset[kind];
+    buttons.forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  });
+}
+</script>
+</body>
+</html>

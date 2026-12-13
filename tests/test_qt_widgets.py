@@ -183,13 +183,13 @@ class RewardTests(WidgetTestCase):
         self.assertEqual(headings, ["BOARD CLEARED", "CRITICAL"])
         self.assertIn(f"Double coin: {coin_text(2)}", lines)
 
-    def test_a_chapter_and_a_finished_quest_are_celebrated(self) -> None:
+    def test_a_milestone_and_a_finished_quest_are_celebrated(self) -> None:
         from numbergoup.ui_qt.rewards import celebration
 
         chapter = outcome(quest_milestone="stage", milestone_name="M0 Groundwork")
         self.assertEqual(
             celebration(chapter, DEFAULT_THEME)[:2],  # type: ignore[index]
-            (["CHAPTER COMPLETE"], ["M0 Groundwork"]),
+            (["MILESTONE REACHED"], ["M0 Groundwork"]),
         )
         quest = outcome(quest_milestone="quest", milestone_name="Launch", prize_box="The Forge")
         found = celebration(quest, DEFAULT_THEME)
@@ -199,7 +199,7 @@ class RewardTests(WidgetTestCase):
             found[1],
             ["Launch: a trophy for the hall", "A prize box for The Forge waits in Side Quests"],
         )
-        self.assertIsNone(celebration(outcome(quest_milestone="checkpoint"), DEFAULT_THEME))
+        self.assertIsNone(celebration(outcome(quest_milestone=None), DEFAULT_THEME))
 
     def test_the_flash_shows_only_at_full_animations(self) -> None:
         from numbergoup.motion import Motion

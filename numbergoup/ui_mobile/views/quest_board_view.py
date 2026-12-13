@@ -1,12 +1,13 @@
 """The Quest Board tab: the quests, and one quest's steps to tick off.
 
-The tab lists each quest as a card (steps done, a bar, what's next) with **New
-quest**, the **Quest Forge** (a plan from five answers) and the **Quest Tome**
-(ready-made quests to add); tapping a card opens it in the tab: what it's for,
-how far along, then each stage's steps with a box to tick. Ticking says what it
-earned (a step in a stage sealed by a checkpoint can't be ticked yet); tapping a
-step's words changes it, its notes, or deletes it, and tapping a stage's heading
-sets its day and track. Web addresses in a step's details open in the browser.
+The tab lists each quest as a card (steps done, a bar, what's next) with **Craft**
+(a quest drafted by hand: a goal, its milestones and their steps) and the **Quest
+Tome** (ready-made quests to add); tapping a card opens it in the tab: what it's
+for, how far along, then each milestone's steps with a box to tick. Ticking says
+what it earned (a step in a milestone sealed by the one before can't be ticked
+yet); tapping a step's words changes it, its notes, or deletes it, and tapping a
+milestone's heading sets its day and track. The pencil reshapes the quest in
+Craft. Web addresses in a step's details open in the browser.
 **All quests** goes back. Quest files and guides are imported on the computer
 and reach the phone by syncing.
 """
@@ -20,11 +21,12 @@ from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState, Stage, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
-from numbergoup.ui_mobile.views.quest_forms import ForgeForm, QuestForm, StageForm, StepForm
+from numbergoup.ui_mobile.views.quest_craft_view import CraftView
+from numbergoup.ui_mobile.views.quest_forms import StageForm, StepForm
 from numbergoup.ui_mobile.views.quest_tome_view import tome_controls
 from numbergoup.ui_mobile.views.steady_rows import SteadyRows
 from numbergoup.wording.quest_board import (
-    CHECKPOINT,
+    CRAFT,
     MAIN_QUEST,
     NO_STEPS,
     linked,
@@ -36,8 +38,8 @@ from numbergoup.wording.quest_board import (
 )
 
 NO_QUESTS_HERE = (
-    "No quests yet. Start one with New quest, or import a quest file on the computer: "
-    "it comes over when you sync."
+    "No quests yet. Craft one, add one from the Quest Tome, or import a quest file on the "
+    "computer: it comes over when you sync."
 )
 ALL_QUESTS = "All quests"
 
@@ -52,9 +54,11 @@ class QuestBoardScreen:
         """The quest shown, or ``None`` for the list."""
         self.tome_open = False
         """Whether the Quest Tome is shown (in place of the list)."""
+        self.craft: CraftView | None = None
+        """Quest Craft, while it's shown (in place of everything else)."""
         self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
         self.rows = SteadyRows(self.list)  # (a tick sends only what changed)
-        self._showing: tuple[int | None, bool] | None = None
+        self._showing: tuple[int | None, bool, bool] | None = None
         self.control = self.list
 
     def refresh(self) -> None:
@@ -65,11 +69,13 @@ class QuestBoardScreen:
                 state = self.host.companion.quest(self.open)
             except UserError:  # deleted, perhaps on the computer
                 self.open = None
-        showing = (self.open, self.tome_open)
+        showing = (self.open, self.tome_open, self.craft is not None)
         if showing != self._showing:  # another quest, or the list: start at the top
             self.list.controls = []
             self._showing = showing
-        if state is not None:
+        if self.craft is not None:
+            self.rows.show(self.craft.controls())
+        elif state is not None:
             self.rows.show(self._quest(state))
         elif self.tome_open:
             self.rows.show(
@@ -83,33 +89,31 @@ class QuestBoardScreen:
         """Open the quest ``quest_id`` in the tab (``None`` for the list)."""
         self.open = quest_id
         self.tome_open = False
+        self.craft = None
+        self.refresh()
+
+    def show_craft(self, state: QuestState | None = None) -> None:
+        """Show Quest Craft in the tab, for a new quest or to reshape ``state``."""
+        self.craft = CraftView(self.host, state, redraw=self.refresh, closed=self.show_quest)
         self.refresh()
 
     def show_tome(self, shown: bool = True) -> None:
         """Show the Quest Tome in the tab (or, with ``False``, the list again)."""
         self.open = None
         self.tome_open = shown
+        self.craft = None
         self.refresh()
 
     # ----- the list -----
 
     def _board(self) -> list[ft.Control]:
-        new = ft.FilledButton(
-            "New quest",
-            icon=ft.Icons.ADD,
-            on_click=lambda _e: QuestForm(self.host, self.refresh, opened=self.show_quest).show(),
-        )
+        craft = ft.FilledButton(f"⚒ {CRAFT}", on_click=lambda _e: self.show_craft(), data="craft")
         tome = ft.OutlinedButton(
             "📜 Quest Tome", on_click=lambda _e: self.show_tome(), data="tome"
         )
-        forge = ft.OutlinedButton(
-            "⚒ Quest Forge",
-            on_click=lambda _e: ForgeForm(self.host, self.refresh, self.show_quest).show(),
-            data="forge",
-        )
         cards = [self._card(state) for state in self.host.companion.quests()]
         empty = [ft.Text(NO_QUESTS_HERE, color=self.host.colours.muted)]
-        return [*(cards or empty), ft.Row([new, forge, tome], wrap=True)]
+        return [*(cards or empty), ft.Row([craft, tome], wrap=True)]
 
     def _card(self, state: QuestState) -> ft.Control:
         colours = self.host.colours
@@ -169,8 +173,9 @@ class QuestBoardScreen:
                 ),
                 ft.IconButton(
                     ft.Icons.EDIT,
-                    tooltip="Change or delete the quest",
-                    on_click=lambda _e: QuestForm(self.host, self.refresh, state).show(),
+                    tooltip="Reshape the quest in Craft, or delete it",
+                    on_click=lambda _e: self.show_craft(state),
+                    data="recraft",
                 ),
             ]
         )
@@ -205,7 +210,7 @@ class QuestBoardScreen:
                 weight=ft.FontWeight.W_700,
             ),
             on_click=lambda _e: StageForm(self.host, state, stage, self.refresh).show(),
-            tooltip="Tap to set the day to reach it by, and its track",
+            tooltip="Tap to set the day to reach the milestone by, and its track",
         )
 
     def _details(self, text: str) -> ft.Control:
@@ -231,15 +236,6 @@ class QuestBoardScreen:
         colours = self.host.colours
         done = step.done is not None
         words: list[ft.Control] = []
-        if step.gate:
-            words.append(
-                ft.Text(
-                    f"⚑ {CHECKPOINT.upper()}",
-                    size=11,
-                    color=roles(colours).accent_text,
-                    weight=ft.FontWeight.W_700,
-                )
-            )
         words.append(
             ft.Text(
                 step.title,

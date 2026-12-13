@@ -59,6 +59,7 @@ class TomeDialog(QDialog):
         box.addWidget(heading)
         box.addWidget(hint)
         rows = QWidget()
+        rows.setObjectName("cardPage")  # see-through, as the window behind it is
         column = QVBoxLayout(rows)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(SPACE_S)
@@ -70,6 +71,7 @@ class TomeDialog(QDialog):
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(rows)
+        scroll.viewport().setAutoFillBackground(False)
         box.addWidget(scroll, 1)
         close = QPushButton("Close")
         close.setToolTip("Close the Tome")

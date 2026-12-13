@@ -1,12 +1,13 @@
-"""A quest's page (Qt): its stages and steps, in the panels' place, to tick off one by one.
+"""A quest's page (Qt): its milestones and steps, in the panels' place, to tick off one by one.
 
 The Quest Board opens it. At the top are the way back, the quest's title, and
 **Main Quest** (its next step then shows on the daily board), **+ Step**,
-**Export**, **Change** and **Delete**; below, what it's for and how
-far along it is, then each stage with its steps. Ticking a step earns XP (with a
-bonus for a checkpoint, for finishing a stage, and more for the whole quest),
-shown rising from it; un-ticking takes it back. A right-click on a stage's
-heading sets its day and track; when stages have tracks, a picker shows one
+**Export**, **Craft** (reshape it in Quest Craft) and **Delete**; below, what it's
+for and how far along it is, then each milestone with its steps. Ticking a step
+earns XP (with a bonus for reaching a milestone, and more for the whole quest),
+shown rising from it; un-ticking takes it back. A milestone's steps are sealed
+until the one before it on its track is reached. A right-click on a milestone's
+heading sets its day and track; when milestones have tracks, a picker shows one
 track at a time. Esc returns to the Town Square.
 """
 
@@ -32,7 +33,6 @@ from PySide6.QtWidgets import (
 from numbergoup.design import SPACE_M, SPACE_XL
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.quest_board import (
-    GATE_BONUS,
     STAGE_BONUS,
     STEP_XP,
     QuestState,
@@ -40,7 +40,8 @@ from numbergoup.domain.quest_board import (
     Step,
     quest_bonus,
 )
-from numbergoup.ui_qt.quest_board.dialogs import QuestDialog, StageDialog, StepDialog
+from numbergoup.ui_qt.quest_board.craft import CraftDialog
+from numbergoup.ui_qt.quest_board.dialogs import StageDialog, StepDialog
 from numbergoup.ui_qt.quest_board.files import export_quest
 from numbergoup.ui_qt.quest_board.step_row import StepRow
 from numbergoup.ui_qt.rewards import reward
@@ -57,6 +58,8 @@ from numbergoup.wording.quest_board import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from numbergoup.ui_qt.host import QuestPageHost
 
 BAR_STEPS = 1000
@@ -64,7 +67,7 @@ ALL_TRACKS = "All tracks"
 
 
 class QuestPage(QWidget):
-    """One quest, full size: its stages and steps, with ways to add, export, change or delete."""
+    """One quest, full size: its milestones and steps, to add to, export, reshape or delete."""
 
     def __init__(self, host: QuestPageHost, parent: QWidget | None = None) -> None:
         """Build the page; :meth:`show_quest` fills it."""
@@ -94,8 +97,15 @@ class QuestPage(QWidget):
         self.add_button.setToolTip("Add a step to the quest")
         self.export_button = self._button("Export", self.export, "secondary")
         self.export_button.setToolTip("Save the quest as a quest file, to keep or share")
-        self.change_button = self._button("Change", self.change, "secondary")
-        self.change_button.setToolTip("Change the quest's title and what it's for")
+        self.change_button = self._button("⚒ Craft", self.change, "secondary")
+        self.change_button.setToolTip(
+            card(
+                host.colours,
+                "Craft",
+                details=("Reshape it: its name, milestones and steps",),
+                hint="What's ticked stays ticked.",
+            )
+        )
         self.delete_button = self._button("Delete", self.delete, "danger")
         self.delete_button.setToolTip("Delete the quest and its steps (it asks first)")
         for button in (self.add_button, self.export_button, self.change_button):
@@ -126,7 +136,7 @@ class QuestPage(QWidget):
             card(
                 host.colours,
                 "Tracks",
-                details=("Show the stages on one track, or all of them",),
+                details=("Show the milestones on one track, or all of them",),
                 flavour="Two roads, one traveller.",
             )
         )
@@ -198,8 +208,7 @@ class QuestPage(QWidget):
             details=(progress_text(state),),
             effects=(
                 f"+{STEP_XP} XP a step",
-                f"+{GATE_BONUS} XP more a checkpoint",
-                f"+{STAGE_BONUS} XP a stage",
+                f"+{STAGE_BONUS} XP a milestone reached",
                 f"+{quest_bonus(state.total)} XP for the whole quest",
             ),
         )
@@ -216,10 +225,10 @@ class QuestPage(QWidget):
         self._draw_steps()
 
     def _draw_steps(self) -> None:
-        """Draw the stages and steps; after a tick, only change the rows that show it.
+        """Draw the milestones and steps; after a tick, only change the rows that show it.
 
         Building a long quest's rows again for each tick was slow, so the rows are
-        kept while the stages, steps and their words are the same (``_shape``).
+        kept while the milestones, steps and their words are the same (``_shape``).
         """
         state = self.state
         if state is None:
@@ -232,7 +241,7 @@ class QuestPage(QWidget):
             tuple(
                 (
                     stage.name,
-                    tuple((s.id, s.title, s.details, s.notes, s.gate) for s in stage.steps),
+                    tuple((s.id, s.title, s.details, s.notes) for s in stage.steps),
                 )
                 for stage in stages
             ),
@@ -274,7 +283,7 @@ class QuestPage(QWidget):
             card(
                 self.host.colours,
                 stage.name or "Steps",
-                kind="A stage",
+                kind="A milestone" if stage.milestone else "Steps in no milestone",
                 details=tuple(details),
                 effects=(f"+{STAGE_BONUS} XP when every step is done",),
                 hint="Right-click to set the day to reach it by, and its track.",
@@ -282,7 +291,7 @@ class QuestPage(QWidget):
         )
 
     def _edit_stage(self, name: str) -> None:
-        """Open the window for the stage ``name``'s day and track, as it is now."""
+        """Open the window for the milestone ``name``'s day and track, as it is now."""
         state = self.state
         stage = next((s for s in state.stages if s.name == name), None) if state else None
         if state is not None and stage is not None:
@@ -299,7 +308,7 @@ class QuestPage(QWidget):
         origin = row.box.mapTo(self, QPoint(row.box.width() + 8, 0))
         outcome = self.host.call(board.tick, row.step.id)
         if outcome is None:
-            row.box.setChecked(False)  # refused (a sealed stage, say): leave it unticked
+            row.box.setChecked(False)  # refused (a sealed milestone, say): leave it unticked
             return
         finishes = outcome.quest_milestone
         colours = self.host.colours
@@ -335,18 +344,15 @@ class QuestPage(QWidget):
         menu = QMenu(self)
         board = self.host.book.quest_board
         stage = next(found for found in state.stages if step in found.steps)
-        gate = "Not a checkpoint" if step.gate else "Make it a checkpoint"
-        for label, command in (
-            ("Change, or keep notes…", lambda: StepDialog(self.host, state, step).exec()),
-            (
-                gate,
-                lambda: self.host.call(
-                    board.change_step, step.id, step.title, step.details, not step.gate
-                ),
-            ),
-            ("Stage's day and track…", lambda: StageDialog(self.host, state, stage).exec()),
-            ("Delete", lambda: self.host.call(board.delete_step, step.id)),
-        ):
+        commands: list[tuple[str, Callable[[], object]]] = [
+            ("Change, or keep notes…", lambda: StepDialog(self.host, state, step).exec())
+        ]
+        if stage.milestone:
+            commands.append(
+                ("Milestone's day and track…", lambda: StageDialog(self.host, state, stage).exec())
+            )
+        commands.append(("Delete", lambda: self.host.call(board.delete_step, step.id)))
+        for label, command in commands:
             action = QAction(label, menu)
             action.triggered.connect(lambda _checked=False, run=command: run())
             menu.addAction(action)
@@ -360,9 +366,9 @@ class QuestPage(QWidget):
             export_quest(self.host, self.state)
 
     def change(self) -> None:
-        """Open the window for changing the quest's title and what it's for."""
+        """Open Quest Craft on the quest, to reshape it."""
         if self.state is not None:
-            QuestDialog(self.host, self.state).exec()
+            CraftDialog(self.host, self.state).exec()
 
     def delete(self) -> None:
         """Delete the quest and its steps once that's confirmed, and go back."""

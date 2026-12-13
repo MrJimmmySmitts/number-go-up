@@ -33,7 +33,7 @@ GUIDE = """<!doctype html><html><head><title>Roadmap</title></head><body>
 class TomeTests(unittest.TestCase):
     def test_every_quest_in_the_tome_reads_and_is_worth_adding(self) -> None:
         quests = tome()
-        self.assertGreaterEqual(len(quests), 6)
+        self.assertGreaterEqual(len(quests), 13, "with the six plans the Quest Forge had")
         self.assertEqual(len({q.key for q in quests}), len(quests), "keys are unique")
         self.assertEqual([q.plan.title for q in quests], sorted(q.plan.title for q in quests))
         for quest in quests:
@@ -44,7 +44,12 @@ class TomeTests(unittest.TestCase):
             self.assertTrue(all(stage.name for stage in plan.stages), quest.key)
             self.assertFalse(any(s.done for st in plan.stages for s in st.steps), quest.key)
         self.assertIsNone(from_tome("no-such-quest"))
-        self.assertEqual(plan_text(quests[0].plan).split()[-1], "stages")
+        self.assertEqual(plan_text(quests[0].plan).split()[-1], "milestones")
+        self.assertFalse(
+            any("checkpoint" in s.title.lower() for q in quests for st in q.plan.stages
+                for s in st.steps),
+            "every milestone is a checkpoint: no step needs to say so",
+        )  # fmt: skip
 
     def test_adding_one_makes_a_quest_of_your_own_each_time(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -79,7 +84,7 @@ class GuideImportTests(unittest.TestCase):
         path.write_text(GUIDE, encoding="utf-8")
         state = self.board.import_file(path)
         self.assertEqual(state.quest.title, "Launch the coffee cart")
-        self.assertTrue(state.steps[0].gate)
+        self.assertEqual(state.steps[0].title, "Book a mentor", "its old checkpoint mark dropped")
         self.assertEqual(state.stages[0].track, "cart")
 
     def test_a_guide_without_a_block_is_read_from_its_headings(self) -> None:

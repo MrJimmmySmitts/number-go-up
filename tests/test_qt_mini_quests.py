@@ -192,14 +192,14 @@ class MiniQuestBoardTests(unittest.TestCase):
         self.open_quest()
         self.assertEqual(cut(self.panel.findChildren(QPushButton)), [], "the checklist's")
 
-    def test_more_offers_forge_tome_and_import(self) -> None:
+    def test_more_offers_the_tome_and_import(self) -> None:
         with mock.patch.object(self.panel, "import_file") as importing:
             menu = self.panel.more_menu()
             self.assertEqual(
                 [a.text() for a in menu.actions()],
-                ["⚒ Quest Forge…", "📜 Quest Tome…", "Import…"],
+                ["📜 Quest Tome…", "Import…"],
             )
-            menu.actions()[2].trigger()
+            menu.actions()[1].trigger()
         importing.assert_called_once()
 
 

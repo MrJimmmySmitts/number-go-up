@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XS
+from numbergoup.domain.quest_board import STEP_XP
 from numbergoup.licensing import Feature
 from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, TaskCard
 from numbergoup.ui_qt.rewards import reward
@@ -37,7 +38,6 @@ from numbergoup.wording.quest_board import (
     milestone_text,
     share_text,
     stage_text,
-    step_xp,
 )
 
 if TYPE_CHECKING:
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 QUEST, CHALLENGES = "quest", "challenges"
 SIDES = {QUEST: "Quest", CHALLENGES: "Challenges"}
 SIDE_TIPS = {
-    QUEST: "The Main Quest's stage you're on, a step at a time",
+    QUEST: "The Main Quest's milestone you're on, a step at a time",
     CHALLENGES: "Today's challenges: a fresh set each day",
 }
 BAR_STEPS = 1000
@@ -70,23 +70,21 @@ class StepRow(QFrame):
         self.done = RingButton(colours, colours.primary)
         self.done.clicked.connect(lambda _checked=False: column.tick(self))
         row.addWidget(self.done, 0, Qt.AlignmentFlag.AlignTop)
-        mark = "⚑ " if step.gate else ""
-        self.title = QLabel(f"{mark}{step.title}")
+        self.title = QLabel(step.title)
         self.title.setWordWrap(True)
         row.addWidget(self.title, 1)
         details = tuple(text for text in (step.details, step.notes) if text)
-        kind = "Checkpoint: it opens the stages after it" if step.gate else "Quest step"
         tip = card(
             colours,
             step.title,
-            kind=kind,
+            kind="Quest step",
             details=details,
-            effects=(f"+{step_xp(step)} XP",),
+            effects=(f"+{STEP_XP} XP",),
             hint="Click the ring when it's done.",
             flavour="The road is long; today asks only for this step.",
         )
         self.setToolTip(tip)
-        self.done.setToolTip(card(colours, "Tick it off", effects=(f"+{step_xp(step)} XP",)))
+        self.done.setToolTip(card(colours, "Tick it off", effects=(f"+{STEP_XP} XP",)))
 
 
 class QuestColumn(QWidget):
@@ -118,7 +116,7 @@ class QuestColumn(QWidget):
         box.setSpacing(SPACE_XS)
         self.quest_title = QPushButton("")
         set_kind(self.quest_title, kind="link")
-        self.quest_title.setToolTip("Open the quest's page: every stage and step")
+        self.quest_title.setToolTip("Open the quest's page: every milestone and step")
         self.quest_title.clicked.connect(lambda _checked=False: self._open_quest())
         box.addWidget(self.quest_title, alignment=Qt.AlignmentFlag.AlignLeft)
         self.bar = QProgressBar()

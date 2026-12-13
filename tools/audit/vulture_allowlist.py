@@ -9,7 +9,6 @@ controls; enum members and dataclass fields are read by name. Regenerate with
 # mypy: ignore-errors
 
 TOP_LEFT  # unused variable (numbergoup/domain/corner.py:15)
-GROUNDWORK  # unused variable (numbergoup/domain/quest_forge.py:49)
 _.handle_starttag  # unused method (numbergoup/domain/quest_guide.py:75)
 _.handle_endtag  # unused method (numbergoup/domain/quest_guide.py:88)
 _.handle_data  # unused method (numbergoup/domain/quest_guide.py:111)

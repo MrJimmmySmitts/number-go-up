@@ -17,6 +17,7 @@ from sealbox.licence import KeyStyle, Licence, LicenceError, make_key, new_signi
 
 from numbergoup import licensing
 from numbergoup.domain.errors import UserError
+from numbergoup.domain.quest_craft import Draft
 from numbergoup.domain.settings import LICENCE_KEY
 from numbergoup.licensing import FULL, STYLE, Feature, check_key, unlocks
 from numbergoup.service.book import Book
@@ -117,7 +118,7 @@ class LicenceServiceTests(unittest.TestCase):
 
     def test_removing_the_key_locks_again_and_deletes_nothing(self) -> None:
         self.book.licence.enter(key())
-        self.book.quest_board.create("Launch the cart")
+        self.book.quest_board.craft(Draft("Launch the cart"))
         self.book.licence.remove()
         self.assertEqual(self.book.licence.locked(), frozenset(Feature))
         titles = [state.quest.title for state in self.book.quest_board.board()]

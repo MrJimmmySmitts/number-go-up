@@ -5,18 +5,18 @@ from __future__ import annotations
 import re
 
 from numbergoup.domain.progress import Outcome
-from numbergoup.domain.quest_board import GATE_BONUS, STEP_XP, QuestState, Stage, Step
+from numbergoup.domain.quest_board import QuestState, Stage
 from numbergoup.domain.quest_file import QuestPlan
 
 TITLE = "Quest Board"
 SUBTITLE = "big jobs, step by step"
 NO_QUESTS = (
-    "No quests yet. Start one with + Quest, or import a quest file (.quest.md), "
-    "such as one made from a guide."
+    "No quests yet. Craft one, add one from the Quest Tome, or import a quest file "
+    "(.quest.md), such as one made from a guide."
 )
 NO_STEPS = "No steps yet: add the first with + Step."
 NEW_STAGE = "Steps"
-"""The stage a quest's first step goes in when none is named."""
+"""The heading of a quest's steps that are in no milestone."""
 
 
 def share_text(state: QuestState) -> str:
@@ -48,27 +48,19 @@ def trophies_text(states: list[QuestState]) -> str:
 
 
 def plan_text(plan: QuestPlan) -> str:
-    """Return a quest file's size, such as ``20 steps in 4 stages``."""
-    stages = sum(1 for stage in plan.stages if stage.steps)
+    """Return a quest file's size, such as ``20 steps in 4 milestones``."""
+    stages = sum(1 for stage in plan.stages if stage.steps and stage.name)
     steps = "1 step" if plan.step_count == 1 else f"{plan.step_count} steps"
-    return f"{steps} in {stages} stage" + ("" if stages == 1 else "s")
-
-
-def plan_outline(plan: QuestPlan) -> str:
-    """Return a plan as plain lines: each stage (and its day), then its steps."""
-    lines = [plan.title, plan_text(plan), ""]
-    for stage in plan.stages:
-        due = stage.setting.due
-        lines.append(f"{stage.name} · by {due.day} {due:%b %Y}" if due else stage.name)
-        lines += [f"  {'⚑' if step.gate else '•'} {step.title}" for step in stage.steps]
-    return "\n".join(lines)
+    if not stages:
+        return steps
+    return f"{steps} in {stages} milestone" + ("" if stages == 1 else "s")
 
 
 def stage_text(stage: Stage) -> str:
-    """Return a stage's heading with its count and settings.
+    """Return a milestone's heading with its count and settings.
 
-    Such as ``M3 Find the trailer · 2 / 8 · cart · by 1 Feb 2027``, and ``🔒`` first
-    while an earlier checkpoint seals it.
+    Such as ``M3 Find the trailer · 2 / 8 · cart · by 1 Feb 2027``, with ``🔒`` first
+    while an earlier milestone seals it, and ``◆`` once it's reached.
     """
     done = sum(step.done is not None for step in stage.steps)
     parts = [f"{stage.name or NEW_STAGE}", f"{done} / {len(stage.steps)}"]
@@ -76,38 +68,41 @@ def stage_text(stage: Stage) -> str:
         parts.append(stage.track)
     if stage.due:
         parts.append(f"by {stage.due.day} {stage.due:%b %Y}")
-    return ("🔒 " if stage.sealed else "") + " · ".join(parts)
+    mark = "🔒 " if stage.sealed else ("◆ " if stage.milestone and stage.finished else "")
+    return mark + " · ".join(parts)
 
 
-FORGE = "Quest Forge"
-FORGE_HINT = (
-    "Five questions, and the Forge makes a plan: stages with days to reach them by, each "
-    "ending in a checkpoint. It's made here, offline; change any of it after."
+CRAFT = "Quest Craft"
+CRAFT_HINT = (
+    "Set the goal, then the milestones on the way to it and the steps to each. Each "
+    "milestone is a checkpoint: the next opens once its steps are done."
+)
+RECRAFT_HINT = (
+    "Rename it, add or remove milestones and steps. What's ticked stays ticked; a "
+    "ticked step you remove takes its XP with it."
 )
 TOME = "Quest Tome"
 TOME_HINT = (
     "Ready-made quests for big jobs many people share. Add one to make it yours: change, add "
     "or delete any step."
 )
-CHECKPOINT = "Checkpoint"
+MILESTONE = "Milestone"
 MAIN_QUEST = "Main Quest"
-SEALED_HINT = "Sealed until the checkpoint before it is cleared."
+SEALED_HINT = "Sealed until the milestone before it is reached."
 
 
 def milestone_text(outcome: Outcome) -> str:
-    """Return what's said when a ticked step clears a checkpoint or finishes a stage or quest.
+    """Return what's said when a ticked step reaches a milestone or finishes the quest.
 
-    Such as ``Chapter complete: M0 Groundwork. Its bonus XP is yours.``; empty when
+    Such as ``Milestone reached: M0 Groundwork. Its bonus XP is yours.``; empty when
     it finished nothing.
     """
     name = outcome.milestone_name
-    if outcome.quest_milestone == "checkpoint":
-        return "Checkpoint cleared: the next stage is open."
     if outcome.quest_milestone == "stage":
         return (
-            f"Chapter complete: {name}. Its bonus XP is yours."
+            f"Milestone reached: {name}. Its bonus XP is yours, and the next is open."
             if name
-            else ("Chapter complete: its bonus XP is yours.")
+            else "Every step done: its bonus XP is yours."
         )
     if outcome.quest_milestone == "quest":
         box = f", and a prize box for {outcome.prize_box}" if outcome.prize_box else ""
@@ -120,11 +115,6 @@ def told(title: str, outcome: Outcome) -> str:
     said = f"{title}: +{outcome.xp} XP"
     milestone = milestone_text(outcome)
     return f"{said}. {milestone}" if milestone else said
-
-
-def step_xp(step: Step) -> int:
-    """Return the XP ticking ``step`` off earns by itself (more for a checkpoint)."""
-    return STEP_XP + (GATE_BONUS if step.gate else 0)
 
 
 _LINK = re.compile(r"https?://[^\s<>\"']+")

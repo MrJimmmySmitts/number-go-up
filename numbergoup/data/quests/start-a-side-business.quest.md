@@ -9,7 +9,7 @@ From an idea to your first paying customer, without quitting the day job.
   Ask about the problem, not your idea. Note their words.
 - [ ] Look at three businesses already doing it
   What they charge, what their reviews complain about.
-- [ ] Checkpoint: Decide go, change or drop
+- [ ] Decide go, change or drop
   Five conversations in: is there a real need?
 
 ## Make it legal
@@ -24,7 +24,7 @@ From an idea to your first paying customer, without quitting the day job.
 - [ ] Make the smallest version you can deliver well
 - [ ] Set up a way to take payment
 - [ ] Make one page that explains it
-- [ ] Checkpoint: Ask three people to buy
+- [ ] Ask three people to buy
 
 ## First customers
 - [ ] Deliver to your first customer

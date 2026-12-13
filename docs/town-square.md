@@ -129,6 +129,20 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    `task quest:from-html` (`tools/quest_from_html.py`): a guide's own
    `<script type="text/x-quest+markdown">` block, or else its headings and lists; the
    `guide-quest` Claude skill gives every guide it writes such a block and its quest file.
+4b. **Quest Craft and milestones (built, 2026-12-13).** The Quest Forge (a goal and five
+   answers picking one of six templates) was clunky and left nothing to shape until the
+   quest existed, so it's gone: its six plans are general quests in the Quest Tome, and
+   **Quest Craft** drafts a quest by hand instead: an overall goal, then milestones and
+   their steps, added and removed freely (`domain/quest_craft`). It reshapes a quest
+   already on the board too: steps keep their ids, so what's ticked, their details and
+   notes stay with them, and removing a ticked step asks first (`QuestStore.reshape`, one
+   transaction). Stages are called **milestones** on every screen, and every milestone is
+   a checkpoint: reached once all its steps are done, sealing the later milestones on its
+   own track until then (a track is a road of its own, so two run side by side). The
+   separate checkpoint steps went: a step's `gate` column is no longer read or set (it
+   stays in the schema and in sync, for older devices), quest files' `Checkpoint:` and
+   `!` marks are read as plain steps, and checkpoints' extra 25 XP went with them. No
+   schema, sealed format or sync message changed.
 5. **The games**, one at a time, each also a product of its own (decided 2026-12-08): a
    standalone game in its own public repository, with its own progression, for the
    desktop and Android, which this app imports and supplies with the character's level,
@@ -284,7 +298,7 @@ The task panel and Add tasks were two panels, and the board's switch hid two of 
 views at any time. They are one panel now, the **Bounty Board**, in three columns:
 
 1. **The Main Quest or the challenges.** With a Main Quest (and the full version), its
-   title, progress, the stage it's on and that stage's steps, ticked off where they are;
+   title, progress, the milestone it's on and that milestone's steps, ticked off where they are;
    a small switch peeks at the challenges. With none, today's challenges.
 2. **Dailies / Weeklies**, a switch over one scrolling list (no pages), with a quick-add
    box on top. The choice is the setting `bounty.list`.

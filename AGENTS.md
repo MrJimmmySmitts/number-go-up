@@ -211,6 +211,14 @@ The rules:
    push the tag only when asked. The workflow makes a draft release to check and
    publish.
 
+## Guides
+
+When asked for a guide of any kind (a how-to, roadmap, plan, checklist, or a game or
+build guide, even one unrelated to this app), ask first whether it should be made as an
+HTML page with a Quest Board quest file (the `guide-quest` skill: the steps embedded as
+a quest block, and a matching `.quest.md` beside it, ready to import). Only answer in
+chat if the user says no.
+
 ## The audit
 
 `task audit` runs every check in `tools/audit/run.py` and writes `.audit/report.md`
