@@ -1,4 +1,4 @@
-"""Tests for the arcade's best scores, kept in the ledger (the core is arcadekit's; see libs)."""
+"""Tests for the arcade's records (best scores, top 10s), kept in the ledger."""
 
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+
+from recordkit.ranking import Ranking
 
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
@@ -64,6 +66,19 @@ class ScoreTests(unittest.TestCase):
         self.assertTrue(Cabinet.MINES.timed)
         self.assertFalse(Cabinet.SNAKE.timed)
         self.assertEqual(scores.played[0].seconds, 12.0)
+        easy = scores.board(Cabinet.MINES, "easy", Ranking.FASTEST)
+        self.assertEqual([e.seconds for e in easy.entries], [33.0, 40.0], "wins, fastest first")
+        self.assertEqual(easy.best.at if easy.best else None, START + timedelta(hours=9))
+        snake = scores.board(Cabinet.SNAKE, "", Ranking.HIGHEST)
+        self.assertEqual([e.score for e in snake.entries], [40, 25], "any game, best first")
+
+    def test_a_board_keeps_the_top_ten(self) -> None:
+        games = [
+            Entry(GAME, PLAYED, START + timedelta(minutes=n), {"cabinet": "snake", "score": n})
+            for n in range(1, 16)
+        ]
+        board = build(games).board(Cabinet.SNAKE, "", Ranking.HIGHEST)
+        self.assertEqual([e.score for e in board.entries], list(range(15, 5, -1)))
 
 
 class ArcadeServiceTests(unittest.TestCase):

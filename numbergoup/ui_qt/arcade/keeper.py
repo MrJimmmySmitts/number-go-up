@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from arcadeshell.records import Records
+from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.service.arcade import variant_setting
@@ -60,13 +60,12 @@ class BookKeeper:
         """Remember ``variant`` for the game."""
         self.host.call(self.host.book.set_setting, variant_setting(cabinet_of(spec)), variant)
 
-    def records(self, spec: GameSpec[Any], variant: str) -> Records:
-        """Return the game's best score and fastest win at ``variant`` (none, if unreadable)."""
+    def records(self, spec: GameSpec[Any], variant: str) -> Board:
+        """Return the game's top 10 at ``variant``, from every synced game (none: unreadable)."""
         scores = self.host.call(self.host.book.arcade.scores)
         if scores is None:
-            return Records()
-        cabinet = cabinet_of(spec)
-        return Records(scores.best(cabinet, variant), scores.fastest(cabinet, variant))
+            return Board(spec.ranking)
+        return scores.board(cabinet_of(spec), variant, spec.ranking)
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished game; return what to say about it (a new record, say)."""

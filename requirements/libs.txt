@@ -1,24 +1,25 @@
 # The libraries from alloworld-kits (github.com/MrJimmmySmitts/alloworld-kits), pinned by
 # tag (the same as pyproject.toml's dependencies). To change a library and the app together,
 # `task setup:kits` installs them editable from a copy beside this repository instead.
-# arcadekit, sketchkit and arcadeshell stay on the games' tag (pip refuses two pins of one
+# arcadekit, sketchkit, arcadeshell and recordkit stay on the games' tag (pip refuses two pins of one
 # library); sealbox, which only the app uses, is from the release that added Remember me's
 # key store (sealbox.device).
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=arcadekit
-sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=sketchkit
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.0#subdirectory=arcadekit
+sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.0#subdirectory=sketchkit
 sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.8.0#subdirectory=sealbox
-arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=arcadeshell
+arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.0#subdirectory=arcadeshell
+recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.0#subdirectory=recordkit
 # The games of their own, pinned by release tag:
 # The Forge (github.com/MrJimmmySmitts/the-forge), Brick Breaker; the Greenhouse
 # (github.com/MrJimmmySmitts/greenhouse); and Magical Locks
-# (github.com/MrJimmmySmitts/magical-locks), Minesweeper. Each brings savekit, from the
-# same kits tag.
-theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.2.5
-greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.5
-magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.4.0
+# (github.com/MrJimmmySmitts/magical-locks), Minesweeper. Each brings savekit (and the
+# winnable or scored games recordkit), from the same kits tag.
+theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.0
+greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.6
+magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.5.0
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
-expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.2.5
+expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.0
 # Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball.
-dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.2.5
+dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.3.0
 # Arcane Supplies (github.com/MrJimmmySmitts/arcane-supplies), the Storefront.
-arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.2.5
+arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.3.0

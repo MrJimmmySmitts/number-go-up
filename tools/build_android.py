@@ -33,7 +33,7 @@ LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
 # they're installed), each beside the core, less any Qt and the games' desktop apps. (Their
 # phone screens come: the Greenhouse's is the app's.)
 LIBRARIES = (
-    "arcadekit", "sketchkit", "sealbox", "savekit", "arcadeshell", "theforge", "greenhouse",
+    "arcadekit", "sketchkit", "sealbox", "savekit", "recordkit", "arcadeshell", "theforge", "greenhouse",
     "magicallocks", "expeditions", "dungeondelve", "arcanesupplies",
 )  # fmt: skip
 LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt", "desktop")

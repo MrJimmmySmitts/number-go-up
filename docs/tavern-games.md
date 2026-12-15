@@ -162,7 +162,9 @@ Each game is now a repository of its own, and its design is there: what it is no
     game, best times) are worked out from those, so they sync.
   - `cabinets.Cabinet` names the six games, each with its stat.
 - **Storage:** the `ledger` table (schema 9), synced like logs. Nothing is updated in place.
-- **Service:** `book.arcade` notes finished games and reads best scores; `book.taproom`
+- **Service:** `book.arcade` notes finished games and reads best scores (and each
+  variant's top 10, a `recordkit` board, for the records that pop up after a win or a
+  place); `book.taproom`
   handles coin, takings and upgrades.
 - **Qt** (`ui_qt/arcade/`): a `GameView` runs a game in real time (about 60 frames a
   second), maps keys onto the game's controls (arrows or WASD, Enter, X), sends clicks in

@@ -363,7 +363,10 @@ real tasks do.
   **Classic** is the old single day, with the Storefront's old best. It's a game of its
   own too, in [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies).
   Clicking a card (or Enter on it) opens the game in place of the panels: Space pauses (so does switching away), Enter
-  starts again once it's over, and Esc goes back. Best scores and times are kept and sync.
+  starts again once it's over, and Esc goes back. Best scores and times are kept and sync:
+  each game keeps a top 10 at each variant (fastest wins, or highest scores), and a game that
+  wins or places pops it up, the new game marked and any other variant's a pick away
+  (`recordkit`, from alloworld-kits).
 - **Legacy: the Taproom.** The Taproom's takings, upgrades and tiers are gone. What they
   earned and cost in older versions still counts in your coin.
 
@@ -519,7 +522,7 @@ another module's private names.
 | 1 | `palette` | The themes (five backgrounds by five highlights, as sketchkit's `Palette`), rarity and stat colours, shared by the UI and tools |
 | 1 | `emblems` | The stats' emblems, drawn with any sketchkit `Sketch`, so the desktop's cards and the phone's rows show the same pictures |
 | 1 | `square/` | The Town Square's layout (no toolkit): `layout` (the grid, sizes, kinds of panel, named placements, the default), `arrange` (moving, resizing, taking a panel away and putting it back), `stored` (saving it, with the panels seen so one taken away stays away, and reading older formats) |
-| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin` (with criticals, worked out from the task and the day), `taproom` (the coin an older version's Taproom left in the ledger), `cabinets` (the six games), `arcade/` (`scores`: finished games, best scores; `variants`: the classic's key; `player`: what a player brings to a game, their level, what's worn and the variants won), `prizes/` (`catalogue`: the cosmetics, odds and shards; `collection`: boxes, cosmetics, shards and what's worn, worked out from the ledger); the games are built on the `arcadekit` library, Snake is Expeditions' own game (`expeditions`), Pinball is Dungeon Delve's (`dungeondelve`), the Storefront is Arcane Supplies' (`arcanesupplies`), The Forge (once Brick Breaker) is its own game (`theforge`), the Greenhouse is its own (`greenhouse`), and so is Magical Locks (`magicallocks`, once Minesweeper) |
+| 1 | `games/` | The games' rules (no toolkit): `ledger` (entries), `coin` (with criticals, worked out from the task and the day), `taproom` (the coin an older version's Taproom left in the ledger), `cabinets` (the six games), `arcade/` (`scores`: finished games, best scores, each variant's top 10 (a `recordkit` board); `variants`: the classic's key; `player`: what a player brings to a game, their level, what's worn and the variants won), `prizes/` (`catalogue`: the cosmetics, odds and shards; `collection`: boxes, cosmetics, shards and what's worn, worked out from the ledger); the games are built on the `arcadekit` library, Snake is Expeditions' own game (`expeditions`), Pinball is Dungeon Delve's (`dungeondelve`), the Storefront is Arcane Supplies' (`arcanesupplies`), The Forge (once Brick Breaker) is its own game (`theforge`), the Greenhouse is its own (`greenhouse`), and so is Magical Locks (`magicallocks`, once Minesweeper) |
 | 1 | `sealing` | The app's sealed format (magic bytes, recovery-key label) for the `sealbox` library, which does the encryption |
 | 1 | `licensing` | The full version: its licence keys' style (sealbox's `licence`), the `Feature`s it unlocks, checking a key against `data/licence-public.key`, blocked serials |
 | 1 | `motion` | The Animations levels (Full, Reduced, Off) and the motion tokens: how long an animation runs at each level, and whether it may move |

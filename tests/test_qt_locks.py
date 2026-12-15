@@ -173,6 +173,10 @@ class LocksPageTests(unittest.TestCase):
         self.assertAlmostEqual(fastest or 0, 0.5, msg="Standard's own")
         self.assertIsNone(self.book.arcade.fastest(Cabinet.MINES, "beginner"))
         self.assertEqual(self.page.bar.score.text(), "0", "every trap sealed")
+        records = self.page.standings
+        assert records is not None
+        self.assertTrue(records.isVisible(), "a win pops up the records")
+        self.assertEqual(records.heading.text(), "Won! New record!")
 
     @mock.patch.object(levels, "ALL_OPEN", False)
     def test_a_size_not_yet_open_is_closed_and_one_won_before_stays_open(self) -> None:

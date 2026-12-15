@@ -3,9 +3,9 @@
 Each finished game adds a ``played`` entry to the ledger's ``arcade`` game,
 with the ``cabinet`` it was played on, its ``score``, its ``variant`` (such as
 a Minesweeper difficulty; empty if the game has none), how many ``seconds`` it
-lasted and whether it was ``won``. Records (the highest score, or the fastest
-win) are worked out from those, never stored, so two synced devices agree on
-them.
+lasted and whether it was ``won``. Records (a top 10 at each variant: the
+highest scores, or the fastest wins) are worked out from those, never stored,
+so two synced devices agree on them.
 """
 
 from __future__ import annotations
@@ -14,6 +14,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
+
+from recordkit.board import Board
+from recordkit.entry import Entry as Record  # (Entry here is the ledger's)
+from recordkit.ranking import Ranking
 
 from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.cabinets import Cabinet
@@ -100,6 +104,11 @@ class Scores:
     def fastest(self, cabinet: Cabinet, variant: str | None = None) -> float | None:
         """Return the fastest win on ``cabinet`` (at ``variant``, if given), or ``None``."""
         return min((p.seconds for p in self.of(cabinet, variant) if p.won), default=None)
+
+    def board(self, cabinet: Cabinet, variant: str, ranking: Ranking) -> Board:
+        """Return the top 10 games on ``cabinet`` at ``variant``, ranked by ``ranking``."""
+        games = self.of(cabinet, variant)
+        return Board.of((Record(p.score, p.seconds, won=p.won, at=p.at) for p in games), ranking)
 
     def won_variants(self, cabinet: Cabinet) -> frozenset[str]:
         """Return the variants of ``cabinet`` that have been won at least once."""

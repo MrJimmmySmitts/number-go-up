@@ -3,7 +3,8 @@
 The screen itself (the figures, the play area, its touches and controls, Pause,
 New game and help) is arcadeshell's :class:`~arcadeshell.flet.screen.GameScreen`.
 A :class:`PhoneKeeper` is the app as that screen sees it: the variant last
-picked for each game, the records to beat (from every device that's synced),
+picked for each game, the records (a top 10 at each variant, from every
+device that's synced),
 the finished games and the prize boxes they earn, all noted on the phone's copy
 of the profile, which then syncs like everything else. A game with prizes gets
 a Prizes button beside its name, showing how many boxes wait.
@@ -16,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import flet as ft
 from arcadeshell.flet.screen import GameScreen
-from arcadeshell.records import Records
+from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.prizes.catalogue import has_prizes
@@ -82,13 +83,12 @@ class PhoneKeeper:
         cabinet = cabinet_of(spec)
         self.host.attempt(lambda: self.host.companion.set_variant(cabinet, variant))
 
-    def records(self, spec: GameSpec[Any], variant: str) -> Records:
-        """Return the game's best score and fastest win at ``variant`` (none, if unreadable)."""
+    def records(self, spec: GameSpec[Any], variant: str) -> Board:
+        """Return the game's top 10 at ``variant``, from every synced game (none: unreadable)."""
         found = self._found(self.host.companion.scores)
         if not found:
-            return Records()
-        cabinet = cabinet_of(spec)
-        return Records(found[0].best(cabinet, variant), found[0].fastest(cabinet, variant))
+            return Board(spec.ranking)
+        return found[0].board(cabinet_of(spec), variant, spec.ranking)
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished game; return what to say about it (a new record, say)."""
