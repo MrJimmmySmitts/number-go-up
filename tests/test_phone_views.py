@@ -18,6 +18,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from checks import present
+from remember_fakes import MemoryKeys
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -267,6 +268,35 @@ class PhoneAppTests(PhoneTestCase):
         self.page.navigation_bar = None
         self.app = app.PhoneApp(self.page, self.companion)
         self.shown = lambda: texts(self.app._body.content)
+
+    def test_a_remembered_profile_opens_at_start_until_locked(self) -> None:
+        keys = MemoryKeys()
+        profile_id = self.make_profile()
+        self.companion.use_device_keys(keys)
+        self.companion.unlock(profile_id, PASSWORD, remember=True)
+        self.companion.lock()
+        self.app.in_background = lambda work, done, failed=None: done(work())  # type: ignore[method-assign]
+        self.app.start()
+        self.assertEqual(present(self.companion.profile).id, profile_id)
+        self.assertIsNotNone(self.page.appbar)
+        self.app.lock()
+        self.assertIsNone(self.companion.profile)
+        self.assertEqual(keys.kept, {})
+        self.assertIn("Locked. Remember me is off on this phone.", self.shown())
+        self.app.start()
+        self.assertIsNone(self.companion.profile, "the password is asked again")
+
+    def test_a_bad_remembered_key_falls_back_to_the_login(self) -> None:
+        keys = MemoryKeys()
+        profile_id = self.make_profile()
+        self.companion.use_device_keys(keys)
+        self.companion.unlock(profile_id, PASSWORD, remember=True)
+        self.companion.lock()
+        keys.kept[profile_id] = b"too short"
+        self.app.in_background = lambda work, done, failed=None: done(work())  # type: ignore[method-assign]
+        self.app.start()
+        self.assertIsNone(self.companion.profile)
+        self.assertTrue(any("Remember me was turned off" in t for t in self.shown()))
 
     def test_starts_at_login_then_main_then_locks(self) -> None:
         from numbergoup.ui_mobile.views.quest_board_view import NO_QUESTS_HERE

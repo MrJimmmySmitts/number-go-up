@@ -66,6 +66,7 @@ class Companion(Linking, Everyday, Games, Diary, Purse, QuestLog, Licensing, Loo
         (tests use localhost).
         """
         self.store = ProfileStore(folder, cost=cost)
+        self.use_device_keys(None)  # until the app gives it the phone's Keystore
         self.name = name
         self._clock = clock
         self._now = now

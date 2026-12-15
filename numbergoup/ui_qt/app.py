@@ -79,6 +79,8 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
 
     closed = Signal()
     """Emitted after the window closes (and its database is closed)."""
+    lock_requested = Signal()
+    """Emitted when Lock profile is chosen: the session closes the window and shows the login."""
 
     def __init__(
         self, book: Book, link: Callable[[MainWindow], PhoneLink | None] | None = None
@@ -203,6 +205,11 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
     def open_licence(self) -> None:
         """Show the Full version window (a licence key is pasted there)."""
         LicenceDialog(self).exec()
+
+    def lock_profile(self) -> None:
+        """Save what's typed, then ask the session to lock the profile (``lock_requested``)."""
+        self.save_pending()
+        self.lock_requested.emit()
 
     # ----- the theme -----
 

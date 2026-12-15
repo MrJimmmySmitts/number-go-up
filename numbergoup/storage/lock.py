@@ -20,18 +20,22 @@ else:
     import fcntl
 
 
+class ProfileInUseError(UserError):
+    """The profile is already open, in another window or another run of the app."""
+
+
 class ProfileLock:
     """An OS file lock showing a profile is open; released when the process ends, too."""
 
     def __init__(self, path: Path) -> None:
-        """Take the lock at ``path``, or raise :class:`UserError` if it's held."""
+        """Take the lock at ``path``, or raise :class:`ProfileInUseError` if it's held."""
         self._handle: IO[bytes] | None = path.open("a+b")
         try:
             self._lock(self._handle)
         except OSError as error:
             self._handle.close()
             self._handle = None
-            raise UserError("This profile is already open in another window.") from error
+            raise ProfileInUseError("This profile is already open in another window.") from error
 
     @staticmethod
     def _lock(handle: IO[bytes]) -> None:

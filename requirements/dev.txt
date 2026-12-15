@@ -2,6 +2,7 @@
 -r app.txt
 flet==1.1.4
 flet-audio==1.1.4
+flet-secure-storage==1.1.4  # the phone keeps Remember me's key in the Android Keystore
 pytest==9.0.3
 pytest-xdist==3.8.0  # the tests in parallel, one process a core (task test)
 coverage==7.18.0

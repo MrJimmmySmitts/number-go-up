@@ -170,7 +170,9 @@ later, on the same Wi-Fi:
   + Step, a tap to change or delete a step, and the pencil to reshape or delete the quest
   in Quest Craft; `quest_forms`, `quest_craft_view`, `quest_tome_view`), `forms` (the pop-up forms they share, and the date
   picker), `quests_view` (Side Quests: the games as cards, each with its record and Play),
-  `records_view`, and `app` (the shell: the coin, Sync and Lock in the top bar, the Town
+  `records_view`, and `app` (the shell: the coin, Sync and Lock in the top bar (Lock also
+  turns Remember me off: the login's box keeps the profile's key in the Android Keystore,
+  `ui_mobile/device_keys`, so it opens by itself next time), the Town
   Square, Calendar, Coffers, Quest Board, Side Quests and Records along the bottom, one word each:
   Square, Calendar, Coffers, Quests, Games, Records, with the full name as the tooltip). `hold` is the
   press-and-hold row; its ring fills over the same time as on the desktop. Screens take a

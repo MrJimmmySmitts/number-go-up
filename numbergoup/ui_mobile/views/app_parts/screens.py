@@ -20,6 +20,7 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.licensing import Feature
 from numbergoup.motion import MEDIUM_MS, SHORT_MS, duration, moves
 from numbergoup.pictures import COIN
+from numbergoup.remember import RememberedError
 from numbergoup.shelf import built, phone_spec_for
 from numbergoup.ui_mobile.views.app_parts.core import AppCore
 from numbergoup.ui_mobile.views.budget_view import TITLE as BUDGET
@@ -97,11 +98,36 @@ class Screens(AppCore):
             """Show About (the app itself)."""
 
     def start(self) -> None:
-        """Show the first screen: the open profile, else the login (or welcome) screen."""
+        """Show the first screen: the open profile, else the login (or welcome) screen.
+
+        A profile remembered on this phone opens by itself (in the background, while
+        the login says so); if it can't, the login says why.
+        """
         if self._companion.profile is not None:
             self.show_main()
-        else:
+            return
+        remembered = self._companion.remember.profile()
+        if remembered is None:
             self.show_login()
+            return
+        self.show_login(f"Opening {remembered.name}…", remembered.id)
+
+        def opened(result: object) -> None:
+            if result is True:
+                self.show_main()
+            elif isinstance(result, RememberedError):
+                self.show_login(str(result), result.profile.id)
+            else:
+                self.show_login(profile_id=remembered.id)
+
+        self.in_background(self._open_remembered, opened)
+
+    def _open_remembered(self) -> bool | RememberedError:
+        """Open the remembered profile, giving back the problem rather than raising it."""
+        try:
+            return self._companion.open_remembered()
+        except RememberedError as error:
+            return error
 
     def _show(self, control: ft.Control) -> None:
         if self._game is not None:  # (leaving a game stops its clock)

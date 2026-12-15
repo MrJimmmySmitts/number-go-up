@@ -50,6 +50,7 @@ LAYERS = {
     "storage": 2,
     "sync": 3,
     "profiles": 4,
+    "remember": 5,
     "service": 4,
     "sound": 4,
     "music": 5,

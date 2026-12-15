@@ -272,6 +272,9 @@ class SettingsHost(HasBook, Coloured, Feedback, Sounded, FullVersion, Protocol):
     def open_link(self) -> None:
         """Show the "Link a phone" window."""
 
+    def lock_profile(self) -> None:
+        """Close the profile and show the login, forgetting Remember me on this computer."""
+
 
 class TitleHost(SettingsHost, Protocol):
     """What the Town Square's title bar uses."""

@@ -4,3 +4,4 @@
 cryptography>=42
 flet[all]==1.1.4
 flet-audio==1.1.4
+flet-secure-storage==1.1.4

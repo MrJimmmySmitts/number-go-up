@@ -5,6 +5,12 @@ profiles, and runs work on the open one. The screens and a sync run on
 different threads, so every use of the open profile holds the lock
 (:meth:`OpenProfile._with_book`); a change also asks for a sync
 (:meth:`OpenProfile._change`).
+
+Remember me (:mod:`numbergoup.remember`) opens the profile kept on this phone
+without its password; the phone app gives it the Keystore
+(:meth:`OpenProfile.use_device_keys`). The key store waits for the screen's
+loop, so :meth:`OpenProfile.open_remembered`, :meth:`OpenProfile.unlock` and
+:meth:`OpenProfile.forget_remembered`'s key removal run in the background.
 """
 
 from __future__ import annotations
@@ -12,12 +18,16 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from datetime import date, datetime
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 from numbergoup.domain.errors import UserError
 from numbergoup.profiles import Profile, ProfileStore
+from numbergoup.remember import RememberMe
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
+
+if TYPE_CHECKING:
+    from sealbox.device import DeviceKeys
 
 T = TypeVar("T")
 COMPUTER_SETTING = "sync.computer"  # the last address a sync worked with (stays on this device)
@@ -27,6 +37,7 @@ class OpenProfile:
     """The companion's profiles and the open one: what its other parts build on."""
 
     store: ProfileStore
+    remember: RememberMe  # the profile remembered on this phone (none can be, until keys)
     changed: Callable[[], None]  # after each change to the profile
     _clock: Callable[[], date]
     _now: Callable[[], datetime]
@@ -45,9 +56,31 @@ class OpenProfile:
         """Return the open profile, if any."""
         return self._profile
 
-    def unlock(self, profile_id: str, password: str) -> None:
-        """Open a profile with its password (closing any other)."""
-        database = self.store.unlock(profile_id, password)
+    def use_device_keys(self, keys: DeviceKeys | None) -> None:
+        """Keep Remember me's key in ``keys`` (the phone's Keystore; ``None``: nowhere)."""
+        self.remember = RememberMe(self.store, keys)
+
+    def unlock(self, profile_id: str, password: str, *, remember: bool = False) -> None:
+        """Open a profile with its password (closing any other); remember it if asked."""
+        self._opened(profile_id, self.remember.unlock(profile_id, password, remember=remember))
+
+    def open_remembered(self) -> bool:
+        """Open the profile remembered on this phone; ``False`` if there isn't one.
+
+        Raises:
+            RememberedError: It couldn't be opened (see :meth:`RememberMe.open`).
+        """
+        database = self.remember.open()
+        if database is None or database.profile_id is None:
+            return False
+        self._opened(database.profile_id, database)
+        return True
+
+    def forget_remembered(self) -> Callable[[], None]:
+        """Turn Remember me off on this phone; return the key's removal, for the background."""
+        return self.remember.forget_later()
+
+    def _opened(self, profile_id: str, database: Database) -> None:
         with self._lock:
             book = self._open(profile_id, database)
             paired_at = self._paired_at.pop(profile_id, None)

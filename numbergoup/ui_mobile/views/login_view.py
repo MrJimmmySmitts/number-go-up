@@ -1,4 +1,8 @@
-"""The first screen: pick a profile and unlock it, make one, or link to a computer."""
+"""The first screen: pick a profile and unlock it, make one, or link to a computer.
+
+Remember me, ticked as it unlocks, opens the profile without its password next
+time (see :mod:`numbergoup.remember`); it's shown only where the phone can keep a key.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,11 @@ from numbergoup.design import BODY_LARGE, DISPLAY, TITLE_MEDIUM
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.profiles import Profile
 from numbergoup.ui_mobile.views.host import ScreenHost
+
+REMEMBER_TIP = (
+    "Opens this profile without its password next time, on this phone only. Its key is kept"
+    " in the phone's Keystore, never your password. Lock turns it off."
+)
 
 
 def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> ft.Control:
@@ -53,14 +62,26 @@ def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> f
 
     first = next((p for p in profiles if p.id == profile_id), profiles[0])
     chosen: dict[str, Profile] = {"profile": first}
+    remember = host.companion.remember
+    keep = ft.Checkbox(
+        label="Remember me on this phone",
+        value=remember.is_remembered(first.id),
+        visible=remember.available,
+        tooltip=REMEMBER_TIP,
+    )
+
+    def pick(event: ft.Event[ft.Dropdown]) -> None:
+        profile = next(p for p in profiles if p.id == event.control.value)
+        chosen.update(profile=profile)
+        keep.value = remember.is_remembered(profile.id)
+        host.page.update()
+
     picker = ft.Dropdown(
         label="Profile",
         value=first.id,
         options=[ft.DropdownOption(key=p.id, text=p.name) for p in profiles],
         visible=len(profiles) > 1,
-        on_select=lambda event: chosen.update(
-            profile=next(p for p in profiles if p.id == event.control.value)
-        ),
+        on_select=pick,
     )
     password = ft.TextField(
         label="Password", password=True, can_reveal_password=True, autofocus=True
@@ -81,7 +102,7 @@ def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> f
             host.page.update()
 
         host.in_background(
-            lambda: host.companion.unlock(profile.id, password.value),
+            lambda: host.companion.unlock(profile.id, password.value, remember=bool(keep.value)),
             lambda _result: host.show_main(),
             failed,
         )
@@ -90,7 +111,16 @@ def login_screen(host: ScreenHost, message: str = "", profile_id: str = "") -> f
     password.on_submit = unlock
     heading = profiles[0].name if len(profiles) == 1 else "Unlock a profile"
     return _column(
-        [title, ft.Text(heading, size=TITLE_MEDIUM.size), picker, password, button, status, more]
+        [
+            title,
+            ft.Text(heading, size=TITLE_MEDIUM.size),
+            picker,
+            password,
+            keep,
+            button,
+            status,
+            more,
+        ]
     )
 
 

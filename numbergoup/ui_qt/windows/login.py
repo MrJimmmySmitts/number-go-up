@@ -37,6 +37,7 @@ from numbergoup.profiles import (
     Profile,
     ProfileStore,
 )
+from numbergoup.remember import RememberMe
 from numbergoup.service.routine import mark_survey_due
 from numbergoup.storage.database import Database
 from numbergoup.storage.old_data import OldData, remove_daybook_files
@@ -51,6 +52,7 @@ from numbergoup.ui_qt.windows.login_card import (
     link,
     links,
     named,
+    remember_box,
 )
 from numbergoup.ui_qt.windows.login_take import PhoneTake
 
@@ -71,6 +73,7 @@ class LoginWindow(QWidget):
         palette: Palette = DEFAULT_THEME,
         confirm: Callable[[str], bool] | None = None,
         taker: Callable[[], ProfileTaker] | None = None,
+        remember: RememberMe | None = None,
     ) -> None:
         """Show the picker (or, with no profiles yet, the first-profile form).
 
@@ -78,9 +81,11 @@ class LoginWindow(QWidget):
         bring in, if the person ticks the box. ``confirm`` asks a yes/no question (a
         dialog by default).
         ``taker`` makes what listens for a phone's profile (tests listen on localhost).
+        ``remember`` offers Remember me on the unlock page, if this computer can keep a key.
         """
         super().__init__()
         self.store = store
+        self.remember = remember or RememberMe(store, None)
         self.colours = palette
         self._import_from = import_from
         self._confirm = confirm or self._ask
@@ -132,9 +137,11 @@ class LoginWindow(QWidget):
         """Ask for ``profile``'s password."""
         body = self._reset(profile.name, "Enter your password to unlock your data.")
         password = self._field(body, "Password", secret=True)
+        keep = remember_box(body, self.remember, profile.id)
 
         def unlock() -> None:
-            self._run(lambda: self._open(self.store.unlock(profile.id, password.text())))
+            text, ticked = password.text(), keep.isChecked()
+            self._run(lambda: self._open(self.remember.unlock(profile.id, text, remember=ticked)))
 
         password.returnPressed.connect(unlock)
         button(body, "Unlock", unlock)
@@ -292,6 +299,7 @@ class LoginWindow(QWidget):
 
             def work() -> None:
                 self.store.delete(profile.id, password.text())
+                self.remember.forget(profile.id)
                 if self.store.profiles():
                     self.show_picker(f"{profile.name} was deleted.")
                 else:

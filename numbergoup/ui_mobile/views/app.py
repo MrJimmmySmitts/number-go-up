@@ -31,6 +31,7 @@ from numbergoup.motion import Motion
 from numbergoup.palette import DEFAULT_THEME
 from numbergoup.sound import SoundPlayer
 from numbergoup.ui_mobile.companion import Companion
+from numbergoup.ui_mobile.device_keys import FletDeviceKeys
 from numbergoup.ui_mobile.paths import phone_data_dir
 from numbergoup.ui_mobile.views.app_parts.screens import Screens
 from numbergoup.ui_mobile.views.app_parts.sound import SoundButton
@@ -56,6 +57,8 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self._sounds = SoundPlayer(companion.store.folder / "sounds", False)
         self._output = FletOutput(page, self._sounds.files())
         self._sounds.output = self._output
+        # The Keystore, for Remember me; made here too, so Flet registers it with the page.
+        companion.use_device_keys(FletDeviceKeys(page))
         # The screen showing; each new one fades in (as the Animations setting says).
         self._body = ft.Container(expand=True)
         page.title = APP_NAME
@@ -78,13 +81,20 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self._page.show_dialog(dialog)
 
     def lock(self) -> None:
-        """Close the profile and go back to the login screen, with it still chosen."""
+        """Close the profile and go back to the login screen, with it still chosen.
+
+        It also turns Remember me off on this phone (in the background: the Keystore
+        answers on the screen's loop).
+        """
         profile = self._companion.profile
+        remembered = profile is not None and self._companion.remember.is_remembered(profile.id)
         self.stop_syncing()
         self._sounds.stop()
         self._sounds.enabled = False
         self._companion.lock()
-        self.show_login(profile_id=profile.id if profile else "")
+        self.in_background(self._companion.forget_remembered(), lambda _done: None)
+        message = "Locked. Remember me is off on this phone." if remembered else ""
+        self.show_login(message, profile.id if profile else "")
 
 
 _shared: list[Companion] = []  # one per process: see main()

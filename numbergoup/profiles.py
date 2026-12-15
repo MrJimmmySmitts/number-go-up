@@ -9,6 +9,8 @@ Layout inside the data folder::
     profiles/<id>/open.lock       held while the profile is open, so it opens only once
     profiles/<id>/new-device      a copy from another device: give it its own id on first open
     profiles/<id>/linked-from     a copy a phone gave: note on first open that it has it all
+    remember-me                   the profile Remember me opens (see numbergoup.remember)
+    remembered/                   its key, sealed by Windows (DPAPI) to this account
 
 Profile names are stored in plain text; everything else about a profile is
 encrypted with its data key (see :mod:`sealbox.keys`, in :data:`numbergoup.sealing.FORMAT`).
@@ -25,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from sealbox.keys import KeyFile, ScryptCost, data_context
-from sealbox.seal import DecryptionError, Sealer
+from sealbox.seal import KEY_SIZE, DecryptionError, Sealer
 
 from numbergoup.domain.clock import new_device_id
 from numbergoup.domain.errors import UserError
@@ -61,6 +63,11 @@ class Profile:
     id: str
     name: str
     created_at: str
+
+
+def is_profile_id(text: str) -> bool:
+    """Return whether ``text`` has the shape of a profile id (16 hex digits)."""
+    return bool(_ID_PATTERN.fullmatch(text))
 
 
 def check_new_password(password: str) -> None:
@@ -151,7 +158,17 @@ class ProfileStore:
 
     def unlock(self, profile_id: str, password: str) -> Database:
         """Open a profile with its password."""
-        return self._open(profile_id, self._data_key(profile_id, password))
+        return self._open(profile_id, self.data_key(profile_id, password))
+
+    def open_with_key(self, profile_id: str, data_key: bytes) -> Database:
+        """Open a profile with its data key (one remembered on this device).
+
+        A key of the wrong size is refused; a wrong key fails as the database
+        opens. Raises :class:`UserError` with the reason.
+        """
+        if not isinstance(data_key, bytes) or len(data_key) != KEY_SIZE:
+            raise UserError("The remembered key isn't a key for this profile.")
+        return self._open(profile_id, data_key)
 
     def recover(self, profile_id: str, code: str, new_password: str) -> Database:
         """Open a profile with its recovery code, setting a new password."""
@@ -231,12 +248,12 @@ class ProfileStore:
     def change_password(self, profile_id: str, current: str, new: str) -> None:
         """Replace a profile's password."""
         check_new_password(new)
-        data_key = self._data_key(profile_id, current)
+        data_key = self.data_key(profile_id, current)
         self._write_keys(self._read_keys(profile_id).with_password(data_key, new))
 
     def delete(self, profile_id: str, password: str) -> None:
         """Delete a profile and all its data, after checking its password."""
-        self._data_key(profile_id, password)
+        self.data_key(profile_id, password)
         folder = self._profile_folder(profile_id)
         lock = ProfileLock(folder / LOCK_FILE_NAME)
         lock.release()
@@ -254,7 +271,8 @@ class ProfileStore:
     def _sealer(profile_id: str, data_key: bytes) -> Sealer:
         return Sealer(data_key, data_context(profile_id), FORMAT)
 
-    def _data_key(self, profile_id: str, password: str) -> bytes:
+    def data_key(self, profile_id: str, password: str) -> bytes:
+        """Return a profile's data key, checking its password (for Remember me)."""
         try:
             return self._read_keys(profile_id).open_with_password(password)
         except DecryptionError as error:

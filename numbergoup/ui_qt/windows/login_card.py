@@ -1,7 +1,7 @@
 """The login window's card: one page of a form at a time, with a message line under it.
 
-Also the building blocks each page is made of: boxes to type in, buttons, and
-rows of links.
+Also the building blocks each page is made of: boxes to type in, buttons, rows
+of links, and the Remember me box.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, TypeVar
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFrame,
     QGraphicsDropShadowEffect,
     QHBoxLayout,
@@ -24,12 +25,18 @@ from PySide6.QtWidgets import (
 
 from numbergoup.design import SPACE_S, SPACE_XL
 from numbergoup.profiles import MAX_PASSWORD_LENGTH
+from numbergoup.remember import RememberMe
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
     from sketchkit.palette import Palette
 
 CARD_WIDTH = 400
+TIP_REMEMBER = (
+    "Opens this profile without its password next time, on this computer only. Its key is"
+    " kept locked to your account here, never your password. Lock profile, in Settings,"
+    " turns it off."
+)
 W = TypeVar("W", bound=QWidget)
 
 
@@ -202,3 +209,16 @@ def link(
 def back(body: QVBoxLayout, command: Callable[[], object]) -> None:
     """Add a "← Back" link."""
     link(links(body), "← Back", command)
+
+
+def remember_box(body: QVBoxLayout, remember: RememberMe, profile_id: str) -> QCheckBox:
+    """Add the Remember me box for ``profile_id`` (ticked if it's remembered) and return it.
+
+    It's left out, unticked, where this computer has nowhere safe to keep a key.
+    """
+    box = QCheckBox("Remember me on this computer")
+    box.setToolTip(TIP_REMEMBER)
+    box.setChecked(remember.is_remembered(profile_id))
+    if remember.available:
+        body.addWidget(box)
+    return box

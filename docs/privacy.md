@@ -1,6 +1,6 @@
 # Number Go Up: privacy policy
 
-*Effective 4 December 2026. Applies to the Number Go Up desktop app (Windows, Linux)
+*Effective 15 December 2026. Applies to the Number Go Up desktop app (Windows, Linux)
 and the Android app, made by AlloWorld.*
 
 ## The short version
@@ -15,6 +15,15 @@ tracking. Everything you put in it stays on your own devices, encrypted.
   your password (or your recovery code) can unlock. Its backups are encrypted the same way.
 - AlloWorld never receives any of it, and can't read it or recover it for you. If you
   lose both your password and your recovery code, the profile can't be opened.
+- **Remember me** is off unless you tick it when you unlock. Then the device keeps your
+  profile's key (never your password) so the profile opens without the password next
+  time, on that device only. The key is held by the device's own protection: on Windows,
+  locked to your Windows account on that computer (DPAPI); on Linux, in your desktop's
+  keyring; on Android, in the phone's Keystore. Anyone who can sign in to that account,
+  or use the unlocked phone, can open the profile while it's on. It never syncs and is
+  never part of a profile copied to another device. **Lock** (in Settings on a computer,
+  in the top bar on the phone) turns it off and deletes the kept key, as does deleting
+  the profile or unticking it when you next unlock.
 - Some **settings** (such as light or dark mode and sound) are kept on the device with the
   profile.
 

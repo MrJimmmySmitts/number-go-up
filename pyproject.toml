@@ -7,10 +7,11 @@ license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 dependencies = [
     "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox
+    "keyring>=25.7; sys_platform == 'linux'",  # Remember me's key store on Linux (sealbox)
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
     "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.2#subdirectory=arcadekit",
     "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.2#subdirectory=sketchkit",
-    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.7.0#subdirectory=sealbox",
+    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.8.0#subdirectory=sealbox",
     "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.2#subdirectory=arcadeshell",
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
@@ -26,7 +27,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-phone = ["flet==1.1.4", "flet-audio==1.1.4"]  # the phone's UI (mobile/pyproject.toml builds it)
+# The phone's UI (mobile/pyproject.toml builds it); secure storage keeps Remember me's key.
+phone = ["flet==1.1.4", "flet-audio==1.1.4", "flet-secure-storage==1.1.4"]
 
 # Style: PEP 8, with the team line length it allows (99) for code, docstrings
 # and comments alike; PEP 8's import order; PEP 257 docstrings (Google style).
@@ -87,12 +89,13 @@ extend_exclude = ["mobile", "tools"]  # the build's copies; dev tools
 [tool.deptry.package_module_name_map]
 PySide6-Essentials = "PySide6"
 flet-audio = "flet_audio"
+flet-secure-storage = "flet_secure_storage"
 
 [tool.deptry.per_rule_ignores]
 DEP003 = ["shiboken6"]  # PySide6's own binding layer, installed and versioned with it
 # The games and arcadeshell use arcadekit, and the tests do; the app pins it with the other
 # kits, at one tag, but no longer imports it itself.
-DEP002 = ["arcadekit"]
+DEP002 = ["arcadekit", "keyring"]  # keyring: sealbox.device imports it on Linux
 
 [tool.coverage.run]
 branch = true

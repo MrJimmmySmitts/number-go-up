@@ -24,12 +24,14 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import add_default_tasks, present
+from remember_fakes import MemoryKeys
 from sealbox.keys import ScryptCost
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.profiles import ProfileStore
+from numbergoup.remember import RememberMe
 from numbergoup.service.book import Book
 
 CHEAP = ScryptCost(n=2**10)
@@ -277,6 +279,52 @@ class QtSessionTests(unittest.TestCase):
             self.assertTrue(present(session.window).isVisible())
             self.assertFalse(login.isVisible())
             present(session.window).close()
+
+    def test_a_remembered_profile_opens_straight_in_until_it_is_locked(self) -> None:
+        from numbergoup.ui_qt.main import QtSession
+
+        app = qt_app()
+        with tempfile.TemporaryDirectory() as folder:
+            store = ProfileStore(Path(folder), cost=CHEAP)
+            database, _code = store.create("Jim", "correct horse")
+            profile_id = present(database.profile_id)
+            database.close()
+            keys = MemoryKeys()
+            RememberMe(store, keys).unlock(profile_id, "correct horse", remember=True).close()
+            session = QtSession(store, legacy=[], remember=RememberMe(store, keys))
+            window = present(session.window)
+            self.assertTrue(window.isVisible())
+            self.assertFalse(session.login.isVisible(), "no password asked")
+            assert window.title_bar is not None
+            window.title_bar.settings.lock_action.trigger()
+            app.processEvents()
+            self.assertIsNone(session.window)
+            self.assertFalse(window.isVisible())
+            self.assertTrue(session.login.isVisible())
+            self.assertIn("Remember me is off", session.login.message())
+            self.assertEqual(keys.kept, {})
+            store.unlock(profile_id, "correct horse").close()  # the window let it go
+            session.login.close()
+
+    def test_a_bad_remembered_key_falls_back_to_the_password(self) -> None:
+        from numbergoup.ui_qt.main import QtSession
+
+        qt_app()
+        with tempfile.TemporaryDirectory() as folder:
+            store = ProfileStore(Path(folder), cost=CHEAP)
+            database, _code = store.create("Jim", "correct horse")
+            profile_id = present(database.profile_id)
+            database.close()
+            keys = MemoryKeys()
+            RememberMe(store, keys).unlock(profile_id, "correct horse", remember=True).close()
+            keys.kept[profile_id] = b"\x00" * 32  # damaged, or someone else's
+            session = QtSession(store, legacy=[], remember=RememberMe(store, keys))
+            self.assertIsNone(session.window)
+            self.assertTrue(session.login.isVisible())
+            self.assertIn("Remember me was turned off", session.login.message())
+            self.assertIn("Jim", [w.text() for w in session.login.findChildren(QLabel)])
+            self.assertEqual(keys.kept, {})
+            session.login.close()
 
 
 if __name__ == "__main__":

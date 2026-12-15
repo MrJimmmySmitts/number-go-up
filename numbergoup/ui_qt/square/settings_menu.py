@@ -1,6 +1,7 @@
 """The title bar's Settings button.
 
-Sound, its pack, animations, tooltips, the theme, a phone, the full version, About.
+Sound, its pack, animations, tooltips, the theme, a phone, the full version, About,
+and Lock profile.
 """
 
 from __future__ import annotations
@@ -88,6 +89,12 @@ class SettingsButton(QPushButton):
         self.licence_action.triggered.connect(lambda _checked=False: host.open_licence())
         self.about_action = menu.addAction(f"About {APP_NAME}…")
         self.about_action.triggered.connect(lambda _checked=False: self.show_about())
+        menu.addSeparator()
+        self.lock_action = menu.addAction("Lock profile")
+        self.lock_action.setToolTip(
+            "Close this profile and go back to the login. Remember me is turned off here."
+        )
+        self.lock_action.triggered.connect(lambda _checked=False: host.lock_profile())
         self.setMenu(menu)
         self._paint()
 

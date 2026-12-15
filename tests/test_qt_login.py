@@ -22,10 +22,12 @@ except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from checks import present
+from remember_fakes import MemoryKeys
 from sealbox.keys import ScryptCost
 
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.profiles import IMPORTED_NOTICE, ProfileStore
+from numbergoup.remember import RememberMe
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database
 from numbergoup.storage.old_data import find_old_data
@@ -189,6 +191,55 @@ class QtLoginTests(unittest.TestCase):
         self.fields()[0].returnPressed.emit()  # Enter works as well as the button
         self.settle()
         self.assertEqual(len(self.opened), 1)
+
+    def remember_box(self) -> QCheckBox | None:
+        boxes = [b for b in self.window.findChildren(QCheckBox) if b.isVisible()]
+        return next((b for b in boxes if b.text().startswith("Remember me")), None)
+
+    def test_remember_me_is_ticked_to_keep_the_key(self) -> None:
+        profile_id, _code = self.make_profile()
+        keys = MemoryKeys()
+        remember = RememberMe(self.store, keys)
+        self.start(remember=remember)
+        self.press("Jim")
+        box = present(self.remember_box())
+        self.assertFalse(box.isChecked(), "off unless asked for")
+        self.assertIn("never your password", box.toolTip())
+        box.setChecked(True)
+        self.fill("correct horse")
+        self.press("Unlock")
+        self.assertEqual(len(self.opened), 1)
+        self.assertTrue(remember.is_remembered(profile_id))
+        self.assertEqual(set(keys.kept), {profile_id})
+        self.opened.pop().close()
+        self.window.show_unlock(self.store.profile(profile_id))
+        box = present(self.remember_box())
+        self.assertTrue(box.isChecked(), "shows that it's remembered")
+        box.setChecked(False)
+        self.fill("correct horse")
+        self.press("Unlock")
+        self.assertFalse(remember.is_remembered(profile_id))
+        self.assertEqual(keys.kept, {})
+
+    def test_remember_me_is_hidden_where_nothing_can_keep_a_key(self) -> None:
+        self.make_profile()
+        self.start()  # no secret store
+        self.press("Jim")
+        self.assertIsNone(self.remember_box())
+        self.fill("correct horse")
+        self.press("Unlock")
+        self.assertEqual(len(self.opened), 1)
+
+    def test_deleting_a_profile_forgets_it(self) -> None:
+        profile_id, _code = self.make_profile()
+        remember = RememberMe(self.store, MemoryKeys())
+        remember.unlock(profile_id, "correct horse", remember=True).close()
+        self.start(remember=remember)
+        self.window.show_delete(self.store.profile(profile_id))
+        self.fill("correct horse")
+        self.answers.append(True)
+        self.press("Delete forever")
+        self.assertIsNone(remember.profile())
 
     def test_forgotten_password_is_reset_with_the_recovery_key(self) -> None:
         profile_id, code = self.make_profile()
