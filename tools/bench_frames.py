@@ -2,8 +2,10 @@
 
 Plays 60 frames of each case on the phone's game screen (no phone needed: Flet
 works out each frame's update the way it would for a real one) and prints the
-time a frame takes to draw and diff, and how much it would send the phone.
-Exits 1 if a case goes over its budget.
+time the phone's game loop spends on a frame (moving the game on and drawing
+it), and how much it would send the phone. Exits 1 if a case goes over its
+budget. A still frame should cost next to nothing: the loop runs 60 times a
+second, and a phone is many times slower than a computer.
 
 The kilobytes are exact (the same every run), so their budgets are tight: a
 change that makes a still frame send something shows at once. The times
@@ -148,6 +150,22 @@ def mines_start(screen: GameScreen, frame: int) -> None:
         screen.play.tap(x, y)
 
 
+def mines_seal(screen: GameScreen, frame: int) -> None:
+    """Start, then tap a stone every tenth frame (a tap seals it), as a player does."""
+    mines_start(screen, frame)
+    if frame and frame % 10 == 0:
+        x, y = screen.play.fit().to_screen(2.5 + frame % 25, 1.5 + (frame // 25) % 14)
+        screen.play.tap(x, y)
+
+
+def mines_hold(screen: GameScreen, frame: int) -> None:
+    """Start, then hold a stone every tenth frame (a hold dissipates it)."""
+    mines_start(screen, frame)
+    if frame and frame % 10 == 0:
+        x, y = screen.play.fit().to_screen(1.5 + frame % 28, 1.5 + (frame // 28) % 14)
+        screen.play.hold(x, y)
+
+
 def mines_pan(screen: GameScreen, frame: int) -> None:
     """Start, then drag the lock sideways every frame."""
     mines_start(screen, frame)
@@ -195,6 +213,36 @@ CASES = [
         mines_pan,
         40,
         2.0,
+        ARCANIST,
+    ),
+    Case(
+        "locks sanctum idle",
+        PHONE_SHELF[Cabinet.MINES],
+        "sanctum",
+        (360, 560),
+        mines_start,
+        0.5,
+        0.1,
+        ARCANIST,
+    ),
+    Case(
+        "locks sanctum sealing",
+        PHONE_SHELF[Cabinet.MINES],
+        "sanctum",
+        (360, 560),
+        mines_seal,
+        2,
+        0.5,
+        ARCANIST,
+    ),
+    Case(
+        "locks sanctum holding",
+        PHONE_SHELF[Cabinet.MINES],
+        "sanctum",
+        (360, 560),
+        mines_hold,
+        2,
+        0.5,
         ARCANIST,
     ),
     Case(
@@ -247,12 +295,12 @@ def measure(case: Case) -> tuple[float, float]:
         start = time.perf_counter()
         case.act(screen, frame)
         screen.frame(FRAME)
+        seconds += time.perf_counter() - start
+        # (Not timed: the whole screen's diff, which the phone doesn't make; it says the bytes.)
         patch, _, _ = ObjectPatch.from_diff(
             screen.control, screen.control, control_cls=BaseControl
         )
-        message = pack(patch.to_message())
-        seconds += time.perf_counter() - start
-        sent += len(message)
+        sent += len(pack(patch.to_message()))
     return seconds / FRAMES * 1000, sent / FRAMES / 1024
 
 

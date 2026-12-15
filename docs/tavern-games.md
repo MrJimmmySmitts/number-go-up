@@ -213,6 +213,10 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
     move round the field, pinch to zoom. The desktop plays the same way since Magical
     Locks 0.3.1 (arcadeshell in alloworld-kits v0.5.2): a click flags, a click held for
     half a second uncovers, and a double click on a finished lock starts another.
+    Since Magical Locks 0.3.3 (alloworld-kits v0.5.4) the phone draws the lock only when
+    it changes (its spec's `look`), so a still lock costs nothing a frame and a drag
+    only moves it until new stones come into view.
+    And every phone game's loop keeps to 60 frames a second: a late wake-up is made up.
   - Brick Breaker: slide along a strip under the play area to move the paddle; tap to serve.
   - Pinball: touch and hold the left or right half of the screen for each flipper; a
     Launch button below the table pulls the plunger while held; a Nudge button.
