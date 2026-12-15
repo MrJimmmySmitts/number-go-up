@@ -215,7 +215,12 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
     half a second uncovers, and a double click on a finished lock starts another.
     Since Magical Locks 0.3.3 (alloworld-kits v0.5.4) the phone draws the lock only when
     it changes (its spec's `look`), so a still lock costs nothing a frame and a drag
-    only moves it until new stones come into view.
+    only moves it until new stones come into view. Since Magical Locks 0.4.0
+    (alloworld-kits v0.9.0) the map is a screen of its own behind a Map button (M on
+    the desktop), not a corner of the play, which took two thirds of a big lock's
+    frame on the phone; the desktop drags and zooms with the wheel, and repaints only
+    when the lock changes. It has modes (Standard, five lives, a trap resetting what
+    isn't solved; Zen; Hardcore, as before) and three bigger locks, up to the archive.
     And every phone game's loop keeps to 60 frames a second: a late wake-up is made up.
   - Brick Breaker: slide along a strip under the play area to move the paddle; tap to serve.
   - Pinball: touch and hold the left or right half of the screen for each flipper; a

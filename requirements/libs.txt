@@ -4,21 +4,21 @@
 # arcadekit, sketchkit and arcadeshell stay on the games' tag (pip refuses two pins of one
 # library); sealbox, which only the app uses, is from the release that added Remember me's
 # key store (sealbox.device).
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.4#subdirectory=arcadekit
-sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.4#subdirectory=sketchkit
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=arcadekit
+sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=sketchkit
 sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.8.0#subdirectory=sealbox
-arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.4#subdirectory=arcadeshell
+arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=arcadeshell
 # The games of their own, pinned by release tag:
 # The Forge (github.com/MrJimmmySmitts/the-forge), Brick Breaker; the Greenhouse
 # (github.com/MrJimmmySmitts/greenhouse); and Magical Locks
 # (github.com/MrJimmmySmitts/magical-locks), Minesweeper. Each brings savekit, from the
 # same kits tag.
-theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.2.4
-greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.4
-magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.3.3
+theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.2.5
+greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.5
+magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.4.0
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
-expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.2.4
+expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.2.5
 # Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball.
-dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.2.4
+dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.2.5
 # Arcane Supplies (github.com/MrJimmmySmitts/arcane-supplies), the Storefront.
-arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.2.4
+arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.2.5

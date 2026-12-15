@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from magicallocks import levels
 from magicallocks.levels import OPENS
 from magicallocks.lock import SIZES, Lock, Size
+from magicallocks.modes import Mode
 from magicallocks.spec import SPEC as LOCKS_SPEC
 
 from numbergoup.games.arcade.player import Player
@@ -60,6 +61,18 @@ class LocksOnTheShelfTests(unittest.TestCase):
         door = make(1, "expert", player)
         self.assertIsInstance(door, Lock)
         self.assertEqual((door.size, door.closed_until), (Size.DOOR, None))
+
+    @mock.patch.object(levels, "ALL_OPEN", False)
+    def test_a_size_won_in_any_mode_stays_open_in_every_mode(self) -> None:
+        player = Player(level=1, won=frozenset({"vault.zen"}))
+        for variant in ("vault", "vault.standard", "vault.zen"):
+            self.assertIsNone(make(1, variant, player).closed_until, variant)
+        self.assertIsNotNone(make(1, "sanctum.zen", player).closed_until)
+
+    def test_the_games_before_modes_are_hardcores(self) -> None:
+        self.assertIs(make(1, "expert").mode, Mode.HARDCORE, "an old record's variant")
+        self.assertIs(make(1, "expert.standard").mode, Mode.STANDARD)
+        self.assertEqual(SPEC.first_variant(), "beginner.standard", "new players: Standard")
 
     def test_the_sizes_won_come_from_the_records(self) -> None:
         def played(order: int, variant: str, *, won: bool) -> Entry:

@@ -38,6 +38,7 @@ from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa:
 from arcanesupplies.week.day import DAY  # noqa: E402
 from arcanesupplies.week.game import Week  # noqa: E402
 from expeditions.wild.expedition import Expedition  # noqa: E402
+from magicallocks.lock import Lock  # noqa: E402
 from numbergoup.palette import DEFAULT_THEME  # noqa: E402
 from arcadeshell.flet.screen import MARGIN, GameScreen  # noqa: E402
 from arcadekit.core import Control  # noqa: E402
@@ -139,7 +140,7 @@ def evening(screen: GameScreen, frame: int) -> None:
         game.day.seconds = DAY
 
 
-ARCANIST = Player(level=10)
+ARCANIST = Player(level=20)
 """Every lock open (a new character can open only the padlock)."""
 
 
@@ -171,6 +172,43 @@ def mines_pan(screen: GameScreen, frame: int) -> None:
     mines_start(screen, frame)
     if frame:
         screen.play.pan(3, 0)
+
+
+def mines_far_out(screen: GameScreen, frame: int) -> None:
+    """Start, pinch all the way out, then drag every frame: the most stones in sight."""
+    mines_start(screen, frame)
+    if frame == 1:
+        screen.play.zoom(0.01, 0, 0)
+    elif frame:
+        screen.play.pan(3, 0)
+
+
+def mines_mapping(screen: GameScreen, frame: int) -> None:
+    """Start, then open the map and close it again every fifth frame (it draws as it opens)."""
+    mines_start(screen, frame)
+    if frame and frame % 5 == 0:
+        screen.toggle_map()
+
+
+def mines_map_open(screen: GameScreen, frame: int) -> None:
+    """Start, then open the map and leave it open while the clock runs."""
+    mines_start(screen, frame)
+    if frame == 1:
+        screen.toggle_map()
+
+
+def mines_reset(screen: GameScreen, frame: int) -> None:
+    """Start, then every tenth frame set a trap off (the lock resets) and touch again.
+
+    The touch after a reset deals the traps again, so its frame holds a deal.
+    """
+    mines_start(screen, frame)
+    game = screen.play.game
+    if frame % 10 == 5 and isinstance(game, Lock) and game.armed and not game.over:
+        game.dissipate(min(game.traps - game.seals))
+    elif frame % 10 == 6:
+        x, y = screen.play.fit().to_screen(15.5, 8.5)
+        screen.play.hold(x, y)
 
 
 CASES = [
@@ -251,6 +289,56 @@ CASES = [
         "sanctum",
         (360, 560),
         mines_pan,
+        40,
+        2.0,
+        ARCANIST,
+    ),
+    Case(
+        "locks archive panning",
+        PHONE_SHELF[Cabinet.MINES],
+        "archive.standard",
+        (360, 560),
+        mines_pan,
+        40,
+        2.0,
+        ARCANIST,
+    ),
+    Case(
+        "locks archive far out",
+        PHONE_SHELF[Cabinet.MINES],
+        "archive.standard",
+        (360, 560),
+        mines_far_out,
+        40,
+        2.0,
+        ARCANIST,
+    ),
+    Case(
+        "locks archive mapping",
+        PHONE_SHELF[Cabinet.MINES],
+        "archive.standard",
+        (360, 560),
+        mines_mapping,
+        40,
+        4.0,
+        ARCANIST,
+    ),
+    Case(
+        "locks archive map open",
+        PHONE_SHELF[Cabinet.MINES],
+        "archive.standard",
+        (360, 560),
+        mines_map_open,
+        40,
+        1.0,
+        ARCANIST,
+    ),
+    Case(
+        "locks sanctum resets",
+        PHONE_SHELF[Cabinet.MINES],
+        "sanctum.standard",
+        (360, 560),
+        mines_reset,
         40,
         2.0,
         ARCANIST,

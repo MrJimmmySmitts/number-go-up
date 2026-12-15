@@ -3,8 +3,11 @@
 The rules, the drawing, the clicks and the taps are Magical Locks'
 (:data:`magicallocks.spec.SPEC`); the app keeps Minesweeper's cabinet (its key,
 so the fastest times noted before stay its; its name is Magical Locks now), and
-brings its own arcanist: the character's level, and the sizes won before,
-which stay open whatever the level.
+brings its own arcanist: the character's level, and the sizes won before, in
+any mode, which stay open whatever the level.
+
+A variant is a size and a mode joined (``"vault.zen"``); Hardcore's is the size's
+key alone, so the games played before there were modes count as Hardcore's.
 """
 
 from __future__ import annotations
@@ -28,14 +31,14 @@ def arcanist_of(player: Player) -> Arcanist:
 
 
 def make(seed: int, variant: str, player: Player | None = None) -> Lock:
-    """Return a new lock of the size ``variant`` for ``player`` (closed if not yet open)."""
+    """Return a new lock of ``variant`` (a size and mode) for ``player`` (closed if not open)."""
     return make_lock(seed, variant, arcanist_of(player or Player()))
 
 
 TOUCH_HELP = (
     *LOCKS_SPEC.touch_help[:-1],
-    "Your character's level is the arcanist's: it opens bigger locks. A size you've opened"
-    " stays open.",
+    "Your character's level is the arcanist's: it opens bigger locks. A size you've opened,"
+    " in any mode, stays open.",
 )
 """How to play, on the phone: Magical Locks', with the character's level."""
 

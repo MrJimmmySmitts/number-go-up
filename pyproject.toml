@@ -9,21 +9,21 @@ dependencies = [
     "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox
     "keyring>=25.7; sys_platform == 'linux'",  # Remember me's key store on Linux (sealbox)
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.4#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.4#subdirectory=sketchkit",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=sketchkit",
     "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.8.0#subdirectory=sealbox",
-    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.4#subdirectory=arcadeshell",
+    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=arcadeshell",
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
-    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.2.4",
-    "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.4",
-    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.3.3",
+    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.2.5",
+    "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.5",
+    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.4.0",
     # Expeditions (Snake), by release tag.
-    "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.2.4",
+    "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.2.5",
     # Dungeon Delve (Pinball), by release tag.
-    "dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.2.4",
+    "dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.2.5",
     # Arcane Supplies (the Storefront), by release tag.
-    "arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.2.4",
+    "arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.2.5",
 ]
 
 [project.optional-dependencies]
