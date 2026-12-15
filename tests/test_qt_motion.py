@@ -59,6 +59,7 @@ def earned() -> Outcome:
 class AnimationLevelTests(unittest.TestCase):
     def setUp(self) -> None:
         self.app = qt_app()
+        motion.set_level(Motion.FULL)  # whatever an earlier test in this worker left
         self.addCleanup(motion.set_level, Motion.FULL)
         self.parent = QWidget()
         self.parent.resize(600, 400)
@@ -121,6 +122,7 @@ class AnimationLevelTests(unittest.TestCase):
 class GlowTests(unittest.TestCase):
     def setUp(self) -> None:
         self.app = qt_app()
+        motion.set_level(Motion.FULL)  # whatever an earlier test in this worker left
         self.addCleanup(motion.set_level, Motion.FULL)
         self.card = QWidget()
         self.card.resize(240, 100)
@@ -187,6 +189,7 @@ class GlowTests(unittest.TestCase):
 class RewardMomentTests(unittest.TestCase):
     def setUp(self) -> None:
         self.app = qt_app()
+        motion.set_level(Motion.FULL)  # whatever an earlier test in this worker left
         self.addCleanup(motion.set_level, Motion.FULL)
         self.parent = QWidget()
         self.parent.resize(600, 400)
@@ -249,6 +252,7 @@ class RewardMomentTests(unittest.TestCase):
 class TransitionTests(unittest.TestCase):
     def setUp(self) -> None:
         self.app = qt_app()
+        motion.set_level(Motion.FULL)  # whatever an earlier test in this worker left
         self.addCleanup(motion.set_level, Motion.FULL)
         self.page = QWidget()
         self.page.resize(400, 200)
@@ -389,6 +393,7 @@ class TransitionTests(unittest.TestCase):
 class AnimationSettingTests(unittest.TestCase):
     def setUp(self) -> None:
         self.app = qt_app()
+        motion.set_level(Motion.FULL)  # whatever an earlier test in this worker left
         self.addCleanup(motion.set_level, Motion.FULL)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

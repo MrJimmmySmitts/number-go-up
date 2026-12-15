@@ -52,6 +52,7 @@ def outcome(**changes: object) -> Outcome:
 class CoinBurstTests(unittest.TestCase):
     def setUp(self) -> None:
         self.app = qt_app()
+        motion.set_level(Motion.FULL)  # whatever an earlier test in this worker left
         self.addCleanup(motion.set_level, Motion.FULL)
         self.parent = QWidget()
         self.parent.resize(800, 600)
