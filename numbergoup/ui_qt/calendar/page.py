@@ -2,8 +2,9 @@
 
 The Calendar panel opens it (on today, or on a day it lists). The month shows
 each day's events and notes; clicking a day picks it, and the side shows it
-whole, to add, change and delete its events and notes. Arrows turn the months;
-the way back (or Esc) returns to the Town Square.
+whole, to add, change and delete its events and notes. Clicking an event, in
+the month or on the side, opens it to change its title, day and time or delete
+it. Arrows turn the months; the way back (or Esc) returns to the Town Square.
 """
 
 from __future__ import annotations
@@ -11,14 +12,16 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_M, SPACE_XL
 from numbergoup.domain.calendar import month_start, shift_month
+from numbergoup.domain.events import Event
 from numbergoup.ui_qt.calendar.agenda import DayAgenda
 from numbergoup.ui_qt.calendar.board import MonthBoard
+from numbergoup.ui_qt.calendar.event_edit import show_menu
 from numbergoup.ui_qt.style import set_kind
 
 if TYPE_CHECKING:
@@ -68,6 +71,8 @@ class CalendarPage(QWidget):
         month_card, month_box = self._card()
         self.board = MonthBoard(host.colours)
         self.board.picked.connect(self.pick)
+        self.board.event_opened.connect(self.open_event)
+        self.board.event_menu.connect(self.event_menu)
         month_box.addWidget(self.board)
         day_card, day_box = self._card()
         day_card.setFixedWidth(SIDE_WIDTH)
@@ -102,6 +107,14 @@ class CalendarPage(QWidget):
         """Show ``day`` beside its month."""
         self.picked = day
         self.refresh()
+
+    def open_event(self, event: Event) -> None:
+        """Open ``event`` in its window, to change or delete it."""
+        self.agenda.open_event(event)
+
+    def event_menu(self, point: QPoint, event: Event) -> None:
+        """Offer what the picked day's menu offers for ``event``, at ``point`` on the screen."""
+        show_menu(self, point, self.agenda.event_actions(event))
 
     def step(self, by: int) -> None:
         """Go ``by`` months on, picking today in this month and the first day in others."""

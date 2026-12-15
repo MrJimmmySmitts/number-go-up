@@ -160,7 +160,7 @@ later, on the same Wi-Fi:
   switch to the challenges), or today's challenges with New set; what's done today stays at
   the foot with Undo; the phone keeps its own list and side), `board_view` (the
   switches, badges and a duty due another day), `calendar_view` (the Calendar: Coming up, the next two weeks' events and day notes by
-  day, or the month, a grid of days with dots, whose picked day lists and adds events and
+  day, an event tapped to change or delete it and a note to open its day, or the month, a grid of days with dots, whose picked day lists and adds events and
   notes, each tapped to change or delete, and its duties and tasks done; `calendar_month`,
   `event_form`), `budget_view` (the Coffers: Goals, a card each with + Add, New goal, and the
   month's free to grow with Send to goal, + Income and + Expense; or Money, the month against

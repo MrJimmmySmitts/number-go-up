@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 from checks import present, unlock
 
@@ -16,13 +17,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+    from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton
     from qt_fakes import qt_app
 
     from numbergoup.ui_qt.calendar.agenda import NO_EVENTS, EventRow
-    from numbergoup.ui_qt.calendar.event_dialog import EventDialog
+    from numbergoup.ui_qt.calendar.event_dialog import DELETE_AGAIN, EventDialog
+    from numbergoup.ui_qt.calendar.event_edit import EDIT
     from numbergoup.ui_qt.calendar.page import CalendarPage
     from numbergoup.ui_qt.calendar.panel import SMALL_LINES, CalendarPanel
     from numbergoup.ui_qt.calendar.upcoming import NOTHING_COMING
@@ -71,6 +73,33 @@ class CalendarTests(unittest.TestCase):
         self.panel: CalendarPanel = present(self.window.panels).calendar
         self.panel.fit_to(short=False, narrow=False)  # as if square, whatever the layout
         self.page: CalendarPage = present(self.window.pages).calendar
+
+    def opening(self) -> list[EventDialog]:
+        """Catch each event window opened (instead of showing it), in a list."""
+        opened: list[EventDialog] = []
+
+        def caught(dialog: EventDialog) -> int:
+            opened.append(dialog)
+            self.addCleanup(dialog.close)
+            return 0
+
+        patcher = mock.patch.object(EventDialog, "exec", new=caught)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return opened
+
+    def menus(self) -> list[list[str]]:
+        """Catch each right-click menu (instead of showing it), as its labels."""
+        shown: list[list[str]] = []
+
+        class CaughtMenu(QMenu):
+            def exec(self, *_args: object) -> None:  # type: ignore[override]
+                shown.append([action.text() for action in self.actions()])
+
+        patcher = mock.patch("numbergoup.ui_qt.calendar.event_edit.QMenu", CaughtMenu)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return shown
 
     def status(self) -> str:
         return present(self.window._status).text()
@@ -122,7 +151,7 @@ class CalendarTests(unittest.TestCase):
         dialog.day = date(2026, 12, 11)
         QTest.keyClicks(dialog.title_field, "Guild meeting")
         QTest.keyClicks(dialog.time_field, "7pm")
-        dialog.add()
+        dialog.save()
         self.assertEqual(dialog.result(), dialog.DialogCode.Accepted)
         self.assertIn("FRI 11 DEC", self.headings())
         self.assertIn("19:00  Guild meeting", self.coming_up())
@@ -131,14 +160,95 @@ class CalendarTests(unittest.TestCase):
     def test_quick_add_keeps_what_was_typed_when_refused(self) -> None:
         dialog = EventDialog(self.panel.host, MONDAY)
         self.addCleanup(dialog.close)
-        dialog.add()  # nothing typed: nothing added, still open
+        dialog.save()  # nothing typed: nothing added, still open
         self.assertNotEqual(dialog.result(), dialog.DialogCode.Accepted)
         dialog.title_field.setText("Lunch")
         dialog.time_field.setText("25:00")
-        dialog.add()
+        dialog.save()
         self.assertIn("Write the time", self.status())
         self.assertEqual((dialog.title_field.text(), dialog.time_field.text()), ("Lunch", "25:00"))
         self.assertEqual(len(self.book.calendar.on(MONDAY).events), 1)
+
+    def test_changing_an_event_in_its_window(self) -> None:
+        (event,) = self.book.calendar.on(MONDAY).events
+        dialog = EventDialog(self.panel.host, date(2026, 12, 20), event)
+        self.addCleanup(dialog.close)
+        self.assertEqual(dialog.windowTitle(), "Change event")
+        self.assertEqual((dialog.title_field.text(), dialog.time_field.text()),
+                         ("Dentist", "14:30"))  # fmt: skip
+        self.assertIn("Monday 7 December 2026", dialog.day_button.text(), "the event's day")
+        self.assertEqual(dialog.save_button.text(), "Save")
+        dialog.title_field.setText("Dentist (check-up)")
+        dialog.time_field.setText("")
+        dialog.day = date(2026, 12, 10)
+        dialog.save()
+        self.assertEqual(dialog.result(), dialog.DialogCode.Accepted)
+        self.assertEqual(self.book.calendar.on(MONDAY).events, ())
+        (moved,) = self.book.calendar.on(date(2026, 12, 10)).events
+        self.assertEqual((moved.id, moved.title, moved.time), (event.id, "Dentist (check-up)", ""))
+        self.assertIn("All day  Dentist (check-up)", self.coming_up())
+        self.assertIn("Changed “Dentist (check-up)”", self.status())
+
+    def test_a_refused_change_keeps_the_window_open(self) -> None:
+        (event,) = self.book.calendar.on(MONDAY).events
+        dialog = EventDialog(self.panel.host, MONDAY, event)
+        self.addCleanup(dialog.close)
+        dialog.time_field.setText("25:00")
+        dialog.save()
+        self.assertNotEqual(dialog.result(), dialog.DialogCode.Accepted)
+        self.assertIn("Write the time", self.status())
+        self.assertEqual(self.book.calendar.on(MONDAY).events[0].time, "14:30")
+
+    def test_deleting_from_the_window_asks_for_a_second_press(self) -> None:
+        (event,) = self.book.calendar.on(MONDAY).events
+        dialog = EventDialog(self.panel.host, MONDAY, event)
+        self.addCleanup(dialog.close)
+        self.assertFalse(dialog.delete_button.isHidden())
+        dialog.delete_button.click()
+        self.assertEqual(dialog.delete_button.text(), DELETE_AGAIN)
+        self.assertEqual(len(self.book.calendar.on(MONDAY).events), 1, "not yet")
+        dialog.delete_button.click()
+        self.assertEqual(dialog.result(), dialog.DialogCode.Accepted)
+        self.assertEqual(self.book.calendar.on(MONDAY).events, ())
+        self.assertIn("Deleted “Dentist”", self.status())
+        self.assertTrue(EventDialog(self.panel.host, MONDAY).delete_button.isHidden(),
+                        "nothing to delete when adding")  # fmt: skip
+
+    def test_clicking_an_event_in_coming_up_opens_it(self) -> None:
+        opened = self.opening()
+        line = self.panel.upcoming.lines[0]
+        self.assertEqual(line.text(), "14:30  Dentist")
+        self.assertIn("change or delete", line.toolTip())
+        QTest.mouseClick(line, Qt.MouseButton.LeftButton)
+        (dialog,) = opened
+        self.assertEqual(present(dialog.entry).title, "Dentist")
+        self.assertFalse(self.window.calendar_open, "it stays in the Town Square")
+
+    def test_right_clicking_an_event_in_coming_up_offers_a_menu(self) -> None:
+        shown = self.menus()
+        line = self.panel.upcoming.lines[0]
+        line.customContextMenuRequested.emit(QPoint(4, 4))
+        self.assertEqual(shown, [[EDIT, "Delete"]])
+        self.panel.upcoming.lines[1].customContextMenuRequested.emit(QPoint(4, 4))
+        self.assertEqual(len(shown), 1, "a note has no event menu")
+
+    def test_the_mini_windows_calendar_opens_events_too(self) -> None:
+        from numbergoup.ui_qt.windows.mini_tabs import CALENDAR
+
+        opened = self.opening()
+        self.window.open_mini()
+        mini = present(self.window.mini)
+        mini.tabs.buttons[CALENDAR].click()
+        self.app.processEvents()
+        panel = mini.stack.currentWidget()
+        self.assertIsInstance(panel, CalendarPanel)
+        assert isinstance(panel, CalendarPanel)
+        QTest.mouseClick(panel.upcoming.lines[0], Qt.MouseButton.LeftButton)
+        (dialog,) = opened
+        self.assertEqual(present(dialog.entry).title, "Dentist")
+        dialog.title_field.setText("Dentist at 3")
+        dialog.save()
+        self.assertEqual(self.book.calendar.on(MONDAY).events[0].title, "Dentist at 3")
 
     # ----- going to the full calendar and back -----
 
@@ -220,6 +330,50 @@ class CalendarTests(unittest.TestCase):
         agenda.delete(row.entry)
         self.assertEqual(self.agenda(), [NO_EVENTS])
         self.assertIn("Deleted “Dentist”", self.status())
+
+    def test_clicking_an_event_on_the_picked_day_opens_it(self) -> None:
+        opened = self.opening()
+        self.open_on(MONDAY)
+        row = next(r for r in self.page.agenda.rows() if isinstance(r, EventRow))
+        self.assertIn("change or delete", row.toolTip())
+        QTest.mouseClick(row, Qt.MouseButton.LeftButton)
+        (dialog,) = opened
+        self.assertEqual(present(dialog.entry).id, row.entry.id)
+
+    def test_the_picked_days_menu_opens_first_and_deletes_last(self) -> None:
+        shown = self.menus()
+        self.open_on(MONDAY)
+        row = next(r for r in self.page.agenda.rows() if isinstance(r, EventRow))
+        row.customContextMenuRequested.emit(QPoint(4, 4))
+        self.assertEqual(shown, [[EDIT, "Rename…", "Change the time…",
+                                  "Move to another day…", "Delete"]])  # fmt: skip
+
+    def test_clicking_an_event_in_the_month_opens_it(self) -> None:
+        opened = self.opening()
+        self.open_on(date(2026, 12, 9))
+        cell = present(self.page.board.cell(MONDAY))
+        line = cell.lines[0]
+        self.assertIn("change or delete", line.toolTip())
+        QTest.mouseClick(cell, Qt.MouseButton.LeftButton, pos=line.geometry().center())
+        self.assertEqual(self.page.picked, MONDAY, "the day is picked too")
+        (dialog,) = opened
+        self.assertEqual(present(dialog.entry).title, "Dentist")
+        QTest.mouseClick(
+            present(self.page.board.cell(date(2026, 12, 9))), Qt.MouseButton.LeftButton,
+            pos=QPoint(4, 4),
+        )  # fmt: skip
+        self.assertEqual(self.page.picked, date(2026, 12, 9))
+        self.assertEqual(len(opened), 1, "a click off an event only picks the day")
+
+    def test_right_clicking_an_event_in_the_month_offers_the_days_menu(self) -> None:
+        shown = self.menus()
+        self.open_on(MONDAY)
+        cell = present(self.page.board.cell(MONDAY))
+        cell.customContextMenuRequested.emit(cell.lines[0].geometry().center())
+        self.assertEqual(shown[0][0], EDIT)
+        self.assertEqual(shown[0][-1], "Delete")
+        cell.customContextMenuRequested.emit(QPoint(1, 1))
+        self.assertEqual(len(shown), 1, "off an event, no menu")
 
     def test_writing_changing_and_deleting_notes(self) -> None:
         self.open_on(date(2026, 12, 9))

@@ -1,9 +1,10 @@
 """The picked day in the full calendar (Qt): its events, its notes, and the routine.
 
-Events are added under their heading (a time, if any, and a title) and changed
-or deleted from their right-click menu; notes are written below them
-(:mod:`~numbergoup.ui_qt.calendar.notes`). Then come the duties due and the tasks
-done that day, and a link to the day in the journal.
+Events are added under their heading (a time, if any, and a title); clicking one
+opens it to change or delete it, and its right-click menu has quicker changes;
+notes are written below them (:mod:`~numbergoup.ui_qt.calendar.notes`). Then
+come the duties due and the tasks done that day, and a link to the day in the
+journal.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -21,7 +22,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLayout,
     QLineEdit,
-    QMenu,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
@@ -34,6 +34,14 @@ from numbergoup.domain.calendar import CalendarDay, day_label
 from numbergoup.domain.constants import MAX_TITLE_LENGTH
 from numbergoup.domain.events import Event
 from numbergoup.domain.text import long_date
+from numbergoup.ui_qt.calendar.event_edit import (
+    EVENT_HINT,
+    Action,
+    delete_event,
+    event_actions,
+    open_event,
+    show_menu,
+)
 from numbergoup.ui_qt.calendar.notes import DayNotes
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
@@ -46,15 +54,21 @@ NO_EVENTS = "No events."
 
 
 class EventRow(QFrame):
-    """One event: its time and title, with a menu to change or delete it."""
+    """One event: its time and title; a click opens it, a right-click offers a menu."""
 
     def __init__(
-        self, event: Event, palette: Palette, menu: Callable[[QPoint, Event], None]
+        self,
+        event: Event,
+        palette: Palette,
+        menu: Callable[[QPoint, Event], None],
+        opened: Callable[[Event], None],
     ) -> None:
-        """Show ``event``; a right-click calls ``menu`` with the point and the event."""
+        """Show ``event``; a click calls ``opened``, a right-click ``menu`` with the point."""
         super().__init__()
         self.entry = event
+        self.opened = opened
         self.setObjectName("eventRow")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         row = QHBoxLayout(self)
         row.setContentsMargins(SPACE_S, SPACE_S, SPACE_S, SPACE_S)
         row.setSpacing(SPACE_S)
@@ -66,7 +80,13 @@ class EventRow(QFrame):
         row.addWidget(self.time, 0, Qt.AlignmentFlag.AlignTop)
         row.addWidget(self.title, 1)
         self.setToolTip(
-            card(palette, event.title, kind="Event", hint="Right-click to change or delete it.")
+            card(
+                palette,
+                event.title,
+                kind="Event",
+                details=(event.time or "All day",),
+                hint=EVENT_HINT,
+            )
         )
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(
@@ -76,6 +96,12 @@ class EventRow(QFrame):
     def text(self) -> str:
         """Return the event as read: its time, then its title."""
         return f"{self.time.text()}  {self.title.text()}"
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Open the event, to change or delete it."""
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.opened(self.entry)
+        super().mouseReleaseEvent(event)
 
 
 class DayAgenda(QScrollArea):
@@ -166,7 +192,9 @@ class DayAgenda(QScrollArea):
         self.heading.setText(long_date(day.day))
         self._clear(self._events)
         for event in day.events:
-            self._events.addWidget(EventRow(event, self.host.colours, self.event_menu))
+            self._events.addWidget(
+                EventRow(event, self.host.colours, self.event_menu, self.open_event)
+            )
         if not day.events:
             self._events.addWidget(self._line(NO_EVENTS, "faint"))
         self.notes.show_day(day)
@@ -221,19 +249,22 @@ class DayAgenda(QScrollArea):
             self.title_field.clear()
             self.time_field.clear()
 
-    def event_menu(self, point: QPoint, event: Event) -> None:
-        """Offer renaming, retiming, moving or deleting ``event``."""
-        menu = QMenu(self)
-        for label, command in (
+    def open_event(self, event: Event) -> None:
+        """Open ``event`` in its window, to change its title, day and time or delete it."""
+        open_event(self.host, event)
+
+    def event_actions(self, event: Event) -> list[Action]:
+        """Return ``event``'s right-click menu: open it, quick changes, then delete it."""
+        quick: list[Action] = [
             ("Rename…", lambda: self.rename(event)),
             ("Change the time…", lambda: self.retime(event)),
             ("Move to another day…", lambda: self.move_event(event)),
-            ("Delete", lambda: self.delete(event)),
-        ):
-            action = QAction(label, menu)
-            action.triggered.connect(lambda _checked=False, run=command: run())
-            menu.addAction(action)
-        menu.exec(point)
+        ]
+        return event_actions(self.host, event, quick)
+
+    def event_menu(self, point: QPoint, event: Event) -> None:
+        """Offer opening, renaming, retiming, moving or deleting ``event``."""
+        show_menu(self, point, self.event_actions(event))
 
     def change(self, event: Event, *, day: date, title: str, time: str) -> None:
         """Save ``event`` with a new day, title and time (the service checks them)."""
@@ -268,5 +299,4 @@ class DayAgenda(QScrollArea):
 
     def delete(self, event: Event) -> None:
         """Take ``event`` off the calendar."""
-        if self.host.call(self.host.book.calendar.delete_event, event.id) is not None:
-            self.host.say(f"Deleted “{event.title}”.")
+        delete_event(self.host, event)

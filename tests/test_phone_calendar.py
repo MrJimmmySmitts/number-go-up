@@ -21,6 +21,7 @@ try:
 
     from numbergoup.ui_mobile.views.calendar_month import cell_dots, day_heading
     from numbergoup.ui_mobile.views.calendar_view import (
+        COMING_UP,
         MONTH,
         NOTHING_COMING,
         CalendarScreen,
@@ -71,9 +72,17 @@ class CalendarTabTests(unittest.TestCase):
             self.assertIn(text, shown)
         self.assertNotIn("Too far ahead", shown)
         self.assertEqual(len(self.changes), 3, "each change asks for a sync")
-        line = next(c for c in _containers(self.screen.control) if c.on_click is not None)
-        fire(line.on_click)
-        self.assertEqual((self.screen.view, self.screen.picked), (MONTH, THURSDAY))
+        lines = [c for c in _containers(self.screen.control) if c.on_click is not None]
+        event_line, note_line = lines
+        self.assertIn("change or delete", str(event_line.tooltip))
+        fire(event_line.on_click)
+        self.assertEqual(self.screen.view, COMING_UP, "an event opens its form, not its day")
+        dialog = self.host.page.show_dialog.call_args.args[0]
+        self.assertIsInstance(dialog, ft.AlertDialog)
+        self.assertIn("Change the event", texts(dialog))
+        self.assertIn("Dentist", [getattr(c, "value", None) for c in dialog.content.controls])
+        fire(note_line.on_click)
+        self.assertEqual((self.screen.view, self.screen.picked), (MONTH, date(2026, 12, 11)))
 
     def test_the_month_picks_days_and_turns(self) -> None:
         self.companion.add_event(date(2026, 12, 24), "Market", "9:00")

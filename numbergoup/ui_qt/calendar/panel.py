@@ -1,9 +1,11 @@
 """The Calendar panel (Qt): what's coming up, a quick way to add an event, and the full calendar.
 
 The panel lists the next two weeks' events and day notes, day by day. **+ Event**
-opens a small window to add one; **Full calendar** (or clicking a line) opens the
-calendar's page in the panels' place, a month of days to plan in. The list
-scrolls; one cell small, the panel shows only the first few lines.
+opens a small window to add one, and clicking an event opens the same window to
+change or delete it (right-click for a quick delete). **Full calendar** (or
+clicking a note) opens the calendar's page in the panels' place, a month of
+days to plan in. The list scrolls; one cell small, the panel shows only the
+first few lines.
 """
 
 from __future__ import annotations
@@ -11,10 +13,13 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
+from numbergoup.domain.events import Event
 from numbergoup.ui_qt.calendar.event_dialog import EventDialog
+from numbergoup.ui_qt.calendar.event_edit import event_actions, open_event, show_menu
 from numbergoup.ui_qt.calendar.upcoming import UpcomingList
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.banner import with_banner
@@ -55,8 +60,10 @@ class CalendarPanel(QFrame):
         top.addWidget(self.add_button)
         top.addWidget(self.full_button)
 
-        self.upcoming = UpcomingList()
+        self.upcoming = UpcomingList(host.colours)
         self.upcoming.opened.connect(self.open_day)
+        self.upcoming.event_opened.connect(self.open_event)
+        self.upcoming.event_menu.connect(self.event_menu)
         box.addWidget(self.upcoming, 1)
         self.refresh()
 
@@ -80,6 +87,14 @@ class CalendarPanel(QFrame):
     def add_event(self) -> None:
         """Open the small window for adding an event, on today."""
         EventDialog(self.host, self.host.book.today()).exec()
+
+    def open_event(self, event: Event) -> None:
+        """Open ``event`` in its window, to change or delete it."""
+        open_event(self.host, event)
+
+    def event_menu(self, point: QPoint, event: Event) -> None:
+        """Offer opening or deleting ``event``, at ``point`` on the screen."""
+        show_menu(self, point, event_actions(self.host, event))
 
     def open_full(self) -> None:
         """Open the full calendar on today."""

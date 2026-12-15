@@ -171,14 +171,20 @@ class DaySection:
 
     def _event(self, event: Event) -> ft.Control:
         return _line(
-            event.time or ALL_DAY, event.title, self.colours, lambda: self.open_event(event)
-        )
+            event.time or ALL_DAY, event.title, self.colours, lambda: self.open_event(event),
+            "Tap to change or delete it",
+        )  # fmt: skip
 
     def _note(self, note: DayNote) -> ft.Control:
-        return _line(NOTE_DOT, note.text, self.colours, lambda: self.open_note(note))
+        return _line(
+            NOTE_DOT, note.text, self.colours, lambda: self.open_note(note),
+            "Tap to change or delete it",
+        )  # fmt: skip
 
 
-def _line(mark: str, text: str, colours: Palette, tapped: Callable[[], None]) -> ft.Control:
+def _line(
+    mark: str, text: str, colours: Palette, tapped: Callable[[], None], tip: str
+) -> ft.Control:
     return ft.Container(
         content=ft.Row(
             [
@@ -190,5 +196,6 @@ def _line(mark: str, text: str, colours: Palette, tapped: Callable[[], None]) ->
         border_radius=CORNER_M,
         bgcolor=colours.surface,
         border=ft.Border.all(1, colours.border),
+        tooltip=tip,
         on_click=lambda _e: tapped(),
     )

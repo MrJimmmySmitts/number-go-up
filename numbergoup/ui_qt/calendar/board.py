@@ -1,14 +1,15 @@
 """The full calendar's month (Qt): the weekdays' names over six weeks of day cells.
 
 The weekdays keep their height; the weeks share the rest, so the month fills
-its page. Clicking a cell picks its day.
+its page. Clicking a cell picks its day; clicking an event in it also opens the
+event, to change or delete it.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from sketchkit.palette import Palette
 
@@ -19,9 +20,15 @@ from numbergoup.ui_qt.calendar.day_cell import DayCell
 
 
 class MonthBoard(QWidget):
-    """Six weeks of days, Monday first, with one picked."""
+    """Six weeks of days, Monday first, with one picked.
+
+    It passes on its cells' :attr:`~numbergoup.ui_qt.calendar.day_cell.DayCell.picked`,
+    ``event_opened`` and ``event_menu``.
+    """
 
     picked = Signal(date)
+    event_opened = Signal(object)
+    event_menu = Signal(QPoint, object)
 
     def __init__(self, palette: Palette, parent: QWidget | None = None) -> None:
         """Build the empty month in ``palette``; :meth:`show_month` fills it."""
@@ -44,6 +51,8 @@ class MonthBoard(QWidget):
         for index in range(WEEKS_SHOWN * 7):
             cell = DayCell(palette)
             cell.picked.connect(self.picked.emit)
+            cell.event_opened.connect(self.event_opened.emit)
+            cell.event_menu.connect(self.event_menu.emit)
             grid.addWidget(cell, index // 7, index % 7)
             self.cells.append(cell)
         for row in range(WEEKS_SHOWN):

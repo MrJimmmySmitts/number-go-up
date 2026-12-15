@@ -1,20 +1,23 @@
 """The Calendar tab: what's coming up, or the month with the picked day under it.
 
 As on the desktop, it opens on **Coming up**: the next two weeks' events and day
-notes, under Today, Tomorrow, Mon 14 Dec and so on; tapping one opens its day in
-the **Month**. The month steps with the arrows, and its picked day (see
+notes, under Today, Tomorrow, Mon 14 Dec and so on; tapping an event opens it to
+change or delete it, and tapping a note opens its day in the **Month**. The month
+steps with the arrows, and its picked day (see
 :mod:`~numbergoup.ui_mobile.views.calendar_month`) adds and changes events and
 notes. **+ Event** adds one on the picked day (today, on Coming up).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
+from functools import partial
 
 import flet as ft
 
 from numbergoup.design import SPACE_S, roles
-from numbergoup.domain.calendar import CalendarDay, day_label, month_start, shift_month
+from numbergoup.domain.calendar import day_label, month_start, shift_month
 from numbergoup.domain.day_notes import DayNote
 from numbergoup.domain.events import Event
 from numbergoup.ui_mobile.views.calendar_month import (
@@ -31,6 +34,8 @@ TITLE = "Calendar"
 COMING_UP = "coming"
 MONTH = "month"
 NOTHING_COMING = "Nothing coming up in the next two weeks."
+EVENT_TIP = "Tap to change or delete it"
+NOTE_TIP = "Tap to see its day"
 
 
 class CalendarScreen:
@@ -92,13 +97,19 @@ class CalendarScreen:
                     color=roles(colours).accent_text if day.day == today else colours.muted,
                 )
             )
+            controls += [self._event_line(event) for event in day.events]
             controls += [
-                self._line(day, event.time or ALL_DAY, event.title) for event in day.events
+                self._line(NOTE_DOT, note.text, NOTE_TIP, partial(self.open_day, day.day))
+                for note in day.notes
             ]
-            controls += [self._line(day, NOTE_DOT, note.text) for note in day.notes]
         return controls
 
-    def _line(self, day: CalendarDay, mark: str, text: str) -> ft.Control:
+    def _event_line(self, event: Event) -> ft.Control:
+        return self._line(
+            event.time or ALL_DAY, event.title, EVENT_TIP, lambda: self.open_event(event)
+        )
+
+    def _line(self, mark: str, text: str, tip: str, tapped: Callable[[], None]) -> ft.Control:
         colours = self.host.colours
         return ft.Container(
             content=ft.Row(
@@ -111,7 +122,8 @@ class CalendarScreen:
             border_radius=12,
             bgcolor=colours.surface,
             border=ft.Border.all(1, colours.border),
-            on_click=lambda _e, d=day.day: self.open_day(d),
+            tooltip=tip,
+            on_click=lambda _e: tapped(),
         )
 
     def _month(self, today: date) -> list[ft.Control]:

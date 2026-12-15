@@ -87,6 +87,11 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    note of any other shape. `tests/fixtures/schema_v11.sql` is a profile from before, which
    must keep opening. The panel comes back from `SET_ASIDE`, and the default puts it wide
    in a fifth row.
+   **Events editable everywhere (2026-12-16).** Changing an event was hidden in the
+   picked day's right-click menu. Now clicking an event wherever it shows (Coming up, also
+   in the mini window, the month's days, the picked day) opens the event window on it, to
+   change its title, day and time or delete it (pressed twice); right-click still offers
+   the quick changes and a delete. On the phone, Coming up's events open their form too.
 4. **Coffers (built).** Two new tables (schema 11): `budget_categories` (the plan: a name,
    income or spending, and an amount a month) and `budget_entries` (money in or out on a
    day, under its category's name, with a note). Both sync, as `budget_category` and
