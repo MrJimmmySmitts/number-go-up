@@ -331,6 +331,21 @@ class TransitionTests(unittest.TestCase):
         motion.set_level(Motion.OFF)
         self.assertFalse(fade_out(window, lambda: done.append(True)), "Off: close at once")
 
+    def test_under_wayland_windows_never_fade(self) -> None:
+        # Wayland can't set a window's opacity ("This plugin does not support setting
+        # window opacity"), and trying crashed the app on Linux: nothing touches it there.
+        window = QDialog()
+        self.addCleanup(window.deleteLater)
+        with mock.patch("numbergoup.ui_qt.display.QGuiApplication") as gui:
+            gui.platformName.return_value = "wayland"
+            self.assertIsNone(fade_in(window))
+            self.assertFalse(fade_out(window, lambda: None), "closes at once")
+            gui.platformName.return_value = "wayland-egl"
+            self.assertIsNone(fade_in(window))
+            gui.platformName.return_value = "xcb"  # X11, or XWayland: fades as before
+            self.assertIsNotNone(fade_in(window))
+        self.assertEqual(window.windowOpacity(), 0.0, "only the X11 fade set it")
+
     def test_panels_fade_in_one_after_another_and_lose_the_fade_after(self) -> None:
         panels = [QWidget(self.page) for _ in range(3)]
         stagger_in(panels)

@@ -10,7 +10,8 @@ Every transition asks the Animations level as it starts:
 - :func:`stagger_in` fades a row of panels in one after another.
 
 Fading is a change of light, so it runs (short) at Reduced; sliding is movement, so
-only at Full.
+only at Full. Under Wayland, whole windows don't fade (it can't change a window's
+opacity: :mod:`numbergoup.ui_qt.display`); what's inside them still does.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from PySide6.QtWidgets import QGraphicsOpacityEffect, QLabel, QWidget
 
 from numbergoup.motion import MEDIUM_MS, SHORT_MS, duration, moves
 from numbergoup.ui_qt import motion
+from numbergoup.ui_qt.display import windows_can_fade
 
 SLIDE = 0.25
 """How far an old page slides as it goes, as a share of its width."""
@@ -107,9 +109,12 @@ class WindowFades(QObject):
 
 
 def fade_out(window: QWidget, then: Callable[[], object]) -> bool:
-    """Fade ``window`` out, then call ``then``; return ``False`` (nothing done) if Off."""
+    """Fade ``window`` out, then call ``then``; return ``False`` (nothing done) if Off.
+
+    Nothing is done under Wayland either (see :mod:`numbergoup.ui_qt.display`).
+    """
     ms = duration(SHORT_MS, motion.level())
-    if ms == 0:
+    if ms == 0 or not windows_can_fade():
         return False
     going = QPropertyAnimation(window, b"windowOpacity", window)
     going.setStartValue(window.windowOpacity())
@@ -122,9 +127,9 @@ def fade_out(window: QWidget, then: Callable[[], object]) -> bool:
 
 
 def fade_in(window: QWidget) -> QPropertyAnimation | None:
-    """Fade ``window`` from clear to solid, or show it at once with Animations off."""
+    """Fade ``window`` from clear to solid, or show it at once (Animations off, or Wayland)."""
     ms = duration(SHORT_MS + 50, motion.level())
-    if ms == 0:
+    if ms == 0 or not windows_can_fade():
         return None
     window.setWindowOpacity(0.0)
     rising = QPropertyAnimation(window, b"windowOpacity", window)

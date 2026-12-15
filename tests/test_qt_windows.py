@@ -192,6 +192,14 @@ class QtWindowTests(unittest.TestCase):
         self.assertIsInstance(Corner(self.book.setting("mini.corner", None)), Corner)
         mini.toggle_on_top()
         self.assertFalse(self.book.setting("mini.on_top", None))
+        mini.toggle_on_top()
+        self.assertTrue(mini.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+        with mock.patch("numbergoup.ui_qt.display.QGuiApplication") as gui:
+            gui.platformName.return_value = "wayland"  # it can't keep a window on top
+            mini.toggle_on_top()
+            mini.toggle_on_top()
+        self.assertTrue(self.book.setting("mini.on_top", None), "the choice is kept")
+        self.assertFalse(mini.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
         mini.full.click()
         self.settle()
         self.assertIsNone(self.window.mini)

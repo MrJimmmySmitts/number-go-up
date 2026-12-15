@@ -38,6 +38,20 @@ From the source, `task linux` builds it and installs it for you, with a launcher
 entry in your apps menu (see the README's Desktop builds).
 Profiles are in `~/.local/share/numbergoup` (or `$XDG_DATA_HOME/numbergoup`).
 
+#### Troubleshooting: it closes by itself on Linux
+
+Version 0.7.0 can crash ("Segmentation fault") on Linux desktops that use Wayland, which
+most now do, Ubuntu's among them: it faded its windows in a way Wayland doesn't support.
+Later versions don't. On 0.7.0, start it on X11 instead (through XWayland, which
+Wayland desktops include):
+
+```
+QT_QPA_PLATFORM=xcb ./NumberGoUp-0.7.0-linux-x86_64.AppImage
+```
+
+Under Wayland, windows open and close without fading, and the mini window can't be
+pinned on top (Wayland doesn't let an app do either); everything else is the same.
+
 ### Syncing with a phone
 
 The computer and the phone find each other on your Wi-Fi. If your firewall asks whether

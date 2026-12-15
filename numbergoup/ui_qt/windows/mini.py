@@ -43,6 +43,7 @@ from numbergoup.service.hub import (
 from numbergoup.ui_qt.budget.panel import BudgetPanel
 from numbergoup.ui_qt.calendar.panel import CalendarPanel
 from numbergoup.ui_qt.character import CHARACTER_NAME, DEFAULT_NAME
+from numbergoup.ui_qt.display import windows_can_stay_on_top
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.pictures import show_coins
@@ -272,10 +273,11 @@ class MiniWindow(QWidget):
 
     def _more_menu(self) -> None:
         menu = QMenu(self)
-        pin = menu.addAction("Pin on top")
-        pin.setCheckable(True)
-        pin.setChecked(self.on_top)
-        pin.triggered.connect(lambda _checked=False: self.toggle_on_top())
+        if windows_can_stay_on_top():  # Wayland can't keep a window on top
+            pin = menu.addAction("Pin on top")
+            pin.setCheckable(True)
+            pin.setChecked(self.on_top)
+            pin.triggered.connect(lambda _checked=False: self.toggle_on_top())
         corner = menu.addAction(f"Position: {self.corner.label}")
         corner.triggered.connect(lambda _checked=False: self.cycle_corner())
         menu.exec(self.more.mapToGlobal(self.more.rect().bottomLeft()))
@@ -288,7 +290,10 @@ class MiniWindow(QWidget):
         self.show()
 
     def _apply_on_top(self) -> None:
-        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, self.on_top)
+        """Pin the window on top if asked and the display allows it (never under Wayland)."""
+        self.setWindowFlag(
+            Qt.WindowType.WindowStaysOnTopHint, self.on_top and windows_can_stay_on_top()
+        )
 
     def cycle_corner(self) -> None:
         """Move to the next corner of the screen (or leave it where it is)."""
