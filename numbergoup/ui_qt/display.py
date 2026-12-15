@@ -4,8 +4,8 @@ Under Wayland (most Linux desktops now, Ubuntu's among them), Qt can't change a
 window's opacity or keep it above others: it warns "This plugin does not support
 setting window opacity", and fading windows that way crashed the app on Linux.
 So the window fades (:mod:`numbergoup.ui_qt.transitions`) and the mini window's
-"Pin on top" ask here first, and leave those out there. Fades inside a window
-(pages, panels) still run: they don't touch the window itself.
+"Pin on top" ask here first. There, a window's contents fade instead (drawn by the
+app inside its own window, which Wayland allows), and Pin on top is left out.
 """
 
 from __future__ import annotations

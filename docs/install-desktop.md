@@ -49,8 +49,9 @@ Wayland desktops include):
 QT_QPA_PLATFORM=xcb ./NumberGoUp-0.7.0-linux-x86_64.AppImage
 ```
 
-Under Wayland, windows open and close without fading, and the mini window can't be
-pinned on top (Wayland doesn't let an app do either); everything else is the same.
+Under Wayland, a window's contents fade in as it opens rather than the whole window
+(Wayland doesn't let an app fade its window), and the mini window can't be pinned on
+top; everything else is the same.
 
 ### Syncing with a phone
 

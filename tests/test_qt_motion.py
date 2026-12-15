@@ -23,7 +23,9 @@ try:
     from numbergoup.ui_qt import motion
     from numbergoup.ui_qt.rewards import float_awards
     from numbergoup.ui_qt.transitions import (
+        Veil,
         WindowFades,
+        background,
         changing,
         fade_in,
         fade_out,
@@ -331,20 +333,47 @@ class TransitionTests(unittest.TestCase):
         motion.set_level(Motion.OFF)
         self.assertFalse(fade_out(window, lambda: done.append(True)), "Off: close at once")
 
-    def test_under_wayland_windows_never_fade(self) -> None:
+    def test_under_wayland_the_contents_fade_not_the_window(self) -> None:
         # Wayland can't set a window's opacity ("This plugin does not support setting
-        # window opacity"), and trying crashed the app on Linux: nothing touches it there.
+        # window opacity"), and trying crashed the app on Linux. There a veil in the
+        # window's own background fades over its contents instead.
         window = QDialog()
+        window.setStyleSheet("QDialog { background: #123456; }")
+        window.resize(200, 100)
+        window.show()
         self.addCleanup(window.deleteLater)
+        veils = lambda: window.findChildren(Veil)
         with mock.patch("numbergoup.ui_qt.display.QGuiApplication") as gui:
             gui.platformName.return_value = "wayland"
-            self.assertIsNone(fade_in(window))
-            self.assertFalse(fade_out(window, lambda: None), "closes at once")
-            gui.platformName.return_value = "wayland-egl"
-            self.assertIsNone(fade_in(window))
-            gui.platformName.return_value = "xcb"  # X11, or XWayland: fades as before
             self.assertIsNotNone(fade_in(window))
-        self.assertEqual(window.windowOpacity(), 0.0, "only the X11 fade set it")
+            veil = veils()[0]
+            self.assertEqual(veil.geometry(), window.rect(), "over everything")
+            self.assertEqual(background(window).name(), "#123456", "in its background")
+            window.resize(300, 150)  # it keeps up as the window grows
+            self.assertTrue(self.wait_until(lambda: not veils()), "gone once it's faded")
+            done: list[bool] = []
+            self.assertTrue(fade_out(window, lambda: done.append(True)))
+            self.assertTrue(self.wait_until(lambda: done))
+            gui.platformName.return_value = "wayland-egl"
+            self.assertIsNotNone(fade_in(window))
+        self.assertEqual(window.windowOpacity(), 1.0, "the window itself is never touched")
+        motion.set_level(Motion.OFF)
+        with mock.patch("numbergoup.ui_qt.display.QGuiApplication") as gui:
+            gui.platformName.return_value = "wayland"
+            veil_count = len(veils())
+            self.assertIsNone(fade_in(window), "Off: nothing fades")
+            self.assertEqual(len(veils()), veil_count)
+
+    def test_a_main_window_is_veiled_in_its_pages_colour(self) -> None:
+        from PySide6.QtWidgets import QMainWindow
+
+        window = QMainWindow()
+        page = QWidget()
+        page.setObjectName("page")
+        page.setStyleSheet("QWidget#page { background: #654321; }")
+        window.setCentralWidget(page)
+        self.addCleanup(window.deleteLater)
+        self.assertEqual(background(window).name(), "#654321")
 
     def test_panels_fade_in_one_after_another_and_lose_the_fade_after(self) -> None:
         panels = [QWidget(self.page) for _ in range(3)]

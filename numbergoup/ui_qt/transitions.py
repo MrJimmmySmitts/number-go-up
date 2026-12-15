@@ -10,8 +10,9 @@ Every transition asks the Animations level as it starts:
 - :func:`stagger_in` fades a row of panels in one after another.
 
 Fading is a change of light, so it runs (short) at Reduced; sliding is movement, so
-only at Full. Under Wayland, whole windows don't fade (it can't change a window's
-opacity: :mod:`numbergoup.ui_qt.display`); what's inside them still does.
+only at Full. Under Wayland, which can't change a window's opacity
+(:mod:`numbergoup.ui_qt.display`), a window's contents fade instead: a :class:`Veil`
+in its background colour fades away over them (or in, as it closes).
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 
 from PySide6.QtCore import (
+    Property,
     QAbstractAnimation,
     QEasingCurve,
     QEvent,
@@ -30,7 +32,8 @@ from PySide6.QtCore import (
     Qt,
     QTimer,
 )
-from PySide6.QtWidgets import QGraphicsOpacityEffect, QLabel, QWidget
+from PySide6.QtGui import QColor, QPainter, QPaintEvent
+from PySide6.QtWidgets import QGraphicsOpacityEffect, QLabel, QMainWindow, QWidget
 
 from numbergoup.motion import MEDIUM_MS, SHORT_MS, duration, moves
 from numbergoup.ui_qt import motion
@@ -108,14 +111,81 @@ class WindowFades(QObject):
         return False
 
 
+class Veil(QWidget):
+    """A cover in a window's background colour, over everything in it (Wayland's fade).
+
+    Its :attr:`opacity` goes from 1 (only the background shows) to 0 (the contents show).
+    It lets clicks through, and keeps to the window's size as the window grows.
+    """
+
+    def __init__(self, window: QWidget, opacity: float) -> None:
+        """Lay a veil over ``window`` at ``opacity``."""
+        super().__init__(window)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._colour = background(window)
+        self._opacity = opacity
+        self._cover()
+        self.show()
+
+    def _get_opacity(self) -> float:
+        return self._opacity
+
+    def _set_opacity(self, value: float) -> None:
+        self._opacity = value
+        self._cover()
+        self.update()
+
+    opacity = Property(float, _get_opacity, _set_opacity)
+    """How much of the background covers the contents, from 0 to 1 (animated)."""
+
+    def _cover(self) -> None:
+        parent = self.parentWidget()
+        if parent is not None and self.geometry() != parent.rect():
+            self.setGeometry(parent.rect())
+        self.raise_()
+
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
+        """Paint the background colour at the veil's opacity."""
+        del event
+        colour = QColor(self._colour)
+        colour.setAlphaF(max(0.0, min(1.0, self._opacity)))
+        QPainter(self).fillRect(self.rect(), colour)
+
+
+def background(window: QWidget) -> QColor:
+    """Return the colour ``window``'s background is painted (its page's, for a main window)."""
+    painted = window.centralWidget() if isinstance(window, QMainWindow) else None
+    widget = painted or window
+    widget.ensurePolished()  # so a stylesheet's background is in its palette
+    return widget.palette().color(widget.backgroundRole())
+
+
+def _veiled(window: QWidget, start: float, end: float, ms: int) -> QPropertyAnimation:
+    """Fade a :class:`Veil` over ``window`` from ``start`` to ``end``; it goes when done."""
+    veil = Veil(window, start)
+    animation = QPropertyAnimation(veil, b"opacity", veil)  # owned by the veil
+    animation.setStartValue(start)
+    animation.setEndValue(end)
+    animation.setDuration(ms)
+    animation.setEasingCurve(
+        QEasingCurve.Type.OutCubic if end < start else QEasingCurve.Type.InCubic
+    )
+    animation.finished.connect(veil.deleteLater)
+    animation.start()
+    return animation
+
+
 def fade_out(window: QWidget, then: Callable[[], object]) -> bool:
     """Fade ``window`` out, then call ``then``; return ``False`` (nothing done) if Off.
 
-    Nothing is done under Wayland either (see :mod:`numbergoup.ui_qt.display`).
+    Under Wayland its contents fade into its background instead (a :class:`Veil`).
     """
     ms = duration(SHORT_MS, motion.level())
-    if ms == 0 or not windows_can_fade():
+    if ms == 0:
         return False
+    if not windows_can_fade():
+        _veiled(window, 0.0, 1.0, ms).finished.connect(then)
+        return True
     going = QPropertyAnimation(window, b"windowOpacity", window)
     going.setStartValue(window.windowOpacity())
     going.setEndValue(0.0)
@@ -127,10 +197,15 @@ def fade_out(window: QWidget, then: Callable[[], object]) -> bool:
 
 
 def fade_in(window: QWidget) -> QPropertyAnimation | None:
-    """Fade ``window`` from clear to solid, or show it at once (Animations off, or Wayland)."""
+    """Fade ``window`` from clear to solid, or show it at once with Animations off.
+
+    Under Wayland its contents fade in over its background instead (a :class:`Veil`).
+    """
     ms = duration(SHORT_MS + 50, motion.level())
-    if ms == 0 or not windows_can_fade():
+    if ms == 0:
         return None
+    if not windows_can_fade():
+        return _veiled(window, 1.0, 0.0, ms)
     window.setWindowOpacity(0.0)
     rising = QPropertyAnimation(window, b"windowOpacity", window)
     rising.setStartValue(0.0)
