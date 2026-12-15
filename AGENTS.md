@@ -64,7 +64,7 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
 | An audit | `task audit` (writes `.audit/report.md`) |
 | Trying the app safely | `task preview` (a throwaway data folder), `task shots` |
 | Changing how a screen looks | `task audit:design`, and `task shots` to look |
-| Builds | `task build:desktop`, `task build:android`; `task desktop` and `task phone` build and install on this computer and the plugged-in phone |
+| Builds | `task build:desktop`, `task build:android`; `task desktop` (Windows) or `task linux`, and `task phone`, build and install on this computer and the plugged-in phone |
 | Releases | `task release:check -- v0.5.0` |
 
 The tasks set `NUMBERGOUP_SILENT=1`. Set it yourself for anything else you run (a

@@ -267,6 +267,11 @@ tasks:
     interactive: true
     cmds: ['powershell -NoProfile -ExecutionPolicy Bypass -File tools/desktop_install.ps1 -Python "{{.PYTHON}}" {{.CLI_ARGS}}']
 
+  linux:
+    desc: "Build the desktop app and install it for you on this Linux computer (-- --open to start it, -- --no-install to only build)"
+    platforms: [linux]
+    cmds: ["{{.PYTHON}} tools/linux_install.py {{.CLI_ARGS}}"]
+
   build:android:
     desc: "The Android APK (run from an ADMIN PowerShell on Windows): -- --release arm64-v8a"
     cmds:

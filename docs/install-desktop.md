@@ -34,6 +34,8 @@ in the [README](../README.md).
    Permissions), then run it. (Some systems need `libfuse2` for AppImages.)
 
 Or unpack `NumberGoUp-<version>-linux-x86_64.tar.gz` and run `NumberGoUp/NumberGoUp`.
+From the source, `task linux` builds it and installs it for you, with a launcher and an
+entry in your apps menu (see the README's Desktop builds).
 Profiles are in `~/.local/share/numbergoup` (or `$XDG_DATA_HOME/numbergoup`).
 
 ### Syncing with a phone

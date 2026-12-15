@@ -598,6 +598,14 @@ quietly over the installed app (`tools/desktop_install.ps1`). Close Number Go Up
 checks); your profiles in `%APPDATA%\NumberGoUp` are never touched. `task desktop -- -Open`
 starts the app afterwards, and `-- -NoInstall` only builds.
 
+On Linux, `task linux` does the same (`tools/linux_install.py`): it builds the bundle (no
+appimagetool needed), then installs it for you, no `sudo`: the program in
+`~/.local/lib/number-go-up`, a launcher at `~/.local/bin/numbergoup` and an entry in your
+apps menu. Close Number Go Up first (it checks); your profiles in
+`~/.local/share/numbergoup` are never touched. `task linux -- --open` starts the app
+afterwards, and `-- --no-install` only builds. It needs `requirements/build-desktop.txt`
+installed, and the Qt libraries (see Running the checks on Linux).
+
 ## Releases
 Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows and Linux
 downloads and the signed Android APK, and put them in a
