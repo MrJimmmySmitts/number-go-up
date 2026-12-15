@@ -28,9 +28,9 @@ from PySide6.QtWidgets import (
 )
 
 from numbergoup.design import SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XXL
-from numbergoup.domain.routine import DEFAULT_WEEKDAY, Plan, Question
+from numbergoup.domain.routine import Question
 from numbergoup.service.routine import Added
-from numbergoup.ui_qt.routine.answers import AnswerList
+from numbergoup.ui_qt.routine.answers import AnswerList, Dating
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.tip import card as tip_card
 
@@ -129,7 +129,7 @@ class SurveyPage(QWidget):
         body.addLayout(entry)
 
         body.addWidget(named(QLabel("YOUR ANSWERS"), "tiny"))
-        self.answers = AnswerList()
+        self.answers = AnswerList(Dating(lambda: host.colours, host.book.today))
         self.answers.changed.connect(self._paint_ideas)
         body.addWidget(self.answers)
         body.addSpacing(SPACE_S)
@@ -232,19 +232,10 @@ class SurveyPage(QWidget):
 
     # ----- answering -----
 
-    def _weekday(self, title: str) -> int | None:
-        """Return the day a new answer starts on, or ``None`` if the question has no days."""
-        if self.question.plan is not Plan.WEEKLY:
-            return None
-        weekday = next(
-            (
-                idea.item.weekday
-                for idea in self.host.book.routine.ideas(self.question.key)
-                if idea.title.casefold() == title.casefold()
-            ),
-            0,
-        )
-        return weekday or DEFAULT_WEEKDAY
+    def _add_answer(self, title: str) -> bool:
+        """Add ``title`` as an answer on its usual day or date; return whether it was added."""
+        usual = self.host.book.routine.usual(self.question.key, title)
+        return self.answers.add(usual, self.question.plan)
 
     def add_typed(self) -> None:
         """Add what's typed in the answer box as an answer."""
@@ -255,7 +246,7 @@ class SurveyPage(QWidget):
             self.host.say(f"You already have “{title}” in your tasks.")
             self.entry.clear()
             return
-        if not self.answers.add(title, self._weekday(title)):
+        if not self._add_answer(title):
             self.host.say(f"“{title}” is already in your answers.")
         self.entry.clear()
 
@@ -264,7 +255,7 @@ class SurveyPage(QWidget):
         if title.casefold() in self.answers.titles():
             self.answers.remove(title)
         else:
-            self.answers.add(title, self._weekday(title))
+            self._add_answer(title)
 
     def _show_ideas(self) -> None:
         while self._ideas.count():

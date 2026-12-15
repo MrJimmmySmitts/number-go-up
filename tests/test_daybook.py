@@ -334,13 +334,16 @@ class BrowseTests(ServiceTestCase):
         self.assertGreaterEqual(len(CATALOGUE), 200, "plenty to pick from on a wide screen")
         for question in QUESTIONS:
             ideas = [item for item in CATALOGUE if item.question == question.key]
-            self.assertGreaterEqual(len(ideas), 40, question.key)
+            fewer = question.key in ("monthly", "yearly")  # fewer things come round so rarely
+            self.assertGreaterEqual(len(ideas), 10 if fewer else 40, question.key)
         self.assertEqual({skill for item in CATALOGUE for skill in item.skills}, set(Skill))
         titles = [item.title.casefold() for item in CATALOGUE]
         self.assertEqual(len(titles), len(set(titles)))
         self.assertTrue(any(item.starter for item in CATALOGUE))
         weekly = [item for item in CATALOGUE if item.question == "weekly"]
         self.assertTrue(all(item.weekday for item in weekly), "each has its usual day")
+        monthly = [item for item in CATALOGUE if item.question == "monthly"]
+        self.assertTrue(all(item.dated[0] for item in monthly), "each has its usual day")
 
     def test_search_and_filters(self) -> None:
         self.assertIn("Go for a walk", self.titles(self.book.tasks.find("walk go")))

@@ -6,12 +6,17 @@
 #   [every_day]    things most people do every day
 #   [would_like]   things many people would like to do every day
 #   [weekly]       things to get done each week
+#   [monthly]      things that come round once a month
+#   [yearly]       things to do once a year
 #   [occasional]   things done now and then
 #   [challenging]  things many people find hard to get to
 #
 # Then one task per line: a rarity letter (c, u, r, e, l), the category, the stat
 # tags (STR, DEX, CON, INT, WIS, CHA), then the title. A weekly task may give its
-# usual day after the stats (@Mon to @Sun).
+# usual day after the stats (@Mon to @Sun), a monthly one its day of the month (@15;
+# @31 is the month's last day) and a yearly one its date (@31Oct). Without one, a
+# monthly or yearly task starts on the day it's added. Yearly dates follow the
+# Australian year (the tax return by 31 October, the flu jab in autumn).
 # A leading * marks a starter: what a profile gets if the survey is skipped.
 # Lines starting with # are comments.
 
@@ -175,48 +180,69 @@ u community CHA @Sat Volunteer for an hour
 u hobbies WIS @Sat Spend an afternoon on a hobby
 u maintenance DEX @Sat Check the car's tyres and oil
 
+[monthly]
+u money INT @1 Pay the rent or mortgage
+u admin INT @15 Pay the bills
+u money INT @25 Pay off the credit card
+u money INT @31 Review the month's budget
+u money INT @10 Review your subscriptions
+u maintenance DEX @1 Test the smoke alarms
+u pets DEX @1 Give the pets their flea and worm treatment
+u housework DEX @1 Wash the doona and pillows
+u admin INT @1 Back up your photos
+u work INT @1 Plan the month ahead
+u mindfulness WIS @31 Look back on the month
+
+[yearly]
+r maintenance DEX Renew the car registration
+r maintenance DEX Get the car serviced
+r money INT Renew your home and car insurance
+u money INT Compare your insurance and power prices
+r money INT @31Oct Do your tax return
+u money INT Check your credit report
+r money INT Review your retirement savings
+u admin INT Renew your memberships
+r self_care CON Get a health check-up
+r self_care CON Get a skin check
+r self_care CON @1Apr Get your flu jab
+u maintenance STR DEX Clean the gutters
+u maintenance DEX Service the heater or air-con
+e housework DEX @1Sep Do a spring clean
+r social CHA Celebrate your anniversary
+u social CHA Plan someone's birthday
+u mindfulness WIS @1Jan Set goals for the new year
+u mindfulness WIS @31Dec Look back on the year
+
 [occasional]
 r self_care CON Go to the dentist
-r self_care CON Get a health check-up
 u self_care CON Get a haircut
 u housework DEX Clean out the fridge
 u housework DEX Declutter a drawer or cupboard
 u garden STR DEX Mow the lawn
 u maintenance DEX Wash the car
-r maintenance DEX Get the car serviced
-u admin INT Pay the bills
-u money INT Review your subscriptions
 u social CHA Catch up with a friend in person
 r social CHA Have people over
 u community CHA Do something kind for a neighbour
 u adventure STR WIS Go on a day trip
 r self_care CON Get an eye test
-r self_care CON Get a skin check
-r self_care CON Get your flu jab
 u self_care CON Refill your prescriptions
 u self_care CON WIS Book a massage
 u housework DEX Clean the oven
+u housework DEX Sharpen the kitchen knives
+u housework STR DEX Clean behind the fridge and couch
 u housework DEX Clean the windows
 u housework DEX Wash the curtains
 u housework DEX Defrost the freezer
 u housework DEX Turn the mattress
 u housework DEX Clear out the wardrobe
-u maintenance STR DEX Clean the gutters
-u maintenance DEX Test the smoke alarms
 u maintenance DEX Fix something that's broken
 u maintenance DEX Clean the heater or air-con filters
-r maintenance DEX Renew the car registration
 u garden STR DEX Trim the hedges
 u garden DEX WIS Plant something new
 r garden STR DEX Mulch the garden beds
 r pets DEX Take the pets to the vet
-u pets DEX Give the pets their flea and worm treatment
 u admin INT Update your passwords
 r admin INT Renew your passport or licence
-r money INT Do your tax return
-u money INT Compare your insurance and power prices
-u money INT Check your credit report
-r money INT Review your retirement savings
 u social CHA Send a birthday card
 u social CHA Plan a get-together
 u social CHA Write a thank-you note

@@ -3,13 +3,16 @@
 Each answer becomes a task straight away, scheduled the way its question says
 (see :mod:`numbergoup.domain.routine`). Only new tasks are added: an answer
 you already have a task for is left as it is, so the survey can be run as often
-as you like. A default task you once deleted comes back with its history.
+as you like. A default task you once deleted comes back with its history. A monthly
+or yearly answer is due from tomorrow, so one on today's date is first due next
+month or next year.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
 from numbergoup.catalogue import (
@@ -19,8 +22,16 @@ from numbergoup.catalogue import (
     catalogue_uid,
     guess_category,
 )
+from numbergoup.domain.dated import fits
 from numbergoup.domain.errors import UserError
-from numbergoup.domain.routine import DEFAULT_WEEKDAY, QUESTIONS, Plan, Question, question
+from numbergoup.domain.routine import (
+    DEFAULT_WEEKDAY,
+    QUESTIONS,
+    Plan,
+    Question,
+    default_dated,
+    question,
+)
 from numbergoup.domain.schedule import EVERY_DAY
 from numbergoup.domain.settings import ROUTINE_SURVEY
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
@@ -58,6 +69,9 @@ class Answer:
     title: str
     weekdays: int = 0
     """For a weekly question, the days it's due (0: its usual day, or Saturday)."""
+    dated: tuple[int, int] = (0, 0)
+    """For a monthly or yearly question, ``(month_day, month)`` (``(0, 0)``: its usual
+    date, or today's)."""
 
 
 @dataclass(frozen=True)
@@ -141,6 +155,14 @@ class RoutineService:
             if item.question == key
         ]
 
+    def usual(self, key: str, title: str) -> Answer:
+        """Return answer ``title`` to question ``key`` on its usual day or date.
+
+        That's a default task's own, else Saturday for a weekly question and today's
+        date for a monthly or yearly one (first due a month or a year from today).
+        """
+        return _schedule(question(key), Answer(title), self._hub.today())
+
     def has(self, title: str) -> bool:
         """Return whether you already have a task called ``title`` (any case or spacing)."""
         return " ".join(title.split()).casefold() in self._titles()
@@ -158,21 +180,21 @@ class RoutineService:
             UserError: If an answer is empty or too long (nothing is added then).
         """
         asked = question(key)
-        wanted: dict[str, tuple[Answer, int]] = {}
+        today = self._hub.today()
+        wanted: dict[str, Answer] = {}
         for each in answers:
             title = clean_text(each.title, "A task")
             if title.casefold() not in wanted:
-                cleaned = Answer(title, each.weekdays)
-                wanted[title.casefold()] = cleaned, _schedule(asked, cleaned)
+                wanted[title.casefold()] = _schedule(asked, replace(each, title=title), today)
         titles = self._titles()
         added: list[Task] = []
         already: list[str] = []
         with self._hub.database.transaction():  # one save for the whole answer
-            for folded, (each, weekdays) in wanted.items():
+            for folded, each in wanted.items():
                 if folded in titles:
                     already.append(each.title)
                     continue
-                added.append(self._add(asked, each, weekdays))
+                added.append(self._add(asked, each))
         if added:
             self._hub.notify(TOPIC_TASKS)
         return Added(tuple(added), tuple(already))
@@ -191,12 +213,15 @@ class RoutineService:
             raise UserError("That isn't one of the suggestions.")
         if self.has(item.title):
             raise UserError("That's already one of your tasks.")
-        task = self._default_task(item, pinned=False, weekdays=0)
+        task = self._default_task(item, pinned=False, when=Answer(item.title))
         self._hub.notify(TOPIC_TASKS)
         return task
 
-    def _default_task(self, item: CatalogueItem, *, pinned: bool, weekdays: int) -> Task:
-        """Add default task ``item`` (bringing back a deleted copy, with its history)."""
+    def _default_task(self, item: CatalogueItem, *, pinned: bool, when: Answer) -> Task:
+        """Add default task ``item``, scheduled ``when`` says (a deleted copy comes back).
+
+        A deleted copy comes back with its history.
+        """
         uid = catalogue_uid(item.title) or ""
         restored = self._store.deleted_task_id(uid) if uid else None
         if restored is not None:
@@ -204,7 +229,9 @@ class RoutineService:
             task = self._store.task(restored)
             assert task is not None
             task.starred = pinned
-            task.weekdays = weekdays
+            task.weekdays = when.weekdays
+            task.month_day, task.month = when.dated
+            task.due_from = self._due_from(when)
             self._store.save_task(task)
             return task
         return self._store.insert_task(
@@ -213,24 +240,32 @@ class RoutineService:
             item.skills,
             item.category,
             pinned,
-            weekdays=weekdays,
+            weekdays=when.weekdays,
+            dated=when.dated,
             uid=uid,
             created_at=now_on(self._hub.today()),
+            due_from=self._due_from(when),
         )
 
-    def _add(self, asked: Question, answer: Answer, weekdays: int) -> Task:
+    def _add(self, asked: Question, answer: Answer) -> Task:
         item = catalogue_item(answer.title)
         if item is not None:
-            return self._default_task(item, pinned=asked.pinned, weekdays=weekdays)
+            return self._default_task(item, pinned=asked.pinned, when=answer)
         return self._store.insert_task(
             answer.title,
             asked.rarity,
             suggest_skills(answer.title) or (DEFAULT_SKILL,),
             guess_category(answer.title),
             asked.pinned,
-            weekdays=weekdays,
+            weekdays=answer.weekdays,
+            dated=answer.dated,
             created_at=now_on(self._hub.today()),
+            due_from=self._due_from(answer),
         )
+
+    def _due_from(self, answer: Answer) -> date | None:
+        """Return the day a monthly or yearly answer is due from: tomorrow (else ``None``)."""
+        return self._hub.today() + timedelta(days=1) if answer.dated[0] else None
 
     def _titles(self) -> set[str]:
         """Return your tasks' titles, folded (the journal's left out)."""
@@ -241,14 +276,28 @@ class RoutineService:
         }
 
 
-def _schedule(asked: Question, answer: Answer) -> int:
-    """Return the weekdays an answer to ``asked`` is due."""
+def _schedule(asked: Question, answer: Answer, today: date) -> Answer:
+    """Return ``answer`` with only the schedule its question has, filled in if it's missing.
+
+    Raises:
+        UserError: If the day or date doesn't fit the question.
+    """
+    item = catalogue_item(answer.title)
     if asked.plan is Plan.EVERY_DAY:
-        return EVERY_DAY
+        return Answer(answer.title, EVERY_DAY)
     if asked.plan is Plan.WEEKLY:
         days = answer.weekdays & EVERY_DAY
         if days == EVERY_DAY:
             raise UserError("A weekly task can't be due every day.")
-        item = catalogue_item(answer.title)
-        return days or (item.weekday if item is not None and item.weekday else DEFAULT_WEEKDAY)
-    return 0
+        day = item.weekday if item is not None and item.weekday else DEFAULT_WEEKDAY
+        return Answer(answer.title, days or day)
+    if asked.plan in (Plan.MONTHLY, Plan.YEARLY):
+        yearly = asked.plan is Plan.YEARLY
+        usual = item.dated if item is not None else (0, 0)
+        if not usual[0] or bool(usual[1]) != yearly:  # none, or a monthly day for a yearly task
+            usual = default_dated(asked.plan, today)
+        dated = answer.dated if answer.dated != (0, 0) else usual
+        if bool(dated[1]) != yearly or not fits(*dated):
+            raise UserError("Pick a day the month has.")
+        return Answer(answer.title, dated=dated)
+    return Answer(answer.title)

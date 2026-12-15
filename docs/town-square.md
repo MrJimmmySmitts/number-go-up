@@ -322,7 +322,8 @@ views at any time. They are one panel now, the **Bounty Board**, in three column
    title, progress, the milestone it's on and that milestone's steps, ticked off where they are;
    a small switch peeks at the challenges. With none, today's challenges.
 3. **Tools**: search and the filters (kept in `daily.filters`), a new task, the routine
-   survey, one question, and Start fresh.
+   survey (seven questions: every day, would like to, weekly, monthly, yearly, now and
+   then, challenging), one question, and Start fresh.
 
 The columns follow the board's own width: three from `THREE_COLUMNS` (two task cards
 and the tools, about 670 px), two from `TWO_COLUMNS` (about 500 px), and the list alone

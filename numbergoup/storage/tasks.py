@@ -97,11 +97,12 @@ class TaskStore:
         dated: tuple[int, int] = (0, 0),
         uid: str = "",
         created_at: str = "",
+        due_from: date | None = None,
     ) -> Task:
         """Store a new task (with ``uid``, or a random one), made at ``created_at`` or now.
 
-        ``dated`` is its monthly or yearly schedule, ``(month_day, month)``, due from the
-        day it's made.
+        ``dated`` is its monthly or yearly schedule, ``(month_day, month)``, due from
+        ``due_from`` or else the day it's made.
         """
         month_day, month = dated
         made = created_at or now_text()
@@ -120,7 +121,7 @@ class TaskStore:
                     weekdays & EVERY_DAY,
                     month_day,
                     month,
-                    made[:10] if month_day else "",
+                    (due_from.isoformat() if due_from else made[:10]) if month_day else "",
                 ),
             )
         task = self.task(int(cursor.lastrowid or 0))

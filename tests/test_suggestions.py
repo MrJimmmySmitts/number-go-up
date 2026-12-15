@@ -16,13 +16,14 @@ from numbergoup.catalogue import CATALOGUE
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.routine import SCHEDULED, question
 from numbergoup.domain.schedule import covered, weekday_bit
 from numbergoup.domain.settings import SUGGESTION_REROLL, is_shared
 from numbergoup.domain.skills import DEFAULT_SKILL
 from numbergoup.pocket.board import board_of, duty_marks
 from numbergoup.pocket.words import idea_line
 from numbergoup.service.book import Book
-from numbergoup.service.suggestions import SUGGESTION_COUNT, WEEKLY
+from numbergoup.service.suggestions import SUGGESTION_COUNT
 from numbergoup.storage.database import Database
 from numbergoup.wording.coin import coin_text
 
@@ -49,8 +50,14 @@ class SuggestionTests(BookCase):
         shown = self.book.suggestions.today()
         self.assertEqual(len(shown), SUGGESTION_COUNT)
         self.assertNotIn(first, shown, "not one you have")
-        self.assertTrue(all(item.question != WEEKLY and not item.weekday for item in shown))
         self.assertEqual(shown, self.book.suggestions.today(), "the same all day")
+
+    def test_weekly_monthly_and_yearly_defaults_are_never_suggested(self) -> None:
+        for _ in range(40):  # enough deals to have met any that slipped in
+            for item in self.book.suggestions.today():
+                self.assertNotIn(question(item.question).plan, SCHEDULED, item.title)
+                self.assertEqual((item.weekday, item.dated), (0, (0, 0)), item.title)
+            self.book.suggestions.reroll()
 
     def test_another_day_and_other_ideas_deal_others(self) -> None:
         shown = self.book.suggestions.today()

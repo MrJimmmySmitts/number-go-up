@@ -8,8 +8,9 @@ from dataclasses import dataclass
 from importlib import resources
 
 from numbergoup.domain.categories import CATEGORY_KEYWORDS, Category
+from numbergoup.domain.dated import MONTH_NAMES, fits
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.routine import QUESTIONS
+from numbergoup.domain.routine import QUESTIONS, Plan, question
 from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.domain.skills import Skill
 
@@ -27,6 +28,8 @@ class CatalogueItem:
     """The key of the routine survey question it's suggested for."""
     weekday: int = 0
     """For a weekly task, the bit of the day it's usually done (0 if none)."""
+    dated: tuple[int, int] = (0, 0)
+    """For a monthly or yearly task, its usual ``(month_day, month)`` (``(0, 0)`` if none)."""
 
 
 _RARITY_CODES = {
@@ -38,7 +41,26 @@ _RARITY_CODES = {
 }
 _SKILL_CODES = {skill.short: skill for skill in Skill}
 _DAY_CODES = {f"@{name}": 1 << index for index, name in enumerate(WEEKDAY_NAMES)}
-_QUESTION_KEYS = {question.key for question in QUESTIONS}
+_QUESTION_KEYS = {asked.key for asked in QUESTIONS}
+_DATE_CODE = re.compile(r"@(\d{1,2})([A-Z][a-z]{2})?")
+"""A monthly task's usual day (``@15``) or a yearly one's date (``@31Oct``)."""
+
+
+def _usual_date(code: str, key: str) -> tuple[int, int] | None:
+    """Return the ``(month_day, month)`` that ``code`` names for question ``key``, if any.
+
+    Raises:
+        ValueError: If it names a date that doesn't fit the question or the calendar.
+    """
+    found = _DATE_CODE.fullmatch(code)
+    if found is None:
+        return None
+    day, name = found.groups()
+    month = MONTH_NAMES.index(name) + 1 if name in MONTH_NAMES else 0
+    plan = Plan.YEARLY if name else Plan.MONTHLY
+    if question(key).plan is not plan or (name and not month) or not fits(int(day), month):
+        raise ValueError(f"{code!r} isn't a usual date for [{key}]")
+    return int(day), month
 
 
 def parse_catalogue(text: str) -> tuple[CatalogueItem, ...]:
@@ -46,24 +68,26 @@ def parse_catalogue(text: str) -> tuple[CatalogueItem, ...]:
 
     The format is a ``[question]`` heading (a routine survey question's key)
     followed by one task per line: a rarity letter (c, u, r, e, l), the
-    category, the skill tags, an optional usual day (``@Mon`` to ``@Sun``),
-    then the title. A leading ``*`` marks a starter.
+    category, the skill tags, an optional usual day (``@Mon`` to ``@Sun`` for a
+    weekly task, ``@15`` for a monthly one, ``@31Oct`` for a yearly one), then the
+    title. A leading ``*`` marks a starter.
 
     Raises:
-        ValueError: If a heading isn't a question, or a line has no title.
+        ValueError: If a heading isn't a question, a usual date doesn't fit its
+            question, or a line has no title.
     """
     items: list[CatalogueItem] = []
-    question = ""
+    key = ""
     for raw in text.splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         if line.startswith("["):
-            question = line.strip("[]")
-            if question not in _QUESTION_KEYS:
-                raise ValueError(f"no routine question called {question!r}")
+            key = line.strip("[]")
+            if key not in _QUESTION_KEYS:
+                raise ValueError(f"no routine question called {key!r}")
             continue
-        if not question:
+        if not key:
             raise ValueError(f"{line!r} comes before any [question] heading")
         starter = line.startswith("*")
         code, category, *rest = line.lstrip("*").split(" ")
@@ -71,6 +95,9 @@ def parse_catalogue(text: str) -> tuple[CatalogueItem, ...]:
         while rest and rest[0] in _SKILL_CODES:
             skills.append(_SKILL_CODES[rest.pop(0)])
         weekday = _DAY_CODES[rest.pop(0)] if rest and rest[0] in _DAY_CODES else 0
+        dated = _usual_date(rest[0], key) if rest else None
+        if dated is not None:
+            rest.pop(0)
         if not rest:
             raise ValueError(f"{line!r} has no title")
         items.append(
@@ -80,8 +107,9 @@ def parse_catalogue(text: str) -> tuple[CatalogueItem, ...]:
                 _RARITY_CODES[code],
                 tuple(skills),
                 starter,
-                question,
+                key,
                 weekday,
+                dated or (0, 0),
             )
         )
     return tuple(items)

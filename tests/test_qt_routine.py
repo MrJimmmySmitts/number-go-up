@@ -26,7 +26,7 @@ from checks import present
 from sealbox.keys import ScryptCost
 
 from numbergoup.catalogue import CATALOGUE
-from numbergoup.domain.routine import QUESTIONS
+from numbergoup.domain.routine import CHALLENGING, MONTHLY, QUESTIONS, YEARLY, describe_start
 from numbergoup.domain.schedule import EVERY_DAY
 from numbergoup.palette import Background, Highlight
 from numbergoup.profiles import ProfileStore
@@ -101,7 +101,7 @@ class SurveyTests(unittest.TestCase):
         self.assertTrue(self.page.welcome.isVisible())
         self.assertFalse(self.page.back_to_square.isVisible(), "answer or skip, on a new profile")
         self.assertTrue(self.page.skip.isVisible())
-        self.assertEqual(self.page.step.text(), "Question 1 of 5")
+        self.assertEqual(self.page.step.text(), "Question 1 of 7")
         self.assertEqual(self.page.prompt.text(), QUESTIONS[0].prompt)
         QTest.keyClick(self.page, Qt.Key.Key_Escape)
         self.assertTrue(self.window.survey_open, "Esc doesn't skip it by accident")
@@ -114,15 +114,15 @@ class SurveyTests(unittest.TestCase):
         self.idea("Do the dishes").click()
         self.page.next.click()
         self.assertEqual(self.titles(), {"Do the dishes", "Feed the chooks"})
-        self.assertEqual(self.page.step.text(), "Question 2 of 5")
+        self.assertEqual(self.page.step.text(), "Question 2 of 7")
         self.assertTrue(self.page.back.isVisible())
 
         self.page.back.click()
         self.assertFalse(self.idea("Do the dishes").isEnabled(), "already yours")
         self.assertEqual(self.page.answers.answers(), [])
-        for _ in range(3):
+        for _ in range(5):
             self.page.next.click()
-        self.assertEqual(self.page.prompt.text(), QUESTIONS[3].prompt)
+        self.assertEqual(self.page.prompt.text(), QUESTIONS[5].prompt)
         self.page.next.click()
         self.assertEqual(self.page.next.text(), "Finish")
         self.answer("Ring the bank")
@@ -149,6 +149,47 @@ class SurveyTests(unittest.TestCase):
         tasks = {state.task.title: state.task for state in self.book.tasks.states()}
         self.assertEqual((tasks["Do the laundry"].weekdays, tasks["Bins night"].weekdays),
                          (1, FRIDAY))  # fmt: skip
+
+    def test_monthly_and_yearly_answers_get_a_day_or_a_date(self) -> None:
+        from numbergoup.ui_qt.routine import answers
+
+        self.open(new=True)
+        today = self.book.today()
+        for _ in range(3):
+            self.page.next.click()
+        self.assertEqual(self.page.prompt.text(), MONTHLY.prompt)
+        self.idea("Pay the rent or mortgage").click()
+        self.answer("Pay the phone bill")
+        rent, phone = self.page.answers.rows
+        self.assertIsNone(rent.day_button, "no weekday for a monthly task")
+        self.assertEqual(present(rent.date_button).text(), describe_start((1, 0), today))
+        self.assertTrue(present(rent.date_button).text().startswith("Monthly on the 1st · first"))
+        self.assertEqual(phone.dated, (today.day, 0), "today's day of the month")
+        with mock.patch.object(answers, "pick_dated", return_value=None):
+            present(phone.date_button).click()  # cancelled: nothing changes
+        self.assertEqual(phone.dated, (today.day, 0))
+        with mock.patch.object(answers, "pick_dated", return_value=(20, 0)) as pick:
+            present(phone.date_button).click()
+        self.assertEqual(pick.call_args.kwargs, {"yearly": False, "current": (today.day, 0)})
+        self.assertIn("Monthly on the 20th", present(phone.date_button).text())
+        self.page.next.click()
+        tasks = {state.task.title: state.task for state in self.book.tasks.states()}
+        self.assertEqual((tasks["Pay the rent or mortgage"].month_day,
+                          tasks["Pay the phone bill"].month_day), (1, 20))  # fmt: skip
+
+        self.assertEqual(self.page.prompt.text(), YEARLY.prompt)
+        self.answer("Mum's birthday")
+        (birthday,) = self.page.answers.rows
+        label = present(birthday.date_button).text()
+        self.assertIn(f"first {today.day}", label, "clear it's first due a year from today")
+        self.assertIn(str(today.year + 1), label)
+        with mock.patch.object(answers, "pick_dated", return_value=(3, 3)) as pick:
+            present(birthday.date_button).click()
+        self.assertTrue(pick.call_args.kwargs["yearly"])
+        self.assertTrue(present(birthday.date_button).text().startswith("Yearly on 3 Mar"))
+        self.page.next.click()
+        mum = next(s.task for s in self.book.tasks.states() if s.task.title == "Mum's birthday")
+        self.assertEqual((mum.month_day, mum.month, mum.weekdays), (3, 3, 0))
 
     def test_skipping_keeps_the_page_and_gives_starters_if_there_is_nothing(self) -> None:
         self.open(new=True)
@@ -182,7 +223,7 @@ class SurveyTests(unittest.TestCase):
         self.answer("Feed the chooks")
         with mock.patch.object(self.book.routine, "answer", side_effect=OSError("disk full")):
             self.page.next.click()
-        self.assertEqual(self.page.step.text(), "Question 1 of 5")
+        self.assertEqual(self.page.step.text(), "Question 1 of 7")
         self.assertIn("disk full", self.status())
         self.assertEqual(len(self.page.answers.rows), 1, "nothing lost")
 
@@ -209,10 +250,10 @@ class SurveyTests(unittest.TestCase):
         menu = present(board.tools.one.menu())
         labels = [action.text() for action in menu.actions()]
         self.assertEqual(labels, [q.label for q in QUESTIONS])
-        menu.actions()[4].trigger()
+        menu.actions()[QUESTIONS.index(CHALLENGING)].trigger()
         self.assertTrue(self.window.survey_open)
-        self.assertEqual(self.page.prompt.text(), QUESTIONS[4].prompt)
-        self.assertEqual(self.page.title.text(), QUESTIONS[4].label)
+        self.assertEqual(self.page.prompt.text(), CHALLENGING.prompt)
+        self.assertEqual(self.page.title.text(), CHALLENGING.label)
         self.assertEqual(self.page.step.text(), "")
         self.assertFalse(self.page.skip.isVisible())
         self.assertEqual(self.page.next.text(), "Add these")

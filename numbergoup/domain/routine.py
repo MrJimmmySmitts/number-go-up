@@ -10,8 +10,10 @@ challenging are Rare, and so on.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, timedelta
 from enum import Enum
 
+from numbergoup.domain.dated import MONTH_NAMES, describe_dated, due_dates
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import WEEKDAY_NAMES
 
@@ -23,6 +25,10 @@ class Plan(Enum):
     """Due every day: shown first in Daily tasks."""
     WEEKLY = "weekly"
     """A weekly duty, on a day picked for each answer."""
+    MONTHLY = "monthly"
+    """Due once a month, on a day of the month picked for each answer."""
+    YEARLY = "yearly"
+    """Due once a year, on a date picked for each answer."""
     NOW_AND_THEN = "now_and_then"
     """Not scheduled: found by searching, and dealt as Challenges."""
 
@@ -88,6 +94,35 @@ WEEKLY = Question(
     rarity=Rarity.UNCOMMON,
     pinned=False,
 )
+MONTHLY = Question(
+    key="monthly",
+    label="Things I do every month",
+    prompt="What things come round once a month?",
+    hint=(
+        "Rent and bills, the budget, jobs around the house that aren't weekly. Each one"
+        " starts on its usual day, or on today's day of the month (so it's first due next"
+        " month); pick another day for any of them. They show in Monthly duties."
+    ),
+    example="e.g. Pay the phone bill",
+    plan=Plan.MONTHLY,
+    rarity=Rarity.UNCOMMON,
+    pinned=False,
+)
+YEARLY = Question(
+    key="yearly",
+    label="Things I do once a year",
+    prompt="What do you need to do once a year?",
+    hint=(
+        "Renewals, check-ups, the tax return, and the birthdays and anniversaries you want"
+        " to remember (type them in: Mum's birthday). Each one starts on its usual date,"
+        " or on today's date, so it's first due a year from today; pick the real date for"
+        " any of them. They show in Yearly duties."
+    ),
+    example="e.g. Mum's birthday",
+    plan=Plan.YEARLY,
+    rarity=Rarity.RARE,
+    pinned=False,
+)
 NOW_AND_THEN = Question(
     key="occasional",
     label="Things I do now and then",
@@ -115,11 +150,46 @@ CHALLENGING = Question(
     pinned=True,
 )
 
-QUESTIONS = (EVERY_DAY, WOULD_LIKE, WEEKLY, NOW_AND_THEN, CHALLENGING)
+QUESTIONS = (EVERY_DAY, WOULD_LIKE, WEEKLY, MONTHLY, YEARLY, NOW_AND_THEN, CHALLENGING)
 """The survey's questions, in the order they're asked."""
 
 DEFAULT_WEEKDAY = 1 << WEEKDAY_NAMES.index("Sat")
 """The day a weekly answer is due if no day was picked for it."""
+SCHEDULED = (Plan.WEEKLY, Plan.MONTHLY, Plan.YEARLY)
+"""The plans whose answers fall on a day of their own (so they aren't suggested any day)."""
+YEAR_AHEAD = timedelta(days=366)
+"""Far enough ahead to find any monthly or yearly task's next date (29 Feb included)."""
+
+
+def default_dated(plan: Plan, today: date) -> tuple[int, int]:
+    """Return the ``(month_day, month)`` an answer to a ``plan`` question starts on.
+
+    It's today's date, so a new monthly task is first due next month and a yearly one
+    next year; ``(0, 0)`` for the other plans.
+    """
+    if plan is Plan.MONTHLY:
+        return today.day, 0
+    if plan is Plan.YEARLY:
+        return today.day, today.month
+    return 0, 0
+
+
+def first_due(dated: tuple[int, int], today: date) -> date | None:
+    """Return the first day after ``today`` a task scheduled ``dated`` falls due."""
+    found = due_dates(*dated, today + timedelta(days=1), today + YEAR_AHEAD)
+    return found[0] if found else None
+
+
+def describe_start(dated: tuple[int, int], today: date) -> str:
+    """Describe a new answer's schedule and when it's first due.
+
+    Such as ``Yearly on 16 Dec · first 16 Dec 2027``, so it's clear when it starts.
+    """
+    first = first_due(dated, today)
+    text = describe_dated(*dated)
+    if first is None:
+        return text
+    return f"{text} · first {first.day} {MONTH_NAMES[first.month - 1]} {first.year}"
 
 
 def question(key: str) -> Question:

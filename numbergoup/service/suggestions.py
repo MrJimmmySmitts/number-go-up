@@ -4,7 +4,8 @@ When every daily is done, the board offers a few more everyday things from the
 catalogue (the routine survey's ideas) that may have been done today, or could be.
 They're dealt for the day from a seeded shuffle, so the computer and the phone show
 the same ones, and :meth:`SuggestionService.reroll` deals others (the count is a
-shared setting). Weekly chores are left out: they belong to a day of their own.
+shared setting). Weekly, monthly and yearly tasks are left out: they belong to a day
+of their own.
 
 Doing one makes it one of your tasks, unpinned (so it can come up as a challenge),
 and logs it done today with its XP and coin.
@@ -16,6 +17,7 @@ import random
 
 from numbergoup.catalogue import CATALOGUE, CatalogueItem
 from numbergoup.domain.progress import Outcome
+from numbergoup.domain.routine import SCHEDULED, question
 from numbergoup.domain.settings import SUGGESTION_REROLL
 from numbergoup.service.hub import TOPIC_TASKS, Hub
 from numbergoup.service.routine import RoutineService
@@ -23,8 +25,6 @@ from numbergoup.service.tasks import TaskService
 
 SUGGESTION_COUNT = 5
 """How many suggestions are offered at a time."""
-WEEKLY = "weekly"
-"""The survey question whose ideas are weekly chores, never suggested."""
 
 
 class SuggestionService:
@@ -41,7 +41,9 @@ class SuggestionService:
         pool = [
             item
             for item in CATALOGUE
-            if item.question != WEEKLY and not item.weekday and not self._routine.has(item.title)
+            if question(item.question).plan not in SCHEDULED
+            and not item.weekday
+            and not self._routine.has(item.title)
         ]
         pool.sort(key=lambda item: item.title.casefold())  # the same order on every device
         seed = f"suggestions|{self._hub.today().isoformat()}|{self._reroll_count()}"

@@ -2,7 +2,7 @@
 
 Search and the category and rarity filters narrow the task list beside it. Below
 them are the ways to add tasks that were the Add tasks panel's: a new task of
-your own, the routine survey (all five questions, or one), and starting fresh.
+your own, the routine survey (all seven questions, or one), and starting fresh.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ class ToolsColumn(QWidget):
         self.new.setToolTip("Add a task of your own: its rarity, stats, category and days")
         box.addWidget(self.new)
         self.survey = self._button("Routine survey", self.open_survey, "secondary")
-        self.survey.setToolTip("Answer the five questions again; it only adds what's new")
+        self.survey.setToolTip("Answer the seven questions again; it only adds what's new")
         box.addWidget(self.survey)
         self.one = self._button("One question", lambda: None, "picker")
         self.one.setToolTip("Answer just one of the survey's questions")
