@@ -434,6 +434,31 @@ task shots              # screenshots of every screen, in two themes
 ```
 The code follows PEP 8 strictly, through ruff (lines and docstrings up to 99 characters, Google-style docstrings on everything public); `pyproject.toml` has the rules. mypy checks the tests as strictly as the app. Coverage counts branches too. Every file uses LF line endings, which `.gitattributes` enforces.
 
+### Running the checks on Linux
+
+CI runs the tests on Ubuntu as well as Windows, so the checks and the audit run on Linux as
+they are. You need Python 3.12 (3.11 at least), git, [Task](https://taskfile.dev/installation/)
+and an internet connection: the libraries and games install from their public GitHub tags, and
+the CVE check (pip-audit) asks the vulnerability databases. Nothing needs signing in.
+
+```sh
+git clone https://github.com/MrJimmmySmitts/number-go-up.git && cd number-go-up
+sh tools/install_linux_qt_libs.sh        # once: the system libraries Qt needs (apt-get, sudo)
+python3.12 -m venv .venv && . .venv/bin/activate
+task setup                               # the app, the tests and the audit's tools, pinned
+task check                               # every gate CI runs, then every test
+task audit                               # every audit check, into .audit/report.md
+```
+
+- Work in the venv: the tasks call `python`, which many systems only have inside one.
+  Without it, name the interpreter: `task audit PYTHON=python3`.
+- `tools/install_linux_qt_libs.sh` is for Ubuntu and Debian. On another distribution,
+  install the same libraries (listed in the script) with its own package manager.
+- The tests run Qt offscreen and play no sounds, so they need no desktop: SSH is fine.
+- The perf check's frame times have loose budgets, but a very slow machine may still go
+  over them; the sizes sent are exact, the same on every machine.
+- The Android build (`task build:android`, `task phone`) isn't part of the checks.
+
 `tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them. `tests/checks.py`, `tests/qt_fakes.py` and `tests/phone_fakes.py` are shared helpers, not tests themselves. A window's parts are typed `X | None` until it's built, so tests reach for them with `present(...)` from `checks.py`, which fails the test clearly if the part isn't there.
 
 ## Layout of the `numbergoup` package
