@@ -3,6 +3,10 @@
 RPG-style life task tracker, journal and note taker. Qt (PySide6) + SQLite, plus the
 `cryptography` package for encrypting each profile's data.
 
+The source is public to read, not open source: building, changing or handing out copies
+of the app, or getting round its licence check, needs AlloWorld's written permission
+(collaborators and testers have it).
+
 © 2026 AlloWorld, all rights reserved: see the [end-user licence](LICENSE). It collects
 nothing: see the [privacy policy](docs/privacy.md). Plans for the Play Store and desktop
 installers are in [docs/distribution.md](docs/distribution.md).
