@@ -47,8 +47,7 @@ class QuestRewardTests(unittest.TestCase):
         self.assertEqual(chapter.prize_box, "")
         self.assertEqual(
             told("Book a mentor", chapter),
-            f"Book a mentor: +{chapter.xp} XP. Milestone reached: Advice. "
-            "Its bonus XP is yours, and the next is open.",
+            f"Book a mentor: +{chapter.xp} XP. Milestone reached: Advice. Its bonus XP is yours.",
         )
         done = self.board.tick(last.id)
         cabinet = quest_cabinet(self.state.quest.uid)

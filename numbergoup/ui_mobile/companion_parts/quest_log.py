@@ -69,9 +69,27 @@ class QuestLog(OpenProfile):
         """Keep your own notes on a step."""
         self._change(lambda book: book.quest_board.set_notes(step_id, notes))
 
-    def set_stage(self, quest_id: int, stage: str, due: date | None, track: str = "") -> None:
-        """Set the day a quest's milestone ``stage`` is to be reached by, and its track."""
-        self._change(lambda book: book.quest_board.set_stage(quest_id, stage, due, track))
+    def set_stage(
+        self,
+        quest_id: int,
+        stage: str,
+        due: date | None,
+        track: str = "",
+        *,
+        critical: bool = False,
+    ) -> None:
+        """Set a quest's milestone ``stage``'s day to reach it by, track, and if it's critical."""
+        self._change(
+            lambda book: book.quest_board.set_stage(quest_id, stage, due, track, critical=critical)
+        )
+
+    def set_step_marks(self, step_id: int, *, milestone: bool, critical: bool) -> None:
+        """Make a step its milestone's step or not, and critical or not."""
+        self._change(
+            lambda book: book.quest_board.set_marks(
+                step_id, milestone=milestone, critical=critical
+            )
+        )
 
     def delete_step(self, step_id: int) -> None:
         """Remove a step."""

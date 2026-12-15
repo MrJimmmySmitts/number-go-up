@@ -143,6 +143,17 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
    stays in the schema and in sync, for older devices), quest files' `Checkpoint:` and
    `!` marks are read as plain steps, and checkpoints' extra 25 XP went with them. No
    schema, sealed format or sync message changed.
+4c. **Any order, milestone steps and critical (built, 2026-12-15).** Sealing every later
+   milestone held up work that could run side by side, so steps are ticked in any order
+   and only three things lock one (`domain/quest_board.lock`, a `Lock` saying what to do
+   first): a **milestone step** (the `gate` column again, `Checkpoint:` in files) waits
+   for the rest of its milestone; a **critical step** (`critical`, schema 17, synced;
+   `Critical:` in files) waits for the steps above it in its milestone; a **critical
+   milestone** (`{critical}` in its heading, kept in the quest's stage settings) seals the
+   later milestones on its track until it's reached. Profiles' old checkpoints (`gate` 1)
+   are milestone steps again; quests imported after the marks were dropped get them back
+   from the step's menu. An older device's changes leave `critical` out, so merging keeps
+   what's stored (`sync.changes.ADDED_FIELDS`).
 5. **The games**, one at a time, each also a product of its own (decided 2026-12-08): a
    standalone game in its own public repository, with its own progression, for the
    desktop and Android, which this app imports and supplies with the character's level,

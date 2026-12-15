@@ -76,6 +76,24 @@ class QuestFromHtmlTests(unittest.TestCase):
         self.assertEqual([s.title for s in sales], ["Write a rate card", "Tell three friends"])
         self.assertTrue(sales[0].details.startswith("Hourly and fixed prices"))
 
+    def test_marks_in_a_block_or_a_list_are_kept_in_the_file(self) -> None:
+        marked = WITH_BLOCK.replace("## M0 Advice", "## M0 Advice {critical}").replace(
+            "- [ ] Book a mentor session",
+            "- [ ] Critical: Book a mentor session\n- [ ] Checkpoint: Questions ready",
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            guide = Path(folder) / "Cart.html"
+            guide.write_text(marked, encoding="utf-8")
+            self.assertEqual(TOOL.main([str(guide)]), 0)
+            text = (Path(folder) / "Cart.quest.md").read_text(encoding="utf-8")
+        self.assertIn("## M0 Advice {critical}", text)
+        self.assertIn("- [ ] Critical: Book a mentor session", text)
+        self.assertIn("- [ ] Checkpoint: Questions ready", text)
+        critical = PLAIN.replace("<li>Register an ABN", "<li>Critical: Register an ABN")
+        listed = TOOL.plan_from_html(critical)
+        first = listed.stages[0].steps[0]
+        self.assertEqual((first.title, first.critical), ("Register an ABN", True))
+
     def test_a_guide_with_nothing_to_make_steps_from_is_refused(self) -> None:
         with self.assertRaises(UserError):
             TOOL.plan_from_html("<html><body><p>just words</p></body></html>")

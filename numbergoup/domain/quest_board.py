@@ -8,11 +8,20 @@ are the steps' own: a stage is there while it has steps, in the order its first
 step comes. Steps before the first named stage are in one with no name, which is
 no milestone.
 
-A milestone is reached when every step in it is done, and it's a checkpoint: the
-milestones after it on the same track stay sealed, and their steps can't be
-ticked, until it's reached. A track ("cart", "it") is a road of its own, so
-milestones on different tracks don't hold each other back. A stage can have a
-day to reach it by and a track (see :mod:`numbergoup.domain.quest_stages`).
+A milestone is reached when every step in it is done. Steps can be ticked in
+any order, with three exceptions (see :func:`lock`), each a :class:`Lock`:
+
+- A *milestone step* (a stage's checkpoint, such as "Name cleared, ABN in hand")
+  stays locked until the other steps in its stage are done.
+- A *critical step* is done in order: it stays locked until every step above it
+  in its stage is done.
+- A *critical milestone* must be reached first: the stages after it on the same
+  track stay sealed, and their steps locked, until it's reached. A track ("cart",
+  "it") is a road of its own, so milestones on different tracks don't hold each
+  other back.
+
+A stage can have a day to reach it by, a track, and be critical (see
+:mod:`numbergoup.domain.quest_stages`).
 
 Ticking a step off earns :data:`STEP_XP`; reaching a milestone earns
 :data:`STAGE_BONUS`, and finishing the whole quest :data:`QUEST_XP_PER_STEP` for
@@ -20,15 +29,16 @@ each of its steps (at least :data:`QUEST_BONUS`), so a long quest pays more at t
 end. The XP is worked out from the steps as they are, so un-ticking a step takes
 it back.
 
-Steps once had checkpoints of their own (the stored ``gate`` column, kept for older
-devices that sync): they are plain steps now.
+A milestone step is stored in the steps' ``gate`` column (once a checkpoint, which
+older devices still sync), a critical one in ``critical``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date
+from enum import Enum
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.quest_stages import StageSetting
@@ -74,6 +84,10 @@ class Step:
     """The day it was ticked off, or ``None`` while it's still to do."""
     notes: str = ""
     """Your own notes on it (the details are the quest's)."""
+    milestone: bool = False
+    """Whether it's its stage's milestone step, locked until the rest of the stage is done."""
+    critical: bool = False
+    """Whether it's done in order, locked until the steps above it in its stage are done."""
 
 
 @dataclass(frozen=True)
@@ -87,7 +101,9 @@ class Stage:
     track: str = ""
     """The track it's on (``""`` for none)."""
     sealed: bool = False
-    """Whether an earlier milestone on its track is still to reach."""
+    """Whether an earlier critical milestone on its track is still to reach."""
+    critical: bool = False
+    """Whether it must be reached before the milestones after it on its track open."""
 
     @property
     def finished(self) -> bool:
@@ -96,7 +112,7 @@ class Stage:
 
     @property
     def milestone(self) -> bool:
-        """Return whether it's a milestone (it has a name), sealing those after it."""
+        """Return whether it's a milestone (it has a name)."""
         return bool(self.name)
 
 
@@ -141,8 +157,12 @@ class QuestState:
 
     @property
     def next_step(self) -> Step | None:
-        """Return the first step still to do, or ``None``."""
-        return next((step for step in self.steps if step.done is None), None)
+        """Return the first step still to do that isn't locked (else the first to do).
+
+        ``None`` once every step is done.
+        """
+        left = [step for step in self.steps if step.done is None]
+        return next((step for step in left if lock(self, step.id) is None), next(iter(left), None))
 
     @property
     def current_stage(self) -> Stage | None:
@@ -176,7 +196,7 @@ def group_steps(
     """Group ``steps`` (in any order) into stages, each in the order of its first step.
 
     Each stage gets its ``settings`` (by name), and is sealed if an earlier
-    milestone on its track isn't reached yet.
+    critical milestone on its track isn't reached yet.
     """
     grouped: dict[str, list[Step]] = {}
     for step in sorted(steps, key=lambda step: (step.position, step.id)):
@@ -187,9 +207,16 @@ def group_steps(
     """The tracks with a milestone still to reach, so far."""
     for name, found in grouped.items():
         setting = settings.get(name, StageSetting())
-        stage = Stage(name, tuple(found), setting.due, setting.track, setting.track in waiting)
+        stage = Stage(
+            name,
+            tuple(found),
+            setting.due,
+            setting.track,
+            setting.track in waiting,
+            setting.critical and bool(name),
+        )
         stages.append(stage)
-        if stage.milestone and not stage.finished:
+        if stage.critical and not stage.finished:
             waiting.add(stage.track)
     return tuple(stages)
 
@@ -215,14 +242,94 @@ def quest_xp(stages: tuple[Stage, ...]) -> int:
     )
 
 
-def sealing(state: QuestState, step_id: int) -> Stage | None:
-    """Return the milestone that keeps ``step_id`` from being ticked, or ``None``."""
-    stage = next((s for s in state.stages if any(step.id == step_id for step in s.steps)), None)
-    if stage is None or not stage.sealed:
-        return None
-    return next(
-        s for s in state.stages if s.milestone and not s.finished and s.track == stage.track
+class LockKind(Enum):
+    """Why a step can't be ticked yet."""
+
+    SEALED = "sealed"
+    """Its stage waits on an earlier critical milestone on its track."""
+    MILESTONE = "milestone"
+    """It's a milestone step, and the rest of its stage isn't done."""
+    CRITICAL = "critical"
+    """It's critical, and steps above it in its stage aren't done."""
+
+
+@dataclass(frozen=True)
+class Lock:
+    """What keeps a step from being ticked, and what's to do first."""
+
+    kind: LockKind
+    waiting: tuple[Step, ...]
+    """The steps still to do first."""
+    stage: Stage
+    """The milestone that seals it, for :attr:`LockKind.SEALED`; else its own stage."""
+
+    @property
+    def text(self) -> str:
+        """Return why it's locked and what to do first, to show and to refuse a tick with."""
+        first = f"“{self.waiting[0].title}”"
+        count = len(self.waiting)
+        if self.kind is LockKind.SEALED:
+            return f"Sealed: reach the critical milestone “{self.stage.name}” first."
+        if self.kind is LockKind.MILESTONE:
+            rest = first if count == 1 else f"the other {count} steps in it"
+            return f"Locked: the milestone opens once {rest} {'is' if count == 1 else 'are'} done."
+        above = first if count == 1 else f"the {count} steps above it"
+        return f"Critical: done in order, after {above}."
+
+
+def _place(state: QuestState, step_id: int) -> tuple[Stage, int] | None:
+    """Return the stage ``step_id`` is in and its place there, or ``None`` if it isn't."""
+    for stage in state.stages:
+        for index, step in enumerate(stage.steps):
+            if step.id == step_id:
+                return stage, index
+    return None
+
+
+def _left(steps: Iterable[Step]) -> tuple[Step, ...]:
+    return tuple(step for step in steps if step.done is None)
+
+
+def _seal(state: QuestState, stage: Stage) -> Lock:
+    """Return the lock on a sealed ``stage``: the first critical milestone still to reach."""
+    first = next(
+        s for s in state.stages if s.critical and not s.finished and s.track == stage.track
     )
+    return Lock(LockKind.SEALED, _left(first.steps), first)
+
+
+def _milestone_waits(stage: Stage, index: int) -> tuple[Step, ...]:
+    """Return what the milestone step at ``index`` waits for: the rest of its stage.
+
+    Not a milestone step below it, or two would wait on each other.
+    """
+    return _left(
+        step
+        for at, step in enumerate(stage.steps)
+        if at != index and (at < index or not step.milestone)
+    )
+
+
+def lock(state: QuestState, step_id: int) -> Lock | None:
+    """Return what keeps ``step_id`` (still to do) from being ticked, or ``None``.
+
+    A sealed stage comes first, then a milestone step's stage, then a critical
+    step's steps above it. A done step, or one that isn't there, has no lock.
+    """
+    found = _place(state, step_id)
+    if found is None:
+        return None
+    stage, index = found
+    step = stage.steps[index]
+    if step.done is not None:
+        return None
+    if stage.sealed:
+        return _seal(state, stage)
+    waiting = _milestone_waits(stage, index) if step.milestone else ()
+    if waiting:
+        return Lock(LockKind.MILESTONE, waiting, stage)
+    waiting = _left(stage.steps[:index]) if step.critical else ()
+    return Lock(LockKind.CRITICAL, waiting, stage) if waiting else None
 
 
 def order_quests(states: list[QuestState]) -> list[QuestState]:

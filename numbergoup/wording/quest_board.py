@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from numbergoup.domain.progress import Outcome
-from numbergoup.domain.quest_board import QuestState, Stage
+from numbergoup.domain.quest_board import Lock, QuestState, Stage, Step
 from numbergoup.domain.quest_file import QuestPlan
 
 TITLE = "Quest Board"
@@ -59,11 +59,13 @@ def plan_text(plan: QuestPlan) -> str:
 def stage_text(stage: Stage) -> str:
     """Return a milestone's heading with its count and settings.
 
-    Such as ``M3 Find the trailer · 2 / 8 · cart · by 1 Feb 2027``, with ``🔒`` first
-    while an earlier milestone seals it, and ``◆`` once it's reached.
+    Such as ``M3 Find the trailer · 2 / 8 · critical · cart · by 1 Feb 2027``, with
+    ``🔒`` first while an earlier critical milestone seals it, and ``◆`` once it's reached.
     """
     done = sum(step.done is not None for step in stage.steps)
     parts = [f"{stage.name or NEW_STAGE}", f"{done} / {len(stage.steps)}"]
+    if stage.critical:
+        parts.append("critical")
     if stage.track:
         parts.append(stage.track)
     if stage.due:
@@ -74,8 +76,9 @@ def stage_text(stage: Stage) -> str:
 
 CRAFT = "Quest Craft"
 CRAFT_HINT = (
-    "Set the goal, then the milestones on the way to it and the steps to each. Each "
-    "milestone is a checkpoint: the next opens once its steps are done."
+    "Set the goal, then the milestones on the way to it and the steps to each. Steps "
+    "can be done in any order; on the quest's page, mark a step as its milestone's "
+    "checkpoint or as critical (done in order), and a milestone as critical."
 )
 RECRAFT_HINT = (
     "Rename it, add or remove milestones and steps. What's ticked stays ticked; a "
@@ -88,7 +91,41 @@ TOME_HINT = (
 )
 MILESTONE = "Milestone"
 MAIN_QUEST = "Main Quest"
-SEALED_HINT = "Sealed until the milestone before it is reached."
+SEALED_HINT = "Sealed until the critical milestone before it is reached."
+CRITICAL_STAGE_HINT = "Critical: the milestones after it on its track open once it's reached."
+MILESTONE_STEP = "Milestone step"
+MILESTONE_STEP_HINT = "The milestone itself: it opens once the rest of its milestone is done."
+CRITICAL_STEP = "Critical"
+CRITICAL_STEP_HINT = "Done in order: it opens once the steps above it are done."
+
+
+def stage_hints(stage: Stage) -> tuple[str, ...]:
+    """Return the lines saying whether a milestone is sealed, and if it's critical."""
+    return tuple(
+        hint
+        for hint, shown in ((SEALED_HINT, stage.sealed), (CRITICAL_STAGE_HINT, stage.critical))
+        if shown
+    )
+
+
+def step_title(step: Step, lock: Lock | None) -> str:
+    """Return a step's title with its marks, such as ``🔒 ‼ ◆ Name cleared``.
+
+    ``🔒`` while it's locked, ``‼`` if it's critical, ``◆`` if it's a milestone step.
+    """
+    marks = ("🔒" if lock is not None else "", "‼" if step.critical else "",
+             "◆" if step.milestone else "")  # fmt: skip
+    return " ".join([*(mark for mark in marks if mark), step.title])
+
+
+def step_hints(step: Step, lock: Lock | None) -> tuple[str, ...]:
+    """Return the lines saying what a step's marks mean, its lock's reason first."""
+    hints = [lock.text] if lock is not None else []
+    if step.milestone:
+        hints.append(MILESTONE_STEP_HINT)
+    if step.critical:
+        hints.append(CRITICAL_STEP_HINT)
+    return tuple(hints)
 
 
 def milestone_text(outcome: Outcome) -> str:
@@ -100,7 +137,7 @@ def milestone_text(outcome: Outcome) -> str:
     name = outcome.milestone_name
     if outcome.quest_milestone == "stage":
         return (
-            f"Milestone reached: {name}. Its bonus XP is yours, and the next is open."
+            f"Milestone reached: {name}. Its bonus XP is yours."
             if name
             else "Every step done: its bonus XP is yours."
         )

@@ -2,9 +2,8 @@
 
 A step names its quest by the quest's uid (the same on every device), so a quest
 and its steps sync as separate rows and still find each other. Steps whose quest
-is gone (deleted on another device before they arrived) are left out. The steps'
-``gate`` column (once a checkpoint) is no longer read or set: older devices still
-sync it.
+is gone (deleted on another device before they arrived) are left out. A step's
+``gate`` column (once a checkpoint) says it's a milestone step.
 """
 
 from __future__ import annotations
@@ -43,6 +42,8 @@ def _step_from_row(row: sqlite3.Row) -> Step:
         details=row["details"],
         done=date.fromisoformat(row["done"]) if row["done"] else None,
         notes=row["notes"],
+        milestone=bool(row["gate"]),
+        critical=bool(row["critical"]),
     )
 
 
@@ -126,14 +127,16 @@ class QuestStore:
             ).fetchone()
             rows = [
                 (uid[0], stage.name, float(position), step.title, step.details,
-                 today.isoformat() if step.done else "", step.notes, stamp, stamp)
+                 today.isoformat() if step.done else "", step.notes, int(step.milestone),
+                 int(step.critical), stamp, stamp)
                 for position, (stage, step) in enumerate(
                     ((stage, step) for stage in plan.stages for step in stage.steps), start=1
                 )
             ]  # fmt: skip
             connection.executemany(
                 "INSERT INTO quest_steps (quest, stage, position, title, details, done,"
-                " notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " notes, gate, critical, created_at, updated_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 rows,
             )
         return quest_id
@@ -223,6 +226,14 @@ class QuestStore:
             connection.execute(
                 "UPDATE quest_steps SET notes = ?, updated_at = ? WHERE id = ?",
                 (notes, now_text(), step_id),
+            )
+
+    def set_marks(self, step_id: int, *, milestone: bool, critical: bool) -> None:
+        """Make a step its stage's milestone step or not, and critical or not."""
+        with self._db.transaction() as connection:
+            connection.execute(
+                "UPDATE quest_steps SET gate = ?, critical = ?, updated_at = ? WHERE id = ?",
+                (int(milestone), int(critical), now_text(), step_id),
             )
 
     def set_done(self, step_id: int, day: date | None) -> None:

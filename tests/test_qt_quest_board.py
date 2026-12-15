@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     from PySide6.QtCore import QPoint
-    from PySide6.QtWidgets import QApplication, QLabel, QMessageBox
+    from PySide6.QtWidgets import QApplication, QLabel, QMenu, QMessageBox
     from qt_fakes import choosing, qt_app
 
     from numbergoup.ui_qt.quest_board import craft as craft_module
@@ -27,6 +27,7 @@ try:
     from numbergoup.ui_qt.quest_board import page as page_module
     from numbergoup.ui_qt.quest_board import tome as tome_module
     from numbergoup.ui_qt.quest_board.dialogs import StageDialog, StepDialog
+    from numbergoup.ui_qt.quest_board.marks import add_marks
     from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
     from numbergoup.wording.quest_board import NO_QUESTS
 except ImportError:  # the Qt UI is optional
@@ -194,7 +195,17 @@ class QuestBoardTests(unittest.TestCase):
     def test_milestones_seal_the_next_and_get_days_and_tracks(self) -> None:
         quest_id = self.import_cart()
         first, later, _ = self.page.step_rows()
+        self.assertTrue(later.box.isEnabled(), "only a critical milestone seals")
+        state = self.book.quest_board.quest(quest_id)
+        advice = StageDialog(self.window, state, state.stages[0])
+        self.assertFalse(advice.critical_box.isChecked())
+        advice.critical_box.setChecked(True)
+        advice.save()
+        self.app.processEvents()
+        later = self.page.step_rows()[1]
         self.assertFalse(later.box.isEnabled(), "sealed until Advice is reached")
+        self.assertEqual(later.title.text(), "🔒 Order the credit reports")
+        self.assertIn("critical milestone “Advice”", later.box.toolTip())
         change = StepDialog(self.window, self.book.quest_board.quest(quest_id), first.step)
         change.notes_field.setPlainText("Sam said Thursday.")
         change.details_field.setPlainText("Book at https://example.org/mentor.")
@@ -220,7 +231,28 @@ class QuestBoardTests(unittest.TestCase):
         self.app.processEvents()
         self.assertIn("Milestone reached: Advice", self.status())
         headings = [w.text() for w in self.page.list.rows() if w.objectName() == "stageHeading"]
-        self.assertEqual(headings[0], "◆ Advice · 1 / 1")
+        self.assertEqual(headings[0], "◆ Advice · 1 / 1 · critical")
+
+    def test_a_steps_marks_are_ticks_in_its_menu_and_lock_it(self) -> None:
+        quest_id = self.import_cart()
+        budget = self.page.step_rows()[2]
+        menu = QMenu()
+        add_marks(menu, self.book.quest_board, self.window.call, budget.step)
+        actions = {a.text(): a for a in menu.actions() if a.isCheckable()}
+        self.assertEqual(set(actions), {"Milestone step", "Critical"})
+        self.assertFalse(any(a.isChecked() for a in actions.values()))
+        actions["Milestone step"].trigger()
+        self.app.processEvents()
+        self.assertTrue(self.book.quest_board.quest(quest_id).steps[2].milestone)
+        budget = self.page.step_rows()[2]
+        self.assertEqual(budget.title.text(), "🔒 ◆ Write the budget")
+        self.assertFalse(budget.box.isEnabled(), "until the credit reports are done")
+        self.assertIn("“Order the credit reports” is done", budget.box.toolTip())
+        self.page.step_rows()[1].box.click()
+        self.app.processEvents()
+        budget = self.page.step_rows()[2]
+        self.assertTrue(budget.box.isEnabled())
+        self.assertEqual(budget.title.text(), "◆ Write the budget")
 
     def test_the_main_quest_leads_the_bounty_board(self) -> None:
         self.addCleanup(unlock(self.book))

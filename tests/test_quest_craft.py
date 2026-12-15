@@ -108,7 +108,7 @@ class CraftServiceTests(unittest.TestCase):
         self.assertEqual((quest.title, quest.summary, state.total), ("Bakery", "A stall", 3))
         self.assertEqual([s.name for s in state.stages], ["Plan", "Open"])
         self.assertEqual(state.stages[0].due, THURSDAY)
-        self.assertTrue(state.stages[1].sealed)
+        self.assertFalse(state.stages[1].sealed, "no milestone is critical yet")
         with self.assertRaises(UserError):
             self.board.craft(Draft(""))
 
@@ -132,6 +132,7 @@ class CraftServiceTests(unittest.TestCase):
         draft.milestones[0].name = "M0 Groundwork"  # renamed: its day and track go with it
         draft.milestones[0].steps.append(DraftStep("Pick a mentor"))
         draft.milestones.insert(0, milestone("Decide", "Say yes"))
+        draft.milestones[0].critical = True
         draft.milestones[2].steps.insert(0, draft.milestones[1].steps.pop(1))  # questions move
         after = self.board.recraft(state.quest.id, draft)
         self.assertEqual(after.quest.title, "Launch the coffee cart")
@@ -146,7 +147,8 @@ class CraftServiceTests(unittest.TestCase):
         self.assertEqual((after.stages[1].due, after.stages[1].track), (date(2027, 1, 15), "cart"))
         self.assertNotIn("Groundwork", after.quest.settings)
         self.assertEqual([s.sealed for s in after.stages], [False, False, True],
-                         "Decide seals Credit; M0 is on a track of its own")  # fmt: skip
+                         "critical Decide seals Credit; M0 is on a track of its own")  # fmt: skip
+        self.assertTrue(draft_of(after).milestones[0].critical, "kept through Craft")
 
     def test_removing_a_ticked_step_takes_its_xp_and_is_warned_of(self) -> None:
         state = import_quest(self.board, CART)

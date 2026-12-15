@@ -105,7 +105,7 @@ class QuestBoardTabTests(unittest.TestCase):
         self.assertEqual(
             said[-1],
             f"Book a mentor session: +{STEP_XP + STAGE_BONUS} XP. "
-            "Milestone reached: Advice. Its bonus XP is yours, and the next is open.",
+            "Milestone reached: Advice. Its bonus XP is yours.",
         )
         self.assertEqual(self.companion.quest(quest_id).xp, before + STEP_XP + STAGE_BONUS)
         rows = list(self.screen.list.controls)
@@ -215,13 +215,21 @@ class QuestBoardTabTests(unittest.TestCase):
         shown = self.shown()
         self.assertIn("✎ Asked Sam: Thursday.", shown)
         later = self.companion.quest(quest_id).steps[1]
-        self.assertTrue(self.with_data(later.id).disabled, "sealed until Advice is reached")
+        self.assertFalse(self.with_data(later.id).disabled, "only a critical milestone seals")
         linked = [
             span.url
             for node in walk(self.screen.control)
             for span in (getattr(node, "spans", None) or [])
         ]
         self.assertIn("https://example.org/mentor", linked)
+        state = self.companion.quest(quest_id)
+        advice = StageForm(self.host, state, state.stages[0], self.screen.refresh)
+        advice.critical.value = True
+        advice.form.save()
+        self.assertTrue(self.with_data(later.id).disabled, "sealed until Advice is reached")
+        shown = self.shown()
+        self.assertIn("Sealed: reach the critical milestone “Advice” first.", shown)
+        self.assertIn("🔒 Order the credit reports", shown)
         state = self.companion.quest(quest_id)
         stage = StageForm(self.host, state, state.stages[1], self.screen.refresh)
         stage.day.set_day(date(2027, 2, 1))
@@ -231,8 +239,27 @@ class QuestBoardTabTests(unittest.TestCase):
         box.value = True
         fire(box.on_change, ft.Event("change", box))
         self.assertFalse(self.with_data(later.id).disabled, "open once Advice is reached")
-        self.assertIn("◆ ADVICE · 1 / 1", self.shown())
+        self.assertIn("◆ ADVICE · 1 / 1 · CRITICAL", self.shown())
         self.host.sounds.reward.assert_called()
+
+    def test_a_steps_marks_are_set_in_its_form_and_lock_it(self) -> None:
+        quest_id = self.imported()
+        book = self.companion._book
+        assert book is not None
+        book.quest_board.add_step(quest_id, "Write the questions", stage="Advice")
+        self.screen.show_quest(quest_id)
+        state = self.companion.quest(quest_id)
+        written = state.steps[1]
+        form = StepForm(self.host, state, self.screen.refresh, written)
+        self.assertEqual((form.milestone.value, form.critical.value), (False, False))
+        form.critical.value = True
+        form.form.save()
+        marked = self.companion.quest(quest_id).steps[1]
+        self.assertEqual((marked.milestone, marked.critical), (False, True))
+        self.assertTrue(self.with_data(written.id).disabled, "after the mentor session")
+        shown = self.shown()
+        self.assertIn("🔒 ‼ Write the questions", shown)
+        self.assertIn("Critical: done in order, after “Book a mentor session”.", shown)
 
     def test_the_main_quest_goes_on_the_town_square(self) -> None:
         book = self.companion._book

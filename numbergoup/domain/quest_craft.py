@@ -49,6 +49,8 @@ class DraftMilestone:
     due: date | None = None
     track: str = ""
     """Kept as it was: a track is set on the quest's page."""
+    critical: bool = False
+    """Kept as it was: whether it's critical is set on the quest's page."""
 
 
 @dataclass
@@ -82,7 +84,9 @@ def draft_of(state: QuestState) -> Draft:
     for stage in state.stages:
         steps = [_draft_step(step) for step in stage.steps]
         if stage.milestone:
-            draft.milestones.append(DraftMilestone(stage.name, steps, stage.due, stage.track))
+            draft.milestones.append(
+                DraftMilestone(stage.name, steps, stage.due, stage.track, stage.critical)
+            )
         else:
             draft.loose += steps
     return draft
@@ -118,7 +122,9 @@ def checked(draft: Draft) -> Draft:
         steps = _steps(milestone.steps)
         if not steps:
             raise UserError(f"Give the milestone “{name}” a step.")
-        tidy.milestones.append(DraftMilestone(name, steps, milestone.due, milestone.track))
+        tidy.milestones.append(
+            DraftMilestone(name, steps, milestone.due, milestone.track, milestone.critical)
+        )
     if len(tidy.steps) > MAX_STEPS:
         raise UserError(f"A quest can have at most {MAX_STEPS} steps.")
     return tidy
@@ -126,7 +132,7 @@ def checked(draft: Draft) -> Draft:
 
 def settings_of(draft: Draft) -> dict[str, StageSetting]:
     """Return what's set on each milestone of a (checked) draft, by name."""
-    return {m.name: StageSetting(m.due, m.track) for m in draft.milestones}
+    return {m.name: StageSetting(m.due, m.track, m.critical) for m in draft.milestones}
 
 
 def plan_of_draft(draft: Draft) -> QuestPlan:
@@ -135,7 +141,11 @@ def plan_of_draft(draft: Draft) -> QuestPlan:
     if draft.loose:
         plan.stages.append(StagePlan("", [StepPlan(step.title) for step in draft.loose]))
     plan.stages += [
-        StagePlan(m.name, [StepPlan(step.title) for step in m.steps], StageSetting(m.due, m.track))
+        StagePlan(
+            m.name,
+            [StepPlan(step.title) for step in m.steps],
+            StageSetting(m.due, m.track, m.critical),
+        )
         for m in draft.milestones
     ]
     return plan

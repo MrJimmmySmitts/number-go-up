@@ -22,8 +22,9 @@ from numbergoup.storage.retag import admin_to_intelligence, retag_catalogue
 from numbergoup.storage.script import run_script
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 16  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
-#                     13: goals; 14: quests; 15: D&D stats; 16: checkpoints, notes, stages
+SCHEMA_VERSION = 17  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
+#                     13: goals; 14: quests; 15: D&D stats; 16: checkpoints, notes, stages;
+#                     17: critical steps
 
 
 SCHEMA = """
@@ -189,9 +190,10 @@ CREATE TABLE IF NOT EXISTS quest_steps (
                         CHECK (typeof(details) = 'text' AND length(details) <= 1000),
     done        TEXT    NOT NULL DEFAULT ''                         -- '' or the ISO day done
                         CHECK (done = '' OR date(done) IS done),
-    gate        INTEGER NOT NULL DEFAULT 0 CHECK (gate IN (0, 1)),  -- a checkpoint
+    gate        INTEGER NOT NULL DEFAULT 0 CHECK (gate IN (0, 1)),  -- a milestone step
     notes       TEXT    NOT NULL DEFAULT ''
                         CHECK (typeof(notes) = 'text' AND length(notes) <= 2000),
+    critical    INTEGER NOT NULL DEFAULT 0 CHECK (critical IN (0, 1)),  -- done in order
     created_at  TEXT    NOT NULL,
     updated_at  TEXT    NOT NULL
 );
@@ -245,6 +247,11 @@ def _bring_up_to_date(connection: sqlite3.Connection, version: int) -> HybridClo
         )
     if 14 <= version < 16:
         _add_checkpoints(connection)
+    if 14 <= version < 17:
+        connection.execute(
+            "ALTER TABLE quest_steps ADD COLUMN critical INTEGER NOT NULL DEFAULT 0"
+            " CHECK (critical IN (0, 1))"
+        )
     run_script(connection, SCHEMA)
     add_columns(connection)
     clock = install(connection)

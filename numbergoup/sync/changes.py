@@ -73,11 +73,17 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
             "done",
             "gate",
             "notes",
+            "critical",
             "created_at",
             "updated_at",
         ),
     ),
 }
+ADDED_FIELDS: dict[str, frozenset[str]] = {"quest_step": frozenset({"critical"})}
+"""Fields added since devices began syncing, which an older device's changes leave out.
+
+A change without one keeps what's stored (a new row gets the column's default).
+"""
 LOG = "log"
 SETTING = "setting"
 DELETED = "deleted"

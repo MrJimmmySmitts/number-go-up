@@ -5,7 +5,7 @@ the full page: the quest's title and bar, and its milestones and steps, scrolled
 the milestone of the first step still to do. Its **Quests** (back to the list) and
 **⤢ Full page** (the quest's page, on purpose) buttons go where the panel puts them:
 in its banner. Ticking a step earns XP as on the full page; a right-click
-changes the step or its notes. Changing milestones, the Main Quest, exporting and
+changes the step, its notes or its marks. Changing milestones, the Main Quest, exporting and
 deleting stay on the full page.
 """
 
@@ -26,8 +26,9 @@ from PySide6.QtWidgets import (
 
 from numbergoup.design import SPACE_S, SPACE_XS
 from numbergoup.domain.errors import UserError
-from numbergoup.domain.quest_board import QuestState, Stage, Step
+from numbergoup.domain.quest_board import QuestState, Stage, Step, lock
 from numbergoup.ui_qt.quest_board.dialogs import StepDialog
+from numbergoup.ui_qt.quest_board.marks import add_marks
 from numbergoup.ui_qt.quest_board.step_row import StepRow
 from numbergoup.ui_qt.rewards import reward
 from numbergoup.ui_qt.style import set_kind
@@ -35,9 +36,9 @@ from numbergoup.ui_qt.widgets.row_list import RowList, faint
 from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.wording.quest_board import (
     NO_STEPS,
-    SEALED_HINT,
     milestone_text,
     progress_text,
+    stage_hints,
     stage_text,
 )
 
@@ -183,7 +184,7 @@ class QuestChecklist(QWidget):
                 if heading is not None:
                     self._show_heading(heading, stage)
                 for row, step in zip(rows, stage.steps, strict=True):
-                    row.show_state(step, stage.sealed)
+                    row.show_state(step, lock(state, step.id))
             return
         self._shape = shape
         self._pending = None
@@ -192,7 +193,7 @@ class QuestChecklist(QWidget):
         for stage in state.stages:
             heading = self._heading(stage) if stage.name or headed else None
             rows = [
-                StepRow(step, self.toggle, self.step_menu, self.host.colours, stage.sealed)
+                StepRow(step, self.toggle, self.step_menu, self.host.colours, lock(state, step.id))
                 for step in stage.steps
             ]
             self._drawn.append((heading, rows))
@@ -214,8 +215,8 @@ class QuestChecklist(QWidget):
                 self.host.colours,
                 stage.name or "Steps",
                 kind="A milestone" if stage.milestone else "Steps in no milestone",
-                details=(SEALED_HINT,) if stage.sealed else (),
-                hint="Its day and track are set on the full page.",
+                details=stage_hints(stage),
+                hint="Its day, track and if it's critical are set on the full page.",
             )
         )
 
@@ -250,6 +251,7 @@ class QuestChecklist(QWidget):
             action = QAction(label, menu)
             action.triggered.connect(lambda _checked=False, run=command: run())
             menu.addAction(action)
+        add_marks(menu, self.host.book.quest_board, self.host.call, step)
         menu.exec(point)
 
     def open_full(self) -> None:

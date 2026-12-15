@@ -5,22 +5,25 @@ A quest file (``.quest.md``) looks like this::
     # Launch the coffee cart
     From a business plan to the first weekend's trading.
 
-    ## M0 Advice and groundwork {cart, due 2027-01-15}
+    ## M0 Advice and groundwork {critical, cart, due 2027-01-15}
     - [ ] Book a free mentor session
       One-on-one, 45 minutes, free.
       > Rang them on Monday: call back Thursday.
-    - [x] Order the credit reports
-    - [ ] Write your top 10 questions
+    - [x] Critical: Order the credit reports
+    - [ ] Checkpoint: Top 10 questions written
 
 The first line is the quest's title (``# ...``); any lines after it, before the
 first milestone or step, say what it's for. Each ``## ...`` heading starts a
 milestone (deeper headings too); steps before the first milestone have none. A
-milestone's heading may end with its settings in braces: a track (one word) and
-``due`` a day. A step is a bullet (``-``, ``*``, ``+`` or ``1.``), with ``[ ]`` or
-``[x]`` if it's done. The indented lines under it are its details, and those
-starting ``>`` your own notes on it. Blank lines and ``<!-- ... -->`` comment
-lines are skipped. Older files marked checkpoints with "Checkpoint:" (or ``!``):
-the mark is dropped, as every milestone is a checkpoint now.
+milestone's heading may end with its settings in braces: ``critical`` (the
+milestones after it on its track wait until it's reached), a track (one word)
+and ``due`` a day. A step is a bullet (``-``, ``*``, ``+`` or ``1.``), with
+``[ ]`` or ``[x]`` if it's done. Its words may start with ``Checkpoint:`` (or
+``Milestone:``, or ``!`` as older files have it) for its stage's milestone step,
+locked until the rest of the stage is done, and ``Critical:`` for a step done in
+order, locked until the steps above it are done; both may be given. The indented
+lines under it are its details, and those starting ``>`` your own notes on it.
+Blank lines and ``<!-- ... -->`` comment lines are skipped.
 
 A file comes from outside, so :func:`read_quest_file` checks everything: its
 size, that it's UTF-8 text, the number of steps and every field's length. It
@@ -52,8 +55,13 @@ SUFFIX = ".quest.md"
 TOO_BIG = f"That file is too big for a quest (over {MAX_FILE_BYTES // 1024} KB)."
 
 _STAGE = re.compile(r"#{2,6}\s+(.*?)(?:\s*\{([^{}]*)\})?")
-_OLD_GATE = re.compile(r"(?:!\s*|(?:checkpoint|gate)\s*:\s*)(.*)", re.IGNORECASE)
-"""How older files marked a checkpoint step, a mark now dropped."""
+_MILESTONE = re.compile(r"(?:!\s*|(?:checkpoint|milestone|gate)\s*:\s*)(.+)", re.IGNORECASE)
+"""How a milestone step is marked (``!`` and ``Gate:`` as older files have it)."""
+_CRITICAL = re.compile(r"critical\s*:\s*(.+)", re.IGNORECASE)
+CRITICAL = "critical"
+"""The word, in a milestone heading's braces, that makes it critical."""
+MILESTONE_MARK = "Checkpoint: "
+CRITICAL_MARK = "Critical: "
 _DUE = re.compile(r"due:?\s*(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
 _STEP = re.compile(r"(?:[-*+]|\d{1,3}[.)])\s+(?:\[([ xX])\]\s*)?(.*)")
 _COMMENT = re.compile(r"<!--.*-->")
@@ -71,6 +79,8 @@ class StepPlan:
     details: str = ""
     done: bool = False
     notes: str = ""
+    milestone: bool = False
+    critical: bool = False
 
 
 @dataclass
@@ -104,27 +114,43 @@ def _checked(line: int, clean: Callable[[str], str], text: str) -> str:
 
 
 def _setting(line: int, text: str) -> StageSetting:
-    """Read a stage heading's ``{track, due 2027-01-15}``."""
+    """Read a stage heading's ``{critical, track, due 2027-01-15}``."""
     due: date | None = None
     track = ""
+    critical = False
     for item in (part.strip() for part in text.split(",")):
         if not item:
             continue
-        if when := _DUE.fullmatch(item):
+        if item.casefold() == CRITICAL:
+            critical = True
+        elif when := _DUE.fullmatch(item):
             try:
                 due = date.fromisoformat(when[1])
             except ValueError:
                 raise QuestFileError(f"Line {line}: {when[1]} isn't a day.") from None
         else:
             track = _checked(line, clean_track, item)
-    return StageSetting(due, track)
+    return StageSetting(due, track, critical)
+
+
+def _marks(title: str) -> tuple[str, bool, bool]:
+    """Return a step's words without its marks, and if it's a milestone and critical."""
+    milestone = critical = False
+    while True:
+        if not milestone and (found := _MILESTONE.fullmatch(title)):
+            milestone, title = True, found[1]
+        elif not critical and (found := _CRITICAL.fullmatch(title)):
+            critical, title = True, found[1]
+        else:
+            return title, milestone, critical
 
 
 def _heading(stage: StagePlan, index: int) -> str | None:
     """Return a stage's heading line, with its settings (``None`` for a first stage with none)."""
     if not stage.name and not index and stage.setting.empty:
         return None  # only the first stage can go without a heading
-    settings = [stage.setting.track] if stage.setting.track else []
+    settings = [CRITICAL] if stage.setting.critical and stage.name else []
+    settings += [stage.setting.track] if stage.setting.track else []
     if stage.setting.due:
         settings.append(f"due {stage.setting.due.isoformat()}")
     braces = f" {{{', '.join(settings)}}}" if settings else ""
@@ -179,11 +205,12 @@ class _Reader:
             self._close_step()
             if self.plan.step_count >= MAX_STEPS:
                 raise QuestFileError(f"A quest can have at most {MAX_STEPS} steps.")
-            title = step[2]
-            old_gate = _OLD_GATE.fullmatch(title)
+            title, milestone, critical = _marks(step[2])
             self.step = StepPlan(
-                _checked(number, clean_step_title, old_gate[1] if old_gate else title),
+                _checked(number, clean_step_title, title),
                 done=step[1] in ("x", "X"),
+                milestone=milestone,
+                critical=critical,
             )
             self.step_line = number
             self._stage().steps.append(self.step)
@@ -238,7 +265,10 @@ def write_quest(plan: QuestPlan) -> str:
         if (heading := _heading(stage, index)) is not None:
             lines.append(heading)
         for step in stage.steps:
-            lines.append(f"- [{'x' if step.done else ' '}] {step.title}")
+            marks = (CRITICAL_MARK if step.critical else "") + (
+                MILESTONE_MARK if step.milestone else ""
+            )
+            lines.append(f"- [{'x' if step.done else ' '}] {marks}{step.title}")
             lines += [f"  {line}" for line in step.details.splitlines() if line.strip()]
             lines += [f"  > {line}" for line in step.notes.splitlines()]
     return "\n".join(lines) + "\n"
@@ -252,8 +282,13 @@ def plan_of(state: QuestState) -> QuestPlan:
         [
             StagePlan(
                 stage.name,
-                [StepPlan(s.title, s.details, s.done is not None, s.notes) for s in stage.steps],
-                StageSetting(stage.due, stage.track),
+                [
+                    StepPlan(
+                        s.title, s.details, s.done is not None, s.notes, s.milestone, s.critical
+                    )
+                    for s in stage.steps
+                ],
+                StageSetting(stage.due, stage.track, stage.critical),
             )
             for stage in state.stages
         ],

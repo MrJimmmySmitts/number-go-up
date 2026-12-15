@@ -1,7 +1,7 @@
 """The windows for a step and a milestone (Qt).
 
-Add or change a step (and your notes on it); set a milestone's day to reach it by
-and its track. A quest itself is made and reshaped in Quest Craft
+Add or change a step (and your notes on it); set a milestone's day to reach it by,
+its track, and whether it's critical. A quest itself is made and reshaped in Quest Craft
 (:mod:`numbergoup.ui_qt.quest_board.craft`).
 
 The service checks what's typed: a refusal is said in the status line, and the
@@ -14,6 +14,7 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QHBoxLayout,
@@ -36,6 +37,7 @@ from numbergoup.domain.quest_stages import MAX_TRACK
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
 from numbergoup.ui_qt.widgets.tip import card
+from numbergoup.wording.quest_board import CRITICAL_STAGE_HINT
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import QuestBoardHost
@@ -154,7 +156,7 @@ class StepDialog(_Window):
 
 
 class StageDialog(_Window):
-    """Set the day a milestone is to be reached by, and the track it's on."""
+    """Set the day a milestone is to be reached by, the track it's on, and if it's critical."""
 
     def __init__(self, host: QuestBoardHost, state: QuestState, stage: Stage) -> None:
         """Build the window, filled in from ``stage``'s settings."""
@@ -186,10 +188,17 @@ class StageDialog(_Window):
                 "Track",
                 details=(
                     "One word: milestones on the same track can be shown on their own",
-                    "Each track is its own road: only its own milestones seal it",
+                    "Each track is its own road: only its own critical milestones seal it",
                 ),
             )
         )
+        self.critical_box = QCheckBox("Critical: reach it before the milestones after it")
+        self.critical_box.setChecked(stage.critical)
+        self.critical_box.setVisible(bool(stage.name))
+        self.critical_box.setToolTip(
+            card(host.colours, "Critical", details=(CRITICAL_STAGE_HINT,))
+        )
+        self.box.addWidget(self.critical_box)
         self.finish()
         self.set_due(self.due)
 
@@ -213,11 +222,13 @@ class StageDialog(_Window):
         """Save the milestone's settings and close; keep the window open if they can't be."""
         board = self.host.book.quest_board
         saved = self.host.call(
-            board.set_stage,
-            self.state.quest.id,
-            self.stage.name,
-            self.due,
-            self.track_field.text(),
+            lambda: board.set_stage(
+                self.state.quest.id,
+                self.stage.name,
+                self.due,
+                self.track_field.text(),
+                critical=self.critical_box.isChecked(),
+            )
         )
         if saved is not None:
             self.accept()

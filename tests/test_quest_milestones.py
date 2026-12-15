@@ -1,9 +1,9 @@
-"""Tests for quest milestones (each a checkpoint), step notes and milestone settings.
+"""Tests for quest milestones, step notes and milestone settings.
 
-A milestone seals the later ones on its own track until every step in it is done.
-Also that a profile from before checkpoints (schema 15) opens and keeps everything,
-its "Checkpoint: ..." steps now plain steps, and that older quest files' checkpoint
-marks are read as plain steps.
+A critical milestone seals the later ones on its own track until every step in it
+is done; others seal nothing. Also that a profile from before checkpoints (schema
+15) opens and keeps everything, its "Checkpoint: ..." steps now milestone steps.
+The locks themselves are tested in ``test_quest_critical.py``.
 """
 
 from __future__ import annotations
@@ -33,7 +33,6 @@ from numbergoup.domain.quest_board import (
     group_steps,
     quest_bonus,
     quest_xp,
-    sealing,
 )
 from numbergoup.domain.quest_file import QuestFileError, plan_of, read_quest_text, write_quest
 from numbergoup.domain.quest_stages import (
@@ -81,31 +80,33 @@ def state_of(*steps: Step, settings: dict[str, StageSetting] | None = None) -> Q
     return QuestState(Quest(0, "q", "q", ""), group_steps(list(steps), settings))
 
 
-class MilestoneRulesTests(unittest.TestCase):
-    def test_a_milestone_seals_every_later_one_until_its_steps_are_done(self) -> None:
-        state = state_of(step(1, "A"), step(2, "A"), step(3, "B"), step(4, "C"))
-        self.assertEqual([s.sealed for s in state.stages], [False, True, True])
-        self.assertIsNone(sealing(state, 1), "its own milestone is open")
-        self.assertEqual(sealing(state, 3), state.stages[0])
-        self.assertIsNone(sealing(state, 99), "a step that isn't there")
-        reached = state_of(step(1, "A", done=THURSDAY), step(2, "B"), step(3, "C"))
-        self.assertEqual([s.sealed for s in reached.stages], [False, False, True])
-        self.assertEqual(sealing(reached, 3), reached.stages[1], "the next one waits now")
+CRITICAL = StageSetting(critical=True)
 
-    def test_steps_in_no_milestone_seal_nothing(self) -> None:
-        state = state_of(step(1, ""), step(2, "A"))
-        self.assertEqual([(s.milestone, s.sealed) for s in state.stages],
-                         [(False, False), (True, False)])  # fmt: skip
+
+class MilestoneRulesTests(unittest.TestCase):
+    def test_milestones_seal_nothing_unless_critical(self) -> None:
+        state = state_of(step(1, "A"), step(2, "A"), step(3, "B"), step(4, "C"))
+        self.assertEqual([s.sealed for s in state.stages], [False, False, False])
+        state = state_of(step(1, "A"), step(2, "B"), step(3, "C"), settings={"B": CRITICAL})
+        self.assertEqual([s.sealed for s in state.stages], [False, False, True],
+                         "only those after the critical one wait")  # fmt: skip
+        reached = state_of(step(1, "A"), step(2, "B", done=THURSDAY), step(3, "C"),
+                           settings={"B": CRITICAL})  # fmt: skip
+        self.assertEqual([s.sealed for s in reached.stages], [False, False, False])
+
+    def test_steps_in_no_milestone_are_never_critical(self) -> None:
+        state = state_of(step(1, ""), step(2, "A"), settings={"": CRITICAL})
+        self.assertEqual([(s.milestone, s.critical, s.sealed) for s in state.stages],
+                         [(False, False, False), (True, False, False)])  # fmt: skip
 
     def test_each_track_is_a_road_of_its_own(self) -> None:
-        settings = {"A": StageSetting(track="cart"), "B": StageSetting(track="it")}
+        settings = {"A": StageSetting(track="cart", critical=True), "B": StageSetting(track="it")}
         state = state_of(step(1, "A"), step(2, "B"), step(3, "C"), settings=settings)
         self.assertEqual([s.sealed for s in state.stages], [False, False, False],
-                         "C has no track: only a milestone with none seals it")  # fmt: skip
+                         "C has no track: only a critical one with none seals it")  # fmt: skip
         settings["C"] = StageSetting(track="cart")
         state = state_of(step(1, "A"), step(2, "B"), step(3, "C"), settings=settings)
         self.assertEqual([s.sealed for s in state.stages], [False, False, True])
-        self.assertEqual(sealing(state, 3), state.stages[0])
 
     def test_milestones_pay_a_bonus_and_a_long_quest_pays_more_at_the_end(self) -> None:
         stages = group_steps([step(1, "A", done=THURSDAY)])
@@ -116,11 +117,11 @@ class MilestoneRulesTests(unittest.TestCase):
     def test_milestone_headings_show_their_settings_and_seal(self) -> None:
         stages = group_steps(
             [step(1, "A"), step(2, "B"), step(3, "Z", done=THURSDAY)],
-            {"B": StageSetting(date(2027, 2, 1), "cart")},
+            {"A": CRITICAL, "B": StageSetting(date(2027, 2, 1), "cart")},
         )
         self.assertEqual(stage_text(stages[1]), "B · 0 / 1 · cart · by 1 Feb 2027",
                          "on its own track")  # fmt: skip
-        self.assertEqual(stage_text(stages[0]), "A · 0 / 1")
+        self.assertEqual(stage_text(stages[0]), "A · 0 / 1 · critical")
         self.assertEqual(stage_text(stages[2]), "🔒 Z · 1 / 1")
         self.assertEqual(stage_text(group_steps([step(1, "A", done=THURSDAY)])[0]), "◆ A · 1 / 1")
 
@@ -145,20 +146,26 @@ class StageSettingTests(unittest.TestCase):
                 clean_track(bad)
 
     def test_settings_round_trip_and_empty_ones_are_left_out(self) -> None:
-        settings = {"A": StageSetting(date(2027, 1, 1), "cart"), "B": StageSetting()}
-        self.assertEqual(read_settings(write_settings(settings)), {"A": settings["A"]})
+        settings = {
+            "A": StageSetting(date(2027, 1, 1), "cart"),
+            "B": StageSetting(),
+            "C": StageSetting(critical=True),
+        }
+        self.assertEqual(read_settings(write_settings(settings)),
+                         {"A": settings["A"], "C": settings["C"]})  # fmt: skip
         self.assertEqual(write_settings({}), "{}")
 
     def test_hostile_settings_are_left_out(self) -> None:
         for text in (None, 5, "", "{", "[]", '"x"', "x" * (MAX_STAGES_TEXT + 1),
-                     '{"A": {"due": 20270101}}', '{"A": {"track": "<b>bold</b>"}}'):  # fmt: skip
+                     '{"A": {"due": 20270101}}', '{"A": {"track": "<b>bold</b>"}}',
+                     '{"A": {"critical": "yes"}}', '{"A": {"critical": 1}}'):  # fmt: skip
             self.assertEqual(read_settings(text), {}, text)
         with self.assertRaises(UserError):
             write_settings({f"stage {n}" * 8: StageSetting(track="t") for n in range(400)})
 
 
 class QuestFileTests(unittest.TestCase):
-    def test_notes_settings_and_old_checkpoint_marks_are_read(self) -> None:
+    def test_notes_settings_and_checkpoint_marks_are_read(self) -> None:
         plan = read_quest_text(GUIDE)
         groundwork, credit, offer, _site = plan.stages
         self.assertEqual(groundwork.setting, StageSetting(date(2027, 1, 15), "cart"))
@@ -166,16 +173,20 @@ class QuestFileTests(unittest.TestCase):
         mentor, questions = groundwork.steps
         self.assertEqual(mentor.notes, "Rang Monday: call back Thursday.")
         self.assertEqual(mentor.details, "Free. https://business.vic.gov.au/mentor.")
-        self.assertEqual((questions.title, questions.done), ("Write your top 10 questions", True))
-        self.assertEqual(credit.steps[1].title, "Pick a borrowing limit", "the ! mark dropped")
+        self.assertEqual((questions.title, questions.done, questions.milestone),
+                         ("Write your top 10 questions", True, True))  # fmt: skip
+        self.assertFalse(mentor.milestone)
+        limit = credit.steps[1]
+        self.assertEqual((limit.title, limit.milestone), ("Pick a borrowing limit", True),
+                         "an older file's ! mark")  # fmt: skip
 
     def test_what_is_written_reads_back_the_same(self) -> None:
         plan = read_quest_text(GUIDE)
         again = read_quest_text(write_quest(plan))
         self.assertEqual(again, plan)
         self.assertIn("## M0 Groundwork {cart, due 2027-01-15}", write_quest(plan))
-        self.assertIn("- [x] Write your top 10 questions", write_quest(plan))
-        self.assertNotIn("Checkpoint", write_quest(plan))
+        self.assertIn("- [x] Checkpoint: Write your top 10 questions", write_quest(plan))
+        self.assertIn("- [ ] Checkpoint: Pick a borrowing limit", write_quest(plan))
 
     def test_bad_stage_settings_are_refused_with_the_line(self) -> None:
         for heading in ("## A {due 2027-13-40}", "## A {Not A Track!}"):
@@ -199,19 +210,24 @@ class ServiceTests(unittest.TestCase):
     def steps(self) -> list[Step]:
         return list(self.board.quest(self.state.quest.id).steps)
 
-    def test_a_sealed_step_cant_be_ticked_until_the_milestone_before_is_reached(self) -> None:
+    def test_a_sealed_step_cant_be_ticked_until_the_critical_milestone_is_reached(self) -> None:
         quest = self.state.quest.id
+        self.board.set_stage(quest, "M0 Groundwork", date(2027, 1, 15), "cart", critical=True)
+        self.board.set_stage(quest, "IT1 Offer", date(2027, 3, 1), "it", critical=True)
         mentor, _questions, reports, limit, offers, page = self.steps()
         with self.assertRaises(UserError) as caught:
             self.board.tick(reports.id)
         self.assertIn("M0 Groundwork", str(caught.exception))
         with self.assertRaises(UserError):
-            self.board.tick(page.id)  # its own track's first milestone isn't reached
+            self.board.tick(page.id)  # its own track's critical milestone isn't reached
         outcome = self.board.tick(mentor.id)
         self.assertEqual((outcome.quest_milestone, outcome.milestone_name),
                          ("stage", "M0 Groundwork"))  # fmt: skip
         self.assertEqual(outcome.xp, STEP_XP + STAGE_BONUS)
         self.assertEqual(reward_sound(outcome, 0), "chapter")
+        with self.assertRaises(UserError) as caught:
+            self.board.tick(limit.id)
+        self.assertIn("Order the credit reports", str(caught.exception), "the milestone step")
         self.assertIsNone(self.board.tick(reports.id).quest_milestone)
         self.assertEqual(self.board.tick(limit.id).quest_milestone, "stage")
         self.assertEqual(self.board.tick(offers.id).quest_milestone, "stage", "the it track")
@@ -256,7 +272,7 @@ class SchemaFifteenTests(unittest.TestCase):
         connection.commit()
         connection.close()
 
-    def test_it_opens_and_keeps_its_quest_its_old_checkpoints_plain_steps(self) -> None:
+    def test_it_opens_and_keeps_its_quest_its_old_checkpoints_milestone_steps(self) -> None:
         database = Database(self.path)
         self.addCleanup(database.close)
         book = Book(database, clock=lambda: THURSDAY)
@@ -266,7 +282,8 @@ class SchemaFifteenTests(unittest.TestCase):
                          ["Book a mentor session", "Write your top 10 questions",
                           "Shortlist three trailers"])  # fmt: skip
         self.assertEqual(state.steps[0].done, date(2026, 12, 11), "ticks kept")
-        self.assertTrue(state.stages[1].sealed, "M0 isn't reached yet")
+        self.assertEqual([s.milestone for s in state.steps], [False, True, False])
+        self.assertFalse(state.stages[1].sealed, "no milestone is critical")
         self.assertEqual(dict(state.quest.settings), {})
         version = sqlite3.connect(self.path)
         self.addCleanup(version.close)

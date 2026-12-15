@@ -5,10 +5,11 @@ The Quest Board opens it. At the top are the way back, the quest's title, and
 **Export**, **Craft** (reshape it in Quest Craft) and **Delete**; below, what it's
 for and how far along it is, then each milestone with its steps. Ticking a step
 earns XP (with a bonus for reaching a milestone, and more for the whole quest),
-shown rising from it; un-ticking takes it back. A milestone's steps are sealed
-until the one before it on its track is reached. A right-click on a milestone's
-heading sets its day and track; when milestones have tracks, a picker shows one
-track at a time. Esc returns to the Town Square.
+shown rising from it; un-ticking takes it back. Steps are ticked in any order but
+locked ones (see :func:`~numbergoup.domain.quest_board.lock`); a step's right-click
+marks it as a milestone step or critical. A right-click on a milestone's heading
+sets its day, track and whether it's critical; when milestones have tracks, a
+picker shows one track at a time. Esc returns to the Town Square.
 """
 
 from __future__ import annotations
@@ -38,11 +39,13 @@ from numbergoup.domain.quest_board import (
     QuestState,
     Stage,
     Step,
+    lock,
     quest_bonus,
 )
 from numbergoup.ui_qt.quest_board.craft import CraftDialog
 from numbergoup.ui_qt.quest_board.dialogs import StageDialog, StepDialog
 from numbergoup.ui_qt.quest_board.files import export_quest
+from numbergoup.ui_qt.quest_board.marks import add_marks
 from numbergoup.ui_qt.quest_board.step_row import StepRow
 from numbergoup.ui_qt.rewards import reward
 from numbergoup.ui_qt.style import set_kind
@@ -51,9 +54,9 @@ from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.wording.quest_board import (
     MAIN_QUEST,
     NO_STEPS,
-    SEALED_HINT,
     milestone_text,
     progress_text,
+    stage_hints,
     stage_text,
 )
 
@@ -251,7 +254,7 @@ class QuestPage(QWidget):
                 if heading is not None:
                     self._show_heading(heading, stage)
                 for row, step in zip(step_rows, stage.steps, strict=True):
-                    row.show_state(step, stage.sealed)
+                    row.show_state(step, lock(state, step.id))
             return
         self._shape = shape
         self._drawn = []
@@ -259,7 +262,7 @@ class QuestPage(QWidget):
         for stage in stages:
             heading = self._heading(stage) if stage.name or headed else None
             step_rows = [
-                StepRow(step, self.toggle, self.step_menu, self.host.colours, stage.sealed)
+                StepRow(step, self.toggle, self.step_menu, self.host.colours, lock(state, step.id))
                 for step in stage.steps
             ]
             self._drawn.append((heading, step_rows))
@@ -278,15 +281,14 @@ class QuestPage(QWidget):
 
     def _show_heading(self, heading: QLabel, stage: Stage) -> None:
         heading.setText(stage_text(stage))
-        details = [SEALED_HINT] if stage.sealed else []
         heading.setToolTip(
             card(
                 self.host.colours,
                 stage.name or "Steps",
                 kind="A milestone" if stage.milestone else "Steps in no milestone",
-                details=tuple(details),
+                details=stage_hints(stage),
                 effects=(f"+{STAGE_BONUS} XP when every step is done",),
-                hint="Right-click to set the day to reach it by, and its track.",
+                hint="Right-click to set its day, its track, and if it's critical.",
             )
         )
 
@@ -349,13 +351,14 @@ class QuestPage(QWidget):
         ]
         if stage.milestone:
             commands.append(
-                ("Milestone's day and track…", lambda: StageDialog(self.host, state, stage).exec())
+                ("Milestone's settings…", lambda: StageDialog(self.host, state, stage).exec())
             )
         commands.append(("Delete", lambda: self.host.call(board.delete_step, step.id)))
         for label, command in commands:
             action = QAction(label, menu)
             action.triggered.connect(lambda _checked=False, run=command: run())
             menu.addAction(action)
+        add_marks(menu, board, self.host.call, step)
         menu.exec(point)
 
     # ----- the quest -----

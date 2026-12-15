@@ -4,10 +4,12 @@ The tab lists each quest as a card (steps done, a bar, what's next) with **Craft
 (a quest drafted by hand: a goal, its milestones and their steps) and the **Quest
 Tome** (ready-made quests to add); tapping a card opens it in the tab: what it's
 for, how far along, then each milestone's steps with a box to tick. Ticking says
-what it earned (a step in a milestone sealed by the one before can't be ticked
-yet); tapping a step's words changes it, its notes, or deletes it, and tapping a
-milestone's heading sets its day and track. The pencil reshapes the quest in
-Craft. Web addresses in a step's details open in the browser.
+what it earned. A locked step (a milestone step, a critical one, or one sealed by
+a critical milestone) shows ``🔒`` and why under its words, and can't be ticked
+yet. Tapping a step's words changes it, its notes and marks, or deletes it, and
+tapping a milestone's heading sets its day, track and whether it's critical. The
+pencil reshapes the quest in Craft. Web addresses in a step's details open in the
+browser.
 **All quests** goes back. Quest files and guides are imported on the computer
 and reach the phone by syncing.
 """
@@ -19,7 +21,7 @@ import flet as ft
 from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, SPACE_XS, roles
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
-from numbergoup.domain.quest_board import QuestState, Stage, Step
+from numbergoup.domain.quest_board import Lock, QuestState, Stage, Step, lock
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.moments import announce
 from numbergoup.ui_mobile.views.quest_craft_view import CraftView
@@ -35,6 +37,8 @@ from numbergoup.wording.quest_board import (
     progress_text,
     share_text,
     stage_text,
+    step_hints,
+    step_title,
     told,
 )
 
@@ -194,7 +198,7 @@ class QuestBoardScreen:
         for stage in state.stages:
             if stage.name or len(state.stages) > 1:
                 steps.append(self._heading(state, stage))
-            steps += [self._step(state, step, stage.sealed) for step in stage.steps]
+            steps += [self._step(state, step, lock(state, step.id)) for step in stage.steps]
         add = ft.FilledButton(
             "+ Step",
             icon=ft.Icons.ADD,
@@ -211,7 +215,7 @@ class QuestBoardScreen:
                 weight=ft.FontWeight.W_700,
             ),
             on_click=lambda _e: StageForm(self.host, state, stage, self.refresh).show(),
-            tooltip="Tap to set the day to reach the milestone by, and its track",
+            tooltip="Tap to set the milestone's day, its track, and if it's critical",
         )
 
     def _details(self, text: str) -> ft.Control:
@@ -233,13 +237,13 @@ class QuestBoardScreen:
         ]
         return ft.Text(spans=spans, size=12, color=colours.muted)
 
-    def _step(self, state: QuestState, step: Step, sealed: bool = False) -> ft.Control:
+    def _step(self, state: QuestState, step: Step, locked: Lock | None = None) -> ft.Control:
         colours = self.host.colours
         done = step.done is not None
         words: list[ft.Control] = []
         words.append(
             ft.Text(
-                step.title,
+                step_title(step, locked),
                 color=colours.muted if done else colours.text,
                 style=ft.TextStyle(decoration=ft.TextDecoration.LINE_THROUGH) if done else None,
             )
@@ -248,12 +252,15 @@ class QuestBoardScreen:
             words.append(self._details(step.details))
         if step.notes:
             words.append(ft.Text(f"✎ {step.notes}", size=12, color=colours.muted, italic=True))
+        if locked is not None:
+            words.append(ft.Text(locked.text, size=12, color=colours.muted, data="lock"))
         return ft.Container(
             content=ft.Row(
                 [
                     ft.Checkbox(
                         value=done,
-                        disabled=sealed and not done,
+                        disabled=locked is not None,
+                        tooltip="\n".join(step_hints(step, locked)) or None,
                         on_change=lambda e, s=step: self.toggle(s, bool(e.control.value)),
                         data=step.id,
                     ),

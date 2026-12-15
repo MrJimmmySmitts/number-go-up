@@ -22,8 +22,8 @@ from numbergoup.domain.quest_board import (
     clean_stage,
     clean_step_title,
     finishing,
+    lock,
     order_quests,
-    sealing,
 )
 from numbergoup.domain.quest_craft import Draft, checked, plan_of_draft, settings_of
 from numbergoup.domain.quest_file import (
@@ -203,12 +203,36 @@ class QuestBoardService:
         self._store.set_notes(step_id, clean_notes(notes))
         self._hub.notify(TOPIC_QUESTS)
 
-    def set_stage(self, quest_id: int, stage: str, due: date | None, track: str = "") -> None:
-        """Set the day a quest's milestone ``stage`` is to be reached by, and its track."""
+    def set_stage(
+        self,
+        quest_id: int,
+        stage: str,
+        due: date | None,
+        track: str = "",
+        *,
+        critical: bool = False,
+    ) -> None:
+        """Set a quest's milestone ``stage``'s day to reach it by, track, and if it's critical.
+
+        A ``critical`` one holds back the milestones after it on its track until it's reached.
+        """
         state = self.quest(quest_id)
         if not any(found.name == stage for found in state.stages):
             raise UserError("That milestone no longer exists.")
-        self._store.set_stage(state.quest, stage, StageSetting(due, clean_track(track)))
+        if critical and not stage:
+            raise UserError("Only a milestone with a name can be critical.")
+        setting = StageSetting(due, clean_track(track), critical)
+        self._store.set_stage(state.quest, stage, setting)
+        self._hub.notify(TOPIC_QUESTS)
+
+    def set_marks(self, step_id: int, *, milestone: bool, critical: bool) -> None:
+        """Mark a step as its stage's milestone step or not, and as critical or not.
+
+        A milestone step is locked until the rest of its stage is done, a ``critical``
+        one until the steps above it are.
+        """
+        self._step_quest(step_id)
+        self._store.set_marks(step_id, milestone=milestone, critical=critical)
         self._hub.notify(TOPIC_QUESTS)
 
     def delete_step(self, step_id: int) -> None:
@@ -223,8 +247,8 @@ class QuestBoardService:
         step = next(step for step in state.steps if step.id == step_id)
         if step.done is not None:
             raise UserError("That step is already done.")
-        if (waiting := sealing(state, step_id)) is not None:
-            raise UserError(f"Sealed: reach the milestone “{waiting.name}” first.")
+        if (found := lock(state, step_id)) is not None:
+            raise UserError(found.text)
         finishes = finishing(state, step_id)
         snapshot = self._progress.snapshot()
         self._store.set_done(step_id, self._hub.today())

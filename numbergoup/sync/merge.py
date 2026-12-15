@@ -26,7 +26,15 @@ from typing import TYPE_CHECKING, Any
 
 from numbergoup.domain.settings import is_shared
 from numbergoup.domain.skills import Skill
-from numbergoup.sync.changes import DELETABLE, DELETED, LOG, ROW_FIELDS, SETTING, Change
+from numbergoup.sync.changes import (
+    ADDED_FIELDS,
+    DELETABLE,
+    DELETED,
+    LOG,
+    ROW_FIELDS,
+    SETTING,
+    Change,
+)
 from numbergoup.sync.peers import rewind_others
 
 if TYPE_CHECKING:
@@ -82,6 +90,8 @@ def _apply_row(connection: sqlite3.Connection, change: Change, result: MergeResu
     table, columns = ROW_FIELDS[change.kind]
     if _newer_here(connection, table, change.uid, change.stamp):
         return False
+    added = ADDED_FIELDS.get(change.kind, frozenset())
+    columns = tuple(name for name in columns if name in change.data or name not in added)
     values = [change.data.get(name) for name in columns]
     if not all(isinstance(value, _SCALARS) for value in values):
         raise _RejectedError

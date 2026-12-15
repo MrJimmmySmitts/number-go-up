@@ -1,8 +1,9 @@
 """A step on a quest's page (Qt): a box to tick it off, its title, details and your notes.
 
 Ticking the box calls the page's ``toggle``; a right-click offers changing the
-step, its notes, its milestone's day and track, or deleting it. A step in a sealed
-milestone can't be ticked until the milestone before it is reached. Web addresses
+step, its notes, its marks, its milestone's settings, or deleting it. A locked step
+(a milestone step, a critical one, or one sealed by a critical milestone) shows
+``🔒`` and can't be ticked; its tooltip says what to do first. Web addresses
 in the details are links, opened in the browser when clicked (the app itself
 fetches nothing).
 """
@@ -17,10 +18,10 @@ from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLabel, QVBoxLayou
 from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_S, SPACE_XS
-from numbergoup.domain.quest_board import STEP_XP, Step
+from numbergoup.domain.quest_board import STEP_XP, Lock, Step
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.tip import card
-from numbergoup.wording.quest_board import SEALED_HINT, linked
+from numbergoup.wording.quest_board import linked, step_hints, step_title
 
 
 def linked_html(text: str, colour: str) -> str:
@@ -45,11 +46,11 @@ class StepRow(QFrame):
         toggle: Callable[[StepRow, bool], None],
         menu: Callable[[QPoint, Step], None],
         palette: Palette,
-        sealed: bool = False,
+        lock: Lock | None = None,
     ) -> None:
         """Show ``step`` in ``palette``; ticking calls ``toggle`` and a right-click ``menu``.
 
-        A ``sealed`` step (its milestone waits on the one before) can't be ticked yet.
+        A step with a ``lock`` can't be ticked yet.
         """
         super().__init__()
         self.step = step
@@ -70,7 +71,7 @@ class StepRow(QFrame):
         words = QVBoxLayout()
         words.setSpacing(SPACE_XS)
         row.addLayout(words, 1)
-        self.title = QLabel(step.title)
+        self.title = QLabel()
         self.title.setObjectName("stepTitle")
         self.title.setTextFormat(Qt.TextFormat.PlainText)
         self.title.setWordWrap(True)
@@ -96,10 +97,10 @@ class StepRow(QFrame):
         )
         words.addWidget(self.notes)
         self.notes.setVisible(bool(step.notes))
-        self.show_state(step, sealed)
+        self.show_state(step, lock)
 
-    def show_state(self, step: Step, sealed: bool) -> None:
-        """Show whether ``step`` (this row's, as it is now) is done, and if it's ``sealed``.
+    def show_state(self, step: Step, lock: Lock | None) -> None:
+        """Show whether ``step`` (this row's, as it is now) is done, its marks and ``lock``.
 
         The page calls it after a tick instead of building the row again, when the
         step's title, details and notes are as they were.
@@ -111,16 +112,17 @@ class StepRow(QFrame):
                 palette,
                 step.title,
                 kind="Quest step",
-                details=(SEALED_HINT,) if sealed else (),
-                hint="Right-click to change it, keep notes, or delete it.",
+                details=step_hints(step, lock),
+                hint="Right-click to change it, mark it, keep notes, or delete it.",
             )
         )
+        self.title.setText(step_title(step, lock))
         self.box.setChecked(step.done is not None)
-        self.box.setEnabled(step.done is not None or not sealed)
+        self.box.setEnabled(step.done is not None or lock is None)
         if step.done:
             tip = card(palette, f"Done {step.done:%d %b %Y}", hint="Untick it to undo.")
-        elif sealed:
-            tip = card(palette, "Sealed", details=(SEALED_HINT,))
+        elif lock is not None:
+            tip = card(palette, "Locked", details=(lock.text,))
         else:
             tip = card(palette, "Tick it off", effects=(f"+{STEP_XP} XP",))
         self.box.setToolTip(tip)
