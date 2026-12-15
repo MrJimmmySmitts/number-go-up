@@ -27,7 +27,6 @@ from numbergoup.design import (
     roles,
 )
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.schedule import describe_schedule
 from numbergoup.domain.tasks import TaskState
 from numbergoup.games.coin import coin_for
 from numbergoup.palette import rarity_colour, stat_colour, tint
@@ -243,7 +242,8 @@ class TaskCard(QFrame):
             hint = "done today (Records lists it, with undo)"
         else:
             hint = "press and hold to complete"
-        schedule = f"  ·  {describe_schedule(self.task.weekdays)}" if self.task.weekdays else ""
+        scheduled = self.task.weekdays or self.task.is_dated
+        schedule = f"  ·  {self.task.schedule}" if scheduled else ""
         stats = ", ".join(skill.label for skill in self.task.skills)
         self.host.say(
             f"{self.task.title}  ·  {self.task.category.label}  ·  {stats}{schedule}  ·  {hint}",

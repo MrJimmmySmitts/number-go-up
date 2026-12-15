@@ -20,7 +20,6 @@ from dataclasses import dataclass
 from numbergoup.domain.categories import Category
 from numbergoup.domain.progress import Progress, character_title, next_title
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.schedule import describe_schedule
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.tasks import TaskState
 from numbergoup.games.coin import coin_for
@@ -87,6 +86,10 @@ def task_card(state: TaskState) -> ItemCard:
     task = state.task
     if task.is_duty:
         sort = "weekly duty"
+    elif task.is_monthly:
+        sort = "monthly task"
+    elif task.is_yearly:
+        sort = "yearly task"
     elif task.is_every_day:
         sort = "daily task"
     else:
@@ -96,8 +99,8 @@ def task_card(state: TaskState) -> ItemCard:
         names = _joined([skill.label for skill in task.skills])
         shared = " (its XP is shared)" if len(task.skills) > 1 else ""
         details.append(f"Trains {names}{shared}")
-    if task.is_duty:
-        details.append(f"Due {describe_schedule(task.weekdays)}")
+    if task.is_scheduled:
+        details.append(f"Due {task.schedule}")
     details.append(task.category.label)
     if state.streak or state.best_streak:
         details.append(f"Streak {state.streak} · best {state.best_streak}")

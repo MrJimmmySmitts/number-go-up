@@ -1,9 +1,9 @@
-"""The Bounty Board's task list (Qt): daily tasks or weekly duties, one under another.
+"""The Bounty Board's task list (Qt): daily tasks, or weekly, monthly or yearly duties.
 
-A Daily / Weekly switch picks the list, and a box above it adds a task as you
-type it (Enter). The list scrolls; each task is its full card, held to finish
-it. Search and the filters (set from the tools column) narrow the daily list,
-and searching shows it.
+A Dailies / Weeklies / Monthlies / Yearlies switch picks the list, and a box
+above it adds a task as you type it (Enter). The list scrolls; each task is its
+full card, held to finish it. Search and the filters (set from the tools
+column) narrow the daily list, and searching shows it.
 """
 
 from __future__ import annotations
@@ -16,8 +16,9 @@ from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidg
 from numbergoup.design import SPACE_S, roles
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
+from numbergoup.domain.tasks import DutyState
+from numbergoup.pocket.board import duty_marks
 from numbergoup.ui_qt.bounty.suggestions import suggestion_rows
 from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, TaskCard
 from numbergoup.ui_qt.style import set_kind
@@ -27,11 +28,13 @@ from numbergoup.ui_qt.widgets.view_switch import ViewSwitch
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BoardHost
 
-DAILY, WEEKLY = "daily", "duties"
-LISTS = {DAILY: "Dailies", WEEKLY: "Weeklies"}
+DAILY, WEEKLY, MONTHLY, YEARLY = "daily", "duties", "monthly", "yearly"
+LISTS = {DAILY: "Dailies", WEEKLY: "Weeklies", MONTHLY: "Monthlies", YEARLY: "Yearlies"}
 LIST_TIPS = {
     DAILY: "Today's daily tasks; finished ones come back tomorrow",
     WEEKLY: "This week's duties, each on its day",
+    MONTHLY: "This month's tasks, each on its day of the month",
+    YEARLY: "This year's tasks, each on its date",
 }
 LIST_SETTING = "bounty.list"
 """Which list the board shows (stays on this device)."""
@@ -40,11 +43,23 @@ SEARCH_LIMIT = 60
 ALL_DONE_DAILY = "All done for today!\nThey'll be back tomorrow. Records lists what you did."
 ALL_DONE_DUTIES = "All caught up on this week's duties.\nEach comes back on its next due day."
 NO_DUTIES = "No weekly duties yet.\nRight-click any task  ›  Schedule to give it a day."
+ALL_DONE_MONTHLY = "All caught up on this month's tasks.\nEach comes back next month."
+NO_MONTHLY = (
+    "No monthly tasks yet.\nRight-click any task  ›  Schedule  ›  Monthly to give it a day."
+)
+ALL_DONE_YEARLY = "All caught up on this year's tasks.\nEach comes back next year."
+NO_YEARLY = "No yearly tasks yet.\nRight-click any task  ›  Schedule  ›  Yearly to give it a date."
+EMPTY = {
+    WEEKLY: (NO_DUTIES, ALL_DONE_DUTIES),
+    MONTHLY: (NO_MONTHLY, ALL_DONE_MONTHLY),
+    YEARLY: (NO_YEARLY, ALL_DONE_YEARLY),
+}
+"""What each list of duties says with none at all, and with all of them done."""
 NO_DAILY = "No daily tasks yet.\nThe routine survey, in the tools beside this, helps pick some."
 
 
 class TaskList(QWidget):
-    """The Dailies or Weeklies, a scrolling column of task cards, with a quick-add box."""
+    """The Dailies or a list of duties, a scrolling column of task cards, with a quick-add box."""
 
     def __init__(self, host: BoardHost, parent: QWidget | None = None) -> None:
         """Build the list on the one it last showed; call :meth:`refresh` after tasks change."""
@@ -85,7 +100,7 @@ class TaskList(QWidget):
     # ----- choosing -----
 
     def show_list(self, key: str) -> None:
-        """Show the Dailies or the Weeklies, and remember which."""
+        """Show list ``key`` (the Dailies, Weeklies, Monthlies or Yearlies); remember which."""
         if key not in LISTS:
             return
         self.list_key = key
@@ -129,7 +144,7 @@ class TaskList(QWidget):
 
     def refresh(self) -> None:
         """Redraw the list showing."""
-        rows = self._daily() if self.list_key == DAILY else self._weekly()
+        rows = self._daily() if self.list_key == DAILY else self._duties(self.list_key)
         for row in rows:
             if isinstance(row, TaskCard):
                 row.setFixedHeight(CARD_HEIGHT)
@@ -176,10 +191,11 @@ class TaskList(QWidget):
             layout.addWidget(add)
         return holder
 
-    def _weekly(self) -> list[QWidget]:
+    def _duties(self, key: str) -> list[QWidget]:
+        """Return the Weeklies, Monthlies or Yearlies (``key``), those not yet done."""
         palette = self.host.colours
         today = self.book.today()
-        duties = self.book.tasks.weekly_duties()
+        duties = self._listed(key)
         due_today = [duty for duty in duties if duty.day == today]
         done_today = sum(1 for duty in due_today if duty.done)
         weekday = f"{today:%A}"
@@ -187,26 +203,29 @@ class TaskList(QWidget):
             self.subtitle.setText(f"{done_today} of {len(due_today)} due {weekday}")
         else:
             self.subtitle.setText(f"nothing due {weekday}")
+        none_yet, all_done = EMPTY[key]
         if not duties:
-            return [_message(NO_DUTIES)]
+            return [_message(none_yet)]
         # Done duties leave the list until they're next due; Records lists today's.
         waiting = [duty for duty in duties if not duty.done]
         if not waiting:
-            return [_message(ALL_DONE_DUTIES)]
+            return [_message(all_done)]
+        colours = {"": roles(palette).accent_text, "due": palette.muted, "late": palette.red}
         rows: list[QWidget] = []
         for duty in waiting:
-            name = WEEKDAY_NAMES[duty.day.weekday()].upper()
-            locked = late = None
-            if duty.day == today:
-                badge = ("TODAY", roles(palette).accent_text)
-            elif duty.day > today:
-                badge = (name, palette.muted)
-                locked = f"is due {duty.day:%A}"
-            else:  # missed: it can be done late, after a warning
-                badge = (f"MISSED {name}", palette.red)
-                late = f"was due {duty.day:%A}"
-            rows.append(TaskCard(self.host, duty.state, badge=badge, locked=locked, late=late))
+            name, due, late = duty_marks(duty.day, today, dated=key != WEEKLY)
+            colour = colours["late" if late else "due" if due else ""]
+            rows.append(TaskCard(self.host, duty.state, badge=(name, colour),
+                                 locked=due or None, late=late or None))  # fmt: skip
         return rows
+
+    def _listed(self, key: str) -> list[DutyState]:
+        """Return list ``key``'s duties from the book, done ones too."""
+        if key == MONTHLY:
+            return self.book.tasks.monthly_tasks()
+        if key == YEARLY:
+            return self.book.tasks.yearly_tasks()
+        return self.book.tasks.weekly_duties()
 
 
 def _message(text: str) -> QWidget:

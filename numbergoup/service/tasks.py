@@ -10,10 +10,12 @@ from typing import Any
 from numbergoup.catalogue import REGULAR_WINDOW_DAYS, guess_category
 from numbergoup.domain.categories import Category
 from numbergoup.domain.completions import Completion
+from numbergoup.domain.dated import fits
+from numbergoup.domain.duties import dated_duties, weekly_duties
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.schedule import EVERY_DAY, covered, duty_days, weekday_bit
+from numbergoup.domain.schedule import EVERY_DAY
 from numbergoup.domain.skills import (
     DEFAULT_SKILL,
     Skill,
@@ -126,15 +128,15 @@ class TaskService:
     ) -> list[TaskState]:
         """Return your everyday tasks: scheduled every day, most-logged lately, then pinned.
 
-        Weekly duties are left out (they have their own section). A search looks
-        through all your tasks instead.
+        Weekly, monthly and yearly duties are left out (they have their own lists). A
+        search looks through all your tasks instead.
         """
         if query.strip():
             return self.find(query, category, rarity)
         states = [
             state
             for state in self.states()
-            if not state.task.is_duty and self._matches(state, [], category, rarity)
+            if not state.task.is_scheduled and self._matches(state, [], category, rarity)
         ]
         daily = [
             state
@@ -155,38 +157,31 @@ class TaskService:
     def weekly_duties(self) -> list[DutyState]:
         """Return this week's duties: today's first, then missed ones, then later this week.
 
-        A duty counts as done on a day if it was logged that day, or later, before it
-        next came due: one done late covers the day it was missed
-        (:func:`~numbergoup.domain.schedule.covered`). A duty whose last due day passed
-        without it (even last week's, so a new week doesn't wipe it) is missed, and shows
-        once, as that day, to be done late; once done, its later days show again. A duty
-        made today has missed nothing.
+        See :mod:`~numbergoup.domain.duties` for when one is done, missed or shown.
         """
-        today = self._hub.today()
-        monday = today - timedelta(days=today.weekday())
-        fortnight = [monday + timedelta(days=offset) for offset in range(-7, 7)]
-        days = self._log_store.log_days()
-        made = self._task_store.created_days()
-        duties: list[DutyState] = []
-        for state in self.states():
-            if not state.task.is_duty:
-                continue
-            due = [day for day in fortnight if state.task.weekdays & weekday_bit(day)]
-            done = covered(due, days.get(state.task.id, set()), monday + timedelta(days=7))
-            new = made.get(state.task.id) == today
-            shown = duty_days(due, done, today, new=new)
-            duties.extend(DutyState(state, day, day in done) for day in shown)
+        logs, made = self._log_store.log_days(), self._task_store.created_days()
+        return weekly_duties(self.states(), logs, made, self._hub.today())
 
-        def order(duty: DutyState) -> tuple[int, int, str]:
-            if duty.day == today:
-                group = 0
-            elif duty.day < today:
-                group = 1
-            else:
-                group = 2
-            return group, duty.day.toordinal(), duty.task.title.casefold()
+    def monthly_tasks(self) -> list[DutyState]:
+        """Return this month's monthly tasks, ordered as :meth:`weekly_duties`."""
+        return dated_duties(self.states(), self._log_store.log_days(), self._hub.today(),
+                            yearly=False)  # fmt: skip
 
-        return sorted(duties, key=order)
+    def yearly_tasks(self) -> list[DutyState]:
+        """Return this year's yearly tasks, ordered as :meth:`weekly_duties`."""
+        return dated_duties(self.states(), self._log_store.log_days(), self._hub.today(),
+                            yearly=True)  # fmt: skip
+
+    def due_today(self) -> list[DutyState]:
+        """Return the weekly, monthly and yearly duties due today, done or not."""
+        today, states = self._hub.today(), self.states()
+        logs, made = self._log_store.log_days(), self._task_store.created_days()
+        every = [
+            *weekly_duties(states, logs, made, today),
+            *dated_duties(states, logs, today, yearly=False),
+            *dated_duties(states, logs, today, yearly=True),
+        ]
+        return [duty for duty in every if duty.day == today]
 
     def by_rarity(self, query: str = "") -> dict[Rarity, list[TaskState]]:
         """Return :meth:`find` results grouped by rarity."""
@@ -233,8 +228,16 @@ class TaskService:
         skills: Iterable[Skill],
         category: Category | None = None,
         weekdays: int = 0,
+        *,
+        dated: tuple[int, int] = (0, 0),
     ) -> Task:
-        """Add your own task; it is pinned to Daily tasks (or is a duty if given days)."""
+        """Add your own task; it is pinned to Daily tasks (or is a duty if given days).
+
+        ``dated`` makes it monthly or yearly instead: ``(month_day, month)``, the month
+        0 for monthly (:mod:`~numbergoup.domain.dated`).
+        """
+        if dated != (0, 0) and not fits(*dated):
+            raise UserError("Pick a day the month has.")
         chosen = ordered_skills(skills)
         if not chosen:
             raise UserError("Pick at least one stat for this task to train.")
@@ -243,7 +246,8 @@ class TaskService:
             raise UserError("That task is already in the catalogue. Search for it instead.")
         task = self._task_store.insert_task(
             clean, rarity, chosen, category or guess_category(clean), starred=True,
-            weekdays=weekdays, created_at=now_on(self._hub.today()),
+            weekdays=0 if dated[0] else weekdays, dated=dated,
+            created_at=now_on(self._hub.today()),
         )  # fmt: skip
         self._hub.notify(TOPIC_TASKS)
         return task
@@ -295,8 +299,18 @@ class TaskService:
     # ----- editing -----
 
     def set_schedule(self, task_id: int, weekdays: int) -> None:
-        """Set the days a task is due: 0 for none, ``EVERY_DAY`` for daily."""
-        self._change(task_id, weekdays=weekdays & EVERY_DAY)
+        """Set the days a task is due: 0 for none, ``EVERY_DAY`` for daily (not dated now)."""
+        self._change(task_id, weekdays=weekdays & EVERY_DAY, month_day=0, month=0, due_from=None)
+
+    def set_dated(self, task_id: int, month_day: int, month: int = 0) -> None:
+        """Make a task due monthly on ``month_day``, or yearly on it in ``month``, from today.
+
+        Its weekdays are cleared: a task repeats one way at a time.
+        """
+        if not fits(month_day, month):
+            raise UserError("Pick a day the month has.")
+        self._change(task_id, weekdays=0, month_day=month_day, month=month,
+                     due_from=self._hub.today())  # fmt: skip
 
     def rename(self, task_id: int, title: str) -> None:
         """Change a task's title."""

@@ -1,8 +1,8 @@
 """The mini window's Tasks page: the phone's Town Square, from the character to Done today.
 
 A box to add a task, the character (level, XP bar, today, the stats), the board's
-Daily / Weekly / Challenges switch, rows held to complete, and Done today with Undo,
-read from the same data as the phone (:mod:`numbergoup.pocket`).
+Daily / Weekly / Monthly / Yearly / Challenges switch, rows held to complete, and
+Done today with Undo, read from the same data as the phone (:mod:`numbergoup.pocket`).
 """
 
 from __future__ import annotations
@@ -28,16 +28,15 @@ from numbergoup.design import CORNER_L, CORNER_M, SPACE_M, SPACE_S, SPACE_XS, TI
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, Skill, suggest_skills
 from numbergoup.palette import stat_colour
-from numbergoup.pocket.board import DAILY, WEEKLY, board_of, view_or_daily
+from numbergoup.pocket.board import CHALLENGES, DAILY, board_of, view_or_daily
 from numbergoup.pocket.today import Today, TodayTask, today_of
 from numbergoup.pocket.words import (
     ADD_TASK,
     ALL_DONE_DAILY,
-    ALL_DONE_DUTIES,
     NEW_SET,
     NEW_SET_TIP,
     NO_CHALLENGES,
-    NO_DUTIES,
+    empty_list,
     summary_text,
 )
 from numbergoup.ui_qt.bounty.suggestions import suggestion_rows
@@ -102,10 +101,10 @@ class MiniTasks(QScrollArea):
         column.addWidget(switch)
         if view == DAILY:
             rows = self._daily(today, states)
-        elif view == WEEKLY:
-            rows = self._weekly(states)
-        else:
+        elif view == CHALLENGES:
             rows = self._challenges(states)
+        else:
+            rows = self._duties(view, states)
         for row in rows:
             column.addWidget(row)
         if today.done:
@@ -194,13 +193,14 @@ class MiniTasks(QScrollArea):
                     rows += self._held(item, states)
         return rows
 
-    def _weekly(self, states: dict[int, TaskState]) -> list[QWidget]:
-        board = board_of(self._book)
-        if not board.week:
-            return [note(ALL_DONE_DUTIES if board.any_duties else NO_DUTIES)]
+    def _duties(self, view: str, states: dict[int, TaskState]) -> list[QWidget]:
+        """Return the Weekly, Monthly or Yearly view's rows (``view``)."""
+        duties, any_at_all = board_of(self._book).duties(view)
+        if not duties:
+            return [note(empty_list(view, any_at_all))]
         palette = self.host.colours
         rows: list[QWidget] = []
-        for duty in board.week:
+        for duty in duties:
             if duty.due:
                 rows.append(waiting_row(duty, palette, self.not_yet))
             else:
@@ -228,7 +228,7 @@ class MiniTasks(QScrollArea):
     # ----- actions -----
 
     def view(self) -> str:
-        """Return the board's view on this page (one of the three), at first Daily."""
+        """Return the board's view on this page (one of five), at first Daily."""
         return view_or_daily(self._book.setting(VIEW_SETTING, None))
 
     def choose(self, view: str) -> None:

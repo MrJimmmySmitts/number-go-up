@@ -151,9 +151,9 @@ later, on the same Wi-Fi:
 - **Screens (`ui_mobile/views/`):** `login_view` (a welcome screen with no profiles, else
   the password), `link_view` (type the code; the computer's address if it can't be found),
   `square_view` (the Town Square: level and XP, today's journal with a line to add to it,
-  and the Bounty Board, its desktop columns stacked: a Dailies / Weeklies switch, quick add
-  and a box to find in the list: today's duties and daily tasks, or the week's duties
-  marked Today, their day or Missed; tasks that can be done now are pressed and held, each
+  and the Bounty Board, its desktop columns stacked: a Dailies / Weeklies / Monthlies / Yearlies
+  switch, quick add and a box to find in the list: today's duties and daily tasks, or the
+  week's, month's or year's duties marked Today, their day (`THU`, `20 DEC`) or Missed; tasks that can be done now are pressed and held, each
   with its XP and coin (a missed duty asks first, then is done late); once every daily is
   done, Also done today? with a few suggestions from the built-in list, Did it on each,
   and Other ideas (`suggestions_view`); then the Main Quest's milestone with Done on each step (and a

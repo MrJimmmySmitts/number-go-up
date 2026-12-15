@@ -41,6 +41,9 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
             "category",
             "starred",
             "weekdays",
+            "month_day",
+            "month",
+            "due_from",
         ),
     ),
     "journal": ("journal_entries", ("entry_date", "position", "text", "created_at", "updated_at")),
@@ -79,7 +82,10 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
         ),
     ),
 }
-ADDED_FIELDS: dict[str, frozenset[str]] = {"quest_step": frozenset({"critical"})}
+ADDED_FIELDS: dict[str, frozenset[str]] = {
+    "task": frozenset({"month_day", "month", "due_from"}),
+    "quest_step": frozenset({"critical"}),
+}
 """Fields added since devices began syncing, which an older device's changes leave out.
 
 A change without one keeps what's stored (a new row gets the column's default).

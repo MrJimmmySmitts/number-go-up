@@ -77,7 +77,7 @@ def today_of(book: Book) -> Today:
     """Read the Today screen from ``book``: what's left to do first, then what's done."""
     today = book.today()
     character = book.progress.character()
-    duties = [d for d in book.tasks.weekly_duties() if d.day == today]
+    duties = book.tasks.due_today()
     daily = book.tasks.daily()
     count, xp = book.tasks.today_summary()
     journal = book.journal.state()

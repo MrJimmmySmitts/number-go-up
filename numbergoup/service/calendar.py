@@ -10,11 +10,12 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from numbergoup.domain.calendar import CalendarDay, month_dates
+from numbergoup.domain.dated import due_dates
 from numbergoup.domain.day_notes import DayNote, clean_day_note
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.events import Event, clean_event
 from numbergoup.domain.schedule import weekday_bit
-from numbergoup.domain.tasks import TaskKind
+from numbergoup.domain.tasks import Task, TaskKind
 from numbergoup.service.hub import TOPIC_EVENTS, Hub
 from numbergoup.storage.day_notes import DayNoteStore
 from numbergoup.storage.events import EventStore
@@ -55,7 +56,12 @@ class CalendarService:
         notes: dict[date, list[DayNote]] = {}
         for note in self._notes.between(first, last):
             notes.setdefault(note.day, []).append(note)
-        duties = [task for task in self._tasks.tasks() if task.is_duty]
+        duties = [task for task in self._tasks.tasks() if task.is_scheduled]
+        dated = {
+            task.id: set(due_dates(task.month_day, task.month, first, last))
+            for task in duties
+            if task.is_dated
+        }
         bullets = self._journal.journal_counts()
         found = []
         for ordinal in range(first.toordinal(), last.toordinal() + 1):
@@ -65,7 +71,7 @@ class CalendarService:
                 tuple(
                     task.title
                     for task in duties
-                    if task.weekdays & weekday_bit(day) and task.id not in done_ids
+                    if _due_on(task, day, dated) and task.id not in done_ids
                 )
                 if day >= today
                 else ()
@@ -152,3 +158,10 @@ class CalendarService:
         self._notes.delete(note_id)
         self._hub.notify(TOPIC_EVENTS)
         return note
+
+
+def _due_on(task: Task, day: date, dated: dict[int, set[date]]) -> bool:
+    """Return whether ``task`` is due on ``day``: its weekday, or its date (from ``dated``)."""
+    if task.is_dated:
+        return day in dated.get(task.id, set())
+    return bool(task.weekdays & weekday_bit(day))

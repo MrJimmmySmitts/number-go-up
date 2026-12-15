@@ -1,11 +1,12 @@
 """The Town Square tab: level and XP, today's journal, and the Bounty Board.
 
-The board stacks the desktop's columns: a Dailies / Weeklies switch over the
+The board stacks the desktop's columns: a Dailies / Weeklies / Monthlies /
+Yearlies switch over the
 list, with boxes to add a task and to find one in the list; then the Main
 Quest's stage (with a switch to the challenges) or, with no Main Quest, the
 challenges. The phone remembers its own list and side. Tasks that can be done now are
-held to complete; a weekly duty due another day is shown with its badge, as on
-the desktop. Done today stays at the foot, with Undo.
+held to complete; a duty due another day (weekly, monthly or yearly) is shown
+with its badge, as on the desktop. Done today stays at the foot, with Undo.
 """
 
 from __future__ import annotations
@@ -29,11 +30,10 @@ from numbergoup.pocket.words import (
     ADD_JOURNAL,
     ADD_TASK,
     ALL_DONE_DAILY,
-    ALL_DONE_DUTIES,
     FIND_TASK,
     NO_CHALLENGES,
-    NO_DUTIES,
     NOTHING_FOUND,
+    empty_list,
     outcome_text,
     summary_text,
 )
@@ -92,7 +92,7 @@ class TownSquareScreen:
             self.add_field,
             self.find_field,
         ]
-        controls += self._daily(today) if listed == DAILY else self._weekly()
+        controls += self._daily(today) if listed == DAILY else self._duties(listed)
         controls += self._quest_or_challenges()
         if today.done:
             controls.append(_heading("Done today", self.host.colours))
@@ -130,11 +130,12 @@ class TownSquareScreen:
                 controls += [self._held(item) for item in found]
         return controls or [self._note(NOTHING_FOUND)]
 
-    def _weekly(self) -> list[ft.Control]:
-        board = self.host.companion.board()
-        if not board.week:
-            return [self._note(ALL_DONE_DUTIES if board.any_duties else NO_DUTIES)]
-        rows = [self._duty(duty) for duty in board.week if self._found(duty.task)]
+    def _duties(self, listed: str) -> list[ft.Control]:
+        """Return the Weeklies, Monthlies or Yearlies (``listed``)."""
+        duties, any_at_all = self.host.companion.board().duties(listed)
+        if not duties:
+            return [self._note(empty_list(listed, any_at_all))]
+        rows = [self._duty(duty) for duty in duties if self._found(duty.task)]
         return rows or [self._note(NOTHING_FOUND)]
 
     def _challenges(self) -> list[ft.Control]:

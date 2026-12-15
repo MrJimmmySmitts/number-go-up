@@ -7,6 +7,7 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from numbergoup.domain.categories import Category
+from numbergoup.domain.dated import is_dated
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY
 from numbergoup.domain.skills import Skill, skills_from_text, skills_to_text
@@ -27,6 +28,9 @@ class TaskStore:
 
     @staticmethod
     def _task_from_row(row: sqlite3.Row) -> Task:
+        month_day, month = int(row["month_day"]), int(row["month"])
+        if not is_dated(month_day, month):
+            month_day = month = 0
         return Task(
             id=row["id"],
             title=row["title"],
@@ -36,6 +40,9 @@ class TaskStore:
             category=Category.parse(row["category"]),
             starred=bool(row["starred"]),
             weekdays=int(row["weekdays"]) & EVERY_DAY,
+            month_day=month_day,
+            month=month,
+            due_from=_day_or_none(row["due_from"]),
         )
 
     def tasks(self) -> list[Task]:
@@ -87,24 +94,33 @@ class TaskStore:
         starred: bool,
         *,
         weekdays: int = 0,
+        dated: tuple[int, int] = (0, 0),
         uid: str = "",
         created_at: str = "",
     ) -> Task:
-        """Store a new task (with ``uid``, or a random one), made at ``created_at`` or now."""
+        """Store a new task (with ``uid``, or a random one), made at ``created_at`` or now.
+
+        ``dated`` is its monthly or yearly schedule, ``(month_day, month)``, due from the
+        day it's made.
+        """
+        month_day, month = dated
+        made = created_at or now_text()
         with self._db.transaction() as connection:
             cursor = connection.execute(
-                "INSERT INTO tasks"
-                " (uid, title, rarity, skills, created_at, category, starred, weekdays)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO tasks (uid, title, rarity, skills, created_at, category, starred,"
+                " weekdays, month_day, month, due_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     uid,
                     title,
                     rarity.value,
                     skills_to_text(skills),
-                    created_at or now_text(),
+                    made,
                     category.value,
                     int(starred),
                     weekdays & EVERY_DAY,
+                    month_day,
+                    month,
+                    made[:10] if month_day else "",
                 ),
             )
         task = self.task(int(cursor.lastrowid or 0))
@@ -116,7 +132,7 @@ class TaskStore:
         with self._db.transaction() as connection:
             connection.execute(
                 "UPDATE tasks SET title = ?, rarity = ?, skills = ?, category = ?, starred = ?,"
-                " weekdays = ? WHERE id = ?",
+                " weekdays = ?, month_day = ?, month = ?, due_from = ? WHERE id = ?",
                 (
                     task.title,
                     task.rarity.value,
@@ -124,6 +140,9 @@ class TaskStore:
                     task.category.value,
                     int(task.starred),
                     task.weekdays & EVERY_DAY,
+                    task.month_day,
+                    task.month,
+                    task.due_from.isoformat() if task.due_from else "",
                     task.id,
                 ),
             )
@@ -152,3 +171,11 @@ class TaskStore:
         """Hide a task while keeping the XP it earned."""
         with self._db.transaction() as connection:
             connection.execute("UPDATE tasks SET archived = 1 WHERE id = ?", (task_id,))
+
+
+def _day_or_none(text: object) -> date | None:
+    """Return the ISO day ``text`` names, or ``None`` if it's empty or damaged."""
+    try:
+        return date.fromisoformat(str(text))
+    except ValueError:
+        return None

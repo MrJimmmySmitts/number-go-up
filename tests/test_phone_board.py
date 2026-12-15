@@ -208,7 +208,10 @@ class BoardScreenTests(BoardTestCase):
             self.switch("side")  # no Main Quest: the challenges only
         switch = self.switch("list")
         self.assertEqual(switch.selected, [DAILY])
-        self.assertEqual([segment.label for segment in switch.segments], ["Dailies", "Weeklies"])
+        self.assertEqual(
+            [segment.label for segment in switch.segments],
+            ["Dailies", "Weeklies", "Monthlies", "Yearlies"],
+        )
         self.choose("list", WEEKLY)
         from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 
@@ -216,6 +219,23 @@ class BoardScreenTests(BoardTestCase):
         again.refresh()
         self.assertEqual(find(again.control, ft.SegmentedButton, data="list").selected, [WEEKLY])
         check(again.control)
+
+    def test_monthlies_and_yearlies_show_their_dates(self) -> None:
+        from numbergoup.pocket.board import MONTHLY, YEARLY
+        from numbergoup.pocket.words import NO_YEARLY
+
+        with self.on_the_computer() as book:
+            task = book.tasks.find("Mow")[0].task
+            book.tasks.set_dated(task.id, 20)
+        self.square.refresh()
+        self.choose("list", MONTHLY)
+        shown = texts(self.square.control)
+        self.assertIn("20 DEC", shown)
+        self.assertIn("Mow", " ".join(shown))
+        self.choose("list", YEARLY)
+        self.assertIn(NO_YEARLY, texts(self.square.control))
+        self.assertEqual(self.companion.board_list(), YEARLY, "remembered")
+        check(self.square.control)
 
     def test_choosing_weeklies_keeps_the_lists_place(self) -> None:
         rows = list(self.square.list.controls)

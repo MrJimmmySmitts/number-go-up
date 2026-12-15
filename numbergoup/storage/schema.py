@@ -22,10 +22,20 @@ from numbergoup.storage.retag import admin_to_intelligence, retag_catalogue
 from numbergoup.storage.script import run_script
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 17  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
+SCHEMA_VERSION = 18  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
 #                     13: goals; 14: quests; 15: D&D stats; 16: checkpoints, notes, stages;
-#                     17: critical steps
+#                     17: critical steps; 18: monthly and yearly tasks
 
+
+DATED_COLUMNS = (
+    "month_day INTEGER NOT NULL DEFAULT 0"  # monthly or yearly on this day, 0 = not
+    " CHECK (typeof(month_day) = 'integer' AND month_day BETWEEN 0 AND 31)",
+    "month INTEGER NOT NULL DEFAULT 0"  # yearly in this month, 0 = monthly
+    " CHECK (typeof(month) = 'integer' AND month BETWEEN 0 AND 12)",
+    "due_from TEXT NOT NULL DEFAULT ''"  # ISO day it was scheduled; earlier dates aren't due
+    " CHECK (typeof(due_from) = 'text' AND length(due_from) <= 10)",
+)
+"""The tasks' monthly and yearly schedule (schema 18), as in ``CREATE TABLE`` and added."""
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS journal_entries (
@@ -50,7 +60,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     category    TEXT    NOT NULL DEFAULT 'other',
     starred     INTEGER NOT NULL DEFAULT 0,    -- 1 = pinned to Daily tasks
     weekdays    INTEGER NOT NULL DEFAULT 0     -- schedule bits, Monday = 1 ... Sunday = 64
-                        CHECK (weekdays BETWEEN 0 AND 127)
+                        CHECK (weekdays BETWEEN 0 AND 127),
+{DATED}
 );
 CREATE INDEX IF NOT EXISTS tasks_by_category ON tasks (category);
 
@@ -203,7 +214,7 @@ CREATE TABLE IF NOT EXISTS settings (
     key         TEXT    PRIMARY KEY,
     value       TEXT    NOT NULL               -- JSON-encoded
 );
-"""
+""".replace("{DATED}", ",\n".join(f"    {column}" for column in DATED_COLUMNS))
 
 
 def prepare(connection: sqlite3.Connection) -> HybridClock:
@@ -245,6 +256,11 @@ def _bring_up_to_date(connection: sqlite3.Connection, version: int) -> HybridClo
             "ALTER TABLE tasks ADD COLUMN weekdays INTEGER NOT NULL DEFAULT 0"
             " CHECK (weekdays BETWEEN 0 AND 127)"
         )
+    if 3 <= version < 18:
+        have = {row[1] for row in connection.execute("PRAGMA table_info(tasks)")}
+        for column in DATED_COLUMNS:
+            if column.split()[0] not in have:  # names and types are the constants above
+                connection.execute(f"ALTER TABLE tasks ADD COLUMN {column}")
     if 14 <= version < 16:
         _add_checkpoints(connection)
     if 14 <= version < 17:

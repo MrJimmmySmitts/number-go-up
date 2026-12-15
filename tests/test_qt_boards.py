@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     from PySide6.QtCore import QPoint, QPointF, Qt
-    from PySide6.QtGui import QContextMenuEvent, QEnterEvent
+    from PySide6.QtGui import QAction, QContextMenuEvent, QEnterEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton, QWidget
     from qt_fakes import choosing, qt_app
@@ -193,15 +193,20 @@ class QtBoardTests(unittest.TestCase):
         self.assertEqual(card.orb.progress, 0)
 
     def test_missed_duties_charge_to_be_done_late(self) -> None:
-        card = self.hold_duty_due(WEDNESDAY - timedelta(days=1))
-        self.assertIsNone(card.locked)
-        self.assertEqual(card.late, "was due Tuesday")
-        for _ in range(100):  # until it charges: a busy machine is slow to start
-            if card.orb.progress > 0:
-                break
-            QTest.qWait(20)
-        self.assertGreater(card.orb.progress, 0, "it charges, and asks when full")
-        self.window.end_hold(card, quiet=True)
+        from numbergoup.ui_qt.main_window import completion
+
+        # A busy machine can fill the charge while this waits: answer the question then,
+        # or its window would wait for a click for ever.
+        with mock.patch.object(completion, "do_late", return_value=False) as asked:
+            card = self.hold_duty_due(WEDNESDAY - timedelta(days=1))
+            self.assertIsNone(card.locked)
+            self.assertEqual(card.late, "was due Tuesday")
+            for _ in range(100):  # until it charges: a busy machine is slow to start
+                if card.orb.progress > 0 or asked.called:
+                    break
+                QTest.qWait(20)
+            self.assertTrue(card.orb.progress > 0 or asked.called, "it charges, and asks")
+            self.window.end_hold(card, quiet=True)
 
     def test_search_and_filters(self) -> None:
         self.tasks.show_list("duties")
@@ -328,6 +333,40 @@ class QtBoardTests(unittest.TestCase):
         next(a for a in schedule.actions() if a.text() == "Every day").trigger()
         self.assertTrue(self.exact("Water the garden").task.is_every_day)
 
+    def test_monthly_and_yearly_from_the_menu_and_their_lists(self) -> None:
+        from numbergoup.ui_qt import task_menu
+        from numbergoup.ui_qt.task_menu import build_task_menu
+
+        def schedule_item(text: str) -> QAction:
+            menu = build_task_menu(self.window, self.exact("Water the garden"))
+            schedule = of_type(next(a for a in menu.actions() if a.text() == "Schedule").menu(),
+                               QMenu)  # fmt: skip
+            return next(a for a in schedule.actions() if a.text().startswith(text))
+
+        with mock.patch.object(task_menu, "pick_dated", return_value=None):
+            schedule_item("Monthly").trigger()
+        self.assertFalse(self.exact("Water the garden").task.is_dated, "cancelled")
+        with mock.patch.object(task_menu, "pick_dated", return_value=(20, 0)) as pick:
+            schedule_item("Monthly").trigger()
+        self.assertEqual(pick.call_args.kwargs["yearly"], False)
+        self.assertEqual(self.exact("Water the garden").task.schedule, "Monthly on the 20th")
+        item = schedule_item("Monthly on the 20th")
+        self.assertTrue(item.isChecked())
+        self.tasks.show_list("monthly")
+        self.settle()
+        (card,) = self.tasks.cards()
+        self.assertEqual(card.locked, "is due 20 December")
+        self.assertNotIn("Water the garden", [c.task.title for c in self.weekly()])
+        with mock.patch.object(task_menu, "pick_dated", return_value=(25, 12)):
+            schedule_item("Yearly").trigger()
+        self.tasks.show_list("yearly")
+        self.settle()
+        self.assertEqual([c.task.title for c in self.tasks.cards()], ["Water the garden"])
+        self.tasks.show_list("monthly")
+        self.settle()
+        self.assertEqual(self.tasks.cards(), [])
+        self.assertTrue(any(task_list.NO_MONTHLY in t for t in self.messages(self.tasks)))
+
     def test_task_menu_renames_deletes_and_undoes(self) -> None:
         from numbergoup.ui_qt import task_menu
         from numbergoup.ui_qt.task_menu import build_task_menu
@@ -386,6 +425,39 @@ class QtBoardTests(unittest.TestCase):
             QTest.mousePress(card, Qt.MouseButton.RightButton, pos=QPoint(5, 5))
             QTest.mouseRelease(card, Qt.MouseButton.RightButton, pos=QPoint(5, 5))
         begin.assert_not_called()
+
+    def test_the_new_task_window_makes_monthly_and_yearly_tasks(self) -> None:
+        from numbergoup.ui_qt.windows import new_task_dialog
+        from numbergoup.ui_qt.windows.dated_picker import DatedPicker
+
+        dialog = self.window.new_task("Renew the rego")
+        dialog.toggle_day(1)
+        with mock.patch.object(new_task_dialog, "pick_dated", return_value=(3, 3)):
+            dialog.choose_dated(yearly=True)
+        self.assertEqual((dialog.weekdays, dialog.dated), (0, (3, 3)), "one way at a time")
+        self.assertIn("Yearly on 3 Mar", dialog.schedule_note())
+        dialog.choose_dated(yearly=True)  # on already: turns it off
+        self.assertEqual(dialog.dated, (0, 0))
+        with mock.patch.object(new_task_dialog, "pick_dated", return_value=(14, 0)):
+            dialog.choose_dated(yearly=False)
+        dialog.toggle_every_day()
+        self.assertEqual(dialog.dated, (0, 0), "every day replaces it")
+        with mock.patch.object(new_task_dialog, "pick_dated", return_value=(14, 0)):
+            dialog.choose_dated(yearly=False)
+        dialog.add()
+        task = self.exact("Renew the rego").task
+        self.assertEqual((task.month_day, task.month, task.due_from), (14, 0, WEDNESDAY))
+
+        picker = DatedPicker(self.window, DEFAULT_THEME, yearly=True, current=(31, 1))
+        self.assertEqual(picker.chosen(), (31, 1))
+        picker.month.setCurrentIndex(1)  # February
+        self.assertEqual(picker.chosen(), (29, 2), "held to February's days")
+        self.assertIn("last day", picker.note.text())
+        monthly = DatedPicker(self.window, DEFAULT_THEME, yearly=False, current=(3, 3))
+        self.assertEqual(monthly.chosen(), (1, 0), "a yearly date isn't a monthly day")
+        self.assertFalse(monthly.month.isVisibleTo(monthly))
+        picker.reject()
+        monthly.reject()
 
     def test_new_opens_the_dialog_prefilled(self) -> None:
         dialog = self.window.new_task("Juggle")

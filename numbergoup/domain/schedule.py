@@ -35,20 +35,31 @@ def covered(due: list[date], logged: set[date], week_end: date) -> set[date]:
     at most one day.
     """
     done: set[date] = set()
+    if not due:  # a monthly or yearly task can have no date in the window
+        return done
     for day, until in zip(due, [*due[1:], week_end], strict=True):
         if any(day <= log < until for log in logged):
             done.add(day)
     return done
 
 
-def duty_days(due: list[date], done: set[date], today: date, *, new: bool = False) -> list[date]:
-    """Return which of a duty's ``due`` days (last week's and this) the Weeklies show.
+def duty_days(
+    due: list[date],
+    done: set[date],
+    today: date,
+    *,
+    new: bool = False,
+    start: date | None = None,
+) -> list[date]:
+    """Return which of a duty's ``due`` days (last period's and this) its list shows.
 
-    This week's days show, and last week's last one too until the duty is next due. If
-    one before ``today`` isn't ``done``, it was missed: only the missed days (and today)
-    show, to be done late, until they are. A ``new`` duty (made today) missed nothing.
+    This period's days show, and last period's last one too until the duty is next
+    due. If one before ``today`` isn't ``done``, it was missed: only the missed days
+    (and today) show, to be done late, until they are. A ``new`` duty (made today)
+    missed nothing. The period is the week, or the month or year that begins at
+    ``start`` (:mod:`~numbergoup.domain.dated`).
     """
-    monday = today - timedelta(days=today.weekday())
+    monday = start or today - timedelta(days=today.weekday())
     shown = [day for day in due if day >= monday]
     last = [day for day in due if day < monday][-1:]
     if last and not any(day <= today for day in shown):

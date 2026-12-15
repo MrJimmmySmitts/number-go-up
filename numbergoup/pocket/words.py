@@ -5,6 +5,7 @@ from __future__ import annotations
 from numbergoup.catalogue import CatalogueItem
 from numbergoup.domain.progress import Outcome
 from numbergoup.games.coin import coin_for
+from numbergoup.pocket.board import MONTHLY, YEARLY
 from numbergoup.pocket.today import Today, TodayTask
 from numbergoup.sound.packs import won_at
 from numbergoup.wording.coin import coin_text
@@ -12,6 +13,10 @@ from numbergoup.wording.coin import coin_text
 ALL_DONE_DAILY = "Everything's done for today."
 NO_DUTIES = "No weekly duties yet. Give a task its days on the computer."
 ALL_DONE_DUTIES = "All caught up on this week's duties."
+NO_MONTHLY = "No monthly tasks yet. Give a task its day of the month on the computer."
+ALL_DONE_MONTHLY = "All caught up on this month's tasks."
+NO_YEARLY = "No yearly tasks yet. Give a task its date on the computer."
+ALL_DONE_YEARLY = "All caught up on this year's tasks."
 NO_CHALLENGES = "No challenges left today. Deal a new set for more."
 NEW_SET = "New set"
 ALSO_DONE = "Also done today?"
@@ -73,3 +78,15 @@ def idea_line(item: CatalogueItem) -> str:
     stats = " ".join(skill.short for skill in item.skills)
     parts = [item.rarity.label, f"+{item.rarity.xp} XP", coin_text(coin_for(item.rarity)), stats]
     return "  ·  ".join(part for part in parts if part)
+
+
+def empty_list(key: str, any_at_all: bool) -> str:
+    """Return what list ``key`` (Weeklies, Monthlies or Yearlies) says with nothing to do.
+
+    With none of its kind at all (``any_at_all`` false), it says how to add one.
+    """
+    if key == MONTHLY:
+        return ALL_DONE_MONTHLY if any_at_all else NO_MONTHLY
+    if key == YEARLY:
+        return ALL_DONE_YEARLY if any_at_all else NO_YEARLY
+    return ALL_DONE_DUTIES if any_at_all else NO_DUTIES

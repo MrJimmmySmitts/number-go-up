@@ -29,7 +29,7 @@ class ChallengeService:
         pool = [
             state
             for state in self._tasks.states()
-            if state.task.id not in taken and not state.task.is_duty
+            if state.task.id not in taken and not state.task.is_scheduled
         ]
         seed = f"{self._hub.today().isoformat()}|{self._reroll_count()}"
         # Not security-sensitive: a repeatable shuffle for picking today's challenges.

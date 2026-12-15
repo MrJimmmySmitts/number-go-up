@@ -310,9 +310,9 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
 The task panel and Add tasks were two panels, and the board's switch hid two of its three
 views at any time. They are one panel now, the **Bounty Board**, in three columns:
 
-1. **Dailies / Weeklies**, a switch over one scrolling list (no pages), with a quick-add
-   box on top. The choice is the setting `bounty.list`. (First since 2026-12-13; it was
-   second.)
+1. **Dailies / Weeklies / Monthlies / Yearlies**, a switch over one scrolling list (no
+   pages), with a quick-add box on top. The choice is the setting `bounty.list`. (First
+   since 2026-12-13; it was second. Monthlies and Yearlies since 2026-12-16.)
 2. **The Main Quest or the challenges.** With a Main Quest (and the full version), its
    title, progress, the milestone it's on and that milestone's steps, ticked off where they are;
    a small switch peeks at the challenges. With none, today's challenges.

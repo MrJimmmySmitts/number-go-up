@@ -103,7 +103,8 @@ class BountyBoardTests(unittest.TestCase):
         self.assertEqual(board.tasks.list_key, "daily")
         self.assertTrue(board.tasks.cards())
         self.assertEqual(
-            [b.text() for b in board.tasks.switch.buttons.values()], ["Dailies", "Weeklies"]
+            [b.text() for b in board.tasks.switch.buttons.values()],
+            ["Dailies", "Weeklies", "Monthlies", "Yearlies"],
         )
         texts = {b.text() for b in board.tools.findChildren(type(board.tools.new))}
         self.assertTrue({"＋ New task…", "Routine survey", "One question"} <= texts)

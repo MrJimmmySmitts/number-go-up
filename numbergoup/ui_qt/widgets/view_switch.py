@@ -1,4 +1,4 @@
-"""A row of choice buttons, one of them on: the Mini view's Daily, Weekly and Challenges."""
+"""A row of choice buttons, one of them on: the Mini view's Daily to Yearly, and Challenges."""
 
 from __future__ import annotations
 
@@ -8,15 +8,15 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QPushButton, QWidget
 
 from numbergoup.design import SPACE_XS
-from numbergoup.square.stored import BOARD_VIEWS
+from numbergoup.pocket.board import CHALLENGES, DAILY, MONTHLY, VIEW_NAMES, WEEKLY, YEARLY
 from numbergoup.ui_qt.style import set_kind
 
-VIEW_NAMES = dict(zip(BOARD_VIEWS, ("Daily", "Weekly", "Challenges"), strict=True))
-"""Each view's key, and the name its button shows."""
 VIEW_TIPS = {
-    "daily": "Today's daily tasks",
-    "duties": "This week's duties, each on its day",
-    "challenges": "Today's challenges: a fresh set to try",
+    DAILY: "Today's daily tasks",
+    WEEKLY: "This week's duties, each on its day",
+    MONTHLY: "This month's tasks, each on its day of the month",
+    YEARLY: "This year's tasks, each on its date",
+    CHALLENGES: "Today's challenges: a fresh set to try",
 }
 
 

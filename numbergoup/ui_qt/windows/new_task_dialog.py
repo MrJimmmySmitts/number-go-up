@@ -20,6 +20,7 @@ from sketchkit.palette import Palette
 from numbergoup.catalogue import guess_category
 from numbergoup.design import CORNER_S, SMALLEST_TEXT, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.domain.categories import Category
+from numbergoup.domain.dated import describe_dated, is_dated
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES, describe_schedule
 from numbergoup.domain.skills import DEFAULT_SKILL, Skill, ordered_skills, suggest_skills
@@ -27,6 +28,7 @@ from numbergoup.palette import rarity_colour, stat_colour, tint
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.icons import dot_icon
 from numbergoup.ui_qt.widgets.tip import item
+from numbergoup.ui_qt.windows.dated_picker import pick_dated
 from numbergoup.wording.item_cards import STAT_FLAVOUR, ItemCard
 
 if TYPE_CHECKING:
@@ -67,6 +69,7 @@ class NewTaskDialog(QDialog):
         self.rarity = Rarity.COMMON
         self._category = category
         self.weekdays = 0
+        self.dated = (0, 0)  # (month_day, month): monthly or yearly instead of weekdays
         self._skills: tuple[Skill, ...] | None = None  # None: guessed from the title
 
         box = QVBoxLayout(self)
@@ -133,6 +136,14 @@ class NewTaskDialog(QDialog):
         self._every_day.setToolTip("A daily task: on the board every day")
         self._every_day.clicked.connect(lambda _checked=False: self.toggle_every_day())
         days.addWidget(self._every_day)
+        self._monthly = QPushButton("Monthly…")
+        self._monthly.setToolTip("Due once a month, on a day you pick")
+        self._monthly.clicked.connect(lambda _checked=False: self.choose_dated(yearly=False))
+        days.addWidget(self._monthly)
+        self._yearly = QPushButton("Yearly…")
+        self._yearly.setToolTip("Due once a year, on a date you pick")
+        self._yearly.clicked.connect(lambda _checked=False: self.choose_dated(yearly=True))
+        days.addWidget(self._yearly)
         days.addStretch(1)
         box.addLayout(days)
         self._schedule_note = self._named(QLabel(""), "faint")
@@ -184,15 +195,33 @@ class NewTaskDialog(QDialog):
         self._paint()
 
     def toggle_day(self, bit: int, _checked: bool = False) -> None:
-        """Turn a weekday on or off."""
+        """Turn a weekday on or off (not monthly or yearly, then)."""
         if self.weekdays == EVERY_DAY:
             self.weekdays = 0
         self.weekdays ^= bit
+        self.dated = (0, 0)
         self._paint()
 
     def toggle_every_day(self) -> None:
         """Make the task daily, or not."""
         self.weekdays = 0 if self.weekdays == EVERY_DAY else EVERY_DAY
+        self.dated = (0, 0)
+        self._paint()
+
+    def choose_dated(self, *, yearly: bool) -> None:
+        """Ask for a monthly day or yearly date; if it's already that kind, turn it off."""
+        if is_dated(*self.dated) and bool(self.dated[1]) == yearly:
+            self.set_dated((0, 0))
+            return
+        chosen = pick_dated(self, self.host.colours, yearly=yearly)
+        if chosen is not None:
+            self.set_dated(chosen)
+
+    def set_dated(self, dated: tuple[int, int]) -> None:
+        """Make the task monthly or yearly, ``(month_day, month)``; ``(0, 0)`` for neither."""
+        self.dated = dated
+        if is_dated(*dated):
+            self.weekdays = 0
         self._paint()
 
     def schedule_note(self) -> str:
@@ -216,7 +245,13 @@ class NewTaskDialog(QDialog):
         self._every_day.setStyleSheet(
             toggle_style(self.weekdays == EVERY_DAY, palette.primary, palette)
         )
-        if self.weekdays == 0:
+        month_day, month = self.dated
+        dated = is_dated(month_day, month)
+        self._monthly.setStyleSheet(toggle_style(dated and not month, palette.primary, palette))
+        self._yearly.setStyleSheet(toggle_style(dated and bool(month), palette.primary, palette))
+        if dated:
+            note = f"{describe_dated(month_day, month)}: in its own list, and due that day."
+        elif self.weekdays == 0:
             note = "Not scheduled: it shows in Daily tasks."
         elif self.weekdays == EVERY_DAY:
             note = "Every day: always shown first in Daily tasks."
@@ -264,7 +299,7 @@ class NewTaskDialog(QDialog):
         """Add the task, and close if that worked."""
         book = self.host.book
         task = self.host.call(
-            book.tasks.add,
+            functools.partial(book.tasks.add, dated=self.dated),
             self.title_box.text(),
             self.rarity,
             self.skills(),

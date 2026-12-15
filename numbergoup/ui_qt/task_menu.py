@@ -1,4 +1,7 @@
-"""A task's right-click menu: undo, pin, schedule, rarity, stats, category, rename, delete."""
+"""A task's right-click menu: undo, pin, schedule, rarity, stats, category, rename, delete.
+
+Schedule gives a task weekdays, every day, a day of the month or a date in the year.
+"""
 
 from __future__ import annotations
 
@@ -10,12 +13,14 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox
 
 from numbergoup.domain.categories import Category
+from numbergoup.domain.dated import describe_dated
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.schedule import EVERY_DAY, WEEKDAY_NAMES
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.tasks import Task, TaskState
 from numbergoup.palette import rarity_colour
 from numbergoup.ui_qt.widgets.icons import dot_icon
+from numbergoup.ui_qt.windows.dated_picker import pick_dated
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import TaskMenuHost
@@ -65,9 +70,21 @@ def build_task_menu(host: TaskMenuHost, state: TaskState) -> QMenu:
     )
     item(
         schedule,
+        f"{task.schedule}…" if task.is_monthly else "Monthly…",
+        functools.partial(schedule_dated, host, task, yearly=False),
+        checked=task.is_monthly,
+    )
+    item(
+        schedule,
+        f"{task.schedule}…" if task.is_yearly else "Yearly…",
+        functools.partial(schedule_dated, host, task, yearly=True),
+        checked=task.is_yearly,
+    )
+    item(
+        schedule,
         "No schedule",
         functools.partial(host.call, tasks.set_schedule, task.id, 0),
-        checked=not task.weekdays,
+        checked=not task.weekdays and not task.is_dated,
     )
 
     rarities = menu.addMenu("Rarity")
@@ -104,6 +121,14 @@ def build_task_menu(host: TaskMenuHost, state: TaskState) -> QMenu:
     menu.addSeparator()
     item(menu, "Delete from catalogue", functools.partial(delete, host, task))
     return menu
+
+
+def schedule_dated(host: TaskMenuHost, task: Task, *, yearly: bool) -> None:
+    """Ask for a monthly day or a yearly date, and make the task due on it."""
+    current = (task.month_day, task.month)
+    chosen = pick_dated(host.dialog_parent(), host.colours, yearly=yearly, current=current)
+    if chosen is not None and host.call(host.book.tasks.set_dated, task.id, *chosen) is not None:
+        host.say(f"“{task.title}”: {describe_dated(*chosen)}.")
 
 
 def toggle_pin(host: TaskMenuHost, task: Task) -> None:
