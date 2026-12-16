@@ -135,6 +135,11 @@ encrypted with Windows' DPAPI: only your Windows account on this computer can re
 the plugged-in phone (`adb install -r`, so the phone's profiles stay). Add `-- -NoInstall`
 to build only. Run `task phone:password` again if the password changes.
 
+Neither leaves anything running. `task build:android` and `task phone` build without
+Gradle's and Kotlin's daemons, which would otherwise sit in the background for hours, and
+`task phone` stops the adb server again if it started it. It also stops any of those
+that its own run started and that are still going at the end.
+
 ### Building on GitHub
 
 The release workflow (`.github/workflows/release.yml`) builds the signed APK for each

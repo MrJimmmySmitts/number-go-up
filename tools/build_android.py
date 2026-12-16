@@ -11,6 +11,10 @@ never uses it. Its version is the project's (pyproject.toml), with a build numbe
 made from it, so a newer APK installs over an older one. Extra arguments are
 passed on to ``flet build``.
 
+Nothing is left running afterwards: Gradle builds without its daemon and Kotlin
+compiles inside the build (:data:`NO_DAEMONS`), so no Java process stays behind for
+hours, as both otherwise do.
+
 ``--release`` signs with your upload key instead of Flutter's debug key. Make the
 key once and set where it is in environment variables (see
 docs/install-android.md); this script never sees the passwords, Flet reads them
@@ -47,6 +51,18 @@ SIGNING_SETTINGS = (
     "FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD",
     "FLET_ANDROID_SIGNING_KEY_PASSWORD",
 )
+# Gradle reads these Java properties from GRADLE_OPTS: no daemon to linger once the build is
+# done, and Kotlin compiling in the build's own process rather than a daemon of its own.
+NO_DAEMONS = (
+    "-Dorg.gradle.daemon=false",
+    "-Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process",
+)
+
+
+def build_environment(environ: dict[str, str]) -> dict[str, str]:
+    """Return ``environ`` with :data:`NO_DAEMONS` added to any GRADLE_OPTS already set."""
+    given = environ.get("GRADLE_OPTS", "").split()
+    return {**environ, "GRADLE_OPTS": " ".join([*given, *NO_DAEMONS])}
 
 
 def project_version() -> str:
@@ -105,7 +121,7 @@ def main(arguments: list[str]) -> int:
     if arches:
         command += ["--arch", *arches]
     print(" ".join(command), "(release-signed)" if release else "(debug-signed)", flush=True)
-    return subprocess.call(command, cwd=MOBILE)
+    return subprocess.call(command, cwd=MOBILE, env=build_environment(dict(os.environ)))
 
 
 if __name__ == "__main__":

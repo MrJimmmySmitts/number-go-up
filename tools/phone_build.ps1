@@ -12,7 +12,11 @@
                          (adb install -r: the phone's profiles stay).
 
     The password goes into this process's environment only, for the build, and is
-    cleared afterwards. Windows Developer Mode must be on (Flutter makes symbolic links),
+    cleared afterwards.
+
+    Nothing it starts is left running: the build runs Gradle and Kotlin without their
+    daemons (tools/build_android.py), the adb server is stopped again if this started it,
+    and anything else of theirs this run started is stopped at the end. Windows Developer Mode must be on (Flutter makes symbolic links),
     or this must run as administrator.
 #>
 param(
@@ -22,6 +26,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$Started = Get-Date
 $KeyStore = Join-Path $env:USERPROFILE "numbergoup-upload.jks"
 $Secret = Join-Path $env:USERPROFILE "numbergoup-signing.secret"
 $Alias = "upload"
@@ -55,6 +60,23 @@ function Test-CanSymlink {
     return $admin -or $developer
 }
 
+function Test-AdbServer {
+    # adb's server listens on port 5037 while it runs.
+    return [bool](Get-NetTCPConnection -LocalPort 5037 -State Listen -ErrorAction SilentlyContinue)
+}
+
+function Stop-Leftovers {
+    # A daemon this run started (Gradle's, Kotlin's, adb's server) and that is still
+    # running: never one that was running before it began.
+    Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe' OR Name='adb.exe'" |
+        Where-Object { $_.CreationDate -ge $Started -and
+                       "$($_.CommandLine)" -match 'GradleDaemon|KotlinCompileDaemon|fork-server' } |
+        ForEach-Object {
+            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+            Write-Host "Stopped $($_.Name) ($($_.ProcessId)): this build started it."
+        }
+}
+
 if (-not (Test-Path $KeyStore)) { throw "There's no upload key at $KeyStore." }
 
 if ($SavePassword) {
@@ -77,13 +99,21 @@ $env:FLET_ANDROID_SIGNING_KEY_STORE = $KeyStore
 $env:FLET_ANDROID_SIGNING_KEY_ALIAS = $Alias
 $env:FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD = $password
 $env:FLET_ANDROID_SIGNING_KEY_PASSWORD = $password
+$code = 0
 try {
-    & $Python (Join-Path $PSScriptRoot "build_android.py") --release arm64-v8a
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    try {
+        & $Python (Join-Path $PSScriptRoot "build_android.py") --release arm64-v8a
+        $code = $LASTEXITCODE
+    } finally {
+        foreach ($name in $Names) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    }
+    if ($code -eq 0 -and -not $NoInstall) {
+        $adbWasRunning = Test-AdbServer
+        & $Adb install -r $Apk
+        $code = $LASTEXITCODE
+        if (-not $adbWasRunning) { & $Adb kill-server }
+    }
 } finally {
-    foreach ($name in $Names) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    Stop-Leftovers
 }
-
-if ($NoInstall) { exit 0 }
-& $Adb install -r $Apk
-exit $LASTEXITCODE
+exit $code

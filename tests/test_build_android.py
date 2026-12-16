@@ -37,6 +37,15 @@ class BuildAndroidTests(unittest.TestCase):
             del settings["FLET_ANDROID_SIGNING_KEY_PASSWORD"]
             self.assertIn("FLET_ANDROID_SIGNING_KEY_PASSWORD", build.signing_problem(settings))
 
+    def test_the_build_leaves_no_gradle_or_kotlin_daemon_running(self) -> None:
+        options = build.build_environment({"PATH": "x"})["GRADLE_OPTS"].split()
+        self.assertIn("-Dorg.gradle.daemon=false", options)
+        self.assertIn(
+            "-Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process", options
+        )
+        given = build.build_environment({"GRADLE_OPTS": "-Xmx4g"})
+        self.assertEqual(given["GRADLE_OPTS"].split()[0], "-Xmx4g", "kept, not replaced")
+
 
 if __name__ == "__main__":
     unittest.main()
