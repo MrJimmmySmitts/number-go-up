@@ -1,5 +1,8 @@
-"""The Town Square's saved layout, and Unlock Mode moving its panels.
+"""The Town Square's saved layouts, and Unlock Mode moving its panels.
 
+There are two: the wide one (four columns), and a narrow window's (two columns, as
+when the window is snapped to half the screen), each arranged and saved on its own.
+Until the narrow one is first arranged, it's the wide one poured into two columns.
 See :mod:`numbergoup.ui_qt.square`.
 """
 
@@ -10,7 +13,8 @@ from typing import TYPE_CHECKING
 from PySide6.QtWidgets import QApplication
 
 from numbergoup.service.book import Book
-from numbergoup.square.layout import Layout, PanelKind, Size
+from numbergoup.square.arrange import reflow
+from numbergoup.square.layout import COLUMNS, NARROW_COLUMNS, Layout, PanelKind, Size
 from numbergoup.square.stored import parse, to_text
 from numbergoup.ui_qt.square.arranger import Arranger
 
@@ -19,6 +23,8 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.square.grid import SquareGrid
 
 LAYOUT_SETTING = "tavern.layout"  # its name from when the home page was the Tavern
+NARROW_SETTING = "tavern.layout.narrow"
+"""The narrow window's layout (two columns); none until it's first arranged."""
 UNLOCK_HINT = (
     "Unlock Mode: drag a panel to move it (onto another to swap them; anything in the way"
     " moves down); drag its corner or pick a size to resize it; ✕ Remove takes a panel"
@@ -34,6 +40,9 @@ class SquareLayout:
         self._book = book
         self._feedback = feedback
         self._layout: Layout = parse(book.setting(LAYOUT_SETTING, ""))
+        self._wide = self._layout
+        stored = book.setting(NARROW_SETTING, "")
+        self._narrow: Layout | None = parse(stored, NARROW_COLUMNS) if stored else None
         self.arranger: Arranger | None = None
         """Moves the panels of the grid now showing (``None`` before one's built)."""
 
@@ -41,6 +50,19 @@ class SquareLayout:
         """Lay out a newly built ``grid`` (it holds every panel) as the layout was last shown."""
         self._layout = self.shown
         self.arranger = Arranger(grid, self._layout, save=self._save, refuse=self._refuse)
+        grid.on_shape = self._reshape
+
+    def for_columns(self, columns: int) -> Layout:
+        """Return the layout for a grid ``columns`` wide: the wide one, or the narrow one."""
+        if columns == COLUMNS:
+            return self._wide
+        return self._narrow or reflow(self._wide, columns)
+
+    def _reshape(self, columns: int) -> None:
+        """Show the layout for the grid's new shape (it was snapped, or let go)."""
+        if self.arranger is not None:
+            self.arranger.switch(self.for_columns(columns))
+            self._layout = self.arranger.layout
 
     def forget(self) -> None:
         """Let go of the grid (the window is closing)."""
@@ -81,7 +103,12 @@ class SquareLayout:
 
     def _save(self, layout: Layout) -> None:
         self._layout = layout
-        self._feedback.call(self._book.set_setting, LAYOUT_SETTING, to_text(layout))
+        if layout.columns == COLUMNS:
+            self._wide = layout
+            self._feedback.call(self._book.set_setting, LAYOUT_SETTING, to_text(layout))
+        else:
+            self._narrow = layout
+            self._feedback.call(self._book.set_setting, NARROW_SETTING, to_text(layout))
 
     def _refuse(self, reason: str) -> None:
         self._feedback.say(reason, error=True)

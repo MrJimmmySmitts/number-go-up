@@ -17,7 +17,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     import shiboken6
-    from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QPushButton
     from qt_fakes import qt_app
@@ -239,14 +238,26 @@ class QtMainWindowTests(unittest.TestCase):
         self.addCleanup(window.close)
         self.assertEqual(present(window._status).text(), "Your earlier data was imported.")
 
-    def test_a_restored_window_goes_back_to_maximised(self) -> None:
-        with mock.patch.object(self.window, "showMaximized") as maximise:
-            self.window.setWindowState(Qt.WindowState.WindowMinimized)
-            QTest.qWait(20)
-            maximise.assert_not_called()  # minimised is fine
-            self.window.setWindowState(Qt.WindowState.WindowNoState)
-            QTest.qWait(20)
-        maximise.assert_called()
+    def test_a_restored_window_stays_as_it_is_and_is_remembered(self) -> None:
+        from numbergoup.domain.window_place import Place
+
+        self.window.show_placed()
+        QTest.qWait(20)
+        self.assertTrue(self.window.isMaximized(), "maximised the first time")
+        self.window.showNormal()  # as Windows' Snap leaves a window: not maximised
+        width = self.window.minimumWidth()
+        self.window.resize(width, 480)
+        QTest.qWait(20)
+        self.assertFalse(self.window.isMaximized(), "it isn't forced back to maximised")
+        self.window.save_place()
+        place = Place.from_text(self.book.setting("window.place", ""))
+        assert place is not None
+        self.assertEqual((place.width, place.height, place.maximised), (width, 480, False))
+        self.window.hide()
+        self.window.show_placed()
+        QTest.qWait(20)
+        self.assertEqual((self.window.width(), self.window.height()), (width, 480))
+        self.assertFalse(self.window.isMaximized())
 
     def test_renaming_the_character(self) -> None:
         with mock.patch(

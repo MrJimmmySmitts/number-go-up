@@ -27,7 +27,7 @@ import sqlite3
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from PySide6.QtCore import QEvent, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import QMainWindow, QWidget
 from shiboken6 import isValid
@@ -53,7 +53,7 @@ from numbergoup.ui_qt.hold import HoldController
 from numbergoup.ui_qt.licence.dialog import LicenceDialog
 from numbergoup.ui_qt.main_window.counting import UsageCounter
 from numbergoup.ui_qt.main_window.days import DayWatch, JournalTierWatch
-from numbergoup.ui_qt.main_window.frame import keep_maximised, retire, styled_page
+from numbergoup.ui_qt.main_window.frame import retire, styled_page
 from numbergoup.ui_qt.main_window.layout import SquareLayout
 from numbergoup.ui_qt.main_window.navigation import PageNavigation
 from numbergoup.ui_qt.main_window.pages import SquarePages
@@ -250,11 +250,6 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
 
     # ----- window state and closing (see ui_qt.main_window.frame) -----
 
-    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt's name
-        """Go back to maximised if the window is restored to a smaller size."""
-        super().changeEvent(event)
-        keep_maximised(self, event)
-
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
         """Save the layout if it's unlocked, then close the profile's database.
 
@@ -268,6 +263,7 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
                 return
         self.set_unlocked(False)
         self.save_pending()
+        self.save_place()
         self.music.stop()
         self.phones.stop()  # before the database closes
         self._counter.stop()

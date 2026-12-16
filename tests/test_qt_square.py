@@ -108,8 +108,10 @@ class SquareTests(unittest.TestCase):
         from numbergoup.ui_qt.square.grid import SPACING, STACK_BELOW
 
         grid = present(self.window.panels).grid
-        self.window.resize(STACK_BELOW - 100, 800)
+        self.window.resize(1100, 1000)  # two columns first
         self.app.processEvents()
+        grid.setFixedWidth(STACK_BELOW - 100)  # a phone's width (offscreen windows can't
+        self.app.processEvents()  # be made that narrow)
         self.assertLess(grid.width(), STACK_BELOW)
         self.assertTrue(grid.stacked)
         order = sorted(self.window.layout_shown, key=lambda p: (p.row, p.column))
@@ -126,13 +128,17 @@ class SquareTests(unittest.TestCase):
 
         grid.set_unlocked(True)  # Unlock Mode shows the grid, so panels can still move
         self.assertFalse(grid.stacked)
+        self.assertEqual(grid.columns, 2)
         first = order[1]
         self.assertEqual(self.slot(first.name).geometry(), grid.area(first))
         grid.set_unlocked(False)
-        self.window.resize(1900, 1000)  # wide again: the grid comes back
+        grid.setMinimumWidth(0)
+        grid.setMaximumWidth(16777215)
+        self.window.resize(1900, 1000)  # wide again: the grid comes back, four columns
         self.app.processEvents()
         self.assertFalse(grid.stacked)
-        self.assertEqual(self.slot(first.name).geometry(), grid.area(first))
+        wide = present(self.window.layout_shown.get(first.name))
+        self.assertEqual((grid.columns, self.slot(first.name).geometry()), (4, grid.area(wide)))
 
     def test_a_hidden_page_doesnt_hold_the_window_wide(self) -> None:
         pages = present(self.window.pages)
@@ -362,6 +368,35 @@ class SquareTests(unittest.TestCase):
         )
         self.assertTrue(all(a.isEnabled() and not a.icon().isNull() for a in actions))
         self.assertEqual([a.isChecked() for a in actions], [False, True, False, False, False])
+
+    def test_a_narrow_window_has_a_two_column_layout_of_its_own(self) -> None:
+        from numbergoup.ui_qt.main_window.layout import LAYOUT_SETTING, NARROW_SETTING
+
+        grid = present(self.window.panels).grid
+        wide = self.window.layout_shown
+        self.window.resize(1100, 1000)  # snapped to half a screen
+        self.app.processEvents()
+        narrow = self.window.layout_shown
+        self.assertEqual((grid.columns, narrow.columns), (2, 2))
+        self.assertEqual([p.name for p in narrow], [p.name for p in wide], "every panel, in order")
+        self.assertTrue(all(p.size.columns <= 2 for p in narrow), "none wider than the grid")
+        self.window.set_unlocked(True)
+        arranger = self.window.square_layout.arranger
+        arranger.choose_size("stats", Size.SQUARE)
+        self.window.set_unlocked(False)
+        saved = self.window.book.setting(NARROW_SETTING, None)
+        self.assertIsNotNone(saved, "saved as the narrow layout")
+        before = self.window.book.setting(LAYOUT_SETTING, None)
+        self.window.resize(1900, 1000)
+        self.app.processEvents()
+        self.assertEqual(self.window.layout_shown, wide, "the wide layout is as it was")
+        self.assertEqual(self.window.book.setting(LAYOUT_SETTING, None), before)
+        self.window.resize(1100, 1000)
+        self.app.processEvents()
+        self.assertIs(present(self.window.layout_shown.get("stats")).size, Size.SQUARE, "kept")
+        self.window.resize(1300, 1400)  # upright: half of a big monitor
+        self.app.processEvents()
+        self.assertEqual(grid.columns, 2)
 
     def test_small_sizes_show_the_compact_panels(self) -> None:
         self.window.set_unlocked(True)

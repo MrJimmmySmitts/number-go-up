@@ -1,10 +1,10 @@
-"""The window's frame: the styled page it's built on, the day's summary, and staying maximised."""
+"""The window's frame: the styled page it's built on, and the day's summary."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_M
@@ -45,15 +45,3 @@ def day_summary(book: Book) -> str:
     done = f"{count} done today  ·  +{xp:,} XP" if count or xp else "Nothing done yet today"
     day = book.today()
     return f"{day:%A} {day.day} {day:%B}  ·  {done}"
-
-
-def keep_maximised(window: QWidget, event: QEvent) -> None:
-    """Go back to maximised if ``window`` is restored to a smaller size."""
-    if event.type() == QEvent.Type.WindowStateChange and window.isVisible():
-        big = (
-            Qt.WindowState.WindowMaximized
-            | Qt.WindowState.WindowMinimized
-            | Qt.WindowState.WindowFullScreen
-        )
-        if not window.windowState() & big:
-            QTimer.singleShot(0, window, window.showMaximized)

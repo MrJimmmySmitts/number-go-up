@@ -13,24 +13,33 @@ from unittest import mock
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from checks import present
+
 from numbergoup.square.arrange import (
     add,
+    default_for,
     move,
     nearest_size,
+    reflow,
     remove,
     resize,
     sizes_that_fit,
 )
 from numbergoup.square.layout import (
+    COLUMNS,
+    DEFAULT,
     MAX_ROWS,
+    NARROW_COLUMNS,
     VISIBLE_ROWS,
     Layout,
     LayoutError,
     PanelKind,
     Placement,
     Size,
+    columns_for,
     make,
 )
+from numbergoup.square.stored import parse, to_text
 
 K = PanelKind
 
@@ -207,6 +216,47 @@ class AddAndRemoveTests(unittest.TestCase):
     def test_a_panel_not_placed_cant_be_taken_away(self) -> None:
         with self.assertRaisesRegex(LayoutError, "isn't in the Town Square"):
             remove(SQUARE, "budget")
+
+
+class NarrowTests(unittest.TestCase):
+    """A narrow window's layout: two columns of its own."""
+
+    def test_the_shape_picks_the_columns(self) -> None:
+        self.assertEqual(columns_for(1838, 900), COLUMNS, "a maximised monitor")
+        self.assertEqual(columns_for(900, 980), NARROW_COLUMNS, "half of a 1920 monitor")
+        self.assertEqual(columns_for(1210, 1150), NARROW_COLUMNS, "half of a 2560: about square")
+        self.assertEqual(columns_for(1300, 620), COLUMNS, "a small laptop, maximised")
+        self.assertEqual(columns_for(1199, 600), NARROW_COLUMNS, "under 1200 wide")
+
+    def test_reflow_keeps_every_panel_in_order_within_two_columns(self) -> None:
+        narrow = reflow(DEFAULT, NARROW_COLUMNS)
+        self.assertEqual(narrow.columns, NARROW_COLUMNS)
+        order = [p.name for p in sorted(DEFAULT, key=lambda p: (p.row, p.column))]
+        self.assertEqual([p.name for p in sorted(narrow, key=lambda p: (p.row, p.column))], order)
+        self.assertTrue(all(p.fits(NARROW_COLUMNS) for p in narrow))
+        banner = make([Placement(K.STATS, 0, 0, Size.BANNER)])
+        self.assertIs(present(reflow(banner, 2).get("stats")).size, Size.WIDE, "banner: wide")
+        self.assertEqual(default_for(COLUMNS), DEFAULT)
+
+    def test_no_panel_is_wider_than_two_columns(self) -> None:
+        narrow = default_for(NARROW_COLUMNS)
+        name = next(iter(narrow)).name
+        with self.assertRaises(LayoutError):
+            resize(narrow, name, Size.BANNER)
+        self.assertNotIn(Size.BANNER, sizes_that_fit(narrow, name))
+        self.assertIs(nearest_size(K.STATS, 4, 1, within=NARROW_COLUMNS), Size.WIDE)
+        moved = move(narrow, name, 5, 0)
+        self.assertTrue(all(p.fits(NARROW_COLUMNS) for p in moved), "kept inside")
+        with self.assertRaises(LayoutError):
+            make([Placement(K.STATS, 1, 0, Size.WIDE)], NARROW_COLUMNS)
+
+    def test_stored_with_its_columns_and_never_mixed_up(self) -> None:
+        narrow = default_for(NARROW_COLUMNS)
+        text = to_text(narrow)
+        self.assertEqual(parse(text, NARROW_COLUMNS), narrow)
+        self.assertEqual(parse(text), DEFAULT, "not read as the wide layout")
+        self.assertEqual(parse(to_text(DEFAULT), NARROW_COLUMNS), narrow, "nor the other way")
+        self.assertNotIn("columns", to_text(DEFAULT), "the wide one is stored as before")
 
 
 if __name__ == "__main__":

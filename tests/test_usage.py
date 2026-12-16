@@ -279,12 +279,13 @@ class DesktopCounterTests(unittest.TestCase):
         try:
             from PySide6.QtCore import QEvent, QPointF, Qt
             from PySide6.QtGui import QKeyEvent, QMouseEvent, QWindow
-            from PySide6.QtWidgets import QApplication, QDialog, QWidget
+            from PySide6.QtWidgets import QDialog, QWidget
+            from qt_fakes import qt_app
 
             from numbergoup.ui_qt.main_window.counting import UsageCounter
         except ImportError:  # (no Qt here)
             self.skipTest("PySide6 isn't installed")
-        app = QApplication.instance() or QApplication([])
+        app = qt_app()
         usage = mock.MagicMock()
         usage.count.return_value = None
         window = QWidget()

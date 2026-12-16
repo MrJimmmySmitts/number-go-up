@@ -27,10 +27,10 @@ except ImportError:  # the Qt UI is optional
 from checks import add_default_tasks, import_quest, present, unlock
 from sealbox.keys import ScryptCost
 
-from numbergoup.domain.corner import Corner
 from numbergoup.domain.notes import NoteColour
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
+from numbergoup.domain.window_place import Dock, Place
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import Background, Highlight
 from numbergoup.pocket.today import today_of
@@ -220,10 +220,7 @@ class QtWindowTests(unittest.TestCase):
     def test_mini_controls_are_remembered_and_full_view_returns(self) -> None:
         self.window.open_mini()
         mini = present(self.window.mini)
-        start = mini.corner
-        mini.cycle_corner()
-        self.assertEqual(self.book.setting("mini.corner", None), start.next().value)
-        self.assertIsInstance(Corner(self.book.setting("mini.corner", None)), Corner)
+        self.assertTrue(mini.windowFlags() & Qt.WindowType.FramelessWindowHint, "its own frame")
         mini.toggle_on_top()
         self.assertFalse(self.book.setting("mini.on_top", None))
         mini.toggle_on_top()
@@ -238,7 +235,54 @@ class QtWindowTests(unittest.TestCase):
         self.settle()
         self.assertIsNone(self.window.mini)
         self.assertTrue(self.window.isVisible())
-        self.assertRegex(self.book.setting("mini.size", ""), r"^\d+x\d+$")
+        self.assertIsNotNone(Place.from_text(self.book.setting("mini.place", "")))
+
+    def drag_bar(self, mini: QWidget, to: QPoint) -> None:
+        """Drag Mini view's top bar so the window's top-left lands at the screen point ``to``."""
+        from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QMouseEvent
+
+        bar = present(mini.findChild(QWidget, "miniBar"))
+        grab = QPoint(4, 4)
+        start = mini.frameGeometry().topLeft() + bar.mapTo(mini, grab)
+        end = to + bar.mapTo(mini, grab)
+        left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+        for kind, point, button, held in (
+            (QMouseEvent.Type.MouseButtonPress, start, left, left),
+            (QMouseEvent.Type.MouseMove, end, none, left),
+            (QMouseEvent.Type.MouseButtonRelease, end, left, none),
+        ):
+            local = QPointF(bar.mapFromGlobal(point))
+            event = QMouseEvent(
+                kind, local, QPointF(point), button, held, Qt.KeyboardModifier.NoModifier
+            )
+            QApplication.sendEvent(bar, event)
+
+    def test_mini_docks_to_the_side_it_is_let_go_near_or_floats(self) -> None:
+        from numbergoup.ui_qt.placement import area_of, screen_of
+
+        self.window.open_mini()
+        mini = present(self.window.mini)
+        area = area_of(screen_of(mini))
+        self.assertEqual(mini.dock, Dock.RIGHT, "it starts on the right")
+        self.assertEqual(mini.frameGeometry().right() + 1, area[0] + area[2], "flush to it")
+        self.drag_bar(mini, QPoint(area[0] + 10, area[1] + 40))
+        self.assertEqual(mini.dock, Dock.LEFT)
+        self.assertEqual((mini.x(), mini.y()), (area[0], area[1] + 40), "flush, as high")
+        self.assertEqual(self.book.setting("mini.dock", None), "left")
+        middle = QPoint(area[0] + (area[2] - mini.width()) // 2, area[1] + 20)
+        self.drag_bar(mini, middle)
+        self.assertEqual((mini.dock, mini.pos()), (Dock.FREE, middle), "free anywhere else")
+        mini.full.click()
+        self.settle()
+        self.window.open_mini()
+        again = present(self.window.mini)
+        self.assertEqual((again.dock, again.pos()), (Dock.FREE, middle), "where it was left")
+
+    def test_an_older_corner_keeps_its_side(self) -> None:
+        self.book.set_setting("mini.corner", "bottom_left")
+        self.window.open_mini()
+        self.assertEqual(present(self.window.mini).dock, Dock.LEFT)
 
     def test_closing_the_mini_window_quits(self) -> None:
         self.window.open_mini()
@@ -248,7 +292,7 @@ class QtWindowTests(unittest.TestCase):
             self.settle()
         closed.assert_called_once_with()
         self.assertIsNone(self.window.mini)
-        self.assertRegex(self.book.setting("mini.size", ""), r"^\d+x\d+$")
+        self.assertIsNotNone(Place.from_text(self.book.setting("mini.place", "")))
 
     def test_mini_views_are_the_phones_and_remembered(self) -> None:
         self.window.open_mini()

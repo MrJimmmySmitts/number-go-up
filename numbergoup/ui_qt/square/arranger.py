@@ -6,7 +6,8 @@ panels down to make room; one it can't make is refused with the reason. Dragging
 a panel's corner snaps it to the nearest size
 (:func:`~numbergoup.square.arrange.nearest_size`). Any panel can be taken away
 (:meth:`Arranger.remove`), which hides it, and put back (:meth:`Arranger.add`).
-Locking saves the layout.
+Locking saves the layout. A narrow window has a layout of its own (two columns):
+:meth:`Arranger.switch` shows it in place of the wide one, or back.
 """
 
 from __future__ import annotations
@@ -18,17 +19,9 @@ from dataclasses import replace
 from PySide6.QtCore import QPoint
 
 from numbergoup.square.arrange import add as add_panel
-from numbergoup.square.arrange import move, nearest_size, resize, sizes_that_fit
+from numbergoup.square.arrange import default_for, move, nearest_size, resize, sizes_that_fit
 from numbergoup.square.arrange import remove as remove_panel
-from numbergoup.square.layout import (
-    COLUMNS,
-    DEFAULT,
-    MAX_ROWS,
-    Layout,
-    LayoutError,
-    PanelKind,
-    Size,
-)
+from numbergoup.square.layout import MAX_ROWS, Layout, LayoutError, PanelKind, Size
 from numbergoup.ui_qt.square.grid import SquareGrid
 from numbergoup.ui_qt.square.slot import PanelSlot
 
@@ -93,8 +86,13 @@ class Arranger:
         return [(size, size in fitting) for size in placement.kind.sizes]
 
     def reset(self) -> None:
-        """Go back to the default layout."""
-        self._try(DEFAULT)
+        """Go back to the default layout (for the grid's columns)."""
+        self._try(default_for(self.layout.columns))
+
+    def switch(self, layout: Layout) -> None:
+        """Show ``layout`` (the other shape's) in place of this one, locking this one first."""
+        self.set_unlocked(False)
+        self._try(layout)
 
     def choose_size(self, name: str, size: Size) -> None:
         """Resize the panel ``name`` if there's room."""
@@ -141,7 +139,7 @@ class Arranger:
             current = self.layout.get(self._dragging)
             assert current is not None
             column, row = self._destination(point)
-            column = min(max(column, 0), COLUMNS - current.size.columns)
+            column = min(max(column, 0), self.layout.columns - current.size.columns)
             row = min(max(row, 0), MAX_ROWS - current.size.rows)
             self._grid.show_target(replace(current, column=column, row=row), fits=False)
             return
@@ -169,7 +167,8 @@ class Arranger:
         if placement is None:
             return None
         column, row = self._grid.cell_at(point)
-        return nearest_size(placement.kind, column - placement.column + 1, row - placement.row + 1)
+        columns, rows = column - placement.column + 1, row - placement.row + 1
+        return nearest_size(placement.kind, columns, rows, self.layout.columns)
 
     def _resize_moved(self, name: str, point: QPoint) -> None:
         size = self.size_at(name, point)
@@ -179,7 +178,7 @@ class Arranger:
         try:
             resized = resize(self.layout, name, size).get(name)
         except LayoutError:
-            column = min(placement.column, COLUMNS - size.columns)
+            column = min(placement.column, self.layout.columns - size.columns)
             row = min(placement.row, MAX_ROWS - size.rows)
             self._grid.show_target(
                 replace(placement, column=column, row=row, size=size), fits=False

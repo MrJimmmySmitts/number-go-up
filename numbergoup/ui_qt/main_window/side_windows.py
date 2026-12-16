@@ -3,13 +3,21 @@
 :class:`SideWindows` is the part of the main window that opens and forgets them.
 Each lives in a :class:`~numbergoup.ui_qt.main_window.window_slot.WindowSlot`
 (the phones' window in :class:`~numbergoup.ui_qt.main_window.phones.Phones`).
-Mini view takes the main window's place until it closes.
+Mini view takes the main window's place until it closes: it opens on the monitor the
+main window was on, and the main window comes back on the monitor Mini view was on, as
+it last was there (maximised, snapped to half the screen, or wherever it was left).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
+
+from PySide6.QtGui import QScreen
+from PySide6.QtWidgets import QWidget
+
+from numbergoup.domain.window_place import Place
+from numbergoup.ui_qt.placement import place_of, screen_of, show_placed, target_screen
 
 if TYPE_CHECKING:
     from numbergoup.service.book import Book
@@ -20,6 +28,9 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.windows.records import RecordsWindow
 
 T = TypeVar("T")
+
+PLACE_SETTING = "window.place"
+"""Where the full window sat when it last stepped aside or closed (this device only)."""
 
 
 class SideWindows:
@@ -54,9 +65,6 @@ class SideWindows:
         def hide(self) -> None:
             """Hide the window (Qt)."""
 
-        def showMaximized(self) -> None:  # noqa: N802 - Qt's name
-            """Show the window maximised (Qt)."""
-
         def raise_(self) -> None:
             """Bring the window to the front (Qt)."""
 
@@ -86,26 +94,47 @@ class SideWindows:
         """Return the small always-on-top window, if it's showing."""
         return self._mini.window
 
+    # ----- where the full window sits -----
+
+    def show_placed(self, screen: QScreen | None = None) -> None:
+        """Show the full window as it last was, on ``screen`` if given (else its own monitor).
+
+        The first time, it opens maximised on the primary monitor.
+        """
+        place = Place.from_text(self.book.setting(PLACE_SETTING, ""))
+        window = cast("QWidget", self)
+        show_placed(window, place, target_screen(place, screen))
+
+    def save_place(self) -> None:
+        """Remember where the full window sits now (it's stepping aside or closing)."""
+        window = cast("QWidget", self)
+        if window.isVisible() and not window.isMinimized():
+            self.call(self.book.set_setting, PLACE_SETTING, place_of(window).to_text())
+
     def open_mini(self) -> None:
-        """Swap the full window for the small always-on-top one."""
+        """Swap the full window for the small always-on-top one, on the same monitor."""
         self.save_pending()
         self.set_unlocked(False)
+        self.save_place()
+        screen = screen_of(cast("QWidget", self))
         mini = self._mini.get()
         self.hide()
+        mini.place_on(screen)
         mini.show()
-        mini.place_in_corner()
         mini.raise_()
 
     def close_mini(self) -> None:
         """Close the small window and bring back the full one."""
         mini = self._mini.take()
+        screen = None
         if mini is not None:
             mini.save_pending()
-            self.call(self.book.set_setting, "mini.size", mini.size_text())
+            mini.save_place()
+            screen = screen_of(mini)
             mini.hide()
             mini.deleteLater()
             self.reload_editors()  # what the mini window wrote or saved
-        self.showMaximized()
+        self.show_placed(screen)
         self.raise_()
         self.refresh(animate=False)
 
@@ -114,7 +143,7 @@ class SideWindows:
         mini = self._mini.take()
         if mini is not None:
             mini.save_pending()
-            self.call(self.book.set_setting, "mini.size", mini.size_text())
+            mini.save_place()
             mini.deleteLater()
         self.close()
 

@@ -288,12 +288,13 @@ class DesktopTests(unittest.TestCase):
     def test_a_change_looks_for_secrets_a_moment_later(self) -> None:
         try:
             from PySide6.QtTest import QTest
-            from PySide6.QtWidgets import QApplication, QWidget
+            from PySide6.QtWidgets import QWidget
+            from qt_fakes import qt_app
 
             from numbergoup.ui_qt.main_window.counting import LOOK_AFTER_MS, UsageCounter
         except ImportError:  # (no Qt here)
             self.skipTest("PySide6 isn't installed")
-        QApplication.instance() or QApplication([])
+        qt_app()  # the shared one: one made here is destroyed at once, with its screens
         window = QWidget()
         self.addCleanup(window.deleteLater)
         found = Outcome(0, 0, 0, None, [], secrets=("Echo: You wrote it twice.",))

@@ -75,7 +75,7 @@ class QtSession:
     def _open(self, database: Database) -> None:
         self.window = MainWindow(Book(database), functools.partial(self._link, database))
         self.window.lock_requested.connect(functools.partial(self.lock, database.profile_id))
-        self.window.showMaximized()
+        self.window.show_placed()
         self.login.hide()
 
     def lock(self, profile_id: str | None) -> None:

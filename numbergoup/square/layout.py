@@ -9,6 +9,10 @@ cells are allowed.
 Each kind of panel is placed at most once, named by its key
 (:attr:`Placement.name`); any of them can be taken away and put back.
 
+A window less than :data:`WIDE_FROM` wide, or not clearly wider than it's tall (snapped
+to half a screen, or a monitor turned upright), has a layout of its own :data:`NARROW_COLUMNS`
+wide instead (:func:`columns_for`), where a panel is at most that wide.
+
 A :class:`Layout` is a value; build one with :func:`make` to have it checked.
 :mod:`numbergoup.square.arrange` changes layouts and :mod:`numbergoup.square.stored`
 stores them.
@@ -21,8 +25,21 @@ from dataclasses import dataclass
 from enum import Enum
 
 COLUMNS = 4
+"""The grid's columns in a wide window."""
+NARROW_COLUMNS = 2
+"""The grid's columns in a narrow or upright one (half a screen)."""
 VISIBLE_ROWS = 4
 MAX_ROWS = 12
+WIDE_FROM = 1200
+"""How wide (in logical pixels) the square must be for four columns: Material 3's Large."""
+WIDE_RATIO = 1.25
+"""How many times wider than tall it must be too (half of a 1440p monitor is about square)."""
+
+
+def columns_for(width: int, height: int) -> int:
+    """Return how many columns the square has ``width`` by ``height`` pixels to show."""
+    wide = width >= WIDE_FROM and width >= WIDE_RATIO * height
+    return COLUMNS if wide else NARROW_COLUMNS
 
 
 class LayoutError(ValueError):
@@ -126,13 +143,12 @@ class Placement:
             and other.row < self.bottom
         )
 
-    @property
-    def fits_grid(self) -> bool:
-        """Return whether it lies inside the grid."""
+    def fits(self, columns: int = COLUMNS) -> bool:
+        """Return whether it lies inside a grid ``columns`` wide."""
         return (
             self.column >= 0
             and self.row >= 0
-            and self.column + self.size.columns <= COLUMNS
+            and self.column + self.size.columns <= columns
             and self.bottom <= MAX_ROWS
         )
 
@@ -142,6 +158,8 @@ class Layout:
     """Where each placed panel is. Build with :func:`make` to have it checked."""
 
     placements: tuple[Placement, ...]
+    columns: int = COLUMNS
+    """How many columns its grid has: :data:`COLUMNS`, or :data:`NARROW_COLUMNS`."""
 
     def __iter__(self) -> Iterator[Placement]:
         """Go through the placements in order."""
@@ -165,11 +183,11 @@ class Layout:
         return max([VISIBLE_ROWS, *(p.bottom for p in self.placements)])
 
 
-def make(placements: Iterable[Placement]) -> Layout:
+def make(placements: Iterable[Placement], columns: int = COLUMNS) -> Layout:
     """Return a layout of ``placements``, or raise :class:`LayoutError` if it's not valid.
 
     Each is named by its kind's key, so, names being unique, no kind is placed
-    twice; each needs a place inside the grid, overlapping no other.
+    twice; each needs a place inside the grid (``columns`` wide), overlapping no other.
     """
     placements = tuple(placements)
     names: set[str] = set()
@@ -180,12 +198,12 @@ def make(placements: Iterable[Placement]) -> Layout:
         if placement.name in names:
             raise LayoutError(f"{kind.label} can only be shown once.")
         names.add(placement.name)
-        if not placement.fits_grid:
+        if not placement.fits(columns):
             raise LayoutError(f"{kind.label} doesn't fit there.")
         for other in placements[:index]:
             if placement.overlaps(other):
                 raise LayoutError(f"{kind.label} would cover {other.kind.label}.")
-    return Layout(placements)
+    return Layout(placements, columns)
 
 
 SET_ASIDE: frozenset[PanelKind] = frozenset()

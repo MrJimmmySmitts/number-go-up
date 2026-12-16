@@ -1,6 +1,6 @@
 """The Town Square's grid: panels placed by a :class:`~numbergoup.square.layout.Layout`.
 
-The grid has :data:`~numbergoup.square.layout.COLUMNS` equal columns, and rows each a
+The grid has its layout's columns (four, or two in a narrow window), equal, and rows each a
 quarter of the visible height (:data:`~numbergoup.square.layout.VISIBLE_ROWS` fill the
 screen), never shorter than :data:`MIN_ROW_HEIGHT`. It places its panels itself,
 so a cell's rectangle is plain arithmetic. When the panels reach below the
@@ -8,29 +8,39 @@ visible rows the grid grows taller and :class:`SquareView` scrolls it. In
 Unlock Mode it outlines the empty cells; while a panel is dragged it adds one
 spare row (to drop it into) and shows where it would land.
 
-In a narrow window (the grid under :data:`STACK_BELOW` wide, as on a small laptop with
-its display scaled up) four columns would squeeze every panel, so the panels stack in
-one column instead, each the full width and as tall as its rows, in reading order (by
-row, then column), and the view scrolls. The saved layout is unchanged, and Unlock Mode
-shows the grid again (the panels are covered then, so nothing is cut off) so they can
-still be moved.
+When the grid's shape calls for another number of columns
+(:func:`~numbergoup.square.layout.columns_for`: snapped to half a screen, or back), it
+says so through :attr:`SquareGrid.on_shape`, and is given the layout for that shape.
+
+In a very narrow window (the grid under :data:`STACK_BELOW` wide, a phone's width) even
+two columns would squeeze every panel, so the panels stack in one column instead, each
+the full width and as tall as its rows, in reading order (by row, then column), and the
+view scrolls. The saved layout is unchanged, and Unlock Mode shows the grid again (the
+panels are covered then, so nothing is cut off) so they can still be moved.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import QFrame, QScrollArea, QWidget
 from sketchkit.palette import Palette
 
-from numbergoup.square.layout import COLUMNS, MAX_ROWS, VISIBLE_ROWS, Layout, Placement
+from numbergoup.square.layout import (
+    COLUMNS,
+    MAX_ROWS,
+    VISIBLE_ROWS,
+    Layout,
+    Placement,
+    columns_for,
+)
 from numbergoup.ui_qt.square.slot import PanelSlot
 
 SPACING = 14
 MIN_ROW_HEIGHT = 190  # a one-row panel's compact form fits in this
-STACK_BELOW = 960  # narrower than this, the panels stack in one column
+STACK_BELOW = 600  # narrower than this (Material 3's Compact), the panels stack in one column
 
 
 class _DropMark(QWidget):
@@ -71,6 +81,8 @@ class SquareGrid(QWidget):
         self._spare_row = False
         self._visible_height = MIN_ROW_HEIGHT * VISIBLE_ROWS
         self._mark = _DropMark(palette, self)
+        self.on_shape: Callable[[int], object] | None = None
+        """Told the columns the grid's shape calls for, when its layout has others."""
 
     @property
     def layout_shown(self) -> Layout | None:
@@ -105,15 +117,28 @@ class SquareGrid(QWidget):
         return max(MIN_ROW_HEIGHT, free // VISIBLE_ROWS)
 
     @property
+    def columns(self) -> int:
+        """Return how many columns the grid has: its layout's."""
+        return self._layout.columns if self._layout is not None else COLUMNS
+
+    @property
     def column_width(self) -> float:
         """Return one column's width."""
-        return max(self.width() - SPACING * (COLUMNS - 1), COLUMNS) / COLUMNS
+        columns = self.columns
+        return max(self.width() - SPACING * (columns - 1), columns) / columns
+
+    def _check_shape(self) -> None:
+        """Ask for the layout with the columns this shape calls for, if it's not showing."""
+        wanted = columns_for(self.width(), self._visible_height)
+        if self._layout is not None and self.on_shape is not None and wanted != self.columns:
+            self.on_shape(wanted)
 
     def set_visible_height(self, height: int) -> None:
         """Size the rows so :data:`VISIBLE_ROWS` of them fill ``height``."""
         if height != self._visible_height:
             self._visible_height = height
             self._place()
+            self._check_shape()
 
     @property
     def stacked(self) -> bool:
@@ -149,9 +174,10 @@ class SquareGrid(QWidget):
         self.update()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
-        """Place the slots again for the new size."""
+        """Place the slots again for the new size (in the layout for its shape)."""
         super().resizeEvent(event)
         self._place()
+        self._check_shape()
 
     def cell_rect(self, column: int, row: int, columns: int = 1, rows: int = 1) -> QRect:
         """Return the rectangle of a block of cells."""
@@ -173,7 +199,7 @@ class SquareGrid(QWidget):
         local = self.mapFromGlobal(point)
         column = int(local.x() // (self.column_width + SPACING))
         row = int(local.y() // (self.row_height + SPACING))
-        return min(max(column, 0), COLUMNS - 1), min(max(row, 0), self.rows - 1)
+        return min(max(column, 0), self.columns - 1), min(max(row, 0), self.rows - 1)
 
     # ----- Unlock Mode -----
 
@@ -220,7 +246,7 @@ class SquareGrid(QWidget):
         painter.setPen(QPen(QColor(self._palette.faint), 1.5, Qt.PenStyle.DashLine))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         for row in range(self.rows):
-            for column in range(COLUMNS):
+            for column in range(self.columns):
                 if self._layout.at(column, row) is None:
                     box = self.cell_rect(column, row).adjusted(2, 2, -2, -2)
                     painter.drawRoundedRect(box, 14, 14)

@@ -1,23 +1,27 @@
 """The mini window (Qt): the phone's screens on the desktop, plus a way back to full view.
 
-A top bar with the profile, its coin, **Full view** and ⋮ (pinning on top, and the
-corner of the screen it sits in); then one page at a time, chosen by the icon bar at
+A top bar with the profile, its coin, **Full view** and ⋮ (pinning on top); then one
+page at a time, chosen by the icon bar at
 the foot (:mod:`~numbergoup.ui_qt.windows.mini_tabs`): Tasks (the phone's Town Square,
 :mod:`~numbergoup.ui_qt.windows.mini_tasks`), then Notes, Journal, Calendar, Quests
 and Coffers, the Town Square's own panels in their compact form
 (:mod:`~numbergoup.ui_qt.windows.mini_pages`). The page shown is remembered. Its close
 button quits the app, like the full window's.
+
+It has a frame of its own (:mod:`~numbergoup.ui_qt.windows.mini_frame`): dragged by its
+top bar, it docks to the left or right edge of its monitor when let go near one, or
+floats free anywhere else; its edges resize it. It opens on the monitor the full window
+was on, where it last sat there (relative to the monitor), and its place is remembered.
 """
 
 from __future__ import annotations
 
-import contextlib
 import re
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer
-from PySide6.QtGui import QCloseEvent, QGuiApplication
+from PySide6.QtGui import QCloseEvent, QResizeEvent, QScreen
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -31,7 +35,7 @@ from PySide6.QtWidgets import (
 
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XS, TITLE_SMALL
 from numbergoup.domain.constants import APP_NAME
-from numbergoup.domain.corner import Corner
+from numbergoup.domain.window_place import Dock, Place, dock_for, docked
 from numbergoup.service.hub import (
     TOPIC_BUDGET,
     TOPIC_EVENTS,
@@ -43,15 +47,17 @@ from numbergoup.service.hub import (
 from numbergoup.ui_qt.budget.panel import BudgetPanel
 from numbergoup.ui_qt.calendar.panel import CalendarPanel
 from numbergoup.ui_qt.character import CHARACTER_NAME, DEFAULT_NAME
-from numbergoup.ui_qt.display import windows_can_stay_on_top
+from numbergoup.ui_qt.display import on_wayland, windows_can_stay_on_top
 from numbergoup.ui_qt.editors.journal_panel import JournalPanel
 from numbergoup.ui_qt.editors.notes_panel import NotesPanel
 from numbergoup.ui_qt.pictures import show_coins
+from numbergoup.ui_qt.placement import area_of, put, rect_of, screen_of
 from numbergoup.ui_qt.quest_board.panel import QuestBoardPanel
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.transitions import changing
 from numbergoup.ui_qt.widgets.tip import card
 from numbergoup.ui_qt.widgets.tip import item as tip_item
+from numbergoup.ui_qt.windows.mini_frame import BarDrag, EdgeGrips
 from numbergoup.ui_qt.windows.mini_pages import MiniPanelHost, locked_page, make_page
 from numbergoup.ui_qt.windows.mini_parts import named
 from numbergoup.ui_qt.windows.mini_tabs import (
@@ -81,8 +87,12 @@ MIN_WIDTH = 360
 MARGIN = 12
 STATUS_MS = 6000
 SIZE_SETTING = "mini.size"
+"""Its size before 0.11, when it kept no place (read if there's no place yet)."""
+PLACE_SETTING = "mini.place"
+DOCK_SETTING = "mini.dock"
+OLD_CORNER_SETTING = "mini.corner"
+"""The corner it sat in before 0.11: its side is the dock it starts with."""
 ON_TOP_SETTING = "mini.on_top"
-CORNER_SETTING = "mini.corner"
 PAGE_SETTING = "mini.page"
 FULL_VIEW = "⤢ Full view"
 REFRESHES = {
@@ -99,24 +109,18 @@ class MiniWindow(QWidget):
     """The phone's screens in a small window beside your work."""
 
     def __init__(self, host: MiniHost) -> None:
-        """Create the window (the caller shows it) and place it in its corner."""
-        super().__init__(None, Qt.WindowType.Window)
+        """Create the window (the caller places it with :meth:`place_on` and shows it)."""
+        super().__init__(None, Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
         self.host = host
         self._book = host.book
         self.setWindowTitle(f"{APP_NAME} mini")
         self.setMinimumSize(MIN_WIDTH, 420)
         self.setObjectName("page")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        saved = self._book.setting(SIZE_SETTING, "")
-        if isinstance(saved, str) and re.fullmatch(r"\d{3,5}x\d{3,5}", saved):
-            width, height = (int(part) for part in saved.split("x"))
-            self.resize(width, height)
-        else:
-            self.resize(DEFAULT_SIZE)
+        self.resize(self._saved_size())
         self.on_top = bool(self._book.setting(ON_TOP_SETTING, True))
-        self.corner = Corner.TOP_RIGHT
-        with contextlib.suppress(ValueError):
-            self.corner = Corner(self._book.setting(CORNER_SETTING, Corner.TOP_RIGHT.value))
+        old = self._book.setting(OLD_CORNER_SETTING, Dock.RIGHT.value)
+        self.dock = Dock.from_stored(self._book.setting(DOCK_SETTING, old))
         self._apply_on_top()
         self._status_timer = QTimer(self)
         self._status_timer.setSingleShot(True)
@@ -129,6 +133,7 @@ class MiniWindow(QWidget):
         self._layout.setSpacing(0)
         self._content: QWidget | None = None
         self.pages: dict[str, QWidget] = {}
+        self.grips = EdgeGrips(self, self._resized)
         self.rebuild()
 
     # ----- building -----
@@ -158,6 +163,7 @@ class MiniWindow(QWidget):
         box.addWidget(self.tabs)
         self._layout.addWidget(content)
         self._content = content
+        self.grips.place()
         self.tasks = MiniTasks(self.host, self.say)
         self.pages[TASKS] = self.tasks
         self.stack.addWidget(self.tasks)
@@ -172,6 +178,7 @@ class MiniWindow(QWidget):
             f"QFrame#miniBar {{ background: {palette.surface};"
             f" border-bottom: 1px solid {palette.border}; }}"
         )
+        self.drag = BarDrag(self, bar, self._dropped)
         row = QHBoxLayout(bar)
         row.setContentsMargins(SPACE_M, SPACE_S, SPACE_S, SPACE_S)
         row.setSpacing(SPACE_S)
@@ -189,7 +196,7 @@ class MiniWindow(QWidget):
         self.more = QPushButton("⋮")
         set_kind(self.more, kind="ghost", size="small")
         self.more.setToolTip(
-            card(palette, "More", details=("Pin on top, and where the window sits",))
+            card(palette, "More", details=("Pin on top. Drag the bar to an edge to dock there",))
         )
         self.more.clicked.connect(lambda _checked=False: self._more_menu())
         row.addWidget(self.more)
@@ -278,8 +285,6 @@ class MiniWindow(QWidget):
             pin.setCheckable(True)
             pin.setChecked(self.on_top)
             pin.triggered.connect(lambda _checked=False: self.toggle_on_top())
-        corner = menu.addAction(f"Position: {self.corner.label}")
-        corner.triggered.connect(lambda _checked=False: self.cycle_corner())
         menu.exec(self.more.mapToGlobal(self.more.rect().bottomLeft()))
 
     def toggle_on_top(self) -> None:
@@ -295,29 +300,70 @@ class MiniWindow(QWidget):
             Qt.WindowType.WindowStaysOnTopHint, self.on_top and windows_can_stay_on_top()
         )
 
-    def cycle_corner(self) -> None:
-        """Move to the next corner of the screen (or leave it where it is)."""
-        self.corner = self.corner.next()
-        self.host.call(self._book.set_setting, CORNER_SETTING, self.corner.value)
-        self.place_in_corner()
+    # ----- where it sits -----
 
-    def place_in_corner(self) -> None:
-        """Move to the chosen corner of the screen."""
-        if self.corner is Corner.FREE:
+    def _saved_size(self) -> QSize:
+        """Return the size it last had (from before 0.11 too), or about a phone's."""
+        place = Place.from_text(self._book.setting(PLACE_SETTING, ""))
+        if place is not None:
+            return QSize(place.width, place.height)
+        saved = self._book.setting(SIZE_SETTING, "")
+        if isinstance(saved, str) and re.fullmatch(r"\d{3,5}x\d{3,5}", saved):
+            width, height = (int(part) for part in saved.split("x"))
+            return QSize(width, height)
+        return DEFAULT_SIZE
+
+    def place_on(self, screen: QScreen) -> None:
+        """Put the window on ``screen`` where it last sat (on any monitor), docked if it was.
+
+        The first time, it sits at the top of the screen's right edge.
+        """
+        saved = Place.from_text(self._book.setting(PLACE_SETTING, ""))
+        size = self.size()
+        area = area_of(screen)
+        if saved is None:
+            top = MARGIN
+            saved = Place(screen.name(), area[2] - size.width(), top, size.width(), size.height())
+        put(self, saved, screen)
+        self._dock_now()
+
+    def _dock_now(self) -> None:
+        """Move the window flush to the edge it's docked to (nothing to do if it's free)."""
+        if self.dock is Dock.FREE or on_wayland():
             return
-        screen = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
-        frame = self.frameGeometry()
-        x = screen.left() + MARGIN
-        y = screen.top() + MARGIN
-        if self.corner in (Corner.TOP_RIGHT, Corner.BOTTOM_RIGHT):
-            x = screen.right() - frame.width() - MARGIN
-        if self.corner in (Corner.BOTTOM_LEFT, Corner.BOTTOM_RIGHT):
-            y = screen.bottom() - frame.height() - MARGIN
-        self.move(QPoint(max(x, screen.left()), max(y, screen.top())))
+        x, y, _width, _height = docked(
+            rect_of(self.frameGeometry()), area_of(screen_of(self)), self.dock
+        )
+        self.move(QPoint(x, y))
 
-    def size_text(self) -> str:
-        """Return the window's size as ``WIDTHxHEIGHT``."""
-        return f"{self.width()}x{self.height()}"
+    def _dropped(self) -> None:
+        """Dock to the edge it was let go near, or float free; remember where."""
+        if not on_wayland():
+            area = area_of(screen_of(self))
+            self.dock = dock_for(rect_of(self.frameGeometry()), area)
+            self._dock_now()
+        self.save_place()
+
+    def _resized(self) -> None:
+        """Stay flush to a docked edge after a resize, and remember the size."""
+        self._dock_now()
+        self.save_place()
+
+    def save_place(self) -> None:
+        """Remember where the window sits and whether it's docked."""
+        frame = self.frameGeometry()
+        area = area_of(screen_of(self))
+        place = Place(
+            screen_of(self).name(), frame.x() - area[0], frame.y() - area[1],
+            self.width(), self.height(),
+        )  # fmt: skip
+        self.host.call(self._book.set_setting, PLACE_SETTING, place.to_text())
+        self.host.call(self._book.set_setting, DOCK_SETTING, self.dock.value)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep the edges' resizing strips along the edges."""
+        super().resizeEvent(event)
+        self.grips.place()
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
         """Closing the mini window quits the app, as closing the full one does."""

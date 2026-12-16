@@ -12,6 +12,9 @@ to the app since is put in. Older formats are read and moved on:
   the Bounty Board does its work now.
 
 Format 1 (a 4 by 6 grid with eight sizes), or anything broken, reads as the default.
+
+A narrow window's layout is stored the same way, with ``columns`` saying its grid is
+two columns wide; one stored without it is four.
 """
 
 from __future__ import annotations
@@ -19,8 +22,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from numbergoup.square.arrange import with_every_panel
-from numbergoup.square.layout import DEFAULT, Layout, PanelKind, Placement, Size, make
+from numbergoup.square.arrange import default_for, with_every_panel
+from numbergoup.square.layout import COLUMNS, Layout, PanelKind, Placement, Size, make
 
 FORMAT = 4
 OLDER_FORMATS = (2, 3)
@@ -37,7 +40,10 @@ def to_text(layout: Layout) -> str:
         {"panel": p.kind.key, "column": p.column, "row": p.row, "size": p.size.key} for p in layout
     ]
     seen = [kind.key for kind in PanelKind]
-    return json.dumps({"format": FORMAT, "panels": panels, "seen": seen}, separators=(",", ":"))
+    data = {"format": FORMAT, "panels": panels, "seen": seen}
+    if layout.columns != COLUMNS:
+        data["columns"] = layout.columns
+    return json.dumps(data, separators=(",", ":"))
 
 
 def _placement(item: Any) -> Placement | None:
@@ -70,23 +76,27 @@ def _seen(data: dict[str, Any], format_: object) -> frozenset[PanelKind]:
     return frozenset(kind for kind in PanelKind if kind.key in keys)
 
 
-def parse(text: object) -> Layout:
-    """Read a stored layout; anything missing, broken or too old gives :data:`DEFAULT`.
+def parse(text: object, columns: int = COLUMNS, fallback: Layout | None = None) -> Layout:
+    """Read a stored layout for a grid ``columns`` wide.
 
-    A kind of panel added since the layout was saved is put in (see
-    :func:`~numbergoup.square.arrange.with_every_panel`).
+    Anything missing, broken, too old or for another grid gives ``fallback`` (a new
+    profile's layout if none). A kind of panel added since the layout was saved is put
+    in (see :func:`~numbergoup.square.arrange.with_every_panel`).
     """
+    fallback = fallback or default_for(columns)
     if not isinstance(text, str) or not text:
-        return DEFAULT
+        return fallback
     try:
         data = json.loads(text)
         format_ = data.get("format")
         panels = data["panels"]
         if format_ != FORMAT and format_ not in OLDER_FORMATS:
-            return DEFAULT
+            return fallback
+        if data.get("columns", COLUMNS) != columns:
+            return fallback
         if not isinstance(panels, list) or len(panels) > MOST_PANELS:
-            return DEFAULT
+            return fallback
         placements = _singles(panels)
-        return with_every_panel(make(placements), _seen(data, format_))
+        return with_every_panel(make(placements, columns), _seen(data, format_))
     except (ValueError, KeyError, TypeError, AttributeError):
-        return DEFAULT
+        return fallback
