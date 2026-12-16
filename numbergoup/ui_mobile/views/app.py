@@ -53,6 +53,7 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self._coin = None
         self._auto = None
         self._game = None
+        self._counting_item = None
         self._palette = DEFAULT_THEME
         self._motion = Motion.FULL
         # Full-volume files; FletOutput sets the volume. Made here, while Flet is

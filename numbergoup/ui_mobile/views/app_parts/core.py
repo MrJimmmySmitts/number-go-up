@@ -53,6 +53,7 @@ class AppCore:
     _coin: ft.Text | None  # the coin in the top bar, while a profile's tabs show
     _auto: AutoSync | None
     _counter: PhoneCounter  # taps, screens and minutes, counted
+    _counting_item: ft.PopupMenuItem | None  # More's counting switch, once the bars are up
     _game: GameScreen | GreenhouseScreen | None  # the game on screen, if one is
     _palette: Palette  # this phone's theme, read when a profile's screens are shown
     _motion: Motion  # how much this phone animates

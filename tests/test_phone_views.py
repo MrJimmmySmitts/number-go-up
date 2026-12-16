@@ -15,6 +15,7 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest import mock
 
 from checks import present
@@ -37,6 +38,7 @@ from numbergoup.pocket.today import TodayTask
 from numbergoup.profiles import Profile
 from numbergoup.sync.session import SyncResult
 from numbergoup.ui_mobile.companion import Companion
+from numbergoup.wording.numbers import COUNTING_ON
 
 TODAY = date(2026, 12, 3)
 PASSWORD = "correct horse battery"  # a test profile's password
@@ -404,6 +406,20 @@ class PhoneAppTests(PhoneTestCase):
         self.app.stop_syncing()
         self.app._lifecycle(mock.Mock(state=ft.AppLifecycleState.RESUME))
         auto.now.assert_not_called()
+
+    def test_the_counting_tick_follows_a_sync(self) -> None:
+        self.companion.unlock(self.make_profile(), PASSWORD)
+        self.app.show_main()
+
+        def counting_item() -> Any:
+            items = self.page.appbar.actions[-1].items
+            return next(item for item in items if item.content == COUNTING_ON)
+
+        self.assertTrue(counting_item().checked)
+        # The computer turned it off, and a sync brought that in.
+        self.companion._with_book(lambda book: book.usage.set_counting(False))
+        self.app._synced(SyncResult("x", "Desk", 0, 1, 0), False)
+        self.assertFalse(counting_item().checked)
 
     def test_about(self) -> None:
         from numbergoup.domain.about import VERSION

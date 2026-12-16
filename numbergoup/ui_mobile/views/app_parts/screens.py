@@ -203,6 +203,7 @@ class Screens(AppCore):
         ]
         counting = ft.PopupMenuItem(COUNTING_ON, checked=self._companion.counting)
         counting.on_click = lambda _e: self._toggle_counting(counting)
+        self._counting_item = counting
         self._coin = ft.Text(
             "",
             tooltip=COIN_TIP,
@@ -317,6 +318,8 @@ class Screens(AppCore):
             self._coin.update()
 
     def _redraw(self) -> None:
-        """Redraw the tab that's showing (something came in)."""
+        """Redraw the tab that's showing (something came in), and the counting tick with it."""
+        if self._counting_item is not None:  # (a sync may have turned it off or on)
+            self._counting_item.checked = self._companion.counting
         index = self._page.navigation_bar.selected_index if self._page.navigation_bar else 0
         self._tab(int(index))
