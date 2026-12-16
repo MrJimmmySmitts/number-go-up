@@ -15,12 +15,12 @@ savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirect
 # The Forge (github.com/MrJimmmySmitts/the-forge), Brick Breaker; the Greenhouse
 # (github.com/MrJimmmySmitts/greenhouse); and Magical Locks
 # (github.com/MrJimmmySmitts/magical-locks), Minesweeper.
-theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.2
-greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.8
-magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.5.2
+theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.3
+greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.9
+magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.5.3
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
-expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.2
+expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.3
 # Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball.
-dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.3.2
+dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.3.3
 # Arcane Supplies (github.com/MrJimmmySmitts/arcane-supplies), the Storefront.
-arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.3.2
+arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.3.3
