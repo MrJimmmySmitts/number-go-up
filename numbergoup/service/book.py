@@ -12,6 +12,7 @@ from numbergoup.service.arcade import ArcadeService
 from numbergoup.service.budget import BudgetService
 from numbergoup.service.calendar import CalendarService
 from numbergoup.service.challenges import ChallengeService
+from numbergoup.service.charts import ChartService
 from numbergoup.service.coin import CoinService
 from numbergoup.service.goals import GoalService
 from numbergoup.service.hub import (
@@ -74,6 +75,7 @@ class Book:
         self.progress = ProgressService(self._hub)
         self.usage = UsageService(self._hub)
         self.numbers = NumbersService(self._hub, self.usage)
+        self.charts = ChartService(self._hub)
         self.secrets = SecretsService(self._hub, self.usage)
         self.journal = JournalService(self._hub, self.progress)
         self.tasks = TaskService(self._hub, self.progress)

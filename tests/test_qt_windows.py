@@ -135,6 +135,37 @@ class QtWindowTests(unittest.TestCase):
         records.show_tab("bests")
         self.assertIn("QUEST BOARD", shown())
 
+    def test_records_charts_tab_draws_each_chart_and_switches_period(self) -> None:
+        from PySide6.QtCore import QPointF
+
+        self.window.open_records()
+        records = present(self.window.records)
+        records.tabs.buttons["charts"].click()
+        self.settle()
+        views = records.chart_views
+        self.assertEqual([v.chart.key for v in views], ["tasks", "xp", "stats", "rarity", "words"])
+        self.assertTrue(all(v.chart.empty for v in views))
+        for view in views:
+            self.assertFalse(view.grab().isNull(), "an empty chart still draws")
+        self.log("Drink water")
+        records.refresh()
+        self.settle()
+        tasks = records.chart_views[0]
+        self.assertEqual(len(tasks.chart.buckets), 30)
+        self.assertEqual(tasks.chart.series[0].values[-1], 1)
+        right = QPointF(tasks.width() - 6, 80)
+        self.assertEqual(tasks.bucket_at(right), 29, "the last bar is today")
+        self.assertIsNone(tasks.bucket_at(QPointF(2, 80)), "over the axis numbers: no bar")
+        self.assertFalse(tasks.grab().isNull())
+        stats = records.chart_views[2]
+        self.assertGreater(stats.sizeHint().height(), tasks.sizeHint().height(), "a legend")
+        switch = records.findChildren(QPushButton)
+        months = next(b for b in switch if b.text() == "12 months")
+        months.click()
+        self.settle()
+        self.assertEqual(len(records.chart_views[0].chart.buckets), 12)
+        self.assertEqual(records.tab, "charts", "the period changes, the tab stays")
+
     def test_records_follows_the_theme_and_forgets_itself_when_closed(self) -> None:
         self.window.open_records()
         self.window.set_theme(Background.ABYSS, Highlight.ARCANE)

@@ -14,7 +14,7 @@ from numbergoup.design import LABEL_SMALL, SPACE_L, SPACE_XS
 from numbergoup.pocket.records import Section
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.steady_rows import SteadyRows
-from numbergoup.wording.numbers import BESTS, NUMBERS, SECRETS, TABS
+from numbergoup.wording.numbers import BESTS, NUMBERS, PHONE_TABS, SECRETS
 
 
 class RecordsScreen:
@@ -33,7 +33,7 @@ class RecordsScreen:
         shown = {NUMBERS: companion.numbers, SECRETS: companion.secrets}
         sections = shown.get(self.tab, companion.records)()
         switch = ft.SegmentedButton(
-            segments=[ft.Segment(value=key, label=name) for key, name in TABS.items()],
+            segments=[ft.Segment(value=key, label=name) for key, name in PHONE_TABS.items()],
             selected=[self.tab],
             show_selected_icon=False,
         )
@@ -45,7 +45,7 @@ class RecordsScreen:
 
     def show_tab(self, tab: str) -> None:
         """Show Bests, Numbers or Secrets."""
-        self.tab = tab if tab in TABS else BESTS
+        self.tab = tab if tab in PHONE_TABS else BESTS
         self.refresh()
 
     def _section(self, section: Section) -> list[ft.Control]:

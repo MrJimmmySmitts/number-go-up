@@ -22,14 +22,17 @@ from PySide6.QtWidgets import (
 )
 
 from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
+from numbergoup.domain.charts import Period
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.quest_records import QuestRecords
 from numbergoup.domain.rarity import Rarity
 from numbergoup.palette import rarity_colour
 from numbergoup.shelf.records import game_records
 from numbergoup.ui_qt.style import set_kind, stylesheet
+from numbergoup.ui_qt.widgets.bar_chart import BarChartView
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
 from numbergoup.ui_qt.widgets.view_switch import ViewSwitch
+from numbergoup.ui_qt.windows.records_charts import add_charts, period_switch
 from numbergoup.ui_qt.windows.records_parts import (
     game_rows,
     label,
@@ -64,6 +67,8 @@ class RecordsWindow(QWidget):
         card = QVBoxLayout(self._card)
         card.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
         self.tab = numbers_words.BESTS
+        self.period = Period.DAYS
+        self.chart_views: list[BarChartView] = []
         top = QHBoxLayout()
         top.addWidget(label("Records", "heading"))
         top.addStretch(1)
@@ -93,7 +98,10 @@ class RecordsWindow(QWidget):
     # ----- content -----
 
     def show_tab(self, tab: str) -> None:
-        """Show ``tab``: Bests, Numbers or Secrets (:data:`numbergoup.wording.numbers.TABS`)."""
+        """Show ``tab``: Bests, Numbers, Charts or Secrets.
+
+        The tabs are :data:`numbergoup.wording.numbers.TABS`.
+        """
         self.tab = tab if tab in numbers_words.TABS else numbers_words.BESTS
         self.tabs.show_view(self.tab)
         self.refresh()
@@ -106,8 +114,11 @@ class RecordsWindow(QWidget):
         column.setContentsMargins(0, 0, SPACE_S, 0)
         column.setSpacing(SPACE_S)
         self._column = column
+        self.chart_views = []
         if self.tab == numbers_words.NUMBERS:
             self._numbers()
+        elif self.tab == numbers_words.CHARTS:
+            self._charts()
         elif self.tab == numbers_words.SECRETS:
             self._secrets()
         else:
@@ -141,6 +152,19 @@ class RecordsWindow(QWidget):
         )
         self._heading(numbers_words.TOTALS)
         self._column.addLayout(tile_grid(numbers_words.total_tiles(numbers), palette))
+
+    def show_period(self, period: Period) -> None:
+        """Chart ``period``: the last 30 days, 12 months, or all time."""
+        self.period = period
+        self.refresh()
+
+    def _charts(self) -> None:
+        """The period to look over, then every chart for it."""
+        book = self.host.book
+        self._column.addWidget(period_switch(self.period, self.show_period))
+        self.chart_views = add_charts(
+            self._column, book.charts.charts(self.period, book.today()), self.host.colours
+        )
 
     def _secrets(self) -> None:
         """Every secret: what found it and when, or ``???`` for one not found yet."""

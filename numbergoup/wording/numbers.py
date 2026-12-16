@@ -20,12 +20,15 @@ HOURS = "WHEN YOU GET THINGS DONE"
 IN_THE_APP = "IN THE APP"
 TOTALS = "ALL TIME"
 
-BESTS, NUMBERS, SECRETS = "bests", "numbers", "secrets"
-TABS = {BESTS: "Bests", NUMBERS: "Numbers", SECRETS: "Secrets"}
-"""Records' tabs, by key (Charts is to come)."""
+BESTS, NUMBERS, CHARTS, SECRETS = "bests", "numbers", "charts", "secrets"
+TABS = {BESTS: "Bests", NUMBERS: "Numbers", CHARTS: "Charts", SECRETS: "Secrets"}
+"""Records' tabs on the desktop, by key."""
+PHONE_TABS = {key: name for key, name in TABS.items() if key != CHARTS}
+"""Records' tabs on the phone: its charts are still to come."""
 TAB_TIPS = {
     BESTS: "Streaks, personal bests, the Quest Board's records and the games'",
     NUMBERS: "Everything counted: your words, when you get things done, the app, the totals",
+    CHARTS: "Your tasks, XP, stats, writing and money over the days, months and years",
     SECRETS: "Things you've done that the app never mentions until you do them",
 }
 
