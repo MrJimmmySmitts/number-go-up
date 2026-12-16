@@ -17,6 +17,7 @@ from numbergoup.service.goals import GoalService
 from numbergoup.service.hub import (
     TOPIC_ARCADE,
     TOPIC_BUDGET,
+    TOPIC_COUNTING,
     TOPIC_EVENTS,
     TOPIC_JOURNAL,
     TOPIC_JOURNAL_XP,
@@ -24,6 +25,7 @@ from numbergoup.service.hub import (
     TOPIC_NOTES,
     TOPIC_PRIZES,
     TOPIC_QUESTS,
+    TOPIC_SECRETS,
     TOPIC_TASKS,
     Hub,
     Listener,
@@ -184,6 +186,8 @@ class Book:
                 TOPIC_ARCADE,
                 TOPIC_PRIZES,
                 TOPIC_QUESTS,
+                TOPIC_SECRETS,
+                TOPIC_COUNTING,
                 TOPIC_LICENCE,
             ):
                 self._hub.notify(topic)

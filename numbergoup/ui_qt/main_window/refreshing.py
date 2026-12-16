@@ -19,11 +19,13 @@ from PySide6.QtCore import QPoint
 from numbergoup.service.hub import (
     TOPIC_ARCADE,
     TOPIC_BUDGET,
+    TOPIC_COUNTING,
     TOPIC_EVENTS,
     TOPIC_JOURNAL_XP,
     TOPIC_LICENCE,
     TOPIC_NOTES,
     TOPIC_QUESTS,
+    TOPIC_SECRETS,
     TOPIC_TASKS,
 )
 from numbergoup.ui_qt.main_window.frame import day_summary
@@ -107,6 +109,8 @@ class Refreshing:
             self.panels.apply_locks()
         elif topic == TOPIC_QUESTS:
             self._refresh_quest_board()
+        elif topic in (TOPIC_SECRETS, TOPIC_COUNTING) and self.records is not None:
+            self.records.refresh()  # a secret found: shown at once, behind its pop-up
         if self.mini is not None:
             self.mini.changed(topic)
 

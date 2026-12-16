@@ -126,6 +126,16 @@ class QtMainWindowTests(unittest.TestCase):
         self.assertTrue(self.book.setting("sound", None))
         self.assertEqual(self.book.setting("sound.volume", None), 50, "unmuting at 0 picks 50%")
 
+    def test_counting_can_be_turned_off_and_on_in_settings(self) -> None:
+        settings = self.settings()
+        self.assertTrue(settings.counting_action.isChecked(), "on until turned off")
+        settings.counting_action.trigger()
+        self.assertFalse(self.book.usage.counting)
+        self.assertIsNone(self.book.usage.count("clicks"))
+        self.assertNotIn("clicks", self.book.usage.totals())
+        settings.counting_action.trigger()
+        self.assertTrue(self.book.usage.counting)
+
     def test_the_title_bar_has_the_main_buttons(self) -> None:
         for text in ("Records", "Unlock Mode", "Settings  ▾", "Mini view"):
             self.assertIsNotNone(self.button(text), text)

@@ -410,7 +410,8 @@ class PhoneAppTests(PhoneTestCase):
 
         self.companion.unlock(self.make_profile(), PASSWORD)
         self.app.show_main()
-        self.page.appbar.actions[-1].items[3].on_click(None)  # About
+        items = {item.content: item for item in self.page.appbar.actions[-1].items}
+        items["About"].on_click(None)
         dialog = self.page.show_dialog.call_args.args[0]
         self.assertEqual(dialog.title.value, f"Number Go Up {VERSION}")
         self.assertTrue(any("All rights reserved" in text for text in texts(dialog.content)))

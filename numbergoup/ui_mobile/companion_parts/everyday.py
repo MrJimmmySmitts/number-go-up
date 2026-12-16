@@ -151,6 +151,16 @@ class Everyday(OpenProfile):
         book = self._book
         return None if book is None else book.usage.count(counter)
 
+    @property
+    def counting(self) -> bool:
+        """Return whether what's done in the app is counted (``False`` with no profile open)."""
+        book = self._book
+        return book is not None and book.usage.counting
+
+    def set_counting(self, on: bool) -> None:
+        """Count what's done in the app, or stop (on every linked device, once synced)."""
+        self._change(lambda book: book.usage.set_counting(on))
+
     def save_counts(self) -> None:
         """Save what's been counted (if a profile is open)."""
         with self._lock:

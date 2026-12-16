@@ -395,6 +395,16 @@ class ScreenTests(unittest.TestCase):
         numbers = self.companion._with_book(lambda book: book.numbers.numbers())
         self.assertEqual(numbers.usage, {"opens": 1, "clicks": 3})
 
+    def test_counting_can_be_turned_off_on_the_phone(self) -> None:
+        self.assertFalse(self.companion.counting, "no profile open")
+        self.companion.create("Allo", PASSWORD)
+        self.assertTrue(self.companion.counting)
+        self.companion.set_counting(False)
+        self.assertFalse(self.companion.counting)
+        self.assertIsNone(self.companion.count("clicks"))
+        numbers = self.companion._with_book(lambda book: book.numbers.numbers())
+        self.assertEqual((numbers.usage, numbers.counting), ({"opens": 1}, False))
+
     def test_a_journal_bullet_reaching_a_milestone_is_celebrated(self) -> None:
         self.companion.create("Allo", PASSWORD)
         self.assertIsNone(self.companion.add_journal("one two three"))

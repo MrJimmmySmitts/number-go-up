@@ -15,8 +15,9 @@ from datetime import date
 
 from numbergoup.domain.milestones import count_milestone
 from numbergoup.domain.progress import Outcome
+from numbergoup.domain.settings import COUNTING
 from numbergoup.domain.usage import COUNTERS, LEAST_MARK, added
-from numbergoup.service.hub import Hub
+from numbergoup.service.hub import TOPIC_COUNTING, Hub
 from numbergoup.storage.usage import UsageStore
 
 
@@ -47,13 +48,27 @@ class UsageService:
                 found[day] = added(found.get(day, {}), counts)
             return found
 
+    @property
+    def counting(self) -> bool:
+        """Return whether what's done in the app is counted (on unless turned off)."""
+        return bool(self._hub.setting(COUNTING, True))
+
+    def set_counting(self, on: bool) -> None:
+        """Count what's done in the app, or stop (for the profile, on every linked device).
+
+        Stopping keeps what's been counted: nothing new is counted until it's on again.
+        """
+        self.save()
+        self._hub.set_setting(COUNTING, bool(on))
+        self._hub.notify(TOPIC_COUNTING)
+
     def count(self, counter: str, amount: int = 1) -> Outcome | None:
         """Count ``amount`` more of ``counter`` today; return the milestone it reached, if any.
 
         It never touches the database, so it's safe from any thread, even while a sync
         is writing (the phone counts taps on its screen's loop).
         """
-        if counter not in COUNTERS or amount <= 0:
+        if counter not in COUNTERS or amount <= 0 or not self.counting:
             return None
         with self._lock:
             waiting = self._waiting[self._hub.today()]

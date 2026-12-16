@@ -33,6 +33,10 @@ TOPIC_PRIZES = "prizes"
 """A game's prize box was earned or opened, a cosmetic bought, put on or taken off."""
 TOPIC_LICENCE = "licence"
 """A licence key was entered or removed (what's unlocked may have changed)."""
+TOPIC_SECRETS = "secrets"
+"""A secret was found (Records' Secrets changed)."""
+TOPIC_COUNTING = "counting"
+"""Counting what's done in the app was turned on or off."""
 
 
 class Hub:

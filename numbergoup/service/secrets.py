@@ -14,7 +14,7 @@ from datetime import date
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.secrets import BY_KEY, SECRETS, Facts, Piece, Secret, met
 from numbergoup.domain.words import words_in
-from numbergoup.service.hub import Hub
+from numbergoup.service.hub import TOPIC_SECRETS, Hub
 from numbergoup.service.usage import UsageService
 from numbergoup.storage.logs import LogStore
 from numbergoup.storage.secrets import SecretStore
@@ -55,6 +55,7 @@ class SecretsService:
         if not new:
             return None
         self._store.add(sorted(new), self._hub.today())
+        self._hub.notify(TOPIC_SECRETS)  # Records shows it at once, behind its pop-up
         found = [secret for secret in SECRETS if secret.key in new]
         return Outcome(0, 0, 0, None, [], secrets=tuple(f"{s.name}: {s.told}" for s in found))
 

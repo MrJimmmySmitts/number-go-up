@@ -68,9 +68,15 @@ class PhoneApp(Screens, Syncing, SoundButton):
         page.dark_theme = ft.Theme(color_scheme_seed=DEFAULT_THEME.primary)
         page.theme_mode = ft.ThemeMode.DARK  # every theme is dark
         page.on_app_lifecycle_state_change = self._lifecycle
-        self._counter = PhoneCounter(companion, lambda won: announce(self, won, _said(won)))
+        self._counter = PhoneCounter(companion, self._announce)
         self._counter.watch(page)
         page.add(ft.SafeArea(self._body, expand=True))
+
+    def _announce(self, outcome: Outcome) -> None:
+        """Announce a milestone or a secret found; the tab behind it shows it at once."""
+        announce(self, outcome, _said(outcome))
+        if outcome.secrets and self._screens and self._game is None:  # (a game plays on)
+            self._redraw()
 
     def about(self) -> None:
         """Show the version, the maker, the licence and the privacy promise."""

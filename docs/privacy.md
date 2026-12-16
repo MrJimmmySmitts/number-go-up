@@ -36,7 +36,9 @@ tracking. Everything you put in it stays on your own devices, encrypted.
   computer), how often and how long it's open, and pages and windows opened. Only the
   number is kept, a total for each day: never which keys you pressed, what you typed or
   what you clicked. Like the rest, these counts stay in your profile, encrypted, sync only
-  to your own linked devices and are never sent anywhere else.
+  to your own linked devices and are never sent anywhere else. You can turn this counting
+  off at any time (Settings on a computer, More in the phone's top bar): nothing new is
+  counted, on any of your linked devices, until you turn it back on.
 - **Secrets** are found by checking the same things, on your device; which ones you've
   found, and when, are kept in your profile the same way.
 

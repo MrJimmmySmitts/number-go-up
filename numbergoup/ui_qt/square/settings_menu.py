@@ -1,7 +1,7 @@
 """The title bar's Settings button.
 
-Sound, its pack, animations, tooltips, the theme, a phone, the full version, About,
-and Lock profile.
+Sound, its pack, animations, tooltips, counting what's done in the app, the theme, a
+phone, the full version, About, and Lock profile.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from numbergoup.ui_qt.square.music_controls import MusicControls
 from numbergoup.ui_qt.square.pack_menu import PackMenu
 from numbergoup.ui_qt.square.tips_menu import TipsMenu
 from numbergoup.ui_qt.style import set_kind
+from numbergoup.wording.numbers import COUNTING_ON, COUNTING_TIP
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import SettingsHost
@@ -76,6 +77,13 @@ class SettingsButton(QPushButton):
         self.motion = MotionMenu(host, menu)
         self.pack = PackMenu(host, menu)
         self.tips = TipsMenu(host, menu)
+        self.counting_action = QAction(COUNTING_ON, menu)
+        self.counting_action.setCheckable(True)
+        self.counting_action.setChecked(host.book.usage.counting)
+        self.counting_action.setToolTip(COUNTING_TIP)
+        self.counting_action.toggled.connect(self.set_counting)
+        menu.addAction(self.counting_action)
+        menu.aboutToShow.connect(self._show_counting)  # (the phone may have changed it)
         menu.addSeparator()
 
         self.theme_window_action = menu.addAction("🎨  Theme…")
@@ -102,6 +110,20 @@ class SettingsButton(QPushButton):
         """Show the version, the maker, the licence and the privacy promise."""
         body = "".join(f"<p>{line}</p>" for line in about_lines())
         QMessageBox.about(self.window(), f"About {APP_NAME}", f"<h3>{title_text()}</h3>{body}")
+
+    def _show_counting(self) -> None:
+        self.counting_action.blockSignals(True)  # showing it isn't changing it
+        self.counting_action.setChecked(self._host.book.usage.counting)
+        self.counting_action.blockSignals(False)
+
+    def set_counting(self, on: bool) -> None:
+        """Count what's done in the app, or stop (for the profile, on every linked device)."""
+        self._host.book.usage.set_counting(on)
+        self._host.say(
+            "Counting what you do in the app."
+            if on
+            else "Counting is off: nothing new is counted."
+        )
 
     def toggle_sound(self) -> None:
         """Turn sound off, or back on (at half volume if it was at 0)."""

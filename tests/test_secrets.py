@@ -134,6 +134,17 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIsNone(self.book.secrets.discover(), "still once")
         self.assertEqual(self.book.secrets.found(), {BY_KEY["banana"]: THURSDAY})
 
+    def test_finding_one_tells_records_at_once(self) -> None:
+        topics: list[str] = []
+        self.book.subscribe(topics.append)
+        for _ in range(10):
+            self.book.journal.add(THURSDAY, "banana")
+        topics.clear()
+        self.book.secrets.discover()
+        self.assertEqual(topics, ["secrets"])
+        self.book.secrets.discover()
+        self.assertEqual(topics, ["secrets"], "nothing new, nothing said")
+
     def test_found_stays_found(self) -> None:
         bullets = [self.book.journal.add(THURSDAY, "banana") for _ in range(10)]
         self.book.secrets.discover()

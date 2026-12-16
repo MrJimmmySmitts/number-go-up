@@ -133,6 +133,42 @@ class UsageServiceTests(unittest.TestCase):
         self.assertRegex(shown["Times opened"], r"open 1 h 15 min$")
 
 
+class CountingOffTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        root = Path(self._dir.name)
+        self.books = []
+        for name in ("desktop", "phone"):
+            (root / name).mkdir()
+            book = Book(Database(root / name / DATABASE_NAME), clock=lambda: THURSDAY)
+            self.addCleanup(book.close)
+            self.books.append(book)
+
+    def test_off_counts_nothing_new_keeps_what_s_counted_and_says_so(self) -> None:
+        desktop, _phone = self.books
+        desktop.usage.count(CLICKS, 5)
+        desktop.usage.set_counting(False)
+        self.assertEqual(desktop.usage.totals(), {CLICKS: 5}, "saved, and kept")
+        self.assertIsNone(desktop.usage.count(CLICKS, 995), "no milestone either")
+        self.assertEqual(desktop.usage.totals(), {CLICKS: 5})
+        section = next(s for s in number_sections(desktop) if s.heading == words.IN_THE_APP)
+        self.assertEqual(section.lines[-1], ("Counting", f"Off  ·  {words.COUNTING_OFF}"))
+        desktop.usage.set_counting(True)
+        desktop.usage.count(CLICKS)
+        self.assertEqual(desktop.usage.totals(), {CLICKS: 6})
+        section = next(s for s in number_sections(desktop) if s.heading == words.IN_THE_APP)
+        self.assertNotIn("Counting", dict(section.lines))
+
+    def test_off_on_one_device_is_off_on_both(self) -> None:
+        desktop, phone = self.books
+        phone.usage.set_counting(False)
+        desktop.merge(phone.changes_since())
+        self.assertFalse(desktop.usage.counting)
+        self.assertIsNone(desktop.usage.count(KEYS))
+        self.assertEqual(desktop.usage.totals(), {})
+
+
 class UsageSyncTests(unittest.TestCase):
     """Each device keeps its own rows; syncing brings the other's, and the totals add up."""
 

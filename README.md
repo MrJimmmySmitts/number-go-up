@@ -76,7 +76,10 @@ the words are counted again only once the writing changes. What's done in the ap
 counted as it happens, only how many, never which key or what was clicked: each device
 keeps a row a day of its own counts (saved every minute, before a sync and on closing),
 which syncs, and the totals add every device's up. A total going past a mark is
-celebrated too (clicks and keys from 1,000, minutes from 100).
+celebrated too (clicks and keys from 1,000, minutes from 100). Counting is on until it's
+turned off ("Count clicks, keys and time in the app", in Settings on the computer and More
+on the phone): a shared setting, so off on one device is off on both, and what's been
+counted is kept.
 **Secrets** are things done that the app never mentions until you do them: each is
 announced the moment it's found, in a pop-up that stays, with a shower of coins, and
 Records lists every one, `???` until found. They're checked against what syncs (your

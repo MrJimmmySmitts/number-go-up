@@ -38,6 +38,8 @@ class Numbers:
     """What's done in the app, by counter (:data:`~numbergoup.domain.usage.COUNTERS`)."""
     busiest_clicks: tuple[int, date | None] = (0, None)
     """The most clicks in one day, and the day."""
+    counting: bool = True
+    """Whether what's done in the app is being counted (it can be turned off)."""
 
 
 class NumbersService:
@@ -86,6 +88,7 @@ class NumbersService:
             hours=hours_of(self._tallies.logged_times()),
             counts=counts,
             usage=self._usage.totals(),
+            counting=self._usage.counting,
             busiest_clicks=max(
                 ((counts.get(CLICKS, 0), day) for day, counts in self._usage.days().items()),
                 default=(0, None),

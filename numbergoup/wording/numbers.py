@@ -31,6 +31,13 @@ TAB_TIPS = {
 
 NO_WORDS = "Write in the journal or a note: your words are counted here."
 NO_HOURS = "Finish a task: when you get things done shows up here."
+COUNTING_OFF = "Nothing new is counted. Turn it back on in Settings."
+COUNTING_ON = "Count clicks, keys and time in the app"
+"""The setting's name, on both devices."""
+COUNTING_TIP = (
+    "Only how many, never which key or what was clicked; kept in your profile and never"
+    " sent anywhere but your own devices. Off on one device is off on both."
+)
 NOTHING = "—"
 LANGUAGES_SHOWN = 3
 """How many languages a tile names (more get an ellipsis)."""
@@ -112,7 +119,10 @@ def _open_for(minutes: int) -> str:
 
 
 def usage_tiles(numbers: Numbers, today: date) -> list[Tile]:
-    """Return what's done in the app: clicks (and the most in a day), keys, opens, pages."""
+    """Return what's done in the app: clicks (and the most in a day), keys, opens, pages.
+
+    With counting turned off, a last tile says so.
+    """
     count = numbers.usage.get
     most, on = numbers.busiest_clicks
     return [
@@ -135,6 +145,7 @@ def usage_tiles(numbers: Numbers, today: date) -> list[Tile]:
             unit(count(VISITS, 0), "page"),
             "and tabs, and windows",
         ),
+        *([] if numbers.counting else [Tile("COUNTING", "Off", "", COUNTING_OFF)]),
     ]
 
 

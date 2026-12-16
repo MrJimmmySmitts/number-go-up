@@ -43,6 +43,7 @@ from numbergoup.ui_mobile.views.shed_view import shed_screen
 from numbergoup.ui_mobile.views.square_view import TITLE as TOWN_SQUARE
 from numbergoup.ui_mobile.views.square_view import TownSquareScreen
 from numbergoup.ui_mobile.views.theme_view import theme_screen
+from numbergoup.wording.numbers import COUNTING_OFF, COUNTING_ON
 from numbergoup.wording.quest_board import TITLE as QUEST_BOARD
 
 QUESTS = 4  # the Side Quests tab
@@ -200,6 +201,8 @@ class Screens(AppCore):
             SideQuestsScreen(self),
             RecordsScreen(self),
         ]
+        counting = ft.PopupMenuItem(COUNTING_ON, checked=self._companion.counting)
+        counting.on_click = lambda _e: self._toggle_counting(counting)
         self._coin = ft.Text(
             "",
             tooltip=COIN_TIP,
@@ -237,6 +240,7 @@ class Screens(AppCore):
                             icon=ft.Icons.PALETTE_OUTLINED,
                             on_click=lambda _e: self.show_theme(),
                         ),
+                        counting,
                         ft.PopupMenuItem(
                             "About", icon=ft.Icons.INFO_OUTLINE, on_click=lambda _e: self.about()
                         ),
@@ -256,6 +260,14 @@ class Screens(AppCore):
             on_change=lambda event: self._tab(int(event.control.selected_index)),
         )
         self._tab(tab)
+
+    def _toggle_counting(self, item: ft.PopupMenuItem) -> None:
+        """Count what's done in the app, or stop (Count clicks ... in the top bar's More)."""
+        on = not self._companion.counting
+        if self.attempt(lambda: self._companion.set_counting(on)):
+            item.checked = on
+            self.toast("Counting what you do in the app." if on else COUNTING_OFF)
+            self._redraw()
 
     def show_game(self, cabinet: Cabinet) -> None:
         """Open ``cabinet``'s game full screen; the back arrow returns to Side Quests."""
