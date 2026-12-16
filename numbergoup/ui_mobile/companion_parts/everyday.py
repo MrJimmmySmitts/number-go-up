@@ -20,8 +20,10 @@ from numbergoup.pocket.board import (
     list_or_daily,
     side_or_quest,
 )
-from numbergoup.pocket.today import Today, records_of, today_of
+from numbergoup.pocket.records import Section, record_sections
+from numbergoup.pocket.today import Today, today_of
 from numbergoup.service.book import Book
+from numbergoup.shelf.records import game_section
 from numbergoup.sound import MAX_VOLUME, clamp_volume
 from numbergoup.sound.packs import PACK_SETTING, Pack, usable, won
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
@@ -34,6 +36,11 @@ def _last_bullet(book: Book) -> int | None:
     """Return the id of today's last journal bullet (a new one goes after it), if any."""
     entries = book.journal.entries_on(book.today())
     return entries[-1].id if entries else None
+
+
+def _games(book: Book) -> Section:
+    """Return the Side Quest games' records, from every synced game."""
+    return game_section(book.arcade.scores())
 
 
 class Everyday(OpenProfile):
@@ -110,9 +117,9 @@ class Everyday(OpenProfile):
         """Add suggestion ``title`` to the tasks and log it done today."""
         return self._change(lambda book: book.suggestions.do(title))
 
-    def records(self) -> list[tuple[str, str]]:
-        """Return what the Records screen shows."""
-        return self._with_book(records_of)
+    def records(self) -> list[Section]:
+        """Return what the Records screen shows: every record, the games' last."""
+        return self._with_book(lambda book: [*record_sections(book), _games(book)])
 
     def complete(self, task_id: int) -> Outcome:
         """Log a task done today."""

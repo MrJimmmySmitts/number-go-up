@@ -33,7 +33,9 @@ from sealbox.keys import ScryptCost
 from numbergoup.domain.budget import Flow
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
-from numbergoup.pocket.today import TodayTask, records_of, today_of
+from numbergoup.games.cabinets import Cabinet
+from numbergoup.pocket.records import record_sections
+from numbergoup.pocket.today import TodayTask, today_of
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
@@ -288,9 +290,10 @@ class ScreenDataTests(unittest.TestCase):
 
     def test_records_read_as_lines(self) -> None:
         self.book.tasks.log(self.book.tasks.find(DISHES)[0].task.id)
-        lines = dict(records_of(self.book))
-        self.assertEqual(lines["Tasks logged"], "1")
-        self.assertTrue(lines["Best day (tasks)"].startswith("1 task  "))
+        lines = dict(line for section in record_sections(self.book) for line in section.lines)
+        self.assertEqual(lines["Tasks logged"], "1 all time  ·  0 legendary")
+        self.assertTrue(lines["Busiest day"].startswith("1 tasks  "))
+        self.assertEqual(lines[DISHES], "now 1  ·  best 1 day")
 
     def test_addresses_and_data_folder(self) -> None:
         self.assertEqual(parse_address("192.168.1.20"), ("192.168.1.20", None))
@@ -367,7 +370,16 @@ class ScreenTests(unittest.TestCase):
 
         records = RecordsScreen(self.host)
         records.refresh()
-        self.assertIn("Tasks logged", texts(records.control))
+        shown = texts(records.control)
+        for heading in ("STREAKS", "PERSONAL BESTS", "QUEST BOARD", "SIDE QUESTS"):
+            self.assertIn(heading, shown)
+        self.assertIn("Tasks logged", shown)
+        self.assertIn("Play a Side Quest: its best games show up here.", shown)
+        self.companion.finish_game(Cabinet.MINES, 0, "beginner", 42.0, won=True)
+        records.refresh()
+        shown = texts(records.control)
+        self.assertIn("Magical Locks  ·  Padlock  ·  Hardcore", shown)
+        self.assertTrue(any(t.startswith("0:42  ·  ") for t in shown), shown)
 
     def test_messages(self) -> None:
         from numbergoup.domain.progress import Outcome

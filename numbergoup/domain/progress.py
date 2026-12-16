@@ -81,11 +81,18 @@ class Records:
     total_logged: int
     by_rarity: dict[Rarity, int]
     top_streaks: list[tuple[Task, int, int]]
+    """The tasks' streaks in days, longest first: (task, longest, now)."""
     by_category: dict[Category, int] = field(default_factory=dict)
     today_xp: int = 0
     today_tasks: int = 0
     prior_best_xp: int = 0
     prior_best_tasks: int = 0
+    journal_streak: int = 0
+    """Days running with a journal bullet (today, or ending yesterday)."""
+    journal_longest: int = 0
+    journal_longest_end: date | None = None
+    weekly_streaks: list[tuple[Task, int, int]] = field(default_factory=list)
+    """The weekly duties' streaks in weeks, as :attr:`top_streaks`: (duty, longest, now)."""
 
     def beaten_by(self, after: Records) -> list[str]:
         """Return the records ``after`` breaks that this snapshot hadn't yet.

@@ -6,14 +6,12 @@ Done today lists the duties, daily tasks and challenges done today, each once.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
 
 from numbergoup.domain.categories import Category
 from numbergoup.domain.progress import Progress, character_title
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.tasks import TaskState
-from numbergoup.domain.text import short_date
 from numbergoup.games.coin import coin_for
 from numbergoup.service.book import Book
 
@@ -111,34 +109,3 @@ def today_of(book: Book) -> Today:
         daily=[item_of(s, False) for s in daily if not s.done_today],
         done=done,
     )
-
-
-def plural(count: int, word: str) -> str:
-    """Return ``1 day`` or ``3 days``."""
-    return f"{count:,} {word}" if count == 1 else f"{count:,} {word}s"
-
-
-def records_of(book: Book) -> list[tuple[str, str]]:
-    """Return the Records screen as (label, value) lines."""
-    records = book.progress.records()
-
-    def on(value: str, day: date | None) -> str:
-        return f"{value}  ·  {short_date(day)}" if day is not None else value
-
-    lines = [
-        ("Current streak", plural(records.current_streak, "day")),
-        ("Longest streak", on(plural(records.longest_streak, "day"), records.longest_streak_end)),
-        ("Best day (XP)", on(f"{records.best_day_xp:,} XP", records.best_day_xp_date)),
-        (
-            "Best day (tasks)",
-            on(plural(records.best_day_tasks, "task"), records.best_day_tasks_date),
-        ),
-        ("Best journal", on(plural(records.best_journal, "bullet"), records.best_journal_date)),
-        ("Tasks logged", f"{records.total_logged:,}"),
-    ]
-    lines += [(rarity.label, f"{count:,}") for rarity, count in records.by_rarity.items() if count]
-    lines += [
-        (f"Streak: {task.title}", plural(streak, "day"))
-        for task, streak, _best in records.top_streaks
-    ]
-    return lines

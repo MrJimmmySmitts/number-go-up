@@ -18,19 +18,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QPushButton, QWidget
+    from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
     from qt_fakes import choosing, qt_app
     from shiboken6 import isValid
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from checks import add_default_tasks, present, unlock
+from checks import add_default_tasks, import_quest, present, unlock
 from sealbox.keys import ScryptCost
 
 from numbergoup.domain.corner import Corner
 from numbergoup.domain.notes import NoteColour
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import Background, Highlight
 from numbergoup.pocket.today import today_of
 from numbergoup.profiles import ProfileStore
@@ -100,6 +101,29 @@ class QtWindowTests(unittest.TestCase):
         self.assertEqual(records.undo_buttons(), [])
         self.assertIn("Undone", self.status())
         del task_id
+
+    def test_records_gathers_streaks_quests_and_the_games(self) -> None:
+        self.window.open_records()
+        records = present(self.window.records)
+
+        def shown() -> list[str]:
+            self.settle()  # the old page goes once it's replaced
+            return [label.text() for label in records.findChildren(QLabel)]
+
+        for heading in ("STREAKS", "WEEKLY STREAKS", "QUEST BOARD", "SIDE QUESTS"):
+            self.assertIn(heading, shown())
+        self.assertIn("JOURNAL STREAK", shown())
+        self.assertIn("Play a Side Quest: its best games show up here.", shown())
+        state = import_quest(self.book.quest_board, "# Bake bread\n\n- [ ] Knead\n")
+        self.book.quest_board.tick(state.steps[0].id)
+        self.book.arcade.finish(Cabinet.SNAKE, 340, "classic", 12.0)
+        records.refresh()
+        texts = shown()
+        self.assertIn("QUESTS FINISHED", texts)
+        self.assertIn("Bake bread", texts)
+        self.assertIn("🧭 Expeditions", texts)
+        self.assertIn("340", texts)
+        self.assertIn("Classic", texts)
 
     def test_records_follows_the_theme_and_forgets_itself_when_closed(self) -> None:
         self.window.open_records()

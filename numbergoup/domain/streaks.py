@@ -43,3 +43,29 @@ def longest_streak(days: Iterable[date]) -> tuple[int, date | None]:
             best, best_end = run, day
         previous = day
     return best, best_end
+
+
+def week_of(day: date) -> date:
+    """Return the Monday that starts ``day``'s week."""
+    return day - timedelta(days=day.weekday())
+
+
+def week_streaks(days: Iterable[date], today: date) -> tuple[int, int]:
+    """Return the live and the longest runs of weeks with a day in ``days``.
+
+    A weekly duty's streak counts weeks, not days: a week counts once it's done at
+    least once in it. The live run counts this week, or ends last week if this week
+    isn't done yet.
+    """
+    weeks = {week_of(day) for day in days}
+    this_week = week_of(today)
+
+    def ending(last: date) -> int:
+        count = 0
+        while last - timedelta(weeks=count) in weeks:
+            count += 1
+        return count
+
+    ends = (week for week in weeks if week + timedelta(weeks=1) not in weeks)
+    longest = max((ending(week) for week in ends), default=0)
+    return ending(this_week) or ending(this_week - timedelta(weeks=1)), longest

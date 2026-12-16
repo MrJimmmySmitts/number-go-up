@@ -170,7 +170,9 @@ later, on the same Wi-Fi:
   + Step, a tap to change or delete a step, and the pencil to reshape or delete the quest
   in Quest Craft; `quest_forms`, `quest_craft_view`, `quest_tome_view`), `forms` (the pop-up forms they share, and the date
   picker), `quests_view` (Side Quests: the games as cards, each with its record and Play),
-  `records_view`, and `app` (the shell: the coin, Sync and Lock in the top bar (Lock also
+  `records_view` (Records in sections, from `pocket/records` and the games' `shelf/records`:
+  the streaks, the personal bests, the Quest Board's records and each game's best at each
+  variant), and `app` (the shell: the coin, Sync and Lock in the top bar (Lock also
   turns Remember me off: the login's box keeps the profile's key in the Android Keystore,
   `ui_mobile/device_keys`, so it opens by itself next time), the Town
   Square, Calendar, Coffers, Quest Board, Side Quests and Records along the bottom, one word each:

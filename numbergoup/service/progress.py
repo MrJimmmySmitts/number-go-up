@@ -7,13 +7,15 @@ with the Quest Board's steps makes the character level.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date
 
 from numbergoup.domain.categories import Category
 from numbergoup.domain.progress import CHARACTER_XP_SCALE, Outcome, Progress, Records, progress_for
+from numbergoup.domain.quest_records import QuestRecords, quest_records
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
-from numbergoup.domain.streaks import current_streak, longest_streak
+from numbergoup.domain.streaks import current_streak, longest_streak, week_streaks
 from numbergoup.domain.tasks import Task, TaskKind
 from numbergoup.games.coin import task_coin
 from numbergoup.service.hub import Hub
@@ -25,6 +27,33 @@ from numbergoup.storage.tasks import TaskStore
 
 Snapshot = tuple[int, Progress, Records]
 """Coin earned from tasks, character progress and records at one moment, to compare later."""
+
+
+TOP_STREAKS = 6
+"""How many tasks' streaks the records list (and as many weekly duties')."""
+
+
+def _ranked(streaks: Iterable[tuple[Task, int, int]]) -> list[tuple[Task, int, int]]:
+    """Return the streaks (task, longest, now) longest first, the top :data:`TOP_STREAKS`."""
+    kept = (item for item in streaks if item[1] >= 1)
+    return sorted(kept, key=lambda item: (-item[1], -item[2], item[0].title))[:TOP_STREAKS]
+
+
+def _task_streaks(
+    live: Iterable[Task], days: dict[int, set[date]], today: date
+) -> tuple[list[tuple[Task, int, int]], list[tuple[Task, int, int]]]:
+    """Return the live tasks' streaks in days, and the weekly duties' in weeks, ranked."""
+    daily, weekly = [], []
+    for task in live:
+        logged = days.get(task.id)
+        if not logged:
+            continue
+        if task.is_duty:
+            weeks_now, longest_weeks = week_streaks(logged, today)
+            weekly.append((task, longest_weeks, weeks_now))
+        elif not task.is_scheduled:
+            daily.append((task, longest_streak(logged)[0], current_streak(logged, today)))
+    return _ranked(daily), _ranked(weekly)
 
 
 class ProgressService:
@@ -76,15 +105,9 @@ class ProgressService:
         counts = self._journal_store.journal_counts()
         best_journal_day = max(counts, key=lambda day: (counts[day], day), default=None)
 
-        live = {task.id for task in self._task_store.tasks()}
-        top = sorted(
-            (
-                (tasks[task_id], longest_streak(logged)[0], current_streak(logged, today))
-                for task_id, logged in days.items()
-                if task_id in live
-            ),
-            key=lambda item: (-item[1], -item[2], item[0].title),
-        )[:6]
+        top, weekly = _task_streaks(self._task_store.tasks(), days, today)
+        written = {day for day, count in counts.items() if count}
+        journal_longest, journal_end = longest_streak(written)
         return Records(
             current_streak=current_streak(active_days, today),
             longest_streak=longest,
@@ -97,13 +120,21 @@ class ProgressService:
             best_journal_date=best_journal_day,
             total_logged=sum(by_rarity.values()),
             by_rarity=by_rarity,
-            top_streaks=[item for item in top if item[1] >= 1],
+            top_streaks=top,
             by_category=by_category,
             today_xp=xp_days.get(today, 0),
             today_tasks=per_day.get(today, 0),
             prior_best_xp=max((xp for day, xp in xp_days.items() if day < today), default=0),
             prior_best_tasks=max((n for day, n in per_day.items() if day < today), default=0),
+            journal_streak=current_streak(written, today),
+            journal_longest=journal_longest,
+            journal_longest_end=journal_end,
+            weekly_streaks=weekly,
         )
+
+    def quest_records(self) -> QuestRecords:
+        """Work out the Quest Board's records: quests, milestones, steps and its streak."""
+        return quest_records(self._quests.states(), self._hub.today())
 
     def snapshot(self) -> Snapshot:
         """Return progress and records now, to pass to :meth:`outcome` after a change."""

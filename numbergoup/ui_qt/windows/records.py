@@ -1,4 +1,8 @@
-"""The records window (Qt): today's completions with undo, personal bests, streaks and tallies."""
+"""The records window (Qt): today's completions with undo, then every record.
+
+The streaks, the personal bests, the Quest Board's records, the Side Quest games'
+bests and the tallies, in one place (the words are :mod:`numbergoup.wording.records`').
+"""
 
 from __future__ import annotations
 
@@ -10,35 +14,32 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QFrame,
-    QGridLayout,
     QHBoxLayout,
-    QLabel,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
-from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, SPACE_XL
+from numbergoup.design import SPACE_M, SPACE_S, SPACE_XL
 from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.quest_records import QuestRecords
 from numbergoup.domain.rarity import Rarity
-from numbergoup.domain.text import short_date
 from numbergoup.palette import rarity_colour
+from numbergoup.shelf.records import game_records
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
+from numbergoup.ui_qt.windows.records_parts import (
+    game_rows,
+    label,
+    line_row,
+    streak_row,
+    tile_grid,
+)
+from numbergoup.wording import records as words
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import RecordsHost
-
-
-def label(text: str, name: str = "", style: str = "") -> QLabel:
-    """Return a label with an object name (for the stylesheet) or its own style."""
-    widget = QLabel(text)
-    if name:
-        widget.setObjectName(name)
-    if style:
-        widget.setStyleSheet(style)
-    return widget
 
 
 class RecordsWindow(QWidget):
@@ -81,9 +82,9 @@ class RecordsWindow(QWidget):
     # ----- content -----
 
     def refresh(self) -> None:
-        """Redraw from the current data."""
+        """Redraw from the current data: every record, from streaks to the games' bests."""
         book, palette = self.host.book, self.host.colours
-        records = book.progress.records()
+        records, quests = book.progress.records(), book.progress.quest_records()
         today = book.today()
         holder = QWidget()
         holder.setObjectName("galleryInner")
@@ -92,63 +93,23 @@ class RecordsWindow(QWidget):
         column.setSpacing(SPACE_S)
         self._column = column
 
-        def when(day: date | None) -> str:
-            return "—" if day is None else ("today" if day == today else short_date(day))
-
         column.addWidget(label("Records", "heading"))
         self._done_today()
-        self._heading("PERSONAL BESTS")
-        ongoing = records.longest_streak and records.current_streak == records.longest_streak
-        cards = [
-            ("CURRENT STREAK", str(records.current_streak), "days",
-             f"best {records.longest_streak}"),
-            ("LONGEST STREAK", str(records.longest_streak), "days",
-             "still going" if ongoing else f"ended {when(records.longest_streak_end)}"),
-            ("BEST DAY", f"{records.best_day_xp:,}", "XP", when(records.best_day_xp_date)),
-            ("BUSIEST DAY", str(records.best_day_tasks), "tasks",
-             when(records.best_day_tasks_date)),
-            ("JOURNAL BEST", str(records.best_journal), "bullets",
-             when(records.best_journal_date)),
-            ("TASKS LOGGED", f"{records.total_logged:,}", "all time",
-             f"{records.by_rarity[Rarity.LEGENDARY]} legendary"),
-        ]  # fmt: skip
-        grid = QGridLayout()
-        grid.setSpacing(SPACE_S)
-        for index, (title, value, unit, detail) in enumerate(cards):
-            tile = QFrame()
-            tile.setObjectName("tile")
-            tile.setStyleSheet(
-                f"QFrame#tile {{ background: {palette.field}; border: 1px solid {palette.border};"
-                f" border-radius: {CORNER_M}px; }}"
-            )
-            box = QVBoxLayout(tile)
-            box.setContentsMargins(SPACE_M, SPACE_S, SPACE_M, SPACE_S)
-            box.setSpacing(0)
-            box.addWidget(label(title, "tiny"))
-            line = QHBoxLayout()
-            line.setSpacing(4)
-            line.addWidget(label(value, "appTitle"))
-            line.addWidget(label(unit, "small"), alignment=Qt.AlignmentFlag.AlignBottom)
-            line.addStretch(1)
-            box.addLayout(line)
-            box.addWidget(label(detail, "small"))
-            grid.addWidget(tile, index // 2, index % 2)
-        column.addLayout(grid)
-
-        self._heading("TOP STREAKS")
-        if not records.top_streaks:
-            column.addWidget(label("Log a task two days running to start a streak.", "faint"))
-        for task, best, current in records.top_streaks:
-            row = QHBoxLayout()
-            tone = rarity_colour(task.rarity, palette)
-            colour = palette.text if task.rarity is Rarity.COMMON else tone
-            row.addWidget(label(task.title, style=f"color: {colour}; font-weight: 600;"), 1)
-            if current:
-                row.addWidget(
-                    label(f"▲ now {current}", style=f"color: {palette.amber}; font-size: 9pt;")
-                )
-            row.addWidget(label(f"best {best}", "strong"))
-            column.addLayout(row)
+        self._heading(words.STREAKS)
+        column.addLayout(tile_grid(words.streak_tiles(records, quests, today), palette))
+        for heading, streaks, unit, empty in (
+            (words.TASK_STREAKS, records.top_streaks, "day", words.NO_TASK_STREAKS),
+            (words.WEEKLY_STREAKS, records.weekly_streaks, "week", words.NO_WEEKLY_STREAKS),
+        ):
+            self._heading(heading)
+            if not streaks:
+                column.addWidget(label(empty, "faint"))
+            for task, longest, current in streaks:
+                column.addLayout(streak_row(task, longest, current, unit, palette))
+        self._heading(words.BESTS)
+        column.addLayout(tile_grid(words.best_tiles(records, today), palette))
+        self._quests(quests, today)
+        self._games()
 
         self._heading("LOOT TALLY")
         most = max(records.by_rarity.values()) or 1
@@ -168,6 +129,26 @@ class RecordsWindow(QWidget):
         self._scroll.setWidget(holder)
         if old is not None:
             old.deleteLater()
+
+    def _quests(self, quests: QuestRecords, today: date) -> None:
+        """The Quest Board's records, then the quests finished last."""
+        self._heading(words.QUESTS)
+        if not quests.steps_total:
+            self._column.addWidget(label(words.NO_QUESTS, "faint"))
+            return
+        self._column.addLayout(tile_grid(words.quest_tiles(quests, today), self.host.colours))
+        for title, day in quests.recent:
+            self._column.addLayout(line_row(title, words.finished_text(day, today)))
+
+    def _games(self) -> None:
+        """The Side Quest games' bests at each variant, from every synced game."""
+        self._heading(words.GAMES)
+        games = game_records(self.host.book.arcade.scores())
+        if not games:
+            self._column.addWidget(label(words.NO_GAMES, "faint"))
+        for game in games:
+            for row in game_rows(game, self.host.colours):
+                self._column.addLayout(row)
 
     def _done_today(self) -> None:
         """Today's finished tasks (they've left the task lists), each with Undo."""
