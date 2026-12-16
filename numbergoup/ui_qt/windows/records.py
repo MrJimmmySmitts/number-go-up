@@ -39,6 +39,7 @@ from numbergoup.ui_qt.windows.records_parts import (
 )
 from numbergoup.wording import numbers as numbers_words
 from numbergoup.wording import records as words
+from numbergoup.wording import secrets as secret_words
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import RecordsHost
@@ -92,7 +93,7 @@ class RecordsWindow(QWidget):
     # ----- content -----
 
     def show_tab(self, tab: str) -> None:
-        """Show ``tab``: Bests or Numbers (:data:`numbergoup.wording.numbers.TABS`)."""
+        """Show ``tab``: Bests, Numbers or Secrets (:data:`numbergoup.wording.numbers.TABS`)."""
         self.tab = tab if tab in numbers_words.TABS else numbers_words.BESTS
         self.tabs.show_view(self.tab)
         self.refresh()
@@ -107,6 +108,8 @@ class RecordsWindow(QWidget):
         self._column = column
         if self.tab == numbers_words.NUMBERS:
             self._numbers()
+        elif self.tab == numbers_words.SECRETS:
+            self._secrets()
         else:
             self._bests()
         column.addStretch(1)
@@ -138,6 +141,13 @@ class RecordsWindow(QWidget):
         )
         self._heading(numbers_words.TOTALS)
         self._column.addLayout(tile_grid(numbers_words.total_tiles(numbers), palette))
+
+    def _secrets(self) -> None:
+        """Every secret: what found it and when, or ``???`` for one not found yet."""
+        book, palette = self.host.book, self.host.colours
+        found = book.secrets.found()
+        self._heading(secret_words.found_text(len(found)))
+        self._column.addLayout(tile_grid(secret_words.secret_tiles(found, book.today()), palette))
 
     def _bests(self) -> None:
         """Today's tasks done, the streaks, the bests, the Quest Board's and the games' records."""

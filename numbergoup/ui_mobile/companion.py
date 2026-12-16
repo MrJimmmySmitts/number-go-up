@@ -78,4 +78,5 @@ class Companion(Linking, Everyday, Games, Diary, Purse, QuestLog, Licensing, Loo
         self._database = None
         self._profile = None
         self._paired_at = {}
+        self._found = []
         self.changed = lambda: None

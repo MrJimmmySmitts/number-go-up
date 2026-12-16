@@ -143,6 +143,8 @@ class Outcome:
     """The game whose prize box finishing a quest earned (its label), if one was."""
     milestones: tuple[Milestone, ...] = ()
     """Streaks that reached a mark and totals that went past one (each with its fanfare)."""
+    secrets: tuple[str, ...] = ()
+    """The secrets found, each as said: "Banana Republic: You wrote banana 10 times."."""
 
     @property
     def celebrated(self) -> bool:
@@ -151,6 +153,7 @@ class Outcome:
             self.character_level_up
             or self.new_records
             or self.milestones
+            or self.secrets
             or self.critical
             or self.board_cleared
             or self.quest_milestone in ("stage", "quest")

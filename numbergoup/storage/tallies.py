@@ -70,15 +70,30 @@ class TallyStore:
         connection = self._db.connection
         return tuple(tuple(connection.execute(query).fetchone()) for query in MARKS)
 
-    def logged_times(self) -> list[datetime]:
-        """Return when each task was logged (each device's own clock; unreadable ones left out)."""
+    def _times(self, query: str) -> list[datetime]:
         times = []
-        for (text,) in self._db.connection.execute("SELECT logged_at FROM logs"):
+        for (text,) in self._db.connection.execute(query):
             try:
                 times.append(datetime.fromisoformat(str(text)).replace(tzinfo=None))
             except ValueError:
                 continue
         return times
+
+    def logged_times(self) -> list[datetime]:
+        """Return when each task was logged (each device's own clock; unreadable ones left out)."""
+        return self._times("SELECT logged_at FROM logs")
+
+    def journal_times(self) -> list[datetime]:
+        """Return when each journal bullet was written (as :meth:`logged_times` does)."""
+        return self._times("SELECT created_at FROM journal_entries")
+
+    def done_mark(self) -> tuple[object, ...]:
+        """Return a mark of the tasks done and the usage counts, that changes when they do."""
+        connection = self._db.connection
+        return (
+            tuple(connection.execute("SELECT count(*), max(stamp) FROM logs").fetchone()),
+            tuple(connection.execute("SELECT count(*), max(stamp) FROM usage").fetchone()),
+        )
 
     def counts(self) -> dict[str, int]:
         """Return the totals named in :data:`COUNTS`."""

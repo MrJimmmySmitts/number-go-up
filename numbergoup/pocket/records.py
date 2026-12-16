@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from numbergoup.service.book import Book
 from numbergoup.wording import numbers as numbers_words
 from numbergoup.wording import records as words
+from numbergoup.wording import secrets as secret_words
 
 
 @dataclass(frozen=True)
@@ -74,4 +75,15 @@ def number_sections(book: Book) -> list[Section]:
         Section(
             numbers_words.TOTALS, tuple(map(words.tile_line, numbers_words.total_tiles(numbers)))
         ),
+    ]
+
+
+def secret_sections(book: Book) -> list[Section]:
+    """Return Secrets: every secret, found (what found it, when) or ``???``, as one section."""
+    found = book.secrets.found()
+    return [
+        Section(
+            secret_words.found_text(len(found)),
+            secret_words.secret_lines(found, book.today()),
+        )
     ]

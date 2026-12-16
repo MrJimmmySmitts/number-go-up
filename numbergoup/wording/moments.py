@@ -100,12 +100,20 @@ def _words(outcome: Outcome) -> tuple[list[str], list[str]]:
     if outcome.rarity in RARE_LOOT and outcome.task is not None:  # the loot leads
         headings.insert(0, outcome.rarity.label.upper())
         lines.insert(0, outcome.task.title)
+    if outcome.secrets:  # and a secret leads everything
+        headings.insert(0, "SECRET FOUND")
+        lines[:0] = outcome.secrets
     return headings, lines
 
 
 def _coins(outcome: Outcome) -> Coins:
     biggest = max((m.size for m in outcome.milestones), default=None)
-    if outcome.quest_milestone == "quest" or outcome.board_cleared or (biggest or 0) >= Size.BIG:
+    if (
+        outcome.quest_milestone == "quest"
+        or outcome.board_cleared
+        or outcome.secrets
+        or (biggest or 0) >= Size.BIG
+    ):
         return Coins.SHOWER
     big = (
         biggest is not None
@@ -122,7 +130,8 @@ def _coins(outcome: Outcome) -> Coins:
 def moment_of(outcome: Outcome) -> Moment:
     """Return how what ``outcome`` earned is shown."""
     headings, lines = _words(outcome)
-    if outcome.quest_milestone == "quest" or any(m.size is Size.HUGE for m in outcome.milestones):
+    huge = any(m.size is Size.HUGE for m in outcome.milestones)
+    if outcome.quest_milestone == "quest" or outcome.secrets or huge:
         showing = Showing.LASTING
     elif lines:
         showing = Showing.BRIEF

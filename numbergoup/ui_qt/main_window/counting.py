@@ -4,7 +4,8 @@
 or a key went down, never which, or where) and gives them to the profile's
 :class:`~numbergoup.service.usage.UsageService`. Every minute the window is in front
 counts a minute, and the counts are saved; the book saves the rest as it closes. A count
-that reaches a milestone is celebrated at the top of the window.
+that reaches a milestone is celebrated at the top of the window, and so is a secret found:
+looked for a moment after each change to the profile, and each minute.
 """
 
 from __future__ import annotations
@@ -20,6 +21,8 @@ from numbergoup.domain.usage import CLICKS, KEYS, MINUTES, OPENS, VISITS
 from numbergoup.service.usage import UsageService
 
 MINUTE_MS = 60_000
+LOOK_AFTER_MS = 1_200
+"""How long after a change secrets are looked for: after its own celebration has begun."""
 _POPUPS = (Qt.WindowType.Popup, Qt.WindowType.ToolTip)  # menus and tips aren't windows opened
 
 
@@ -46,15 +49,33 @@ class UsageCounter(QObject):
         window: QWidget,
         usage: UsageService,
         celebrate: Callable[[QWidget, QPoint, Outcome], None],
+        discover: Callable[[], Outcome | None] = lambda: None,
     ) -> None:
-        """Count into ``usage``; ``celebrate`` shows a milestone (on a page, at a point)."""
+        """Count into ``usage``; ``celebrate`` shows a milestone (on a page, at a point).
+
+        ``discover`` looks for secrets newly found (:meth:`changed`, and each minute).
+        """
         super().__init__(window)
         self._window = window
         self._usage = usage
         self._celebrate = celebrate
+        self._discover = discover
         self._timer = QTimer(self)
         self._timer.setInterval(MINUTE_MS)
         self._timer.timeout.connect(self._minute)
+        self._look = QTimer(self)  # after a change has had its own celebration
+        self._look.setSingleShot(True)
+        self._look.setInterval(LOOK_AFTER_MS)
+        self._look.timeout.connect(self._find_secrets)
+
+    def changed(self) -> None:
+        """Look for secrets a moment after the profile changes (once for a burst of changes)."""
+        self._look.start()
+
+    def _find_secrets(self) -> None:
+        found = self._discover()
+        if found is not None:
+            self._show(found)
 
     def start(self) -> None:
         """Count this opening, and start counting the rest."""
@@ -67,6 +88,7 @@ class UsageCounter(QObject):
     def stop(self) -> None:
         """Stop counting and save what's counted (before the database closes)."""
         self._timer.stop()
+        self._look.stop()
         app = QApplication.instance()
         if app is not None:
             app.removeEventFilter(self)
@@ -87,6 +109,7 @@ class UsageCounter(QObject):
         if self._window.isActiveWindow() or QApplication.activeWindow() is not None:
             self.count(MINUTES)
         self._usage.save()
+        self._find_secrets()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt's name
         """Count a mouse button or key going down, and a window opening; let them all through."""

@@ -30,6 +30,8 @@ from numbergoup.storage.database import Database
 if TYPE_CHECKING:
     from sealbox.device import DeviceKeys
 
+    from numbergoup.domain.progress import Outcome
+
 T = TypeVar("T")
 COMPUTER_SETTING = "sync.computer"  # the last address a sync worked with (stays on this device)
 
@@ -47,6 +49,7 @@ class OpenProfile:
     _database: Database | None
     _profile: Profile | None
     _paired_at: dict[str, str]  # profile id -> where it was paired from
+    _found: list[Outcome]  # secrets found by changes, waiting to be announced
 
     def profiles(self) -> list[Profile]:
         """Return the profiles on this phone."""
@@ -129,10 +132,28 @@ class OpenProfile:
             return work(self._book)
 
     def _change(self, work: Callable[[Book], T]) -> T:
-        """Run ``work`` as :meth:`_with_book` does, then ask for a sync."""
+        """Run ``work`` as :meth:`_with_book` does, look for secrets, then ask for a sync."""
         result = self._with_book(work)
+        self.discover()
         self.changed()
         return result
+
+    def discover(self) -> None:
+        """Look for secrets newly found; they wait for :meth:`take_found`."""
+        with self._lock:
+            found = self._book.secrets.discover() if self._book is not None else None
+            if found is not None:
+                self._found.append(found)
+
+    def take_found(self) -> list[Outcome]:
+        """Return the secrets found since last asked, to announce.
+
+        Without the profile's lock, so a tap never waits for a sync (each pop is atomic).
+        """
+        found = []
+        while self._found:
+            found.append(self._found.pop(0))
+        return found
 
     def _locked(self, work: Callable[[], T]) -> T:
         """Run ``work`` holding the lock (a sync's reads and writes of the profile)."""

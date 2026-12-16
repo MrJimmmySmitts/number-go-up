@@ -34,6 +34,12 @@ class UsageStore:
             found = added(found, read_counts(counts))
         return found
 
+    def devices(self) -> int:
+        """Return how many devices have counted what's done in the app."""
+        return int(
+            self._db.connection.execute("SELECT count(DISTINCT device) FROM usage").fetchone()[0]
+        )
+
     def days(self) -> dict[date, dict[str, int]]:
         """Return each day's counts, every device's added together."""
         found: dict[date, dict[str, int]] = {}

@@ -44,6 +44,7 @@ SYNCED_TABLES = {
     "board_quests": "quest",
     "quest_steps": "quest_step",
     "usage": "usage",
+    "secrets": "secret",
 }
 
 SYNC_SCHEMA = """

@@ -10,8 +10,8 @@ Kinds and their ``data``:
   calendar), ``day_note`` (a calendar day's bullet), ``budget_category``,
   ``budget_entry``, ``budget_goal``, ``budget_contribution``, ``quest`` and
   ``quest_step`` (naming its quest by uid) and ``usage`` (a device's day of counts of
-  what's done in the app, named ``<device>@<day>``): the row's columns, as listed in
-  :data:`ROW_FIELDS`;
+  what's done in the app, named ``<device>@<day>``) and ``secret`` (one found, named
+  ``secret-<key>``): the row's columns, as listed in :data:`ROW_FIELDS`;
 * ``log``: ``task`` (the task's uid), ``day``, ``logged_at`` and ``awards``
   (skill name -> XP); awards travel with their log;
 * ``setting``: ``value`` (JSON text); ``uid`` is the key. Only shared settings
@@ -29,6 +29,7 @@ from numbergoup.domain.clock import Stamp
 from numbergoup.domain.settings import is_shared
 
 USAGE = "usage"
+FOUND = "secret"  # a secret found (the kind's name, nothing to hide)
 
 # Kind -> (table, the columns that travel). Local ids and foreign keys never do.
 ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -85,6 +86,7 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
         ),
     ),
     USAGE: ("usage", ("device", "day", "counts", "created_at", "updated_at")),
+    FOUND: ("secrets", ("key", "found_on", "created_at", "updated_at")),
 }
 ADDED_FIELDS: dict[str, frozenset[str]] = {
     "task": frozenset({"month_day", "month", "due_from"}),

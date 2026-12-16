@@ -5,7 +5,8 @@ session, so :class:`PhoneCounter` counts them there, as they pass (only that one
 never what was tapped). Keys aren't counted on the phone: the on-screen keyboard's
 presses never reach the app. Each minute the app is in front counts a minute and saves
 the counts (on its own thread, so a tap never waits for the database); the book saves
-the rest before a sync and as it closes. A count that reaches a milestone is announced.
+the rest before a sync and as it closes. A count that reaches a milestone is announced,
+and so is a secret found, after the tap whose change found it (or within the minute).
 """
 
 from __future__ import annotations
@@ -54,6 +55,7 @@ class PhoneCounter:
             if name in TAPS:
                 self.count(CLICKS)
             await passing(control_id, name, data)
+            self.announce_found()  # a secret the tap's change found
 
         session.dispatch_event = counted
 
@@ -61,6 +63,11 @@ class PhoneCounter:
         """Count one more of ``counter``, and announce it if it reached a milestone."""
         outcome = self._companion.count(counter)
         if outcome is not None:
+            self._announce(outcome)
+
+    def announce_found(self) -> None:
+        """Announce the secrets changes have found since last asked."""
+        for outcome in self._companion.take_found():
             self._announce(outcome)
 
     def start(self) -> None:
@@ -87,6 +94,10 @@ class PhoneCounter:
         if self.in_front:
             self.count(MINUTES)
         self._save()
+        with contextlib.suppress(sqlite3.Error, OSError):  # (looked for again next minute)
+            self._companion.discover()  # what the minutes, the taps and syncing found
+        if self.in_front:
+            self.announce_found()
         if self._timer is not None:
             self._next()
 

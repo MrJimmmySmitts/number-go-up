@@ -22,9 +22,10 @@ from numbergoup.storage.retag import admin_to_intelligence, retag_catalogue
 from numbergoup.storage.script import run_script
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 19  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
+SCHEMA_VERSION = 20  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
 #                     13: goals; 14: quests; 15: D&D stats; 16: checkpoints, notes, stages;
-#                     17: critical steps; 18: monthly and yearly tasks; 19: usage counts
+#                     17: critical steps; 18: monthly and yearly tasks; 19: usage counts;
+#                     20: secrets found
 
 
 DATED_COLUMNS = (
@@ -120,6 +121,14 @@ CREATE TABLE IF NOT EXISTS usage (            -- what's done in the app: a devic
     day         TEXT    NOT NULL CHECK (date(day) IS day),          -- ISO date
     counts      TEXT    NOT NULL DEFAULT '{}'                       -- JSON: counter -> count
                         CHECK (typeof(counts) = 'text' AND length(counts) <= 2000),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS secrets (          -- the secrets found (uid: secret-<key>)
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    key         TEXT    NOT NULL CHECK (typeof(key) = 'text' AND length(key) BETWEEN 1 AND 40),
+    found_on    TEXT    NOT NULL CHECK (date(found_on) IS found_on),  -- ISO date
     created_at  TEXT    NOT NULL,
     updated_at  TEXT    NOT NULL
 );

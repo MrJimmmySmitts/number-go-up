@@ -20,7 +20,7 @@ from numbergoup.pocket.board import (
     list_or_daily,
     side_or_quest,
 )
-from numbergoup.pocket.records import Section, number_sections, record_sections
+from numbergoup.pocket.records import Section, number_sections, record_sections, secret_sections
 from numbergoup.pocket.today import Today, today_of
 from numbergoup.service.book import Book
 from numbergoup.shelf.records import game_section
@@ -124,6 +124,10 @@ class Everyday(OpenProfile):
     def numbers(self) -> list[Section]:
         """Return what Records' Numbers shows: everything counted."""
         return self._with_book(number_sections)
+
+    def secrets(self) -> list[Section]:
+        """Return what Records' Secrets shows: the secrets found, and ``???`` for the rest."""
+        return self._with_book(secret_sections)
 
     def complete(self, task_id: int) -> Outcome:
         """Log a task done today."""

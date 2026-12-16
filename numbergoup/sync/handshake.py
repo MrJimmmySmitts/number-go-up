@@ -22,8 +22,8 @@ from typing import Any
 
 from numbergoup.sync.channel import Channel, ProtocolError
 
-PROTOCOL_VERSION = 8  # 2: ledger; 3: events; 4: budget; 5: day notes; 6: goals; 7: quests;
-#                     8: usage counts
+PROTOCOL_VERSION = 9  # 2: ledger; 3: events; 4: budget; 5: day notes; 6: goals; 7: quests;
+#                     8: usage counts; 9: secrets
 SYNC = "sync"
 PAIR = "pair"  # the phone takes a copy of the computer's profile
 GIVE = "give"  # the phone gives the computer a copy of its own profile

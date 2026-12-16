@@ -14,7 +14,7 @@ from numbergoup.design import LABEL_SMALL, SPACE_L, SPACE_XS
 from numbergoup.pocket.records import Section
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.steady_rows import SteadyRows
-from numbergoup.wording.numbers import BESTS, NUMBERS, TABS
+from numbergoup.wording.numbers import BESTS, NUMBERS, SECRETS, TABS
 
 
 class RecordsScreen:
@@ -30,7 +30,8 @@ class RecordsScreen:
     def refresh(self) -> None:
         """Redraw the tab showing from the open profile."""
         companion = self.host.companion
-        sections = companion.numbers() if self.tab == NUMBERS else companion.records()
+        shown = {NUMBERS: companion.numbers, SECRETS: companion.secrets}
+        sections = shown.get(self.tab, companion.records)()
         switch = ft.SegmentedButton(
             segments=[ft.Segment(value=key, label=name) for key, name in TABS.items()],
             selected=[self.tab],
@@ -43,7 +44,7 @@ class RecordsScreen:
         self.host.page.update()
 
     def show_tab(self, tab: str) -> None:
-        """Show Bests or Numbers."""
+        """Show Bests, Numbers or Secrets."""
         self.tab = tab if tab in TABS else BESTS
         self.refresh()
 

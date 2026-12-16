@@ -27,6 +27,7 @@ import flet as ft
 from numbergoup.design import BODY_MEDIUM, SPACE_S
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.progress import Outcome
 from numbergoup.motion import Motion
 from numbergoup.palette import DEFAULT_THEME
 from numbergoup.sound import SoundPlayer
@@ -67,9 +68,7 @@ class PhoneApp(Screens, Syncing, SoundButton):
         page.dark_theme = ft.Theme(color_scheme_seed=DEFAULT_THEME.primary)
         page.theme_mode = ft.ThemeMode.DARK  # every theme is dark
         page.on_app_lifecycle_state_change = self._lifecycle
-        self._counter = PhoneCounter(
-            companion, lambda won: announce(self, won, won.milestones[0].text)
-        )
+        self._counter = PhoneCounter(companion, lambda won: announce(self, won, _said(won)))
         self._counter.watch(page)
         page.add(ft.SafeArea(self._body, expand=True))
 
@@ -101,6 +100,11 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self.in_background(self._companion.forget_remembered(), lambda _done: None)
         message = "Locked. Remember me is off on this phone." if remembered else ""
         self.show_login(message, profile.id if profile else "")
+
+
+def _said(outcome: Outcome) -> str:
+    """Return what a milestone or a secret found says (in a pop-up, never inline)."""
+    return " ".join((*outcome.secrets, *(milestone.text for milestone in outcome.milestones)))
 
 
 _shared: list[Companion] = []  # one per process: see main()

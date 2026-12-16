@@ -57,6 +57,11 @@ that device changes it, so the newest stamp always wins cleanly, and the totals 
 sum of every device's rows. A row not named after its own device and day is rejected, and
 its counts are read with every value checked, so another device can't take one's place.
 
+A secret found is a `secrets` row named `secret-<key>` (sync protocol 9, schema 20), the
+same on every device: found on both, it's one row. Found stays found (rows are never
+deleted). A row not named after its own key is rejected, and a key the app doesn't know
+is never shown.
+
 **How it's built (phase 3).** `sync/changes.py` reads every row stamped after a given stamp as
 a `Change` (kind, uid, stamp, plain JSON-friendly data; a log carries its task's uid and its
 awards). `sync/merge.py` merges a batch in one transaction:

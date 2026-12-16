@@ -138,8 +138,10 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
             self,
             book.usage,
             lambda page, at, won: reward(page, at, won, self.colours, self.sounds),
+            book.secrets.discover,
         )
         self._counter.start()
+        book.subscribe(lambda _topic: self._counter.changed())
         if self.pages is not None:
             self.pages.currentChanged.connect(lambda _index: self._counter.count(VISITS))
 

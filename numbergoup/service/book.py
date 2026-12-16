@@ -36,6 +36,7 @@ from numbergoup.service.prizes import PrizeService
 from numbergoup.service.progress import ProgressService
 from numbergoup.service.quest_board import QuestBoardService
 from numbergoup.service.routine import RoutineService
+from numbergoup.service.secrets import SecretsService
 from numbergoup.service.shed import ShedService
 from numbergoup.service.suggestions import SuggestionService
 from numbergoup.service.tasks import TaskService
@@ -54,7 +55,7 @@ class Book:
     routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`coin`,
     :attr:`arcade` (the games' scores), :attr:`prizes` (the games' cosmetic boxes),
     :attr:`shed` (the Greenhouse), :attr:`quest_board`, :attr:`usage` (what's done in the
-    app) and :attr:`licence` (what the full version unlocks). What they share
+    app), :attr:`secrets` and :attr:`licence` (what the full version unlocks). What they share
     (today's date, change notifications and preferences) is here too.
     """
 
@@ -71,6 +72,7 @@ class Book:
         self.progress = ProgressService(self._hub)
         self.usage = UsageService(self._hub)
         self.numbers = NumbersService(self._hub, self.usage)
+        self.secrets = SecretsService(self._hub, self.usage)
         self.journal = JournalService(self._hub, self.progress)
         self.tasks = TaskService(self._hub, self.progress)
         self.routine = RoutineService(self._hub)

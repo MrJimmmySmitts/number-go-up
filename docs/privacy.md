@@ -37,6 +37,8 @@ tracking. Everything you put in it stays on your own devices, encrypted.
   number is kept, a total for each day: never which keys you pressed, what you typed or
   what you clicked. Like the rest, these counts stay in your profile, encrypted, sync only
   to your own linked devices and are never sent anywhere else.
+- **Secrets** are found by checking the same things, on your device; which ones you've
+  found, and when, are kept in your profile the same way.
 
 ## Syncing between your devices
 
