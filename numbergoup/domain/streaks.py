@@ -1,19 +1,28 @@
-"""Streaks of consecutive days, and the XP bonus they earn."""
+"""Streaks of consecutive days, and the bonus to XP and coin they earn."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import date, timedelta
 
-STREAK_BONUS_STEP = 10
+STREAK_TIERS = ((3, 10), (7, 20), (14, 30), (30, 50), (60, 75), (100, 100), (365, 150))
+"""The streak bonus's tiers: (days in a row, percent more XP and coin), lowest first.
+
+Each tier holds until the next is reached; there's no cap beyond the last.
+"""
 
 
-STREAK_BONUS_CAP = 5
+def streak_bonus(days: int) -> int:
+    """Return the bonus percentage for a streak ``days`` long, counting the day it pays on."""
+    return max((percent for least, percent in STREAK_TIERS if days >= least), default=0)
 
 
-def streak_bonus(earlier_days: int) -> int:
-    """Return the XP bonus percentage for a streak of ``earlier_days`` before today."""
-    return min(earlier_days, STREAK_BONUS_CAP) * STREAK_BONUS_STEP
+def next_tier(days: int) -> tuple[int, int] | None:
+    """Return the next tier above a streak ``days`` long: (days it comes at, percent).
+
+    ``None`` once the last tier is reached.
+    """
+    return next(((least, pct) for least, pct in STREAK_TIERS if least > days), None)
 
 
 def with_bonus(xp: int, bonus_percent: int) -> int:

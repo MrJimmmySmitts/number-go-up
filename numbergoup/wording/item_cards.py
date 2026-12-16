@@ -21,8 +21,9 @@ from numbergoup.domain.categories import Category
 from numbergoup.domain.progress import Progress, character_title, next_title
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
+from numbergoup.domain.streaks import next_tier
 from numbergoup.domain.tasks import TaskState
-from numbergoup.games.coin import coin_for
+from numbergoup.games.coin import coin_for, with_streak
 
 Tone = Rarity | Skill | None
 """What colours a card's title: a rarity, a stat, or (``None``) the highlight."""
@@ -81,6 +82,20 @@ def _joined(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
+def streak_tier_text(state: TaskState) -> str:
+    """Return the streak tier a task is on, and the next: "Streak bonus +10% · +20% at 7 days".
+
+    The tier is what doing it today pays (or paid): its streak counting today.
+    """
+    days = state.streak if state.done_today else state.streak + 1
+    now = f"Streak bonus +{state.bonus_percent}%" if state.bonus_percent else "No streak bonus yet"
+    upcoming = next_tier(days)
+    if upcoming is None:
+        return f"{now} (the top tier)"
+    least, percent = upcoming
+    return f"{now} · +{percent}% at {least} days"
+
+
 def task_card(state: TaskState) -> ItemCard:
     """Return a task's card: its rarity, what it trains, what it's worth and its streak."""
     task = state.task
@@ -104,6 +119,7 @@ def task_card(state: TaskState) -> ItemCard:
     details.append(task.category.label)
     if state.streak or state.best_streak:
         details.append(f"Streak {state.streak} · best {state.best_streak}")
+    details.append(streak_tier_text(state))
     bonus = f" ({state.bonus_percent}% streak bonus)" if state.bonus_percent else ""
     earned = " earned" if state.done_today else ""
     return ItemCard(
@@ -113,7 +129,7 @@ def task_card(state: TaskState) -> ItemCard:
         details=tuple(details),
         effects=(
             f"+{state.reward} XP{bonus}{earned}",
-            f"+{coin_for(task.rarity)} coin{earned}",
+            f"+{with_streak(coin_for(task.rarity), state.bonus_percent)} coin{bonus}{earned}",
         ),
         hint=(
             "Done today. Right-click to undo it."

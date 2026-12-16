@@ -12,7 +12,7 @@ from numbergoup.domain.progress import Progress, character_title
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.tasks import TaskState
-from numbergoup.games.coin import coin_for
+from numbergoup.games.coin import coin_for, with_streak
 from numbergoup.service.book import Book
 
 
@@ -29,11 +29,13 @@ class TodayTask:
     skills: tuple[Skill, ...] = ()
     """The stats it trains, drawn as emblems."""
     category: Category = Category.OTHER
+    bonus_percent: int = 0
+    """Its streak's bonus to XP and coin today."""
 
     @property
     def coin(self) -> int:
-        """Return the coin it pays each time it's done (by its rarity, as on the desktop)."""
-        return coin_for(self.rarity)
+        """Return the coin it pays today: by its rarity and streak, as on the desktop."""
+        return with_streak(coin_for(self.rarity), self.bonus_percent)
 
     @property
     def hold_ms(self) -> int:
@@ -67,7 +69,7 @@ def item_of(state: TaskState, done: bool) -> TodayTask:
     task = state.task
     return TodayTask(
         task.id, task.title, task.rarity, state.reward, state.streak, done, task.skills,
-        task.category,
+        task.category, state.bonus_percent,
     )  # fmt: skip
 
 

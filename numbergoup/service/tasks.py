@@ -72,7 +72,7 @@ class TaskService:
                     streak=current_streak(logged, today),
                     best_streak=longest_streak(logged)[0],
                     times_logged=len(logged),
-                    bonus_percent=streak_bonus(run_ending(logged, today - timedelta(days=1))),
+                    bonus_percent=streak_bonus(run_ending(logged, today - timedelta(days=1)) + 1),
                     recent_count=sum(
                         1
                         for day in logged
@@ -269,10 +269,10 @@ class TaskService:
         logged = self._log_store.log_days().get(task_id, set())
         if today in logged:
             raise UserError("Already logged today. It can be logged again tomorrow.")
-        bonus = streak_bonus(run_ending(logged, today - timedelta(days=1)))
+        bonus = streak_bonus(run_ending(logged, today - timedelta(days=1)) + 1)
         first = not any(today in days for days in self._log_store.log_days().values())
         before = self._progress.snapshot()
-        xp = with_bonus(task.rarity.xp, bonus)
+        xp = 0 if self._paid_today(task) else with_bonus(task.rarity.xp, bonus)
         self._log_store.set_log(task_id, today, split_xp(xp, task.skills))
         outcome = replace(
             self._progress.outcome(before, xp, bonus, task.rarity, task),
@@ -282,6 +282,20 @@ class TaskService:
         )
         self._hub.notify(TOPIC_TASKS)
         return outcome
+
+    def _paid_today(self, task: Task) -> bool:
+        """Return whether another task of the same title (a copy, or one deleted) paid today.
+
+        A task pays once a day by its title, so making it again can't earn twice; it's
+        still logged, just for nothing (and its coin isn't paid twice either).
+        """
+        title, today = task.title.casefold(), self._hub.today()
+        tasks = self._task_store.all_tasks()
+        return any(
+            other != task.id and today in days and tasks[other].title.casefold() == title
+            for other, days in self._log_store.log_days().items()
+            if other in tasks
+        )
 
     def _board_cleared(self, task_id: int) -> bool:
         """Return whether ``task_id`` was on Daily tasks and every task there is now done."""

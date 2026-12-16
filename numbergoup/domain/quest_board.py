@@ -27,7 +27,8 @@ Ticking a step off earns :data:`STEP_XP`; reaching a milestone earns
 :data:`STAGE_BONUS`, and finishing the whole quest :data:`QUEST_XP_PER_STEP` for
 each of its steps (at least :data:`QUEST_BONUS`), so a long quest pays more at the
 end. The XP is worked out from the steps as they are, so un-ticking a step takes
-it back.
+it back. A step another quest has claimed (:mod:`numbergoup.domain.quest_claims`)
+pays nothing, and a milestone or quest none of whose steps paid pays no bonus.
 
 A milestone step is stored in the steps' ``gate`` column (once a checkpoint, which
 older devices still sync), a critical one in ``critical``.
@@ -122,6 +123,8 @@ class QuestState:
 
     quest: Quest
     stages: tuple[Stage, ...]
+    unpaid: frozenset[int] = frozenset()
+    """The done steps that pay nothing: another quest claimed them first."""
 
     @property
     def steps(self) -> tuple[Step, ...]:
@@ -172,7 +175,12 @@ class QuestState:
     @property
     def xp(self) -> int:
         """Return the XP it has earned so far."""
-        return quest_xp(self.stages)
+        return quest_xp(self.stages, self.unpaid)
+
+    @property
+    def pays_bonus(self) -> bool:
+        """Return whether finishing it pays its bonus (and prize box): a step in it paid."""
+        return _any_paid(self.steps, self.unpaid)
 
 
 def finishing(state: QuestState, step_id: int) -> str | None:
@@ -226,19 +234,26 @@ def quest_bonus(steps: int) -> int:
     return max(QUEST_BONUS, QUEST_XP_PER_STEP * steps)
 
 
-def quest_xp(stages: tuple[Stage, ...]) -> int:
-    """Return the XP earned by ``stages``' steps.
+def _any_paid(steps: Iterable[Step], unpaid: frozenset[int]) -> bool:
+    """Return whether any of ``steps`` is done and paid (not claimed by another quest)."""
+    return any(step.done is not None and step.id not in unpaid for step in steps)
 
-    That's each done step, each finished stage, and the whole quest.
+
+def quest_xp(stages: tuple[Stage, ...], unpaid: frozenset[int] = frozenset()) -> int:
+    """Return the XP earned by ``stages``' steps, leaving out the ``unpaid`` ones.
+
+    That's each done step, each finished stage, and the whole quest; a stage or quest
+    none of whose steps paid pays no bonus.
     """
     steps = [step for stage in stages for step in stage.steps]
-    done = [step for step in steps if step.done is not None]
+    done = [step for step in steps if step.done is not None and step.id not in unpaid]
     finished = [stage for stage in stages if stage.steps and stage.finished]
     whole = bool(finished) and len(finished) == len(stages)
+    bonuses = [stage for stage in finished if _any_paid(stage.steps, unpaid)]
     return (
         len(done) * STEP_XP
-        + len(finished) * STAGE_BONUS
-        + (quest_bonus(len(steps)) if whole else 0)
+        + len(bonuses) * STAGE_BONUS
+        + (quest_bonus(len(steps)) if whole and _any_paid(steps, unpaid) else 0)
     )
 
 

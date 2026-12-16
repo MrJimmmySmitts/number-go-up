@@ -67,6 +67,22 @@ def next_title(level: int) -> tuple[int, str] | None:
 
 
 @dataclass(frozen=True)
+class BrokenRecord:
+    """A record just broken: its name and the new best."""
+
+    name: str
+    value: int
+    unit: str = ""
+    streak: bool = False
+    """Whether it's a longest streak (which grows every day it goes on)."""
+
+    @property
+    def said(self) -> str:
+        """Return it as announced: "Longest streak: 12 days"."""
+        return f"{self.name}: {self.value:,}" + (f" {self.unit}" if self.unit else "")
+
+
+@dataclass(frozen=True)
 class Records:
     """Personal bests and running totals."""
 
@@ -100,21 +116,23 @@ class Records:
     prior_best_journal: int = 0
     """The most journal bullets on a day before today."""
 
-    def beaten_by(self, after: Records) -> list[str]:
+    def beaten_by(self, after: Records) -> list[BrokenRecord]:
         """Return the records ``after`` breaks that this snapshot hadn't yet.
 
         Each fires once: at the moment today first passes the best of earlier days.
         """
         beaten = []
         if self.longest_streak and after.longest_streak > self.longest_streak:
-            beaten.append(f"Longest streak: {after.longest_streak} days")
+            beaten.append(
+                BrokenRecord("Longest streak", after.longest_streak, "days", streak=True)
+            )
         if after.prior_best_xp and self.today_xp <= after.prior_best_xp < after.today_xp:
-            beaten.append(f"Most XP in a day: {after.today_xp:,}")
+            beaten.append(BrokenRecord("Most XP in a day", after.today_xp))
         if (
             after.prior_best_tasks
             and self.today_tasks <= after.prior_best_tasks < after.today_tasks
         ):
-            beaten.append(f"Most tasks in a day: {after.today_tasks}")
+            beaten.append(BrokenRecord("Most tasks in a day", after.today_tasks))
         return beaten
 
 

@@ -157,7 +157,7 @@ class BookFanfareTests(unittest.TestCase):
         self.book.journal.add(self.day, "eleven")
         _state, outcome = self.book.journal.last_outcome or (None, None)
         assert outcome is not None
-        self.assertEqual(outcome.new_records, ["Most journal bullets in a day: 3"])
+        self.assertIn("Most journal bullets in a day: 3", outcome.new_records)
         self.assertNotIn("10 words written", texts(outcome), "that mark was passed already")
 
     def test_ten_journal_bullets(self) -> None:

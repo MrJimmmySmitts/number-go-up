@@ -28,7 +28,7 @@ from numbergoup.design import (
 )
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.tasks import TaskState
-from numbergoup.games.coin import coin_for
+from numbergoup.games.coin import coin_for, with_streak
 from numbergoup.palette import rarity_colour, stat_colour, tint
 from numbergoup.ui_qt.widgets.emblem_view import EmblemView
 from numbergoup.ui_qt.widgets.glow import Glow
@@ -157,7 +157,8 @@ class TaskCard(QFrame):
         rarity.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         top.addWidget(rarity, 1)
         if self.state.streak >= 2:
-            streak = QLabel(f"▲{self.state.streak}")
+            bonus = f" +{self.state.bonus_percent}%" if self.state.bonus_percent else ""
+            streak = QLabel(f"▲{self.state.streak}{bonus}")
             streak.setStyleSheet(
                 f"color: {palette.amber}; font-size: {LABEL_SMALL.size}px; font-weight: 700;"
             )
@@ -184,7 +185,7 @@ class TaskCard(QFrame):
         """Return the bottom line: the XP and coin it earns, and its category's glyph."""
         bottom = QHBoxLayout()
         bottom.setSpacing(SPACE_XS)
-        coin = coin_for(self.task.rarity)
+        coin = with_streak(coin_for(self.task.rarity), self.state.bonus_percent)
         for words, tone in (
             (f"+{self.state.reward} XP", roles(palette).accent_text),
             (coin_text(coin), palette.amber),

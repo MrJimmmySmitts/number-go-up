@@ -9,12 +9,14 @@ is gone (deleted on another device before they arrived) are left out. A step's
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 from numbergoup.domain.quest_board import Quest, QuestState, Step, group_steps
+from numbergoup.domain.quest_claims import CLAIM, GAME, Claim, owners, step_key
 from numbergoup.domain.quest_stages import StageSetting, read_settings, write_settings
 from numbergoup.domain.text import now_text
+from numbergoup.storage.ledger import LedgerStore
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -53,8 +55,33 @@ class QuestStore:
     def __init__(self, database: Database) -> None:
         """Work with ``database``."""
         self._db = database
+        self._ledger = LedgerStore(database)
 
     # ----- reading -----
+
+    def owners(self) -> dict[str, str]:
+        """Return the quest (by uid) each claimed step belongs to, by the step's key."""
+        entries = sorted(
+            (entry for entry in self._ledger.entries(GAME) if entry.action == CLAIM),
+            key=lambda entry: entry.order,
+        )
+        claims = (Claim.from_data(entry.data) for entry in entries)
+        return owners(claim for claim in claims if claim is not None)
+
+    def claim(self, claim: Claim) -> None:
+        """Keep ``claim`` (the first one for its key is the one that counts)."""
+        self._ledger.add(GAME, CLAIM, datetime.now(UTC), claim.data())
+
+    @staticmethod
+    def _state(quest: Quest, steps: list[Step], owned: Mapping[str, str]) -> QuestState:
+        """Return ``quest`` with its ``steps``, the ones other quests ``owned`` unpaid."""
+        unpaid = frozenset(
+            step.id
+            for step in steps
+            if step.done is not None
+            and owned.get(step_key(quest.title, step.stage, step.title), quest.uid) != quest.uid
+        )
+        return QuestState(quest, group_steps(steps, quest.settings), unpaid)
 
     def states(self) -> list[QuestState]:
         """Return every quest with its steps, in the order they were made."""
@@ -62,8 +89,9 @@ class QuestStore:
         steps: dict[str, list[Step]] = {}
         for row in connection.execute("SELECT * FROM quest_steps ORDER BY position, id"):
             steps.setdefault(row["quest"], []).append(_step_from_row(row))
+        owned = self.owners()
         return [
-            QuestState(quest, group_steps(steps.get(quest.uid, []), quest.settings))
+            self._state(quest, steps.get(quest.uid, []), owned)
             for quest in map(
                 _quest_from_row, connection.execute("SELECT * FROM board_quests ORDER BY id")
             )
@@ -80,7 +108,7 @@ class QuestStore:
             "SELECT * FROM quest_steps WHERE quest = ? ORDER BY position, id", (quest.uid,)
         )
         steps = [_step_from_row(step) for step in rows]
-        return QuestState(quest, group_steps(steps, quest.settings))
+        return self._state(quest, steps, self.owners())
 
     def quest_of(self, step_id: int) -> int | None:
         """Return the id of the quest a step belongs to (``None`` if either is gone)."""

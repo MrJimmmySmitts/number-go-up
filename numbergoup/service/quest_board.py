@@ -4,6 +4,10 @@ Everything typed or read from a file is checked here (see
 :mod:`numbergoup.domain.quest_file`). Each change notifies
 :data:`~numbergoup.service.hub.TOPIC_QUESTS`; ticking a step off or back also
 notifies :data:`~numbergoup.service.hub.TOPIC_TASKS`, as the XP changed.
+
+A step ticked off (or imported done) is claimed for its quest first
+(:mod:`numbergoup.domain.quest_claims`), so another copy of the same quest pays
+nothing for it, its bonuses or its prize box.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from numbergoup.domain.quest_board import (
     lock,
     order_quests,
 )
+from numbergoup.domain.quest_claims import Claim, step_key
 from numbergoup.domain.quest_craft import Draft, checked, plan_of_draft, settings_of
 from numbergoup.domain.quest_file import (
     MAX_FILE_BYTES,
@@ -117,6 +122,8 @@ class QuestBoardService:
 
     def _add(self, plan: QuestPlan) -> QuestState:
         quest_id = self._store.insert_quest(plan, self._hub.today())
+        state = self.quest(quest_id)
+        self._claim(state, [step.id for step in state.steps if step.done is not None])
         self._hub.notify(TOPIC_QUESTS)
         if any(step.done for stage in plan.stages for step in stage.steps):
             self._hub.notify(TOPIC_TASKS)
@@ -251,12 +258,14 @@ class QuestBoardService:
             raise UserError(found.text)
         finishes = finishing(state, step_id)
         snapshot = self._progress.snapshot()
+        self._claim(state, [step_id])
         self._store.set_done(step_id, self._hub.today())
-        earned = self.quest(state.quest.id).xp - state.xp
+        after = self.quest(state.quest.id)
+        earned = after.xp - state.xp
         outcome = self._progress.outcome(snapshot, earned, 0, None, None)
         name = state.quest.title if finishes == "quest" else step.stage
         box = None
-        if finishes == "quest" and self._prizes is not None:
+        if finishes == "quest" and self._prizes is not None and after.pays_bonus:
             box = self._prizes.earn_quest_box(state.quest.uid)
         self._notify_xp(0, earned)
         return replace(
@@ -265,6 +274,28 @@ class QuestBoardService:
             milestone_name=name if finishes else "",
             prize_box=box.label if box is not None else "",
         )
+
+    def _claim(self, state: QuestState, step_ids: list[int]) -> None:
+        """Claim the steps ``step_ids`` of ``state`` that no quest has claimed yet.
+
+        Each goes to the quest that ticked the same step off first, if another (from
+        before claims were kept) has it done; else to ``state``'s quest.
+        """
+        owned = self._store.owners()
+        others = [other for other in self._store.states() if other.quest.uid != state.quest.uid]
+        for step in state.steps:
+            key = step_key(state.quest.title, step.stage, step.title)
+            if step.id not in step_ids or key in owned:
+                continue
+            earlier = [
+                (found.done, other.quest.id, other.quest.uid)
+                for other in others
+                for found in other.steps
+                if found.done is not None
+                and step_key(other.quest.title, found.stage, found.title) == key
+            ]
+            owned[key] = min(earlier)[2] if earlier else state.quest.uid
+            self._store.claim(Claim(key, owned[key]))
 
     def untick(self, step_id: int) -> None:
         """Put a done step back to do, taking back what it earned."""

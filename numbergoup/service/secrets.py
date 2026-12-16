@@ -4,7 +4,8 @@
 secrets not found yet against the :class:`~numbergoup.domain.secrets.Facts` (the writing's
 only once the writing has changed: they're the slow part), keeps any newly met as found,
 and returns them to announce.
-A secret found on another device comes in by syncing, already found, and isn't announced.
+Each one found pays its one-off reward (:mod:`numbergoup.domain.rewards`). A secret found
+on another device comes in by syncing, already found and paid for, and isn't announced.
 """
 
 from __future__ import annotations
@@ -12,9 +13,11 @@ from __future__ import annotations
 from datetime import date
 
 from numbergoup.domain.progress import Outcome
+from numbergoup.domain.rewards import secret_reward
 from numbergoup.domain.secrets import BY_KEY, SECRETS, Facts, Piece, Secret, met
 from numbergoup.domain.words import words_in
-from numbergoup.service.hub import TOPIC_SECRETS, Hub
+from numbergoup.service.hub import TOPIC_SECRETS, TOPIC_TASKS, Hub
+from numbergoup.service.rewards import RewardService
 from numbergoup.service.usage import UsageService
 from numbergoup.storage.logs import LogStore
 from numbergoup.storage.secrets import SecretStore
@@ -33,6 +36,7 @@ class SecretsService:
         self._tallies = TallyStore(hub.database)
         self._usage_rows = UsageStore(hub.database)
         self._logs = LogStore(hub.database)
+        self._rewards = RewardService(hub)
         self._writing: tuple[tuple[object, ...], frozenset[str]] | None = None
         self._checked: object = None  # the marks last checked at
 
@@ -55,9 +59,13 @@ class SecretsService:
         if not new:
             return None
         self._store.add(sorted(new), self._hub.today())
-        self._hub.notify(TOPIC_SECRETS)  # Records shows it at once, behind its pop-up
         found = [secret for secret in SECRETS if secret.key in new]
-        return Outcome(0, 0, 0, None, [], secrets=tuple(f"{s.name}: {s.told}" for s in found))
+        xp, coin = self._rewards.pay(secret_reward(secret.key) for secret in found)
+        self._hub.notify(TOPIC_SECRETS)  # Records shows it at once, behind its pop-up
+        if xp or coin:
+            self._hub.notify(TOPIC_TASKS)  # the XP and coin they paid
+        said = tuple(f"{s.name}: {s.told}" for s in found)
+        return Outcome(xp, coin, 0, None, [], secrets=said)
 
     def _writing_met(self, writing: tuple[object, ...], secrets: list[Secret]) -> frozenset[str]:
         """Return which of ``secrets`` (the writing's) are met: worked out once per writing."""

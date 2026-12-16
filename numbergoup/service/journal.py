@@ -51,7 +51,7 @@ class JournalService:
         streak = earlier + 1 if bullets else current_streak(written, day)
         return JournalState(
             day, bullets, journal_tier(bullets), next_journal_tier(bullets), streak,
-            streak_bonus(earlier),
+            streak_bonus(earlier + 1),
         )  # fmt: skip
 
     def entry(self, entry_id: int) -> JournalEntry:
@@ -94,6 +94,8 @@ class JournalService:
             state,
             replace(
                 outcome,
+                xp=outcome.xp + whole.xp,  # the rewards for records only the bullet broke
+                coin=whole.coin,  # everything since ``before``: the log's and the rewards'
                 character_level_up=outcome.character_level_up or whole.character_level_up,
                 new_records=whole.new_records,
                 milestones=whole.milestones,

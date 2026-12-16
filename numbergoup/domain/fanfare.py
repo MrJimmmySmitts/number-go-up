@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from numbergoup.domain.milestones import Milestone, count_milestone, streak_milestone
-from numbergoup.domain.progress import Records
+from numbergoup.domain.progress import BrokenRecord, Records
 from numbergoup.domain.quest_records import QuestRecords
 from numbergoup.domain.tasks import Task, TaskKind
 
@@ -63,17 +63,21 @@ def milestones(before: Standing, after: Standing, task: Task | None = None) -> l
     return [milestone for milestone in found if milestone is not None]
 
 
-def broken(before: Standing, after: Standing) -> list[str]:
+def broken(before: Standing, after: Standing) -> list[BrokenRecord]:
     """Return the records broken from ``before`` to ``after``, each said once."""
     old, new = before.records, after.records
     beaten = old.beaten_by(new)
     if old.journal_longest and new.journal_longest > old.journal_longest:
-        beaten.append(f"Longest journal streak: {new.journal_longest} days")
+        beaten.append(
+            BrokenRecord("Longest journal streak", new.journal_longest, "days", streak=True)
+        )
     if new.prior_best_journal and old.today_journal <= new.prior_best_journal < new.today_journal:
-        beaten.append(f"Most journal bullets in a day: {new.today_journal}")
+        beaten.append(BrokenRecord("Most journal bullets in a day", new.today_journal))
     quests, now = before.quests, after.quests
     if quests.longest_streak and now.longest_streak > quests.longest_streak:
-        beaten.append(f"Longest quest streak: {now.longest_streak} days")
+        beaten.append(
+            BrokenRecord("Longest quest streak", now.longest_streak, "days", streak=True)
+        )
     if now.prior_best_day and quests.today_steps <= now.prior_best_day < now.today_steps:
-        beaten.append(f"Most quest steps in a day: {now.today_steps}")
+        beaten.append(BrokenRecord("Most quest steps in a day", now.today_steps))
     return beaten

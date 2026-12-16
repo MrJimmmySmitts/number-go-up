@@ -15,7 +15,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.coin import CRITICAL_ODDS, coin_for, is_critical, paid, task_coin
+from numbergoup.games.coin import (
+    CRITICAL_ODDS,
+    STREAK_COIN_FROM,
+    Done,
+    coin_for,
+    is_critical,
+    paid,
+    task_coin,
+    with_streak,
+)
 from numbergoup.games.ledger import Entry
 from numbergoup.games.taproom import CAP_HOURS, COLLECT, FOUND, GAME, UPGRADE, taproom_coin
 from numbergoup.games.taproom import takings as takings_between
@@ -38,8 +47,8 @@ class CoinTests(unittest.TestCase):
         self.assertEqual([coin_for(r) for r in Rarity], [1, 3, 6, 15, 40])
         day = START.date()
         plain = [title for title in TITLES if not is_critical(title, day)]
-        done = [(Rarity.COMMON, title, day) for title in plain[:5]]
-        done.append((Rarity.EPIC, plain[5], day))
+        done = [Done(Rarity.COMMON, title, day, n) for n, title in enumerate(plain[:5])]
+        done.append(Done(Rarity.EPIC, plain[5], day, 5))
         self.assertEqual(task_coin(done), 20)
 
     def test_a_critical_pays_double_and_is_the_same_everywhere(self) -> None:
@@ -47,7 +56,22 @@ class CoinTests(unittest.TestCase):
         lucky = next(title for title in TITLES if is_critical(title, day))
         self.assertTrue(is_critical(f"  {lucky.upper()} ", day), "the same task, however typed")
         self.assertEqual(paid(Rarity.RARE, True), 2 * coin_for(Rarity.RARE))
-        self.assertEqual(task_coin([(Rarity.RARE, lucky, day)]), 12)
+        self.assertEqual(task_coin([Done(Rarity.RARE, lucky, day, 1)]), 12)
+
+    def test_a_streak_raises_coin_from_its_first_day_on(self) -> None:
+        self.assertEqual([with_streak(1, 0), with_streak(1, 10), with_streak(15, 50)], [1, 2, 23])
+        plain = "Walk the dogs"
+        for start, bonus in ((STREAK_COIN_FROM - timedelta(days=10), 0), (STREAK_COIN_FROM, 1)):
+            days = [start + timedelta(days=n) for n in range(3)]
+            done = [Done(Rarity.COMMON, plain, day, 1) for day in days]
+            base = sum(paid(Rarity.COMMON, is_critical(plain, day)) for day in days)
+            self.assertEqual(task_coin(done), base + bonus, "the third day pays +10%")
+
+    def test_the_same_title_pays_once_a_day(self) -> None:
+        day = STREAK_COIN_FROM - timedelta(days=1)
+        title = next(title for title in TITLES if not is_critical(title, day))
+        copies = [Done(Rarity.EPIC, title, day, 1), Done(Rarity.EPIC, f" {title.upper()}", day, 2)]
+        self.assertEqual(task_coin(copies), coin_for(Rarity.EPIC), "a copy of a task pays nothing")
 
     def test_about_one_in_twenty_is_a_critical(self) -> None:
         days = [START.date() + timedelta(days=n) for n in range(4000)]

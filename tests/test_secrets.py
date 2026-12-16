@@ -141,9 +141,9 @@ class DiscoveryTests(unittest.TestCase):
             self.book.journal.add(THURSDAY, "banana")
         topics.clear()
         self.book.secrets.discover()
-        self.assertEqual(topics, ["secrets"])
+        self.assertEqual(topics, ["secrets", "tasks"], "and the XP and coin it paid")
         self.book.secrets.discover()
-        self.assertEqual(topics, ["secrets"], "nothing new, nothing said")
+        self.assertEqual(topics, ["secrets", "tasks"], "nothing new, nothing said")
 
     def test_found_stays_found(self) -> None:
         bullets = [self.book.journal.add(THURSDAY, "banana") for _ in range(10)]

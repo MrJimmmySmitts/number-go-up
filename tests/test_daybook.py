@@ -27,6 +27,7 @@ from numbergoup.domain.constants import BACKUPS_KEPT, DATABASE_NAME, LEGACY_JSON
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import NoteColour
 from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.rewards import RECORD_COIN, RECORD_XP
 from numbergoup.domain.routine import QUESTIONS
 from numbergoup.domain.schedule import EVERY_DAY, describe_schedule, weekday_bit
 from numbergoup.domain.skills import Skill
@@ -201,15 +202,20 @@ class JournalAsTaskTests(ServiceTestCase):
             self.book.journal.add(TODAY - timedelta(days=back), "earlier")
         self.book.journal.add(TODAY, "today")
         state = self.book.journal.state()
-        self.assertEqual((state.streak, state.bonus_percent, state.reward), (3, 20, 12))
+        self.assertEqual((state.streak, state.bonus_percent, state.reward), (3, 10, 11))
         self.assertIn(TOPIC_JOURNAL_XP, topics)
         assert self.book.journal.last_outcome is not None
         _journal_state, outcome = self.book.journal.last_outcome
         journal = TaskStore(self.database).journal_task()
-        self.assertEqual((outcome.xp, outcome.coin), (12, coin_for(journal.rarity)))
+        records = len(outcome.new_records)  # each paying its one-off reward
+        self.assertEqual(
+            (outcome.xp, outcome.coin),
+            (11 + RECORD_XP * records, coin_for(journal.rarity) + RECORD_COIN * records),
+        )
         self.book.journal.add(TODAY, "and more")
         _journal_state, outcome = present(self.book.journal.last_outcome)
-        self.assertEqual(outcome.coin, 0, "the day's journal was paid for already")
+        self.assertEqual(outcome.new_records, ["Most journal bullets in a day: 2"])
+        self.assertEqual(outcome.coin, RECORD_COIN, "the day's journal was paid for already")
 
     def test_journal_task_cannot_be_logged_or_deleted_by_hand(self) -> None:
         task = TaskStore(self.database).journal_task()
@@ -265,11 +271,14 @@ class CatalogueTests(ServiceTestCase):
         for offset in range(7):
             self.clock.day = TODAY + timedelta(days=offset)
             rewards.append(self.book.tasks.log(task.id).xp)
-        self.assertEqual(rewards, [10, 11, 12, 13, 14, 15, 15])
+        # +10% at 3 days and +20% at 7; those days also break two records (the longest
+        # streak, at a tier's days, and the most XP in a day), each paying RECORD_XP.
+        record = 2 * RECORD_XP
+        self.assertEqual(rewards, [10, 10, 11 + record, 11, 11, 11, 12 + record])
         self.assertEqual(self.state("Walk the dogs").streak, 7)
         self.clock.day += timedelta(days=1)
         state = self.state("Walk the dogs")
-        self.assertEqual((state.streak, state.done_today, state.bonus_percent), (7, False, 50))
+        self.assertEqual((state.streak, state.done_today, state.bonus_percent), (7, False, 20))
         self.clock.day += timedelta(days=1)
         state = self.state("Walk the dogs")
         self.assertEqual((state.streak, state.best_streak, state.times_logged), (0, 7, 7))

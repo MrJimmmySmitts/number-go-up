@@ -2,7 +2,10 @@
 
 Every completion's XP is shared between its task's stats (see
 :mod:`numbergoup.domain.skills`): each stat has its own level, and all of it together
-with the Quest Board's steps makes the character level.
+with the Quest Board's steps and the one-off rewards makes the character level.
+
+A record broken pays its one-off reward (:mod:`numbergoup.domain.rewards`) as the
+change that broke it is described.
 """
 
 from __future__ import annotations
@@ -26,12 +29,14 @@ from numbergoup.domain.fanfare import (
 from numbergoup.domain.progress import CHARACTER_XP_SCALE, Outcome, Progress, Records, progress_for
 from numbergoup.domain.quest_records import QuestRecords, quest_records
 from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.rewards import record_reward
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.streaks import current_streak, longest_streak, week_streaks
 from numbergoup.domain.tasks import Task, TaskKind
 from numbergoup.domain.words import count_words
 from numbergoup.games.coin import task_coin
 from numbergoup.service.hub import Hub
+from numbergoup.service.rewards import RewardService
 from numbergoup.storage.journal import JournalStore
 from numbergoup.storage.ledger import LedgerStore
 from numbergoup.storage.logs import LogStore
@@ -94,11 +99,15 @@ class ProgressService:
         self._ledger = LedgerStore(hub.database)
         self._quests = QuestStore(hub.database)
         self._tallies = TallyStore(hub.database)
+        self.rewards = RewardService(hub)
+        """The one-off rewards for records and secrets."""
 
     def character(self) -> Progress:
-        """Return the overall character level, from all XP earned (tasks and quests)."""
+        """Return the overall character level, from all XP earned (tasks, quests, rewards)."""
         quests = sum(state.xp for state in self._quests.states())
-        return progress_for(sum(self._log_store.skill_xp().values()) + quests, CHARACTER_XP_SCALE)
+        rewards = self.rewards.totals()[0]
+        tasks = sum(self._log_store.skill_xp().values())
+        return progress_for(tasks + quests + rewards, CHARACTER_XP_SCALE)
 
     def stats(self) -> dict[Skill, Progress]:
         """Return each stat's level, from the XP tasks have earned in it."""
@@ -172,9 +181,8 @@ class ProgressService:
         With ``words``, the words written are counted too (they take longer: only a change
         to the writing asks for them).
         """
-        return Snapshot(
-            task_coin(self._ledger.tasks_done()), self.character(), self.standing(words=words)
-        )
+        coin = task_coin(self._ledger.tasks_done()) + self.rewards.totals()[1]
+        return Snapshot(coin, self.character(), self.standing(words=words))
 
     def standing(self, *, words: bool = False) -> Standing:
         """Return everything a change is celebrated for: records, the Quest Board's, totals."""
@@ -202,18 +210,24 @@ class ProgressService:
         """Describe what a change earned, compared with ``before``.
 
         Its milestones are the streaks and totals that reached a mark (the task's own
-        streak too, if it's given), and its records those broken.
+        streak too, if it's given), and its records those broken: each pays its one-off
+        reward, counted in the XP and coin.
         """
         words = WORDS in before.standing.totals
+        standing = self.standing(words=words)
+        records = broken(before.standing, standing)
+        today = self._hub.today()
+        found = (record_reward(r.name, r.value, today, streak=r.streak) for r in records)
+        bonus_xp, _coin = self.rewards.pay(reward for reward in found if reward is not None)
         after = self.snapshot(words=words)
         level = after.character.level
         return Outcome(
-            xp=xp,
+            xp=xp + bonus_xp,
             coin=after.coin - before.coin,
             bonus_percent=bonus,
             character_level_up=level if level > before.character.level else None,
-            new_records=broken(before.standing, after.standing),
+            new_records=[record.said for record in records],
             rarity=rarity,
             task=task,
-            milestones=tuple(milestones(before.standing, after.standing, task)),
+            milestones=tuple(milestones(before.standing, standing, task)),
         )
