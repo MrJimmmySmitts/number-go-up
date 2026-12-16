@@ -57,7 +57,7 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
 | Once, and after the requirements change | `task setup` |
 | While working | `task fix`, `task test:unit`, `task test -- -k name` (tests run in parallel; `-n 0` runs them one at a time) |
 | Before every commit | `task check` |
-| Changing a library | In alloworld-kits beside this repository: `task setup:kits` here, change and `task check` there, then release a tag there and move the pins here |
+| Changing a library | In alloworld-kits beside this repository: `task setup:kits` here, change and `task check` there; `task phone KITS=../../AlloWorldKits/alloworld-kits` tries it on the phone before it's released; then release a tag there and move the kits pins here (the games ask for a version range, so they needn't be released too, unless a library's minor version moved) |
 | Touching the phone's drawing or a game | `task audit:perf` (and `task profile -- <case>`) |
 | Adding or upgrading a package | `task audit:cves` |
 | Touching sync, encryption, files or anything run as a command | `task audit:bandit`, `task audit:bandit:notes` |

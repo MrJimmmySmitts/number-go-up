@@ -19,6 +19,11 @@ hours, as both otherwise do.
 key once and set where it is in environment variables (see
 docs/install-android.md); this script never sees the passwords, Flet reads them
 from the environment itself.
+
+``--kits=FOLDER`` copies the libraries of alloworld-kits from that copy of it
+(``FOLDER/arcadeshell/src/arcadeshell``, ...) instead of the installed ones, to try
+a change to them on the phone before it's released: ``task phone KITS=FOLDER``.
+Nothing is installed; the next build without it uses the released ones again.
 """
 
 import importlib.util
@@ -44,6 +49,9 @@ LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt", "desktop
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
 RELEASE = "--release"
 AAB = "--aab"
+KITS_FLAG = "--kits="
+# The libraries above that come from alloworld-kits (the rest are the games of their own).
+KITS = ("arcadekit", "sketchkit", "sealbox", "savekit", "recordkit", "arcadeshell")
 OWN_FLAGS = {RELEASE, AAB}
 SIGNING_SETTINGS = (
     "FLET_ANDROID_SIGNING_KEY_STORE",
@@ -87,13 +95,31 @@ def signing_problem(environ: dict[str, str]) -> str:
     return ""
 
 
-def copy_core() -> None:
-    copies = [(ROOT / "numbergoup", BUNDLED, LEFT_OUT)]
+def library_sources(kits: Path | None = None) -> dict[str, Path]:
+    """Return where each of :data:`LIBRARIES` is copied from.
+
+    The installed packages, or for those of :data:`KITS`, ``kits`` (a copy of
+    alloworld-kits) if given.
+    """
+    sources = {}
     for name in LIBRARIES:
-        spec = importlib.util.find_spec(name)
-        if spec is None or not spec.submodule_search_locations:
-            raise SystemExit(f"{name} isn't installed: run task setup first.")
-        source = Path(next(iter(spec.submodule_search_locations)))
+        if kits is not None and name in KITS:
+            source = kits / name / "src" / name
+            if not source.is_dir():
+                raise SystemExit(f"{source} isn't there: is {kits} a copy of alloworld-kits?")
+        else:
+            spec = importlib.util.find_spec(name)
+            if spec is None or not spec.submodule_search_locations:
+                raise SystemExit(f"{name} isn't installed: run task setup first.")
+            source = Path(next(iter(spec.submodule_search_locations)))
+        sources[name] = source
+    return sources
+
+
+def copy_core(kits: Path | None = None) -> None:
+    """Copy the core, and the libraries (:func:`library_sources`), into mobile/src."""
+    copies = [(ROOT / "numbergoup", BUNDLED, LEFT_OUT)]
+    for name, source in library_sources(kits).items():
         copies.append((source, MOBILE / "src" / name, LIBRARY_LEFT_OUT))
     for source, target, left_out in copies:
         if target.exists():
@@ -105,14 +131,22 @@ def main(arguments: list[str]) -> int:
     release = RELEASE in arguments
     target = "aab" if AAB in arguments else "apk"
     arches = [a for a in arguments if a in ARCHES]
-    extra = [a for a in arguments if a not in ARCHES and a not in OWN_FLAGS]
+    given = [a.removeprefix(KITS_FLAG) for a in arguments if a.startswith(KITS_FLAG)]
+    kits = Path(given[-1]).resolve() if given else None
+    extra = [
+        a
+        for a in arguments
+        if a not in ARCHES and a not in OWN_FLAGS and not a.startswith(KITS_FLAG)
+    ]
     if release:
         problem = signing_problem(dict(os.environ))
         if problem:
             print(problem, file=sys.stderr)
             return 2
     version = project_version()
-    copy_core()
+    copy_core(kits)
+    if kits is not None:
+        print(f"With the libraries of alloworld-kits from {kits}, not a release.", flush=True)
     command = [
         "flet", "build", target, str(MOBILE), "--yes",
         "--build-version", version, "--build-number", str(build_number(version)),

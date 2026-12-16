@@ -135,6 +135,12 @@ encrypted with Windows' DPAPI: only your Windows account on this computer can re
 the plugged-in phone (`adb install -r`, so the phone's profiles stay). Add `-- -NoInstall`
 to build only. Run `task phone:password` again if the password changes.
 
+To try a change to the libraries on the phone before it's released, point the build at a
+copy of alloworld-kits: `task phone KITS=../../AlloWorldKits/alloworld-kits` (or any
+other copy, such as a worktree). The build copies the libraries from there instead of
+the installed ones, and says so; nothing is installed, so the next `task phone` uses the
+released ones again. The app's own code is the folder's you run it from.
+
 Neither leaves anything running. `task build:android` and `task phone` build without
 Gradle's and Kotlin's daemons, which would otherwise sit in the background for hours, and
 `task phone` stops the adb server again if it started it. It also stops any of those

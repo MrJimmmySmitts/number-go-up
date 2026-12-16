@@ -285,9 +285,9 @@ tasks:
     cmds: ["powershell -NoProfile -ExecutionPolicy Bypass -File tools/phone_build.ps1 -SavePassword"]
 
   phone:
-    desc: Build the signed phone app and install it over the app on the plugged-in phone
+    desc: Build the signed phone app and install it over the app on the plugged-in phone (KITS=folder to try unreleased kits)
     interactive: true
-    cmds: ['powershell -NoProfile -ExecutionPolicy Bypass -File tools/phone_build.ps1 -Python "{{.PYTHON}}" {{.CLI_ARGS}}']
+    cmds: ['powershell -NoProfile -ExecutionPolicy Bypass -File tools/phone_build.ps1 -Python "{{.PYTHON}}"{{if .KITS}} -Kits "{{.KITS}}"{{end}} {{.CLI_ARGS}}']
 
   check:android:
     desc: Check the newest Android build against the Play Store's 16 KB page rule

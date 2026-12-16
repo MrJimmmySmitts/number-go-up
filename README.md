@@ -616,8 +616,12 @@ feature of the app is meant to become a product of its own in the same way (the 
 | Arcane Supplies (`arcanesupplies`) | [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies): the Storefront as a magic shop kept for a week (three factions' standings, evenings to restock, a smuggler and the guard's heat), and the classic single day, with shopkeeper levels that open shelves and wares, its own save and builds for Windows, Linux and Android | `shelf/store`: in the Storefront's cabinet (its key and records; its old games are Classic's), wide on the desktop and upright on the phone, with the character's level as the shopkeeper's |
 
 Each is pinned like the libraries (`requirements/libs.txt` and `pyproject.toml`), by
-release tag, and the Android build copies it too, less its desktop windows. `task setup:forge`, `task setup:greenhouse`,
-`task setup:locks`, `task setup:expeditions`, `task setup:delve` and `task setup:supplies` install them editable from beside this repository, to change both.
+release tag, and the Android build copies it too, less its desktop windows. A game asks
+for the libraries by version range, not by tag, so a fix to a library needs only a new
+kits tag pinned here, not a release of every game (the app pins `savekit` itself, for
+them). `task setup:forge`, `task setup:greenhouse`, `task setup:locks`,
+`task setup:expeditions`, `task setup:delve` and `task setup:supplies` install them
+editable from beside this repository, to change both.
 
 ## Adding a feature
 - Put it in its own module (or package) in the right layer, and connect it at one place.

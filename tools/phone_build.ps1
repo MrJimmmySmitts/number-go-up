@@ -10,6 +10,10 @@
     task phone           builds the release APK for arm64-v8a, signed with
                          numbergoup-upload.jks, and installs it over the app on the phone
                          (adb install -r: the phone's profiles stay).
+    task phone KITS=..\..\AlloWorldKits\alloworld-kits
+                         the same, with the libraries of alloworld-kits copied from that
+                         copy of it instead of the released ones, to try a change to them
+                         before it's released (nothing is installed).
 
     The password goes into this process's environment only, for the build, and is
     cleared afterwards.
@@ -22,7 +26,8 @@
 param(
     [switch]$SavePassword,
     [switch]$NoInstall,
-    [string]$Python = "python"
+    [string]$Python = "python",
+    [string]$Kits = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -102,7 +107,9 @@ $env:FLET_ANDROID_SIGNING_KEY_PASSWORD = $password
 $code = 0
 try {
     try {
-        & $Python (Join-Path $PSScriptRoot "build_android.py") --release arm64-v8a
+        $build = @((Join-Path $PSScriptRoot "build_android.py"), "--release", "arm64-v8a")
+        if ($Kits) { $build += "--kits=$((Resolve-Path $Kits).Path)" }
+        & $Python @build
         $code = $LASTEXITCODE
     } finally {
         foreach ($name in $Names) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }

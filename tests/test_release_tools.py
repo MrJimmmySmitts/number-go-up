@@ -6,6 +6,8 @@ import importlib.util
 import io
 import os
 import re
+import shutil
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -89,6 +91,31 @@ class AndroidBundleTests(unittest.TestCase):
         self.assertNotIn("--aab", command, "it isn't passed on to flet")
         self.assertEqual(command[-2:], ["--arch", "arm64-v8a"])
 
+    def test_kits_copies_the_libraries_of_alloworld_kits_from_a_copy_of_it(self) -> None:
+        with (
+            mock.patch.object(build_android, "copy_core") as copy,
+            mock.patch.object(build_android.subprocess, "call", return_value=0) as call,
+            mock.patch("sys.stdout", io.StringIO()) as shown,
+        ):
+            self.assertEqual(build_android.main(["--kits=some/kits", "arm64-v8a"]), 0)
+        self.assertEqual(copy.call_args.args[0], Path("some/kits").resolve())
+        self.assertFalse(any("kits" in part for part in call.call_args.args[0]), "not flet's")
+        self.assertIn("not a release", shown.getvalue())
+
+    def test_the_kits_are_taken_from_the_copy_and_the_games_as_installed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            kits = Path(folder)
+            for name in build_android.KITS:
+                (kits / name / "src" / name).mkdir(parents=True)
+            sources = build_android.library_sources(kits)
+            for name in build_android.LIBRARIES:
+                with self.subTest(name):
+                    copied = sources[name].is_relative_to(kits)
+                    self.assertEqual(copied, name in build_android.KITS)
+            shutil.rmtree(kits / "arcadeshell")
+            with self.assertRaises(SystemExit):
+                build_android.library_sources(kits)
+
 
 class RequirementsTests(unittest.TestCase):
     def test_the_app_requirements_match_pyproject(self) -> None:
@@ -98,17 +125,17 @@ class RequirementsTests(unittest.TestCase):
         self.assertEqual(sorted(listed.values()), sorted(declared))
 
     def test_every_library_is_pinned_to_a_release_of_the_kits(self) -> None:
-        # The libraries the games use too come from one tag, the games' own (pip refuses
-        # two pins of one library); sealbox, the app's alone, may come from a later one.
+        # The games ask for the kits by version range, so the app pins each library itself,
+        # those the games use from one tag; sealbox, the app's alone, may come from another.
         listed = requirement_names(ROOT / "requirements" / "app.txt")
         kits = "git+https://github.com/MrJimmmySmitts/alloworld-kits@"
         tags = {}
-        for name in ("arcadekit", "sketchkit", "arcadeshell", "sealbox"):
+        for name in ("arcadekit", "sketchkit", "arcadeshell", "savekit", "recordkit", "sealbox"):
             line = listed[name]
             self.assertTrue(line.startswith(f"{name}") and f"@ {kits}v" in line, line)
             self.assertTrue(line.endswith(f"#subdirectory={name}"), line)
             tags[name] = line.split("@")[2].split("#")[0]
-        shared = {tags["arcadekit"], tags["sketchkit"], tags["arcadeshell"]}
+        shared = {tags[name] for name in ("arcadekit", "sketchkit", "arcadeshell", "savekit")}
         self.assertEqual(len(shared), 1, "the libraries the games share, from the same tag")
 
     def test_the_phone_versions_match_mobile_pyproject(self) -> None:
@@ -124,8 +151,7 @@ class RequirementsTests(unittest.TestCase):
 
     def test_the_android_build_installs_every_library_it_copies(self) -> None:
         listed = requirement_names(ROOT / "requirements" / "build-android.txt")
-        # savekit isn't pinned itself: the games bring it, from their kits tag.
-        for name in set(build_android.LIBRARIES) - {"savekit"}:
+        for name in build_android.LIBRARIES:
             with self.subTest(name):
                 self.assertIn(name, listed, "the release's Android job installs only this file")
 

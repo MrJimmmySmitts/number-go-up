@@ -1,19 +1,20 @@
 # The libraries from alloworld-kits (github.com/MrJimmmySmitts/alloworld-kits), pinned by
-# tag (the same as pyproject.toml's dependencies). To change a library and the app together,
-# `task setup:kits` installs them editable from a copy beside this repository instead.
-# arcadekit, sketchkit, arcadeshell and recordkit stay on the games' tag (pip refuses two pins of one
-# library); sealbox, which only the app uses, is from the release that added Remember me's
-# key store (sealbox.device).
+# tag (the same as pyproject.toml's dependencies). The games ask for them by version range,
+# so a kits fix needs only a new tag here, not a release of every game. To try one on the
+# phone before it's released: task phone KITS=<a copy of alloworld-kits>. To change a
+# library and the app together, `task setup:kits` installs them editable instead.
+# sealbox, which only the app uses, is from the release that added Remember me's key store
+# (sealbox.device).
 arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=arcadekit
 sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=sketchkit
 sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.8.0#subdirectory=sealbox
 arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=arcadeshell
 recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=recordkit
+savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=savekit
 # The games of their own, pinned by release tag:
 # The Forge (github.com/MrJimmmySmitts/the-forge), Brick Breaker; the Greenhouse
 # (github.com/MrJimmmySmitts/greenhouse); and Magical Locks
-# (github.com/MrJimmmySmitts/magical-locks), Minesweeper. Each brings savekit (and the
-# winnable or scored games recordkit), from the same kits tag.
+# (github.com/MrJimmmySmitts/magical-locks), Minesweeper.
 theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.2
 greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.8
 magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.5.2

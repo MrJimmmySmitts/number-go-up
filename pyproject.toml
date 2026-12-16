@@ -14,6 +14,7 @@ dependencies = [
     "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.8.0#subdirectory=sealbox",
     "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=arcadeshell",
     "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=recordkit",
+    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=savekit",
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.2",
@@ -94,9 +95,10 @@ flet-secure-storage = "flet_secure_storage"
 
 [tool.deptry.per_rule_ignores]
 DEP003 = ["shiboken6"]  # PySide6's own binding layer, installed and versioned with it
-# The games and arcadeshell use arcadekit, and the tests do; the app pins it with the other
-# kits, at one tag, but no longer imports it itself.
-DEP002 = ["arcadekit", "keyring"]  # keyring: sealbox.device imports it on Linux
+# The games and arcadeshell use arcadekit and savekit (and the tests arcadekit); the app pins
+# them with the other kits, at one tag (the games ask for a version range), but doesn't import
+# them itself.
+DEP002 = ["arcadekit", "savekit", "keyring"]  # keyring: sealbox.device imports it on Linux
 
 [tool.coverage.run]
 branch = true
