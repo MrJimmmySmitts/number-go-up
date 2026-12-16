@@ -40,6 +40,7 @@ from numbergoup.service.shed import ShedService
 from numbergoup.service.suggestions import SuggestionService
 from numbergoup.service.tasks import TaskService
 from numbergoup.service.turned_away import TurnedAway, UnlinkedPhone
+from numbergoup.service.usage import UsageService
 from numbergoup.storage.database import Database
 from numbergoup.sync import peers
 from numbergoup.sync.changes import Change, changes_for, changes_since
@@ -52,8 +53,8 @@ class Book:
     Each area has its own service: :attr:`journal`, :attr:`tasks`, :attr:`routine` (the
     routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`coin`,
     :attr:`arcade` (the games' scores), :attr:`prizes` (the games' cosmetic boxes),
-    :attr:`shed` (the Greenhouse), :attr:`quest_board` and :attr:`licence` (what the
-    full version unlocks). What they share
+    :attr:`shed` (the Greenhouse), :attr:`quest_board`, :attr:`usage` (what's done in the
+    app) and :attr:`licence` (what the full version unlocks). What they share
     (today's date, change notifications and preferences) is here too.
     """
 
@@ -68,7 +69,8 @@ class Book:
         self._hub = Hub(database, clock)
         self._turned_away = TurnedAway(self._hub)
         self.progress = ProgressService(self._hub)
-        self.numbers = NumbersService(self._hub)
+        self.usage = UsageService(self._hub)
+        self.numbers = NumbersService(self._hub, self.usage)
         self.journal = JournalService(self._hub, self.progress)
         self.tasks = TaskService(self._hub, self.progress)
         self.routine = RoutineService(self._hub)
@@ -113,6 +115,7 @@ class Book:
 
     def changes_since(self, since: str = "") -> list[Change]:
         """Return this profile's changes stamped after ``since``, to send to a linked device."""
+        self.usage.save()
         return changes_since(self._db.connection, since)
 
     @property
@@ -126,6 +129,7 @@ class Book:
 
     def changes_for(self, peer: str) -> tuple[list[Change], str]:
         """Return the changes linked device ``peer`` hasn't had, and the newest stamp looked at."""
+        self.usage.save()
         connection = self._db.connection
         return changes_for(connection, peer, peers.synced_to(connection, peer))
 
@@ -163,6 +167,7 @@ class Book:
     def merge(self, changes: list[Change], *, source: str | None = None) -> MergeResult:
         """Merge a linked device's changes in, then re-score journal days they touched."""
         result = merge(self._db, changes, source=source)
+        self.usage.reload()
         if result.journal_days:
             self.journal.rescore(result.journal_days)
         if result.applied:
@@ -187,5 +192,6 @@ class Book:
         return self._db.back_up(self.today())
 
     def close(self) -> None:
-        """Close the database."""
+        """Save what's waiting to be counted, then close the database."""
+        self.usage.save()
         self._db.close()

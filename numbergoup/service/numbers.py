@@ -12,9 +12,11 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from numbergoup.domain.hours import Hours, hours_of
+from numbergoup.domain.usage import CLICKS
 from numbergoup.domain.words import WordStats, stats_of, words_in
 from numbergoup.games.arcade.scores import GAME, build
 from numbergoup.service.hub import Hub
+from numbergoup.service.usage import UsageService
 from numbergoup.storage.ledger import LedgerStore
 from numbergoup.storage.logs import LogStore
 from numbergoup.storage.tallies import TallyStore
@@ -32,13 +34,18 @@ class Numbers:
     counts: dict[str, int] = field(default_factory=dict)
     """The totals: ``journal``, ``notes``, ``day_notes``, ``events``, ``money``, ``steps``,
     ``days``, ``xp``, ``games`` and ``game_seconds``."""
+    usage: dict[str, int] = field(default_factory=dict)
+    """What's done in the app, by counter (:data:`~numbergoup.domain.usage.COUNTERS`)."""
+    busiest_clicks: tuple[int, date | None] = (0, None)
+    """The most clicks in one day, and the day."""
 
 
 class NumbersService:
     """Works out Records' Numbers."""
 
-    def __init__(self, hub: Hub) -> None:
-        """Work with ``hub``'s database."""
+    def __init__(self, hub: Hub, usage: UsageService) -> None:
+        """Work with ``hub``'s database, and ``usage``'s counts of what's done in the app."""
+        self._usage = usage
         self._tallies = TallyStore(hub.database)
         self._logs = LogStore(hub.database)
         self._ledger = LedgerStore(hub.database)
@@ -78,4 +85,9 @@ class NumbersService:
             best_day_words_date=best_day[1],
             hours=hours_of(self._tallies.logged_times()),
             counts=counts,
+            usage=self._usage.totals(),
+            busiest_clicks=max(
+                ((counts.get(CLICKS, 0), day) for day, counts in self._usage.days().items()),
+                default=(0, None),
+            ),
         )

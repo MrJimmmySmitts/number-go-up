@@ -116,7 +116,10 @@ class BookNumbersTests(unittest.TestCase):
         numbers = self.book.numbers.numbers()
         self.assertEqual((numbers.words.total, numbers.hours.tasks), (0, 0))
         sections = number_sections(self.book)
-        self.assertEqual([s.heading for s in sections], [words.WORDS, words.HOURS, words.TOTALS])
+        self.assertEqual(
+            [s.heading for s in sections],
+            [words.WORDS, words.HOURS, words.IN_THE_APP, words.TOTALS],
+        )
         self.assertEqual(sections[0].empty, words.NO_WORDS)
         self.assertEqual(sections[0].lines, ())
 

@@ -116,7 +116,7 @@ class RecordsWindow(QWidget):
             old.deleteLater()
 
     def _numbers(self) -> None:
-        """Everything counted: the words written, when things get done, the totals."""
+        """Everything counted: words written, when things get done, the app, the totals."""
         book, palette = self.host.book, self.host.colours
         numbers = book.numbers.numbers()
         self._heading(numbers_words.WORDS)
@@ -132,6 +132,10 @@ class RecordsWindow(QWidget):
             self._column.addLayout(tile_grid(hours, palette))
         else:
             self._column.addWidget(label(numbers_words.NO_HOURS, "faint"))
+        self._heading(numbers_words.IN_THE_APP)
+        self._column.addLayout(
+            tile_grid(numbers_words.usage_tiles(numbers, book.today()), palette)
+        )
         self._heading(numbers_words.TOTALS)
         self._column.addLayout(tile_grid(numbers_words.total_tiles(numbers), palette))
 

@@ -50,9 +50,11 @@ class Syncing(AppCore):
             )
             self._companion.changed = self._auto.soon
         self._auto.now()
+        self._counter.start()
 
     def stop_syncing(self) -> None:
-        """Stop syncing by itself (locked, or this page was replaced)."""
+        """Stop syncing and counting minutes by itself (locked, or this page was replaced)."""
+        self._counter.stop()
         if self._auto is not None:
             self._auto.stop()
             self._auto = None
@@ -69,6 +71,9 @@ class Syncing(AppCore):
             self.toast(problem_text(error), error=True)
 
     def _lifecycle(self, event: ft.AppLifecycleStateChangeEvent) -> None:
+        self._counter.in_front = event.state == ft.AppLifecycleState.RESUME
+        if event.state in (ft.AppLifecycleState.PAUSE, ft.AppLifecycleState.HIDE):
+            self._counter.save()
         if self._game is not None:  # in the background, a game pauses and its clock stops
             if event.state == ft.AppLifecycleState.RESUME:
                 self._game.start()

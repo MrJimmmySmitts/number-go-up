@@ -52,7 +52,7 @@ def record_sections(book: Book) -> list[Section]:
 
 
 def number_sections(book: Book) -> list[Section]:
-    """Return Numbers: the words written, when things get done and the totals, as sections."""
+    """Return Numbers: words written, when things get done, the app and the totals, as sections."""
     numbers = book.numbers.numbers()
     words_tiles = numbers_words.word_tiles(numbers, book.today())
     hours = numbers_words.hour_tiles(numbers.hours, book.today())
@@ -66,6 +66,10 @@ def number_sections(book: Book) -> list[Section]:
             numbers_words.HOURS,
             tuple(map(words.tile_line, hours)) if numbers.hours.tasks else (),
             numbers_words.NO_HOURS,
+        ),
+        Section(
+            numbers_words.IN_THE_APP,
+            tuple(map(words.tile_line, numbers_words.usage_tiles(numbers, book.today()))),
         ),
         Section(
             numbers_words.TOTALS, tuple(map(words.tile_line, numbers_words.total_tiles(numbers)))

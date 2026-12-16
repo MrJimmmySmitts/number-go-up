@@ -21,6 +21,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, TypeVar
 
 from numbergoup.domain.errors import UserError
+from numbergoup.domain.usage import OPENS
 from numbergoup.profiles import Profile, ProfileStore
 from numbergoup.remember import RememberMe
 from numbergoup.service.book import Book
@@ -103,6 +104,7 @@ class OpenProfile:
     def _open(self, profile_id: str, database: Database) -> Book:
         self._close()
         self._book = Book(database, self._clock, self._now)
+        self._book.usage.count(OPENS)
         self._database = database
         self._profile = self.store.profile(profile_id)
         return self._book

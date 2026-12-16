@@ -34,6 +34,7 @@ from shiboken6 import isValid
 from sketchkit.palette import Palette
 
 from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.usage import VISITS
 from numbergoup.music import DEFAULT_MUSIC_VOLUME, MusicPlayer
 from numbergoup.palette import (
     BACKGROUND_SETTING,
@@ -50,6 +51,7 @@ from numbergoup.sound.packs import PACK_SETTING, usable
 from numbergoup.ui_qt import motion, tips
 from numbergoup.ui_qt.hold import HoldController
 from numbergoup.ui_qt.licence.dialog import LicenceDialog
+from numbergoup.ui_qt.main_window.counting import UsageCounter
 from numbergoup.ui_qt.main_window.days import DayWatch, JournalTierWatch
 from numbergoup.ui_qt.main_window.frame import keep_maximised, retire, styled_page
 from numbergoup.ui_qt.main_window.layout import SquareLayout
@@ -65,6 +67,7 @@ from numbergoup.ui_qt.main_window.unlocking import Unlocking
 from numbergoup.ui_qt.main_window.window_slot import WindowSlot
 from numbergoup.ui_qt.motion import stored_level
 from numbergoup.ui_qt.phone_link import PhoneLink
+from numbergoup.ui_qt.rewards import reward
 from numbergoup.ui_qt.square.music_controls import MUSIC_SETTING, MUSIC_VOLUME_SETTING
 from numbergoup.ui_qt.square.title_bar import TitleBar
 from numbergoup.ui_qt.transitions import fade_out, stagger_in
@@ -131,6 +134,14 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         if book.routine.due:
             self.open_survey(first_run=True)
         self.phones.start()
+        self._counter = UsageCounter(
+            self,
+            book.usage,
+            lambda page, at, won: reward(page, at, won, self.colours, self.sounds),
+        )
+        self._counter.start()
+        if self.pages is not None:
+            self.pages.currentChanged.connect(lambda _index: self._counter.count(VISITS))
 
     # ----- what components may use (see ui_qt.host) -----
 
@@ -257,6 +268,7 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         self.save_pending()
         self.music.stop()
         self.phones.stop()  # before the database closes
+        self._counter.stop()
         self._records.discard()
         self._mini.discard()
         self.day_watch.stop()

@@ -138,6 +138,21 @@ class Everyday(OpenProfile):
         skills = suggest_skills(title) or (DEFAULT_SKILL,)
         self._change(lambda book: book.tasks.add(title, Rarity.COMMON, skills))
 
+    def count(self, counter: str) -> Outcome | None:
+        """Count one more of ``counter`` (a tap, a screen ...); return a milestone it reached.
+
+        Without the profile's lock, so a tap never waits for a sync: counting only
+        touches memory (:meth:`~numbergoup.service.usage.UsageService.count`).
+        """
+        book = self._book
+        return None if book is None else book.usage.count(counter)
+
+    def save_counts(self) -> None:
+        """Save what's been counted (if a profile is open)."""
+        with self._lock:
+            if self._book is not None:
+                self._book.usage.save()
+
     def add_journal(self, text: str) -> Outcome | None:
         """Add a bullet to today's journal; return what it earned, if it's to be celebrated.
 

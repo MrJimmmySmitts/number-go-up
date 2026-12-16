@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from greenhouse.phone.screen import GreenhouseScreen
 
     from numbergoup.ui_mobile.autosync import AutoSync
+    from numbergoup.ui_mobile.views.app_parts.counting import PhoneCounter
     from numbergoup.ui_mobile.views.host import Tab
     from numbergoup.ui_mobile.views.sound_output import FletOutput
 
@@ -51,6 +52,7 @@ class AppCore:
     _screens: list[Tab]  # by tab
     _coin: ft.Text | None  # the coin in the top bar, while a profile's tabs show
     _auto: AutoSync | None
+    _counter: PhoneCounter  # taps, screens and minutes, counted
     _game: GameScreen | GreenhouseScreen | None  # the game on screen, if one is
     _palette: Palette  # this phone's theme, read when a profile's screens are shown
     _motion: Motion  # how much this phone animates

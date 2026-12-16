@@ -33,9 +33,11 @@ from numbergoup.sound import SoundPlayer
 from numbergoup.ui_mobile.companion import Companion
 from numbergoup.ui_mobile.device_keys import FletDeviceKeys
 from numbergoup.ui_mobile.paths import phone_data_dir
+from numbergoup.ui_mobile.views.app_parts.counting import PhoneCounter
 from numbergoup.ui_mobile.views.app_parts.screens import Screens
 from numbergoup.ui_mobile.views.app_parts.sound import SoundButton
 from numbergoup.ui_mobile.views.app_parts.syncing import Syncing
+from numbergoup.ui_mobile.views.moments import announce
 from numbergoup.ui_mobile.views.sound_output import FletOutput
 
 
@@ -65,6 +67,10 @@ class PhoneApp(Screens, Syncing, SoundButton):
         page.dark_theme = ft.Theme(color_scheme_seed=DEFAULT_THEME.primary)
         page.theme_mode = ft.ThemeMode.DARK  # every theme is dark
         page.on_app_lifecycle_state_change = self._lifecycle
+        self._counter = PhoneCounter(
+            companion, lambda won: announce(self, won, won.milestones[0].text)
+        )
+        self._counter.watch(page)
         page.add(ft.SafeArea(self._body, expand=True))
 
     def about(self) -> None:

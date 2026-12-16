@@ -43,6 +43,7 @@ SYNCED_TABLES = {
     "budget_contributions": "budget_contribution",
     "board_quests": "quest",
     "quest_steps": "quest_step",
+    "usage": "usage",
 }
 
 SYNC_SCHEMA = """

@@ -12,7 +12,8 @@ that stops halfway can simply run again.
   deleted (their XP stays), so a task's delete archives it instead.
 * A log needs its task: tasks are merged before everything else.
 * A change that's malformed, or whose task this device doesn't have, is
-  rejected; the rest still merge.
+  rejected; the rest still merge. So is a day's usage counts not named after
+  their own device and day (one device's can't take another's place).
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from numbergoup.sync.changes import (
     LOG,
     ROW_FIELDS,
     SETTING,
+    USAGE,
     Change,
 )
 from numbergoup.sync.peers import rewind_others
@@ -88,6 +90,11 @@ def _journal_day(connection: sqlite3.Connection, uid: str) -> date | None:
 
 def _apply_row(connection: sqlite3.Connection, change: Change, result: MergeResult) -> bool:
     table, columns = ROW_FIELDS[change.kind]
+    if (
+        change.kind == USAGE
+        and change.uid != f"{change.data.get('device')}@{change.data.get('day')}"
+    ):
+        raise _RejectedError  # a device's counts are its own: named after it and their day
     if _newer_here(connection, table, change.uid, change.stamp):
         return False
     added = ADDED_FIELDS.get(change.kind, frozenset())

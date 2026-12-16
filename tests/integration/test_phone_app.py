@@ -387,6 +387,14 @@ class ScreenTests(unittest.TestCase):
         self.assertNotIn("SIDE QUESTS", shown, "the games' bests stay on Bests")
         self.assertIn("Side quests", shown)
 
+    def test_opening_and_taps_are_counted_and_saved(self) -> None:
+        self.companion.create("Allo", PASSWORD)
+        for _ in range(3):
+            self.assertIsNone(self.companion.count("clicks"))
+        self.companion.save_counts()
+        numbers = self.companion._with_book(lambda book: book.numbers.numbers())
+        self.assertEqual(numbers.usage, {"opens": 1, "clicks": 3})
+
     def test_a_journal_bullet_reaching_a_milestone_is_celebrated(self) -> None:
         self.companion.create("Allo", PASSWORD)
         self.assertIsNone(self.companion.add_journal("one two three"))

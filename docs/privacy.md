@@ -32,6 +32,11 @@ tracking. Everything you put in it stays on your own devices, encrypted.
   done, and totals such as days active and games played. These numbers are worked out on
   your device from what's already in your profile, are kept with it (encrypted, synced only
   to your own linked devices) and are never sent anywhere else. Counting is on by default.
+- Records also counts **how much you use the app**: clicks and taps, keys pressed (on a
+  computer), how often and how long it's open, and pages and windows opened. Only the
+  number is kept, a total for each day: never which keys you pressed, what you typed or
+  what you clicked. Like the rest, these counts stay in your profile, encrypted, sync only
+  to your own linked devices and are never sent anywhere else.
 
 ## Syncing between your devices
 

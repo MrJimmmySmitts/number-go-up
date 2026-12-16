@@ -76,12 +76,13 @@ def streak_milestone(
     return Milestone(f"{name}: {mark} {unit}s running", _size(mark, sizes), True)
 
 
-def count_milestone(name: str, before: int, after: int) -> Milestone | None:
+def count_milestone(name: str, before: int, after: int, least: int = 0) -> Milestone | None:
     """Return the milestone a total called ``name`` reached going from ``before`` to ``after``.
 
-    ``name`` is what's counted, plural: ``tasks done``, ``words written``.
+    ``name`` is what's counted, plural: ``tasks done``, ``words written``. Marks under
+    ``least`` aren't milestones (a click or a key is too small to cheer the tenth of).
     """
-    mark = crossed(before, after, COUNT_MARKS)
+    mark = crossed(before, after, [mark for mark in COUNT_MARKS if mark >= least])
     if mark is None:
         return None
     return Milestone(f"{mark:,} {name}", _size(mark, COUNT_SIZES))

@@ -9,8 +9,9 @@ Kinds and their ``data``:
 * ``task``, ``journal``, ``note``, ``ledger`` (a game's entry), ``event`` (on the
   calendar), ``day_note`` (a calendar day's bullet), ``budget_category``,
   ``budget_entry``, ``budget_goal``, ``budget_contribution``, ``quest`` and
-  ``quest_step`` (naming its quest by uid): the row's columns, as
-  listed in :data:`ROW_FIELDS`;
+  ``quest_step`` (naming its quest by uid) and ``usage`` (a device's day of counts of
+  what's done in the app, named ``<device>@<day>``): the row's columns, as listed in
+  :data:`ROW_FIELDS`;
 * ``log``: ``task`` (the task's uid), ``day``, ``logged_at`` and ``awards``
   (skill name -> XP); awards travel with their log;
 * ``setting``: ``value`` (JSON text); ``uid`` is the key. Only shared settings
@@ -26,6 +27,8 @@ from typing import Any
 
 from numbergoup.domain.clock import Stamp
 from numbergoup.domain.settings import is_shared
+
+USAGE = "usage"
 
 # Kind -> (table, the columns that travel). Local ids and foreign keys never do.
 ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -81,6 +84,7 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
             "updated_at",
         ),
     ),
+    USAGE: ("usage", ("device", "day", "counts", "created_at", "updated_at")),
 }
 ADDED_FIELDS: dict[str, frozenset[str]] = {
     "task": frozenset({"month_day", "month", "due_from"}),

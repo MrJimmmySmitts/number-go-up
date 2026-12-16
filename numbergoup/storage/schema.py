@@ -22,9 +22,9 @@ from numbergoup.storage.retag import admin_to_intelligence, retag_catalogue
 from numbergoup.storage.script import run_script
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
-SCHEMA_VERSION = 18  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
+SCHEMA_VERSION = 19  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
 #                     13: goals; 14: quests; 15: D&D stats; 16: checkpoints, notes, stages;
-#                     17: critical steps; 18: monthly and yearly tasks
+#                     17: critical steps; 18: monthly and yearly tasks; 19: usage counts
 
 
 DATED_COLUMNS = (
@@ -112,6 +112,17 @@ CREATE TABLE IF NOT EXISTS events (
     updated_at  TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_by_day ON events (day, time);
+
+CREATE TABLE IF NOT EXISTS usage (            -- what's done in the app: a device's day
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    device      TEXT    NOT NULL CHECK (typeof(device) = 'text'
+                                        AND length(device) BETWEEN 1 AND 64),
+    day         TEXT    NOT NULL CHECK (date(day) IS day),          -- ISO date
+    counts      TEXT    NOT NULL DEFAULT '{}'                       -- JSON: counter -> count
+                        CHECK (typeof(counts) = 'text' AND length(counts) <= 2000),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS day_notes (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,

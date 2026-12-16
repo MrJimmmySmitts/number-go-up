@@ -1,8 +1,8 @@
 """What Records' Numbers say, as tiles (shared by both UIs, no toolkit).
 
-Three sections: the words you've written, when you get things done, and the all-time
-totals. The desktop shows them as tiles; the phone as lines
-(:func:`numbergoup.wording.records.tile_line`).
+Four sections: the words you've written, when you get things done, what you've done in
+the app (clicks, keys pressed ...) and the all-time totals. The desktop shows them as
+tiles; the phone as lines (:func:`numbergoup.wording.records.tile_line`).
 """
 
 from __future__ import annotations
@@ -10,12 +10,14 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from numbergoup.domain.hours import Hours, hour_text
+from numbergoup.domain.usage import CLICKS, KEYS, MINUTES, OPENS, VISITS
 from numbergoup.domain.words import WordStats, vowels_in
 from numbergoup.service.numbers import Numbers
 from numbergoup.wording.records import Tile, unit, when
 
 WORDS = "WORDS"
 HOURS = "WHEN YOU GET THINGS DONE"
+IN_THE_APP = "IN THE APP"
 TOTALS = "ALL TIME"
 
 BESTS, NUMBERS = "bests", "numbers"
@@ -23,7 +25,7 @@ TABS = {BESTS: "Bests", NUMBERS: "Numbers"}
 """Records' tabs, by key (Charts and Secrets are to come)."""
 TAB_TIPS = {
     BESTS: "Streaks, personal bests, the Quest Board's records and the games'",
-    NUMBERS: "Everything counted: your words, when you get things done, the totals",
+    NUMBERS: "Everything counted: your words, when you get things done, the app, the totals",
 }
 
 NO_WORDS = "Write in the journal or a note: your words are counted here."
@@ -101,6 +103,38 @@ def hour_tiles(hours: Hours, today: date) -> list[Tile]:
 def _played(seconds: int) -> str:
     hours, rest = divmod(seconds, 3600)
     return f"{hours:,} h {rest // 60} min played" if hours else f"{rest // 60} min played"
+
+
+def _open_for(minutes: int) -> str:
+    hours, rest = divmod(minutes, 60)
+    return f"open {hours:,} h {rest} min" if hours else f"open {rest} min"
+
+
+def usage_tiles(numbers: Numbers, today: date) -> list[Tile]:
+    """Return what's done in the app: clicks (and the most in a day), keys, opens, pages."""
+    count = numbers.usage.get
+    most, on = numbers.busiest_clicks
+    return [
+        Tile(
+            "CLICKS",
+            f"{count(CLICKS, 0):,}",
+            unit(count(CLICKS, 0), "click"),
+            f"most in a day: {most:,}, {when(on, today)}" if on else "and counting",
+        ),
+        Tile("KEYS PRESSED", f"{count(KEYS, 0):,}", unit(count(KEYS, 0), "key"), "typing counts"),
+        Tile(
+            "TIMES OPENED",
+            f"{count(OPENS, 0):,}",
+            "time" if count(OPENS, 0) == 1 else "times",
+            _open_for(count(MINUTES, 0)),
+        ),
+        Tile(
+            "PAGES OPENED",
+            f"{count(VISITS, 0):,}",
+            unit(count(VISITS, 0), "page"),
+            "and tabs, and windows",
+        ),
+    ]
 
 
 def total_tiles(numbers: Numbers) -> list[Tile]:

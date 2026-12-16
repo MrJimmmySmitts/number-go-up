@@ -16,6 +16,7 @@ import flet as ft
 
 from numbergoup.design import BODY_LARGE, SPACE_XS
 from numbergoup.domain.constants import APP_NAME
+from numbergoup.domain.usage import VISITS
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.licensing import Feature
 from numbergoup.motion import MEDIUM_MS, SHORT_MS, duration, moves
@@ -137,6 +138,7 @@ class Screens(AppCore):
         if isinstance(shown, ft.Container) and shown.content is control:
             self._page.update()  # the same screen: it stays, and keeps its place
             return
+        self._counter.count(VISITS)
         # A new screen gets a holder of its own that fades in. (Not Flet's
         # AnimatedSwitcher: it builds what it holds with a new key each time it
         # is redrawn, by a tap, a toast or the coin, and the list went back to

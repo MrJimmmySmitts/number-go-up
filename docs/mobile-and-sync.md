@@ -51,6 +51,12 @@ order-independent, so a sync that's interrupted halfway can simply run again.
 XP, streaks, levels and records are all *computed* from logs. They never sync themselves,
 so both devices always agree once their logs match.
 
+What's done in the app (clicks, keys, times opened ...) is counted by each device into a
+`usage` row a day of its own, named `<device>@<day>` (sync protocol 8, schema 19). Only
+that device changes it, so the newest stamp always wins cleanly, and the totals are the
+sum of every device's rows. A row not named after its own device and day is rejected, and
+its counts are read with every value checked, so another device can't take one's place.
+
 **How it's built (phase 3).** `sync/changes.py` reads every row stamped after a given stamp as
 a `Change` (kind, uid, stamp, plain JSON-friendly data; a log carries its task's uid and its
 awards). `sync/merge.py` merges a batch in one transaction:
