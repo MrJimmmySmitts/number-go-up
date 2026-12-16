@@ -152,8 +152,13 @@ class ToastTests(unittest.TestCase):
         self.assertTrue(toast.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents))
         gone: list[bool] = []
         toast.destroyed.connect(lambda: gone.append(True))
+        # It fades out after TOAST_MS; a slow machine may take longer to get to it.
         QTest.qWait(TOAST_MS + 100)
-        QApplication.sendPostedEvents()
+        for _ in range(50):  # at most 5 s more
+            QApplication.sendPostedEvents()
+            if gone:
+                break
+            QTest.qWait(100)
         self.assertTrue(gone)
 
     def test_a_finished_quest_stays_until_it_is_clicked(self) -> None:

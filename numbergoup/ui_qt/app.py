@@ -30,6 +30,7 @@ from typing import Any, TypeVar
 from PySide6.QtCore import QEvent, Signal
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import QMainWindow, QWidget
+from shiboken6 import isValid
 from sketchkit.palette import Palette
 
 from numbergoup.domain.constants import APP_NAME
@@ -159,8 +160,12 @@ class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows
         return self
 
     def say(self, message: str, *, error: bool = False, seconds: int = 6) -> None:
-        """Show ``message`` in the status line for a few seconds."""
-        if self._status is not None:
+        """Show ``message`` in the status line for a few seconds.
+
+        Dropped once the line is gone: a card can outlive the page it was on and still
+        be hovered.
+        """
+        if self._status is not None and isValid(self._status):
             self._status.show_message(message, error=error, seconds=seconds)
 
     def call(self, operation: Callable[..., T], *args: Any) -> T | None:

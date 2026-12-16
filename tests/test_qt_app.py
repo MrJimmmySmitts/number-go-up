@@ -16,6 +16,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
+    import shiboken6
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QPushButton
@@ -137,6 +138,14 @@ class QtMainWindowTests(unittest.TestCase):
         self.assertIsNone(self.window.call(fails))
         self.assertIn("That can't be done.", self.labels())
         self.assertTrue(self.window.call(lambda: None))
+
+    def test_a_hint_after_the_status_line_is_gone_is_dropped(self) -> None:
+        # A task card can outlive the window's page (CI saw one hovered after its
+        # window was deleted): what it says then goes nowhere, and nothing fails.
+        status = self.window.findChild(QLabel, "status")
+        assert status is not None
+        shiboken6.delete(status)
+        self.window.say("Mulch the garden beds  ·  press and hold to complete")
 
     def test_call_reports_disk_trouble_too(self) -> None:
         def fails() -> None:
