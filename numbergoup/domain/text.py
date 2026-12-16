@@ -34,7 +34,12 @@ def long_date(value: date) -> str:
 
 def now_text() -> str:
     """Return the current local time as stored in the database."""
-    return datetime.now().isoformat(timespec="seconds")
+    return time_text(datetime.now())
+
+
+def time_text(when: datetime) -> str:
+    """Return ``when`` as times are stored in the database."""
+    return when.isoformat(timespec="seconds")
 
 
 def now_on(day: date) -> str:

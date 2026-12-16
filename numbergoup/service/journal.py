@@ -27,9 +27,9 @@ class JournalService:
         """Work with ``hub``; ``progress`` reports what each change earned."""
         self._hub = hub
         self._progress = progress
-        self._journal_store = JournalStore(hub.database)
+        self._journal_store = JournalStore(hub.database, hub.local_now)
         self._task_store = TaskStore(hub.database)
-        self._log_store = LogStore(hub.database)
+        self._log_store = LogStore(hub.database, hub.local_now)
         self.last_outcome: tuple[JournalState, Outcome] | None = None
         """The journal's state and what it earned after the most recent change."""
 

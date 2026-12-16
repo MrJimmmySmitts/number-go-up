@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from numbergoup.storage.database import Database
@@ -42,10 +42,20 @@ TOPIC_COUNTING = "counting"
 class Hub:
     """What every service shares: the database, the clock, listeners and preferences."""
 
-    def __init__(self, database: Database, clock: Callable[[], date]) -> None:
-        """Work with ``database``; ``clock`` supplies today's date."""
+    def __init__(
+        self,
+        database: Database,
+        clock: Callable[[], date],
+        local_now: Callable[[], datetime] = datetime.now,
+    ) -> None:
+        """Work with ``database``; ``clock`` supplies today's date, ``local_now`` the local time.
+
+        The local time stamps what's done (a task finished, a bullet written), which the
+        secrets of the hour read: tests fix it, so they find the same at any hour.
+        """
         self.database = database
         self._clock = clock
+        self.local_now = local_now
         self._prefs = SettingsStore(database)
         self._settings = self._prefs.settings()
         self._listeners: list[Listener] = []

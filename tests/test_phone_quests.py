@@ -12,6 +12,8 @@ import unittest
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+from checks import in_the_daytime
+
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -43,7 +45,11 @@ class QuestsTestCase(unittest.TestCase):
         self.addCleanup(self._dir.cleanup)
         self.now = START
         self.companion = Companion(
-            Path(self._dir.name), cost=QUICK, clock=lambda: TODAY, now=lambda: self.now
+            Path(self._dir.name),
+            cost=QUICK,
+            clock=lambda: TODAY,
+            now=lambda: self.now,
+            local_now=in_the_daytime,
         )
         self.addCleanup(self.companion.lock)
         database, _code = self.companion.store.create("Allo", PASSWORD)
@@ -63,6 +69,7 @@ class QuestsTestCase(unittest.TestCase):
             self.companion.store.unlock(self.profile_id, PASSWORD),
             clock=lambda: TODAY,
             now=lambda: self.now,
+            local_now=in_the_daytime,
         )
         self.addCleanup(book.close)
         return book

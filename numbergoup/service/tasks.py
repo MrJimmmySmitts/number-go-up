@@ -51,8 +51,8 @@ class TaskService:
         self._hub = hub
         self._progress = progress
         self._task_store = TaskStore(hub.database)
-        self._log_store = LogStore(hub.database)
-        self._journal_store = JournalStore(hub.database)
+        self._log_store = LogStore(hub.database, hub.local_now)
+        self._journal_store = JournalStore(hub.database, hub.local_now)
 
     # ----- browsing -----
 

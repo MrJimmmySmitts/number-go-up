@@ -2,22 +2,25 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 from numbergoup.domain.skills import Skill
-from numbergoup.domain.text import now_text
+from numbergoup.domain.text import time_text
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from numbergoup.storage.database import Database
 
 
 class LogStore:
     """Which tasks were done on which days, and the XP each earned."""
 
-    def __init__(self, database: Database) -> None:
-        """Work with ``database``."""
+    def __init__(self, database: Database, now: Callable[[], datetime] = datetime.now) -> None:
+        """Work with ``database``; ``now`` supplies the local time a log is stamped with."""
         self._db = database
+        self._now = now
 
     def log_days(self) -> dict[int, set[date]]:
         """Return, for each task, the days it was logged."""
@@ -39,7 +42,7 @@ class LogStore:
                 return
             cursor = connection.execute(
                 "INSERT INTO logs (task_id, day, logged_at) VALUES (?, ?, ?)",
-                (task_id, day.isoformat(), now_text()),
+                (task_id, day.isoformat(), time_text(self._now())),
             )
             connection.executemany(
                 "INSERT INTO awards (log_id, skill, amount) VALUES (?, ?, ?)",
