@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 from sketchkit.palette import Palette, mix
 
 from numbergoup.design import SMALLEST_TEXT, SPACE_M, SPACE_XL, SPACE_XS
+from numbergoup.domain.milestones import Size
 from numbergoup.domain.progress import Outcome
 from numbergoup.motion import moves
 from numbergoup.palette import rarity_colour, tint
@@ -212,15 +213,21 @@ def reward(
     The sound climbs the combo (:meth:`~numbergoup.sound.SoundPlayer.reward`). The
     sparks, coins and chips start at ``origin``; how many coins is the moment's
     (:func:`~numbergoup.wording.moments.moment_of`). Sparks are the task's rarity colour, a
-    bigger burst for a level-up, a critical, a cleared board or when ``big`` (a stage
-    or quest finished), and an Epic or Legendary task or a cleared board flashes. The
-    celebration waits ``celebrate_after_ms`` (so it doesn't cover the chips at once).
+    bigger burst for a level-up, a critical, a cleared board, a big milestone or when
+    ``big`` (a stage or quest finished), and an Epic or Legendary task or a cleared board
+    flashes. The celebration waits ``celebrate_after_ms`` (so it doesn't cover the chips at once).
     """
     combo = sounds.reward(outcome)
     colour = palette.primary
     if outcome.task is not None and outcome.rarity is not None:
         colour = rarity_colour(outcome.rarity, palette)
-    large = big or outcome.character_level_up or outcome.board_cleared or outcome.critical
+    large = (
+        big
+        or outcome.character_level_up
+        or outcome.board_cleared
+        or outcome.critical
+        or any(milestone.size >= Size.BIG for milestone in outcome.milestones)
+    )
     burst(parent, origin, colour, BIG if large else SMALL)
     burst_coins(parent, origin, moment_of(outcome).coins)
     if outcome.rarity in RARE_LOOT or outcome.board_cleared:

@@ -47,26 +47,39 @@ class DayWatch(QObject):
 
 
 class JournalTierWatch:
-    """Notices the journal reaching a rarer tier than it had today, once each time."""
+    """Notices the journal reaching a rarer tier than it had today, once each time.
+
+    And a bullet that broke a record or reached a milestone (a streak, the words
+    written), once each.
+    """
 
     def __init__(self, book: Book) -> None:
         """Start from the tier the journal has now."""
         self._book = book
         self._seen = book.journal.state().tier
+        self._shown: Outcome | None = None
+        self.tier_rose = False
+        """Whether the last moment :meth:`rose` returned was the tier rising."""
 
     def reset(self) -> None:
         """Start again from the journal's tier now (a new day)."""
         self._seen = self._book.journal.state().tier
 
     def rose(self) -> tuple[JournalState, Outcome] | None:
-        """After a change, return the journal's state and its reward if its tier rose today."""
+        """After a change, return the journal's state and its reward if it's to be celebrated.
+
+        That's its tier rising today (:attr:`tier_rose`), or a bullet breaking a record
+        or reaching a milestone; each is returned once.
+        """
         latest = self._book.journal.last_outcome
-        if latest is None:
+        if latest is None or latest[1] is self._shown:
             return None
-        state, _ = latest
+        state, outcome = latest
         if state.day != self._book.today():
             return None
         seen, self._seen = self._seen, state.tier
-        if state.tier is not None and (seen is None or state.tier.rank > seen.rank):
+        self.tier_rose = state.tier is not None and (seen is None or state.tier.rank > seen.rank)
+        if self.tier_rose or outcome.new_records or outcome.milestones:
+            self._shown = outcome
             return latest
         return None

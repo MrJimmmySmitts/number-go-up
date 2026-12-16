@@ -8,25 +8,45 @@ with the Quest Board's steps makes the character level.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import date
 
 from numbergoup.domain.categories import Category
+from numbergoup.domain.fanfare import (
+    BULLETS,
+    DAYS_ACTIVE,
+    QUESTS_DONE,
+    STEPS_DONE,
+    TASKS_DONE,
+    WORDS,
+    Standing,
+    broken,
+    milestones,
+)
 from numbergoup.domain.progress import CHARACTER_XP_SCALE, Outcome, Progress, Records, progress_for
 from numbergoup.domain.quest_records import QuestRecords, quest_records
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.streaks import current_streak, longest_streak, week_streaks
 from numbergoup.domain.tasks import Task, TaskKind
+from numbergoup.domain.words import count_words
 from numbergoup.games.coin import task_coin
 from numbergoup.service.hub import Hub
 from numbergoup.storage.journal import JournalStore
 from numbergoup.storage.ledger import LedgerStore
 from numbergoup.storage.logs import LogStore
 from numbergoup.storage.quest_board import QuestStore
+from numbergoup.storage.tallies import TallyStore
 from numbergoup.storage.tasks import TaskStore
 
-Snapshot = tuple[int, Progress, Records]
-"""Coin earned from tasks, character progress and records at one moment, to compare later."""
+
+@dataclass(frozen=True)
+class Snapshot:
+    """Coin earned from tasks, the character and everything celebrated, to compare later."""
+
+    coin: int
+    character: Progress
+    standing: Standing
 
 
 TOP_STREAKS = 6
@@ -41,9 +61,12 @@ def _ranked(streaks: Iterable[tuple[Task, int, int]]) -> list[tuple[Task, int, i
 
 def _task_streaks(
     live: Iterable[Task], days: dict[int, set[date]], today: date
-) -> tuple[list[tuple[Task, int, int]], list[tuple[Task, int, int]]]:
-    """Return the live tasks' streaks in days, and the weekly duties' in weeks, ranked."""
-    daily, weekly = [], []
+) -> tuple[list[tuple[Task, int, int]], list[tuple[Task, int, int]], dict[int, int]]:
+    """Return the live tasks' streaks in days, and the weekly duties' in weeks, ranked.
+
+    Then each one's streak now, by its id (a monthly or yearly task's in days too).
+    """
+    daily, weekly, now = [], [], {}
     for task in live:
         logged = days.get(task.id)
         if not logged:
@@ -51,9 +74,12 @@ def _task_streaks(
         if task.is_duty:
             weeks_now, longest_weeks = week_streaks(logged, today)
             weekly.append((task, longest_weeks, weeks_now))
-        elif not task.is_scheduled:
-            daily.append((task, longest_streak(logged)[0], current_streak(logged, today)))
-    return _ranked(daily), _ranked(weekly)
+            now[task.id] = weeks_now
+            continue
+        now[task.id] = current_streak(logged, today)
+        if not task.is_scheduled:
+            daily.append((task, longest_streak(logged)[0], now[task.id]))
+    return _ranked(daily), _ranked(weekly), now
 
 
 class ProgressService:
@@ -67,6 +93,7 @@ class ProgressService:
         self._log_store = LogStore(hub.database)
         self._ledger = LedgerStore(hub.database)
         self._quests = QuestStore(hub.database)
+        self._tallies = TallyStore(hub.database)
 
     def character(self) -> Progress:
         """Return the overall character level, from all XP earned (tasks and quests)."""
@@ -105,7 +132,7 @@ class ProgressService:
         counts = self._journal_store.journal_counts()
         best_journal_day = max(counts, key=lambda day: (counts[day], day), default=None)
 
-        top, weekly = _task_streaks(self._task_store.tasks(), days, today)
+        top, weekly, now = _task_streaks(self._task_store.tasks(), days, today)
         written = {day for day, count in counts.items() if count}
         journal_longest, journal_end = longest_streak(written)
         return Records(
@@ -130,15 +157,39 @@ class ProgressService:
             journal_longest=journal_longest,
             journal_longest_end=journal_end,
             weekly_streaks=weekly,
+            streaks_now=now,
+            today_journal=counts.get(today, 0),
+            prior_best_journal=max((n for day, n in counts.items() if day < today), default=0),
         )
 
     def quest_records(self) -> QuestRecords:
         """Work out the Quest Board's records: quests, milestones, steps and its streak."""
         return quest_records(self._quests.states(), self._hub.today())
 
-    def snapshot(self) -> Snapshot:
-        """Return progress and records now, to pass to :meth:`outcome` after a change."""
-        return task_coin(self._ledger.tasks_done()), self.character(), self.records()
+    def snapshot(self, *, words: bool = False) -> Snapshot:
+        """Return progress and records now, to pass to :meth:`outcome` after a change.
+
+        With ``words``, the words written are counted too (they take longer: only a change
+        to the writing asks for them).
+        """
+        return Snapshot(
+            task_coin(self._ledger.tasks_done()), self.character(), self.standing(words=words)
+        )
+
+    def standing(self, *, words: bool = False) -> Standing:
+        """Return everything a change is celebrated for: records, the Quest Board's, totals."""
+        records, quests = self.records(), self.quest_records()
+        counts = self._tallies.counts()
+        totals = {
+            TASKS_DONE: records.total_logged,
+            STEPS_DONE: quests.steps_done,
+            QUESTS_DONE: quests.finished,
+            BULLETS: counts["journal"],
+            DAYS_ACTIVE: counts["days"],
+        }
+        if words:
+            totals[WORDS] = count_words(text for _day, text in self._tallies.writing())
+        return Standing(records, quests, totals)
 
     def outcome(
         self,
@@ -148,17 +199,21 @@ class ProgressService:
         rarity: Rarity | None,
         task: Task | None,
     ) -> Outcome:
-        """Describe what a change earned, compared with ``before``."""
-        coin_before, character_before, records_before = before
-        coin_after, character_after, records_after = self.snapshot()
+        """Describe what a change earned, compared with ``before``.
+
+        Its milestones are the streaks and totals that reached a mark (the task's own
+        streak too, if it's given), and its records those broken.
+        """
+        words = WORDS in before.standing.totals
+        after = self.snapshot(words=words)
+        level = after.character.level
         return Outcome(
             xp=xp,
-            coin=coin_after - coin_before,
+            coin=after.coin - before.coin,
             bonus_percent=bonus,
-            character_level_up=(
-                character_after.level if character_after.level > character_before.level else None
-            ),
-            new_records=records_before.beaten_by(records_after),
+            character_level_up=level if level > before.character.level else None,
+            new_records=broken(before.standing, after.standing),
             rarity=rarity,
             task=task,
+            milestones=tuple(milestones(before.standing, after.standing, task)),
         )

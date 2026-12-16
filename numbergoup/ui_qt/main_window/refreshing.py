@@ -156,7 +156,7 @@ class Refreshing:
             pill = self.panels.journal.tier_pill
             origin = pill.mapTo(page, QPoint(0, pill.height() + 4))
             reward(page, origin, outcome, self.colours, self.sounds)
-        if state.tier is not None:
+        if state.tier is not None and self._journal_tier.tier_rose:
             self.say(f"Journal reached {state.tier.label} today.")
 
     def _refresh_calendar(self) -> None:

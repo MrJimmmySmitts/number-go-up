@@ -138,6 +138,16 @@ class Everyday(OpenProfile):
         skills = suggest_skills(title) or (DEFAULT_SKILL,)
         self._change(lambda book: book.tasks.add(title, Rarity.COMMON, skills))
 
-    def add_journal(self, text: str) -> None:
-        """Add a bullet to today's journal."""
-        self._change(lambda book: book.journal.add(book.today(), text, _last_bullet(book)))
+    def add_journal(self, text: str) -> Outcome | None:
+        """Add a bullet to today's journal; return what it earned, if it's to be celebrated.
+
+        That's a record it broke or a milestone it reached (a streak, the words written).
+        """
+
+        def add(book: Book) -> Outcome | None:
+            book.journal.add(book.today(), text, _last_bullet(book))
+            latest = book.journal.last_outcome
+            outcome = None if latest is None else latest[1]
+            return outcome if outcome and (outcome.new_records or outcome.milestones) else None
+
+        return self._change(add)

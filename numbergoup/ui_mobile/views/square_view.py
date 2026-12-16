@@ -302,8 +302,11 @@ class TownSquareScreen:
 
     def _add_journal(self, _event: object = None) -> None:
         text = self.journal_field.value
-        if self.host.attempt(lambda: self.host.companion.add_journal(text)):
+        earned: list[Outcome | None] = []
+        if self.host.attempt(lambda: earned.append(self.host.companion.add_journal(text))):
             self.journal_field.value = ""
+            if earned[0] is not None:
+                announce(self.host, earned[0], "Written in the journal.")
             self.refresh()
 
 

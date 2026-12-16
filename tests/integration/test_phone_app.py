@@ -387,6 +387,14 @@ class ScreenTests(unittest.TestCase):
         self.assertNotIn("SIDE QUESTS", shown, "the games' bests stay on Bests")
         self.assertIn("Side quests", shown)
 
+    def test_a_journal_bullet_reaching_a_milestone_is_celebrated(self) -> None:
+        self.companion.create("Allo", PASSWORD)
+        self.assertIsNone(self.companion.add_journal("one two three"))
+        earned = self.companion.add_journal("four five six seven eight nine ten")
+        assert earned is not None
+        self.assertIn("10 words written", [m.text for m in earned.milestones])
+        self.assertIsNone(self.companion.add_journal("eleven"), "nothing new: no pop-up")
+
     def test_messages(self) -> None:
         from numbergoup.domain.progress import Outcome
         from numbergoup.pocket.words import outcome_text, subtitle

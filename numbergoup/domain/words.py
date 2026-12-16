@@ -147,6 +147,11 @@ def words_in(text: str) -> list[str]:
     return [word.casefold().replace("’", "'") for word in WORD.findall(text)]
 
 
+def count_words(texts: Iterable[str]) -> int:
+    """Return how many words ``texts`` have between them (as :func:`words_in` finds them)."""
+    return sum(len(WORD.findall(text)) for text in texts)
+
+
 def is_latin(word: str) -> bool:
     """Return whether every letter of ``word`` is in the Latin alphabet."""
     return all(

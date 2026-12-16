@@ -37,6 +37,9 @@ class QuestRecords:
     longest_streak_end: date | None = None
     recent: tuple[tuple[str, date], ...] = field(default=())
     """The quests finished last, newest first: their titles and the day each was finished."""
+    today_steps: int = 0
+    prior_best_day: int = 0
+    """The most steps ticked off on a day before today."""
 
 
 def quest_records(states: Iterable[QuestState], today: date) -> QuestRecords:
@@ -64,4 +67,6 @@ def quest_records(states: Iterable[QuestState], today: date) -> QuestRecords:
         longest_streak=longest,
         longest_streak_end=longest_end,
         recent=tuple(finished[:RECENT_QUESTS]),
+        today_steps=per_day[today],
+        prior_best_day=max((n for day, n in per_day.items() if day < today), default=0),
     )

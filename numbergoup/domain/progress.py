@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from numbergoup.domain.categories import Category
+from numbergoup.domain.milestones import Milestone
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.tasks import Task
 
@@ -93,6 +94,11 @@ class Records:
     journal_longest_end: date | None = None
     weekly_streaks: list[tuple[Task, int, int]] = field(default_factory=list)
     """The weekly duties' streaks in weeks, as :attr:`top_streaks`: (duty, longest, now)."""
+    streaks_now: dict[int, int] = field(default_factory=dict)
+    """Each live task's streak now, by its id: in weeks for a weekly duty, else in days."""
+    today_journal: int = 0
+    prior_best_journal: int = 0
+    """The most journal bullets on a day before today."""
 
     def beaten_by(self, after: Records) -> list[str]:
         """Return the records ``after`` breaks that this snapshot hadn't yet.
@@ -135,6 +141,8 @@ class Outcome:
     """The milestone (or quest) a quest step finished, named in the celebration."""
     prize_box: str = ""
     """The game whose prize box finishing a quest earned (its label), if one was."""
+    milestones: tuple[Milestone, ...] = ()
+    """Streaks that reached a mark and totals that went past one (each with its fanfare)."""
 
     @property
     def celebrated(self) -> bool:
@@ -142,6 +150,7 @@ class Outcome:
         return bool(
             self.character_level_up
             or self.new_records
+            or self.milestones
             or self.critical
             or self.board_cleared
             or self.quest_milestone in ("stage", "quest")

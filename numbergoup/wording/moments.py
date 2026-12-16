@@ -6,9 +6,11 @@ earned should look like, so the computer and the phone agree:
 * :attr:`Showing.INLINE`: on the thing itself (the XP and coin chips, a few coins
   bursting out), with no pop-up. A quest step, an everyday task.
 * :attr:`Showing.BRIEF`: a pop-up that goes by itself. A milestone reached, every
-  daily done, a new record, a level-up, a critical, Epic or Legendary loot.
+  daily done, a new record, a streak begun or reaching a mark, a total going up past
+  one, a level-up, a critical, Epic or Legendary loot. A streak of 30 days (12 weeks)
+  or a total of 1,000 or more brings a shower of coins.
 * :attr:`Showing.LASTING`: a pop-up that stays until it's dismissed. A whole quest
-  finished.
+  finished, a streak of a year (52 weeks), a total of 100,000.
 
 The biggest of them wins, and every heading it earned is kept, in a fixed order.
 """
@@ -18,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum, IntEnum
 
+from numbergoup.domain.milestones import Size
 from numbergoup.domain.progress import Outcome, character_title
 from numbergoup.domain.rarity import Rarity
 from numbergoup.sound.packs import won_text
@@ -72,6 +75,14 @@ def _words(outcome: Outcome) -> tuple[list[str], list[str]]:
     if outcome.new_records:
         headings.append("NEW RECORD")
         lines += outcome.new_records
+    streaks = [m.text for m in outcome.milestones if m.streak]
+    if streaks:
+        headings.append("STREAK")
+        lines += streaks
+    totals = [m.text for m in outcome.milestones if not m.streak]
+    if totals:
+        headings.append("NUMBER GO UP")
+        lines += totals
     if outcome.board_cleared:
         headings.append("BOARD CLEARED")
         lines.append("Every task on the board is done. The tavern raises a mug.")
@@ -93,10 +104,12 @@ def _words(outcome: Outcome) -> tuple[list[str], list[str]]:
 
 
 def _coins(outcome: Outcome) -> Coins:
-    if outcome.quest_milestone == "quest" or outcome.board_cleared:
+    biggest = max((m.size for m in outcome.milestones), default=None)
+    if outcome.quest_milestone == "quest" or outcome.board_cleared or (biggest or 0) >= Size.BIG:
         return Coins.SHOWER
     big = (
-        outcome.character_level_up
+        biggest is not None
+        or outcome.character_level_up
         or outcome.quest_milestone == "stage"
         or outcome.critical
         or outcome.rarity in RARE_LOOT
@@ -109,7 +122,7 @@ def _coins(outcome: Outcome) -> Coins:
 def moment_of(outcome: Outcome) -> Moment:
     """Return how what ``outcome`` earned is shown."""
     headings, lines = _words(outcome)
-    if outcome.quest_milestone == "quest":
+    if outcome.quest_milestone == "quest" or any(m.size is Size.HUGE for m in outcome.milestones):
         showing = Showing.LASTING
     elif lines:
         showing = Showing.BRIEF

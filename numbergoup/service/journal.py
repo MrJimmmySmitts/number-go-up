@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import date, timedelta
 
 from numbergoup.domain.constants import MAX_BULLET_LENGTH
@@ -13,7 +14,7 @@ from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.streaks import current_streak, run_ending, streak_bonus
 from numbergoup.domain.text import clean_text
 from numbergoup.service.hub import TOPIC_JOURNAL, TOPIC_JOURNAL_XP, Hub
-from numbergoup.service.progress import ProgressService
+from numbergoup.service.progress import ProgressService, Snapshot
 from numbergoup.storage.journal import JournalStore
 from numbergoup.storage.logs import LogStore
 from numbergoup.storage.tasks import TaskStore
@@ -63,6 +64,7 @@ class JournalService:
     def add(self, day: date, text: str, after_id: int | None = None) -> JournalEntry:
         """Add a bullet to ``day``, straight after ``after_id`` or else first."""
         clean = clean_text(text, "A bullet", MAX_BULLET_LENGTH)
+        before = self._progress.snapshot(words=True)
         if after_id is None:
             first = self._journal_store.first_position(day)
             position = 1.0 if first is None else first - 1.0
@@ -73,8 +75,30 @@ class JournalService:
                 after.position + 1.0 if following is None else ((after.position + following) / 2)
             )
         entry = self._journal_store.insert_journal(day, clean, position)
-        self._sync(day)
+        self._sync(day, notify=False)
+        self._celebrate(before)
+        self._hub.notify(TOPIC_JOURNAL_XP)
         return entry
+
+    def _celebrate(self, before: Snapshot) -> None:
+        """Add to the latest outcome what writing a bullet did since ``before``.
+
+        Re-scoring the day's journal compares only its log; a new bullet also counts
+        towards the journal's records, its streak and the words written.
+        """
+        if self.last_outcome is None:
+            return
+        state, outcome = self.last_outcome
+        whole = self._progress.outcome(before, 0, 0, None, None)
+        self.last_outcome = (
+            state,
+            replace(
+                outcome,
+                character_level_up=outcome.character_level_up or whole.character_level_up,
+                new_records=whole.new_records,
+                milestones=whole.milestones,
+            ),
+        )
 
     def update(self, entry_id: int, text: str) -> None:
         """Change what a bullet says."""
