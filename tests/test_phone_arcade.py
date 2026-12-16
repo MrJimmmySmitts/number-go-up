@@ -399,7 +399,9 @@ class GameScreenTests(PhoneTestCase):
         screen.frame(1 / 60)
         sent: list[object] = []
         board = screen.board
-        for control in (board.canvas, board.overlay, screen.score, screen.time, screen.fps):
+        tiles = board.tiles.canvases()
+        controls = [*tiles, board.control, board.overlay, screen.score, screen.time, screen.fps]
+        for control in controls:
             object.__setattr__(
                 control, "update", mock.Mock(side_effect=lambda c=control: sent.append(c))
             )
@@ -407,14 +409,14 @@ class GameScreenTests(PhoneTestCase):
         self.assertEqual(sent, [], "nothing changed")
         screen.play.tap(10, 10)  # (sets it off)
         screen.frame(0.5)
-        self.assertIn(board.canvas, sent, "the snake moved")
+        self.assertTrue(any(canvas in sent for canvas in tiles), "the snake moved")
         self.assertNotIn(board.overlay, sent, "Snake has nothing over it")
 
     def test_it_draws_and_starts_its_clock(self) -> None:
         self.screen.start()
         self.host.page.run_task.assert_called_once()
         self.screen.frame(1 / 60)
-        shapes = self.screen.board.canvas.shapes
+        shapes = drawn(self.screen.board)
         self.assertGreater(len(shapes), 100, "the board, the snake, the note")
         self.assertNotIn(SNAKE.touch_help[0], texts(self.screen.control), "behind the help")
         helper = find(self.screen.control, ft.IconButton, icon=ft.Icons.HELP_OUTLINE)
@@ -576,6 +578,11 @@ class BricksScreenTests(PhoneTestCase):
         check(screen.control)
         self.assertTrue(any(isinstance(node, ft.FilledButton) and node.content == "Reset"
                             for node in _all(screen.control)))  # fmt: skip
+
+
+def drawn(board: Any) -> list[Any]:
+    """Return every shape on the game's tiles."""
+    return [shape for canvas in board.tiles.canvases() for shape in canvas.shapes]
 
 
 def _pinch(
@@ -767,33 +774,33 @@ class LocksScreenTests(PhoneTestCase):
         screen.pick("expert")
         screen.frame(1 / 60)
         board = screen.board
-        in_sight = len(board.canvas.shapes)
-        self.assertLess(in_sight, 480, "only the squares in sight are drawn")
+        near_sight = len(drawn(board))
         self.assertLess(len(board.overlay.shapes), 4, "no map over the play")
         screen.toggle_map()
         screen.frame(1 / 60)
         self.assertGreater(len(board.overlay.shapes), 3, "the map, a screen of its own")
         self.assertLess(len(board.overlay.shapes), 60, "a box a run of squares, not a square")
-        self.assertFalse(board.canvas.visible, "in place of the play")
+        self.assertFalse(board.tiles.control.visible, "in place of the play")
         screen.toggle_map()
         screen.frame(1 / 60)
-        self.assertTrue(board.canvas.visible)
+        self.assertTrue(board.tiles.control.visible)
         fire(screen.touch.on_scale_start, None)
         fire(screen.touch.on_scale_update, _pinch(2, 0.25, 180, 300))
         self.assertTrue(screen.play.camera.whole, "pinched all the way out")
         self.assertEqual(screen.play.note(), ZOOM_IN)
         screen.frame(1 / 60)
-        self.assertGreater(len(board.canvas.shapes), 480, "all of it in sight")
+        self.assertGreater(len(drawn(board)), 480, "all of it in sight")
+        self.assertLess(near_sight, len(drawn(board)), "before, only the squares near sight")
         fire(screen.touch.on_scale_update, _pinch(2, 4.0, 180, 300))
         self.assertTrue(screen.play.camera.tappable)
         screen.frame(1 / 60)
         old = screen.play.fit().left
-        shapes = list(board.canvas.shapes)
+        shapes = drawn(board)
         fire(screen.touch.on_scale_update, _pinch(1, 4.0, 180, 300, dx=-40))
         self.assertAlmostEqual(screen.play.fit().left, old - 40, msg="one finger drags")
         screen.frame(1 / 60)
-        self.assertAlmostEqual(board.canvas.left, round(old - 40, 1), msg="the canvas moves")
-        kept = set(map(id, shapes)) & set(map(id, board.canvas.shapes))
+        self.assertAlmostEqual(board.tiles.control.left, round(old - 40, 1), msg="the tiles move")
+        kept = set(map(id, shapes)) & set(map(id, drawn(board)))
         self.assertGreater(len(kept), len(shapes) / 2, "and keeps the squares it had")
         check(screen.control)
         screen.pick("beginner")
@@ -809,7 +816,7 @@ class LocksScreenTests(PhoneTestCase):
         self.assertIn("Cleared in", self.host.toasts[-1])
         self.assertEqual(screen.record.value, clock_text(game.seconds))
         screen.frame(0.1)
-        self.assertGreater(len(screen.board.canvas.shapes), 81, "the field shows when it's won")
+        self.assertGreater(len(drawn(screen.board)), 81, "the field shows when it's won")
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")

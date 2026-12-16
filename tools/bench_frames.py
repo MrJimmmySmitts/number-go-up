@@ -1,18 +1,25 @@
 """Measure what each phone game's frame costs: ``python tools/bench_frames.py [--profile NAME]``.
 
-Plays 60 frames of each case on the phone's game screen (no phone needed: Flet
-works out each frame's update the way it would for a real one) and prints the
-time the phone's game loop spends on a frame (moving the game on and drawing
-it), and how much it would send the phone. Exits 1 if a case goes over its
-budget. A still frame should cost next to nothing: the loop runs 60 times a
-second, and a phone is many times slower than a computer.
+Plays 60 frames of each case on the phone's game screen (no phone needed) and
+prints the time the phone's game loop spends on a frame, on average and at
+worst, and how much it would send the phone. Exits 1 if a case goes over its
+budget. A frame's time is all the phone does for it: moving the game on,
+drawing it, and Flet working out and packing the update of each control the
+frame passes to ``update()`` (as the phone's session does, diffing that control
+and all inside it). That last part is most of a frame that moves a big board.
+
+A frame must take under 16.7 ms on the phone to keep 60 a second, and a phone
+is several times slower than a computer: the cases a player drags (``locks ...
+panning``) have budgets that fit a phone five times slower (``PHONE_SLOWER``),
+the worst frame included. A fling (``locks archive flinging``) may drop the odd
+frame. The other cases' times are loose, there to catch a frame that has
+become many times slower (Minesweeper Expert once took over a second).
 
 The kilobytes are exact (the same every run), so their budgets are tight: a
-change that makes a still frame send something shows at once. The times
-depend on the computer, so their budgets are loose, there to catch a frame
-that has become many times slower (Minesweeper Expert once took over a
-second). ``--profile NAME`` runs one case under pyinstrument and prints where
-its time goes.
+change that makes a still frame send something shows at once. They count what
+each ``update()`` sends, and anything the frame changed but sent nothing for
+(which the phone gets with a later update). ``--profile NAME`` runs one case
+under pyinstrument and prints where its time goes.
 """
 
 from __future__ import annotations
@@ -50,6 +57,9 @@ from numbergoup.ui_mobile.views.game_view import game_screen  # noqa: E402
 
 FRAMES = 60
 FRAME = 1 / 60
+PHONE_SLOWER = 5  # how many times slower a phone is than the computer the bench runs on
+PAN_MS = 1.0  # a frame of a drag, on average
+PAN_WORST_MS = FRAME * 1000 / PHONE_SLOWER  # its slowest frame: within a frame on the phone
 ENCODE = configure_encode_object_for_msgpack(BaseControl)
 
 
@@ -80,9 +90,24 @@ class Case:
     variant: str
     size: tuple[int, int]
     act: Act
-    most_ms: float  # loose: catches a frame many times slower
+    most_ms: float  # a frame on average (loose, except where a player drags)
     most_kb: float  # tight: what a frame sends is exact
     player: Player | None = None  # who plays (None: a new character)
+    worst_ms: float | None = None  # the slowest frame (None: four times ``most_ms``)
+
+    @property
+    def worst_budget(self) -> float:
+        """Return the most the slowest frame may take, in milliseconds."""
+        return self.worst_ms if self.worst_ms is not None else self.most_ms * 4
+
+
+@dataclass(frozen=True)
+class Result:
+    """What a case's frames cost: milliseconds on average and at worst, kilobytes sent."""
+
+    ms: float
+    worst_ms: float
+    kb: float
 
 
 def idle(screen: GameScreen, frame: int) -> None:
@@ -168,10 +193,17 @@ def mines_hold(screen: GameScreen, frame: int) -> None:
 
 
 def mines_pan(screen: GameScreen, frame: int) -> None:
-    """Start, then drag the lock sideways every frame."""
+    """Start, then drag the lock a little every frame, sideways and down (as a finger does)."""
     mines_start(screen, frame)
     if frame:
-        screen.play.pan(3, 0)
+        screen.play.pan(4, 2)
+
+
+def mines_fling(screen: GameScreen, frame: int) -> None:
+    """Start, then drag the lock fast every frame (a fling: a quarter of the screen a second)."""
+    mines_start(screen, frame)
+    if frame:
+        screen.play.pan(15, 5)
 
 
 def mines_far_out(screen: GameScreen, frame: int) -> None:
@@ -239,9 +271,10 @@ CASES = [
         "expert",
         (360, 560),
         mines_pan,
-        40,
+        PAN_MS,
         2.0,
         ARCANIST,
+        PAN_WORST_MS,
     ),
     Case(
         "locks vault panning",
@@ -249,9 +282,10 @@ CASES = [
         "vault",
         (360, 560),
         mines_pan,
-        40,
+        PAN_MS,
         2.0,
         ARCANIST,
+        PAN_WORST_MS,
     ),
     Case(
         "locks sanctum idle",
@@ -280,8 +314,9 @@ CASES = [
         (360, 560),
         mines_hold,
         2,
-        0.5,
+        1.0,
         ARCANIST,
+        40,  # (a hold that opens many stones redraws most of the board)
     ),
     Case(
         "locks sanctum panning",
@@ -289,9 +324,10 @@ CASES = [
         "sanctum",
         (360, 560),
         mines_pan,
-        40,
+        PAN_MS,
         2.0,
         ARCANIST,
+        PAN_WORST_MS,
     ),
     Case(
         "locks archive panning",
@@ -299,9 +335,21 @@ CASES = [
         "archive.standard",
         (360, 560),
         mines_pan,
-        40,
+        PAN_MS,
         2.0,
         ARCANIST,
+        PAN_WORST_MS,
+    ),
+    Case(
+        "locks archive flinging",
+        PHONE_SHELF[Cabinet.MINES],
+        "archive.standard",
+        (360, 560),
+        mines_fling,
+        3,
+        8.0,
+        ARCANIST,
+        6,
     ),
     Case(
         "locks archive far out",
@@ -368,28 +416,56 @@ def pack(thing: object) -> bytes:
     return msgpack.packb(thing, default=ENCODE)
 
 
-def measure(case: Case) -> tuple[float, float]:
-    """Return (milliseconds, kilobytes) a frame of ``case`` takes, on average."""
-    screen = game_screen(Host(), case.spec, seed=1)  # type: ignore[arg-type] - enough of a host
-    if case.variant:
-        screen.play = Play(case.spec, 1, case.variant, case.player, touch=True, margin=MARGIN)
-    screen.play.width, screen.play.height = case.size
-    case.act(screen, 0)
-    screen.frame(FRAME)
-    pack(screen.control)  # (Flet diffs against what it last sent)
-    seconds = 0.0
-    sent = 0
-    for frame in range(1, FRAMES + 1):
-        start = time.perf_counter()
-        case.act(screen, frame)
+class Session:
+    """Stands in for the phone's session: works out and packs each ``update()`` as Flet does."""
+
+    def __init__(self) -> None:
+        """Start with nothing sent."""
+        self.sent = 0
+
+    def send(self, control: BaseControl) -> None:
+        """Diff ``control`` (and all inside it) against what was last sent, and pack it."""
+        patch, _, _ = ObjectPatch.from_diff(control, control, control_cls=BaseControl)
+        self.sent += len(pack(patch.to_message()))
+
+
+def measure(case: Case) -> Result:
+    """Return what a frame of ``case`` costs."""
+    session = Session()
+
+    def update(control: BaseControl) -> None:  # (in place of each control's update())
+        session.send(control)
+
+    with mock.patch.object(BaseControl, "update", update):
+        screen = game_screen(Host(), case.spec, seed=1)  # type: ignore[arg-type] - enough of a host
+        if case.variant:
+            screen.play = Play(case.spec, 1, case.variant, case.player, touch=True, margin=MARGIN)
+        screen.play.width, screen.play.height = case.size
+        case.act(screen, 0)
         screen.frame(FRAME)
-        seconds += time.perf_counter() - start
-        # (Not timed: the whole screen's diff, which the phone doesn't make; it says the bytes.)
-        patch, _, _ = ObjectPatch.from_diff(
-            screen.control, screen.control, control_cls=BaseControl
-        )
-        sent += len(pack(patch.to_message()))
-    return seconds / FRAMES * 1000, sent / FRAMES / 1024
+        pack(screen.control)  # (as the page is first sent)
+        _unsent(screen)
+        screen.start()  # (the clock's own loop doesn't run here: the frames are played below)
+        session.sent = 0
+        times = []
+        unsent = 0
+        for frame in range(1, FRAMES + 1):
+            start = time.perf_counter()
+            case.act(screen, frame)
+            screen.frame(FRAME)
+            times.append(time.perf_counter() - start)
+            unsent += _unsent(screen)
+        screen.stop()
+    return Result(
+        sum(times) / FRAMES * 1000, max(times) * 1000, (session.sent + unsent) / FRAMES / 1024
+    )
+
+
+def _unsent(screen: GameScreen) -> int:
+    """Return the bytes of what the frame changed but sent nothing for (not timed)."""
+    patch, _, _ = ObjectPatch.from_diff(screen.control, screen.control, control_cls=BaseControl)
+    message = patch.to_message()
+    return len(pack(message)) if len(message) > 1 else 0
 
 
 def profile(name: str) -> int:
@@ -411,13 +487,15 @@ def main(argv: list[str]) -> int:
         return profile(" ".join(argv[argv.index("--profile") + 1 :]))
     over = 0
     for case in CASES:
-        ms, kb = measure(case)
-        slow, heavy = ms > case.most_ms, kb > case.most_kb
+        got = measure(case)
+        slow = got.ms > case.most_ms or got.worst_ms > case.worst_budget
+        heavy = got.kb > case.most_kb
         over += slow or heavy
         flag = " OVER BUDGET" if slow or heavy else ""
         print(
-            f"{case.name:22s} {ms:6.2f} ms (at most {case.most_ms:g})"
-            f" {kb:6.2f} KB (at most {case.most_kb:g}){flag}"
+            f"{case.name:22s} {got.ms:6.2f} ms (at most {case.most_ms:g})"
+            f" worst {got.worst_ms:6.2f} (at most {case.worst_budget:.3g})"
+            f" {got.kb:6.2f} KB (at most {case.most_kb:g}){flag}"
         )
     print(f"{over} case(s) over budget" if over else "Every case is within budget.")
     return 1 if over else 0
