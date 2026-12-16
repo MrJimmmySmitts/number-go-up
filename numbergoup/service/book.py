@@ -67,10 +67,15 @@ class Book:
         database: Database,
         clock: Callable[[], date] = date.today,
         now: Callable[[], datetime] = utc_now,
+        local_now: Callable[[], datetime] = datetime.now,
     ) -> None:
-        """Work with ``database``; ``clock`` supplies today's date and ``now`` the time (UTC)."""
+        """Work with ``database``; ``clock`` supplies today's date and ``now`` the time (UTC).
+
+        ``local_now`` supplies the local time what's done is stamped with (the secrets of
+        the hour read it).
+        """
         self._db = database
-        self._hub = Hub(database, clock)
+        self._hub = Hub(database, clock, local_now)
         self._turned_away = TurnedAway(self._hub)
         self.progress = ProgressService(self._hub)
         self.usage = UsageService(self._hub)

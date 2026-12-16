@@ -55,13 +55,15 @@ class Companion(Linking, Everyday, Games, Diary, Purse, QuestLog, Licensing, Loo
         cost: ScryptCost | None = None,
         clock: Callable[[], date] = date.today,
         now: Callable[[], datetime] = utc_now,
+        local_now: Callable[[], datetime] = datetime.now,
         targets: tuple[str, ...] = (BROADCAST,),
         find_port: int = DISCOVERY_PORT,
         find_seconds: float = 2.0,
     ) -> None:
         """Keep profiles in ``folder``; ``name`` is what computers call this phone.
 
-        ``clock`` and ``now`` supply the date and time (UTC). ``targets``,
+        ``clock`` and ``now`` supply the date and time (UTC), and ``local_now`` the local
+        time what's done is stamped with. ``targets``,
         ``find_port`` and ``find_seconds`` say how to look for the computer
         (tests use localhost).
         """
@@ -70,6 +72,7 @@ class Companion(Linking, Everyday, Games, Diary, Purse, QuestLog, Licensing, Loo
         self.name = name
         self._clock = clock
         self._now = now
+        self._local_now = local_now
         self._targets = targets
         self._find_port = find_port
         self._find_seconds = find_seconds

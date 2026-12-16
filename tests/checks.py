@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import tempfile
-import unittest
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeVar
 from unittest import mock
@@ -81,12 +80,11 @@ def import_quest(board: QuestBoardService, text: str) -> QuestState:
         return board.import_file(path)
 
 
-def in_the_daytime(test: unittest.TestCase) -> None:
-    """Stamp what ``test`` writes at noon, whatever the real hour.
+def in_the_daytime() -> datetime:
+    """Return noon: a ``local_now`` that stamps what's done at noon, whatever the real hour.
 
-    The journal stamps its bullets with the real time, so run after midnight a test
-    would find Midnight Oil (and the other secrets of the hour) besides its own.
+    Tasks and journal bullets are stamped with the local time, so a test run between
+    midnight and 7 am on the real clock would find Night Shift, Midnight Oil (and the other
+    secrets of the hour) besides its own.
     """
-    noon = mock.patch("numbergoup.storage.journal.now_text", return_value="2026-12-17T12:00:00")
-    noon.start()
-    test.addCleanup(noon.stop)
+    return datetime(2026, 12, 17, 12, 0)

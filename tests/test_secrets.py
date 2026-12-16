@@ -119,8 +119,7 @@ class DiscoveryTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / DATABASE_NAME
-        in_the_daytime(self)
-        self.book = Book(Database(self.path), clock=lambda: THURSDAY)
+        self.book = Book(Database(self.path), clock=lambda: THURSDAY, local_now=in_the_daytime)
         self.addCleanup(lambda: self.book.close())
 
     def test_a_secret_is_found_once_and_announced(self) -> None:
@@ -154,7 +153,7 @@ class DiscoveryTests(unittest.TestCase):
         for bullet in bullets:
             self.book.journal.delete(bullet.id)
         self.book.close()
-        self.book = Book(Database(self.path), clock=lambda: THURSDAY)
+        self.book = Book(Database(self.path), clock=lambda: THURSDAY, local_now=in_the_daytime)
         self.assertIn(BY_KEY["banana"], self.book.secrets.found())
 
     def test_tasks_xp_and_the_app_count_too(self) -> None:
@@ -169,6 +168,23 @@ class DiscoveryTests(unittest.TestCase):
         found = self.book.secrets.discover()
         assert found is not None
         self.assertIn("Marathon", found.secrets[0])
+
+    def test_a_task_finished_at_half_past_three_finds_night_shift(self) -> None:
+        night = Path(self._dir.name) / "night"
+        night.mkdir()
+        book = Book(
+            Database(night / DATABASE_NAME),
+            clock=lambda: THURSDAY,
+            local_now=lambda: datetime(2026, 12, 17, 3, 30),
+        )
+        self.addCleanup(book.close)
+        task = book.tasks.add("Feed the baby", Rarity.COMMON, (Skill.WISDOM,))
+        book.tasks.log(task.id)
+        found = book.secrets.discover()
+        assert found is not None
+        self.assertEqual(
+            found.secrets, ("Night Shift: You finished a task between 3 and 4 in the morning.",)
+        )
 
     def test_a_secret_pops_up_and_stays(self) -> None:
         moment = moment_of(Outcome(0, 0, 0, None, [], secrets=("Echo: You wrote it twice.",)))
@@ -196,11 +212,14 @@ class SecretSyncTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         root = Path(self._dir.name)
-        in_the_daytime(self)
         self.books = []
         for name in ("desktop", "phone"):
             (root / name).mkdir()
-            book = Book(Database(root / name / DATABASE_NAME), clock=lambda: THURSDAY)
+            book = Book(
+                Database(root / name / DATABASE_NAME),
+                clock=lambda: THURSDAY,
+                local_now=in_the_daytime,
+            )
             self.addCleanup(book.close)
             self.books.append(book)
 
@@ -264,7 +283,7 @@ class UpgradeTests(unittest.TestCase):
             raw.executescript(FIXTURE.read_text(encoding="utf-8"))
             raw.close()
             database = Database(path)
-            book = Book(database, clock=lambda: THURSDAY)
+            book = Book(database, clock=lambda: THURSDAY, local_now=in_the_daytime)
             try:
                 version = database.connection.execute("PRAGMA user_version").fetchone()[0]
                 self.assertEqual(version, SCHEMA_VERSION)

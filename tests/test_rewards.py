@@ -109,8 +109,7 @@ class BookTestCase(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.today = DAY
         self.database = Database(Path(folder.name) / DATABASE_NAME)
-        in_the_daytime(self)
-        self.book = Book(self.database, clock=lambda: self.today)
+        self.book = Book(self.database, clock=lambda: self.today, local_now=in_the_daytime)
         self.addCleanup(lambda: self.book.close())
         self.ledger = LedgerStore(self.database)
 

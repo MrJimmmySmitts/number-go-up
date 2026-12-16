@@ -7,18 +7,21 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 from numbergoup.domain.journal import JournalEntry
-from numbergoup.domain.text import now_text
+from numbergoup.domain.text import time_text
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from numbergoup.storage.database import Database
 
 
 class JournalStore:
     """Journal bullets: reading, ordering and editing them."""
 
-    def __init__(self, database: Database) -> None:
-        """Work with ``database``."""
+    def __init__(self, database: Database, now: Callable[[], datetime] = datetime.now) -> None:
+        """Work with ``database``; ``now`` supplies the local time bullets are stamped with."""
         self._db = database
+        self._now = now
 
     @staticmethod
     def _journal_from_row(row: sqlite3.Row) -> JournalEntry:
@@ -76,7 +79,7 @@ class JournalStore:
 
     def insert_journal(self, day: date, text: str, position: float) -> JournalEntry:
         """Store a new bullet."""
-        stamp = now_text()
+        stamp = time_text(self._now())
         with self._db.transaction() as connection:
             cursor = connection.execute(
                 "INSERT INTO journal_entries (entry_date, position, text, created_at, updated_at)"
@@ -92,7 +95,7 @@ class JournalStore:
         with self._db.transaction() as connection:
             connection.execute(
                 "UPDATE journal_entries SET text = ?, updated_at = ? WHERE id = ?",
-                (text, now_text(), entry_id),
+                (text, time_text(self._now()), entry_id),
             )
 
     def move_journal(self, entry_id: int, day: date, position: float) -> None:
@@ -101,7 +104,7 @@ class JournalStore:
             connection.execute(
                 "UPDATE journal_entries SET entry_date = ?, position = ?, updated_at = ?"
                 " WHERE id = ?",
-                (day.isoformat(), position, now_text(), entry_id),
+                (day.isoformat(), position, time_text(self._now()), entry_id),
             )
 
     def delete_journal(self, entry_id: int) -> None:

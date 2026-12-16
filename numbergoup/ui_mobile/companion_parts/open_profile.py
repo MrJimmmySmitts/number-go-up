@@ -44,6 +44,7 @@ class OpenProfile:
     changed: Callable[[], None]  # after each change to the profile
     _clock: Callable[[], date]
     _now: Callable[[], datetime]
+    _local_now: Callable[[], datetime]
     _lock: threading.RLock
     _book: Book | None
     _database: Database | None
@@ -106,7 +107,7 @@ class OpenProfile:
 
     def _open(self, profile_id: str, database: Database) -> Book:
         self._close()
-        self._book = Book(database, self._clock, self._now)
+        self._book = Book(database, self._clock, self._now, self._local_now)
         self._book.usage.count(OPENS)
         self._database = database
         self._profile = self.store.profile(profile_id)
