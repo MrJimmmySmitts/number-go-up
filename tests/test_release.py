@@ -29,7 +29,9 @@ class ReleaseTests(unittest.TestCase):
 
     def test_the_licence_and_icons_are_there(self) -> None:
         self.assertIn("End-User Licence", (ROOT / "LICENSE").read_text(encoding="utf-8"))
-        self.assertIn(about.MAKER, (ROOT / "LICENSE").read_text(encoding="utf-8"))
+        licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        self.assertIn(about.MAKER, licence)
+        self.assertIn(f"ABN {about.ABN}", licence, "the seller, as About names it")
         icon = resources.files("numbergoup").joinpath("data", "icon.png").read_bytes()
         self.assertTrue(icon.startswith(b"\x89PNG"))
         for name in ("numbergoup.ico", "play-store-512.png"):

@@ -1,7 +1,8 @@
 # Number Go Up: privacy policy
 
 *Effective 15 December 2026. Applies to the Number Go Up desktop app (Windows, Linux)
-and the Android app, made by AlloWorld.*
+and the Android app, made and sold by AlloWorld
+(ABN 74 158 953 936), Victoria, Australia.*
 
 ## The short version
 

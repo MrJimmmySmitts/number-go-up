@@ -10,6 +10,8 @@ from numbergoup.domain.constants import APP_NAME
 
 VERSION = "0.9.0"
 MAKER = "AlloWorld"
+ABN = "74 158 953 936"
+"""The maker's Australian Business Number: it sells the app under that name."""
 YEAR = 2026
 PRIVACY_URL = "https://github.com/MrJimmmySmitts/number-go-up/blob/main/docs/privacy.md"
 SOURCE_URL = "https://github.com/MrJimmmySmitts/number-go-up"
@@ -28,7 +30,7 @@ def about_lines() -> list[str]:
     """Return what About says under the title, one paragraph a line."""
     return [
         "Level up by doing real-life tasks.",
-        f"© {YEAR} {MAKER}. All rights reserved.",
+        f"© {YEAR} {MAKER} (ABN {ABN}), Victoria, Australia. All rights reserved.",
         "Collects nothing: no accounts, no servers, no tracking. Your profiles stay on your"
         " own devices, encrypted, and sync only over your Wi-Fi.",
         f"Privacy policy: {PRIVACY_URL}",
