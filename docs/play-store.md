@@ -12,9 +12,10 @@ graphics (`packaging/play/`) and builds the bundle.
 
 ## 1. Before you start
 
-- **A public privacy policy URL.** The app's About links to `docs/privacy.md` on GitHub
-  (`PRIVACY_URL` in `numbergoup/domain/about.py`), which anyone can open while the
-  repository is public. Use the same URL in the Console.
+- **A public privacy policy URL.** The app's About links to the policy on AlloWorld's
+  site, <https://alloworld.com.au/privacy/number-go-up/> (`PRIVACY_URL` in
+  `numbergoup/domain/about.py`), built from `docs/privacy.md`. Use the same URL in the
+  Console.
 - **The upload key** you already sign release builds with (docs/install-android.md). Keep
   it backed up: it signs every update.
 - **A developer account** (below). Allow two weeks or more for the testing rule.

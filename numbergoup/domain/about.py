@@ -13,7 +13,7 @@ MAKER = "AlloWorld"
 ABN = "74 158 953 936"
 """The maker's Australian Business Number: it sells the app under that name."""
 YEAR = 2026
-PRIVACY_URL = "https://github.com/MrJimmmySmitts/number-go-up/blob/main/docs/privacy.md"
+PRIVACY_URL = "https://alloworld.com.au/privacy/number-go-up/"  # built from docs/privacy.md
 SOURCE_URL = "https://github.com/MrJimmmySmitts/number-go-up"
 
 

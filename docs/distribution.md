@@ -45,8 +45,8 @@ Each phase is its own release, built, tested and committed on its own.
   windows and the Windows taskbar use it (`ui_qt/app_icon.py`).
 - **Privacy policy:** a short page saying the app collects nothing, has no accounts or
   servers, keeps profiles encrypted on the device, and syncs only over the local Wi-Fi to
-  computers you link: `docs/privacy.md`. Play requires a public URL: the file's GitHub page
-  works while the repository is public; otherwise GitHub Pages or another site.
+  computers you link: `docs/privacy.md`. Play requires a public URL: the site's copy,
+  <https://alloworld.com.au/privacy/number-go-up/>.
 - **A version shown in the app:** **About** (desktop Settings; the phone's info button)
   shows the version, maker, licence and the privacy promise. The version lives in
   `domain/about.py` (a bundled app can't read `pyproject.toml`); a test keeps it equal to
