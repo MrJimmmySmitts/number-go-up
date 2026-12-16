@@ -1,6 +1,6 @@
 [project]
 name = "number-go-up"
-version = "0.10.1"
+version = "0.10.2"
 description = "RPG-style life task tracker, journal and note taker"
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
@@ -9,22 +9,22 @@ dependencies = [
     "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox
     "keyring>=25.7; sys_platform == 'linux'",  # Remember me's key store on Linux (sealbox)
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.1#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.1#subdirectory=sketchkit",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=sketchkit",
     "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.8.0#subdirectory=sealbox",
-    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.1#subdirectory=arcadeshell",
-    "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.1#subdirectory=recordkit",
+    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=arcadeshell",
+    "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=recordkit",
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
-    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.1",
-    "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.7",
-    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.5.1",
+    "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.2",
+    "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.8",
+    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.5.2",
     # Expeditions (Snake), by release tag.
-    "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.1",
+    "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.2",
     # Dungeon Delve (Pinball), by release tag.
-    "dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.3.1",
+    "dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.3.2",
     # Arcane Supplies (the Storefront), by release tag.
-    "arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.3.1",
+    "arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.3.2",
 ]
 
 [project.optional-dependencies]
