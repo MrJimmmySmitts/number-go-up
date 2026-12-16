@@ -580,6 +580,12 @@ class BricksScreenTests(PhoneTestCase):
                             for node in _all(screen.control)))  # fmt: skip
 
 
+def settle(screen: Any) -> None:
+    """Run frames until a pinch has ended and the game is drawn at its scale."""
+    for _ in range(30):
+        screen.frame(1 / 60)
+
+
 def drawn(board: Any) -> list[Any]:
     """Return every shape on the game's tiles."""
     return [shape for canvas in board.tiles.canvases() for shape in canvas.shapes]
@@ -780,20 +786,20 @@ class LocksScreenTests(PhoneTestCase):
         screen.frame(1 / 60)
         self.assertGreater(len(board.overlay.shapes), 3, "the map, a screen of its own")
         self.assertLess(len(board.overlay.shapes), 60, "a box a run of squares, not a square")
-        self.assertFalse(board.tiles.control.visible, "in place of the play")
+        self.assertFalse(board.game.visible, "in place of the play")
         screen.toggle_map()
         screen.frame(1 / 60)
-        self.assertTrue(board.tiles.control.visible)
+        self.assertTrue(board.game.visible)
         fire(screen.touch.on_scale_start, None)
         fire(screen.touch.on_scale_update, _pinch(2, 0.25, 180, 300))
         self.assertTrue(screen.play.camera.whole, "pinched all the way out")
         self.assertEqual(screen.play.note(), ZOOM_IN)
-        screen.frame(1 / 60)
+        settle(screen)
         self.assertGreater(len(drawn(board)), 480, "all of it in sight")
         self.assertLess(near_sight, len(drawn(board)), "before, only the squares near sight")
         fire(screen.touch.on_scale_update, _pinch(2, 4.0, 180, 300))
         self.assertTrue(screen.play.camera.tappable)
-        screen.frame(1 / 60)
+        settle(screen)
         old = screen.play.fit().left
         shapes = drawn(board)
         fire(screen.touch.on_scale_update, _pinch(1, 4.0, 180, 300, dx=-40))

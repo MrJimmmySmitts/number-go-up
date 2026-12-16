@@ -12,7 +12,8 @@ A frame must take under 16.7 ms on the phone to keep 60 a second, and a phone
 is several times slower than a computer: the cases a player drags (``locks ...
 panning``) have budgets that fit a phone five times slower (``PHONE_SLOWER``),
 the worst frame included. A fling (``locks archive flinging``) may drop the odd
-frame. The other cases' times are loose, there to catch a frame that has
+frame, and so may the end of a pinch (``locks archive pinching``), as the
+board is drawn again at its new scale. The other cases' times are loose, there to catch a frame that has
 become many times slower (Minesweeper Expert once took over a second).
 
 The times are budgeted for the computer they were set on. Another runs a fixed
@@ -213,6 +214,13 @@ def mines_fling(screen: GameScreen, frame: int) -> None:
         screen.play.pan(15, 5)
 
 
+def mines_pinch(screen: GameScreen, frame: int) -> None:
+    """Start, pinch out a little every frame for half a second, then hold still."""
+    mines_start(screen, frame)
+    if 1 <= frame <= 30:
+        screen.play.zoom(0.98, 180, 280)
+
+
 def mines_far_out(screen: GameScreen, frame: int) -> None:
     """Start, pinch all the way out, then drag every frame: the most stones in sight."""
     mines_start(screen, frame)
@@ -357,6 +365,17 @@ CASES = [
         8.0,
         ARCANIST,
         6,
+    ),
+    Case(
+        "locks archive pinching",
+        PHONE_SHELF[Cabinet.MINES],
+        "archive.standard",
+        (360, 560),
+        mines_pinch,
+        3,
+        12.0,
+        ARCANIST,
+        16,
     ),
     Case(
         "locks archive far out",
