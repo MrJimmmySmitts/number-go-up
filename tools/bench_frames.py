@@ -15,6 +15,10 @@ the worst frame included. A fling (``locks archive flinging``) may drop the odd
 frame. The other cases' times are loose, there to catch a frame that has
 become many times slower (Minesweeper Expert once took over a second).
 
+The times are budgeted for the computer they were set on. Another runs a fixed
+piece of Flet's work first (:func:`pace`) and scales them by how much slower or
+faster it is, so CI's slower runners hold a frame to the same phone.
+
 The kilobytes are exact (the same every run), so their budgets are tight: a
 change that makes a still frame send something shows at once. They count what
 each ``update()`` sends, and anything the frame changed but sent nothing for
@@ -38,6 +42,8 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 
 import msgpack  # noqa: E402 - after the path and the silence are set
+import flet as ft  # noqa: E402
+import flet.canvas as cv  # noqa: E402
 from flet.controls.base_control import BaseControl  # noqa: E402
 from flet.controls.object_patch import ObjectPatch  # noqa: E402
 from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa: E402
@@ -57,7 +63,8 @@ from numbergoup.ui_mobile.views.game_view import game_screen  # noqa: E402
 
 FRAMES = 60
 FRAME = 1 / 60
-PHONE_SLOWER = 5  # how many times slower a phone is than the computer the bench runs on
+PHONE_SLOWER = 5  # how many times slower a phone is than the computer the budgets were set on
+PACE_MS = 48.0  # pace() on that computer
 PAN_MS = 1.0  # a frame of a drag, on average
 PAN_WORST_MS = FRAME * 1000 / PHONE_SLOWER  # its slowest frame: within a frame on the phone
 ENCODE = configure_encode_object_for_msgpack(BaseControl)
@@ -482,19 +489,48 @@ def profile(name: str) -> int:
     return 0
 
 
+def pace() -> float:
+    """Return the milliseconds this computer takes to diff and pack a fixed canvas's updates.
+
+    The best of several tries: the computer's speed at Flet's work, not what else it's doing.
+    """
+
+    def shapes(shift: float) -> list[cv.Shape]:
+        paint = ft.Paint(color="#403E5D")
+        return [
+            cv.Rect((n % 20) * 36.0 + shift, (n // 20) * 36.0, 31.7, 31.7, paint=paint)
+            for n in range(200)
+        ]
+
+    def once() -> float:
+        canvas = cv.Canvas(shapes=shapes(0))
+        pack(ft.Container(canvas))  # (as first sent)
+        start = time.perf_counter()
+        for shift in range(1, 6):
+            canvas.shapes = shapes(shift)
+            patch, _, _ = ObjectPatch.from_diff(canvas, canvas, control_cls=BaseControl)
+            pack(patch.to_message())
+        return time.perf_counter() - start
+
+    return min(once() for _ in range(7)) * 1000
+
+
 def main(argv: list[str]) -> int:
     if "--profile" in argv:
         return profile(" ".join(argv[argv.index("--profile") + 1 :]))
+    scale = pace() / PACE_MS
+    print(f"This computer takes {scale:.2f} times as long as the budgets' own: scaled to match.")
     over = 0
     for case in CASES:
         got = measure(case)
-        slow = got.ms > case.most_ms or got.worst_ms > case.worst_budget
+        most, worst = case.most_ms * scale, case.worst_budget * scale
+        slow = got.ms > most or got.worst_ms > worst
         heavy = got.kb > case.most_kb
         over += slow or heavy
         flag = " OVER BUDGET" if slow or heavy else ""
         print(
-            f"{case.name:22s} {got.ms:6.2f} ms (at most {case.most_ms:g})"
-            f" worst {got.worst_ms:6.2f} (at most {case.worst_budget:.3g})"
+            f"{case.name:22s} {got.ms:6.2f} ms (at most {most:.3g})"
+            f" worst {got.worst_ms:6.2f} (at most {worst:.3g})"
             f" {got.kb:6.2f} KB (at most {case.most_kb:g}){flag}"
         )
     print(f"{over} case(s) over budget" if over else "Every case is within budget.")
