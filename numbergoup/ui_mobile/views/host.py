@@ -66,6 +66,9 @@ class ScreenHost(Protocol):
     ) -> None:
         """Run slow ``work`` off the UI thread, then ``done`` with its result (or ``failed``)."""
 
+    def go(self, place: str) -> None:
+        """Show the screen at ``place`` (a key in :mod:`~numbergoup.ui_mobile.views.places`)."""
+
     def show_login(self, message: str = "", profile_id: str = "") -> None:
         """Go to the profile picker, with ``profile_id`` (if given) chosen."""
 

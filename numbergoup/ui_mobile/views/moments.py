@@ -4,9 +4,10 @@
 :func:`~numbergoup.wording.moments.moment_of` says, as the desktop does: an
 inline moment is the usual one-line toast, a brief one a coloured pop-up that
 goes by itself, and a lasting one (a whole quest) a dialog kept until it's
-closed. Coins burst up from the middle of the screen at Full Animations (in the
-page's overlay, two implicit animations per burst, so little is sent); at
-Reduced one coin shows and fades without moving, and at Off there are none.
+closed; a task's gain floats up off it instead of the one-line pop-up. Coins
+burst up from the middle of the screen at Full Animations (in the page's overlay,
+two implicit animations per burst, so little is sent); at Reduced one coin shows
+and fades without moving, and at Off there are none.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from numbergoup.coin_burst import (
 from numbergoup.design import BODY_MEDIUM, CORNER_L, SMALLEST_TEXT, SPACE_L, SPACE_S, SPACE_XS
 from numbergoup.motion import Motion, moves
 from numbergoup.pictures import COIN
+from numbergoup.ui_mobile.views.gain_float import float_gain
 from numbergoup.ui_mobile.views.pictures import coin_line, picture
 from numbergoup.wording.moments import Moment, Showing, moment_of
 
@@ -40,11 +42,25 @@ BRIEF_SECONDS = 4
 """How long a brief moment's pop-up stays."""
 
 
-def announce(host: ScreenHost, outcome: Outcome, said: str) -> Moment:
-    """Play ``outcome``'s sound and show it, with ``said`` (one line) for an inline moment."""
+def announce(
+    host: ScreenHost,
+    outcome: Outcome,
+    said: str,
+    *,
+    rising: tuple[str, ...] = (),
+    at: tuple[float, float] | None = None,
+) -> Moment:
+    """Play ``outcome``'s sound and show it, with ``said`` (one line) for an inline moment.
+
+    Given ``rising`` (a task's gain, :func:`~numbergoup.pocket.words.gain_lines`), an
+    inline moment floats it up from ``at`` instead of saying ``said`` in a pop-up
+    (:func:`~numbergoup.ui_mobile.views.gain_float.float_gain`).
+    """
     host.sounds.reward(outcome)
     moment = moment_of(outcome)
-    if moment.showing is Showing.INLINE:
+    if moment.showing is Showing.INLINE and rising:
+        float_gain(host, rising, at)
+    elif moment.showing is Showing.INLINE:
         host.toast(said)
     elif moment.showing is Showing.BRIEF:
         host.page.show_dialog(_pop_up(host, moment, said))

@@ -15,6 +15,7 @@ from numbergoup.design import SPACE_S
 from numbergoup.ui_mobile.views.goals_view import GoalsPart
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.money_view import MoneyPart
+from numbergoup.ui_mobile.views.row_motion import Fresh
 from numbergoup.ui_mobile.views.steady_rows import SteadyRows
 
 TITLE = "Coffers"  # the tab's label: "The Coffers" is too long for six tabs
@@ -28,8 +29,11 @@ class BudgetScreen:
         """Build the (empty) screen, on the goals."""
         self.host = host
         self.view = GOALS
-        self.goals = GoalsPart(host, self.refresh)
-        self.money = MoneyPart(host, self.refresh)
+        self.fresh = Fresh(
+            host
+        )  # (a goal, entry or category saved arrives lit; one deleted leaves)
+        self.goals = GoalsPart(host, self.refresh, self.fresh)
+        self.money = MoneyPart(host, self.refresh, self.fresh)
         self.list = ft.ListView(expand=True, spacing=SPACE_S, padding=16)
         self.rows = SteadyRows(self.list)  # (a redraw sends only what changed)
         self.control = self.list

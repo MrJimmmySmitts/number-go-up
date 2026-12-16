@@ -24,7 +24,7 @@ from checks import add_default_tasks, import_quest
 
 try:
     import flet as ft
-    from phone_fakes import FakeHost, texts
+    from phone_fakes import FakeHost, lines, texts
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -355,7 +355,9 @@ class ScreenTests(unittest.TestCase):
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         today._charge(dishes)
         today._complete(dishes)
-        self.assertTrue(self.toasts[-1].startswith(f"{DISHES}: +"), self.toasts)
+        self.assertEqual(self.toasts, [], "what it earned rises off it, not in a pop-up")
+        layer = self.host.page.overlay.append.call_args_list[0].args[0]
+        self.assertTrue(any(line.startswith("+") and "XP" in line for line in lines(layer)))
         played = [c.args[0] for c in self.host.sounds.play.call_args_list]
         self.assertEqual(played[0], f"charge_{dishes.rarity.value}")
         self.assertEqual(played, [f"charge_{dishes.rarity.value}"])

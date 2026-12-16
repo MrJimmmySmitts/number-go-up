@@ -21,6 +21,7 @@ try:
     from phone_fakes import FakeHost, check, fire, texts, walk
 
     from numbergoup.ui_mobile.views.budget_forms import (
+        GROWTH,
         CategoryForm,
         EntryForm,
         GoalForm,
@@ -67,15 +68,19 @@ class BudgetTabTests(unittest.TestCase):
     def test_goals_growth_and_putting_money_towards_them(self) -> None:
         self.assertIn(NO_GOALS, self.shown())
         self.assertTrue(self.button("Send to goal").disabled, "no goal and nothing free")
-        form = GoalForm(self.host, self.screen.refresh)
+        fresh = self.screen.fresh
+        form = GoalForm(self.host, self.screen.refresh, fresh=fresh)
         form.name.value, form.target.value = "Holiday", "3,000"
         form.due.set_day(date(2027, 6, 30))
         form.form.save()
-        self.assertEqual(self.host.toasts[-1], "New goal: Holiday.")
-        income = MoneyForm(self.host, Flow.INCOME, self.screen.refresh)
+        (holiday,) = self.companion.goals()
+        lit = self.host.colours.primary_soft
+        self.assertEqual(fresh.rows[("goal", holiday.goal.id)].bgcolor, lit, "arrives lit")
+        income = MoneyForm(self.host, Flow.INCOME, self.screen.refresh, fresh=fresh)
         income.category.value, income.amount.value = "Wages", "3,200"
         income.form.save()
-        self.assertEqual(self.host.toasts[-1], "+3,200.00 Wages.")
+        self.assertEqual(fresh.rows[GROWTH].bgcolor, lit, "what's free to grow, lit")
+        self.assertEqual(self.host.toasts, [], "no pop-ups: the rows show it")
         check(self.screen.control)
         shown = self.shown()
         self.assertIn("Holiday", shown)
@@ -96,7 +101,8 @@ class BudgetTabTests(unittest.TestCase):
         self.assertEqual(amount.value, "3,200.00", "all that's free")
         amount.value = "1,200"
         fire(towards.actions[-1].on_click)  # Save
-        self.assertEqual(self.host.toasts[-1], "Put 1,200.00 towards Holiday.")
+        lit = self.host.colours.primary_soft
+        self.assertEqual(self.screen.fresh.rows[("goal", holiday.goal.id)].bgcolor, lit)
         shown = self.shown()
         self.assertIn("40%", shown)
         self.assertIn("2,000.00", shown, "less free")
@@ -141,7 +147,7 @@ class BudgetTabTests(unittest.TestCase):
         self.assertEqual(len(self.companion.goals()), 1)
         form.form.delete()
         self.assertEqual(self.companion.goals(), [])
-        self.assertEqual(self.host.toasts[-1], "Deleted the goal “Japan”.")
+        self.assertEqual(self.host.toasts, [], "its card leaves instead")
 
     def test_quick_expense_chips_fill_the_category(self) -> None:
         self.companion.add_category("Groceries", Flow.SPENDING, "400")
@@ -153,7 +159,8 @@ class BudgetTabTests(unittest.TestCase):
         self.assertEqual(form.category.value, "Groceries")
         form.amount.value, form.note.value = "45", "market"
         form.form.save()
-        self.assertEqual(self.host.toasts[-1], "−45.00 Groceries.")
+        self.assertEqual(self.companion.budget_month(THURSDAY).entries[0].note, "market")
+        self.assertEqual(self.host.toasts, [])
 
     def test_the_money_views(self) -> None:
         self.screen.show_view(MONEY)
@@ -230,7 +237,7 @@ class BudgetTabTests(unittest.TestCase):
         gone.form.delete()
         gone.form.delete()
         self.assertEqual(self.companion.categories(), [])
-        self.assertEqual(self.host.toasts[-1], "Took “Salary” out of the plan.")
+        self.assertEqual(self.host.toasts, [])
 
 
 if __name__ == "__main__":

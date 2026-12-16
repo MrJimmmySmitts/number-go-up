@@ -30,8 +30,9 @@ if TYPE_CHECKING:
 
     from numbergoup.ui_mobile.autosync import AutoSync
     from numbergoup.ui_mobile.views.app_parts.counting import PhoneCounter
-    from numbergoup.ui_mobile.views.host import Tab
     from numbergoup.ui_mobile.views.sound_output import FletOutput
+    from numbergoup.ui_mobile.views.sync_mark import SyncMark
+    from numbergoup.ui_mobile.views.tab_group import TabGroup
 
 PROBLEMS = (UserError, OSError, sqlite3.Error)
 
@@ -49,9 +50,10 @@ class AppCore:
     _sounds: SoundPlayer
     _output: FletOutput
     _body: ft.Container  # holds the screen showing, in a holder that fades in
-    _screens: list[Tab]  # by tab
+    _screens: list[TabGroup]  # by tab of the bottom bar
     _coin: ft.Text | None  # the coin in the top bar, while a profile's tabs show
     _auto: AutoSync | None
+    _sync_mark: SyncMark | None  # the top bar's sync button, while a profile's tabs show
     _counter: PhoneCounter  # taps, screens and minutes, counted
     _counting_item: ft.PopupMenuItem | None  # More's counting switch, once the bars are up
     _game: GameScreen | GreenhouseScreen | None  # the game on screen, if one is

@@ -84,6 +84,9 @@ class FakeHost:
     def show_main(self, tab: int = 0) -> None:
         self.shown.append(("main",) if tab == 0 else ("main", str(tab)))
 
+    def go(self, place: str) -> None:
+        self.shown.append(("go", place))
+
     def show_game(self, cabinet: Cabinet) -> None:
         self.shown.append(("game", cabinet.key))
 

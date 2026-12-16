@@ -345,7 +345,10 @@ class BoardScreenTests(BoardTestCase):
         new_set = find(self.square.control, ft.OutlinedButton)
         self.assertEqual(new_set.content, NEW_SET)
         fire(new_set.on_click)
-        self.assertEqual(self.host.toasts[-1], "A new set of challenges.")
+        self.assertEqual(self.host.toasts, [], "the new set arrives lit instead of a pop-up")
+        lit = self.host.colours.primary_soft
+        for item in self.companion.board().challenges:
+            self.assertEqual(self.square.fresh.rows[("task", item.task_id)].bgcolor, lit)
         for item in self.companion.board().challenges:
             self.square._complete(item)
         self.assertIn(NO_CHALLENGES, texts(self.square.control))

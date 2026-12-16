@@ -23,6 +23,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     import flet as ft
     from phone_fakes import FakeHost, find, texts
+
+    from numbergoup.ui_mobile.views.places import (
+        COFFERS,
+        FULL_VERSION,
+        JOURNAL,
+        QUEST_BOARD,
+        where,
+    )
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -70,21 +78,17 @@ class PhoneLicenceTests(unittest.TestCase):
 
     def test_the_full_versions_tabs_are_view_only_until_unlocked(self) -> None:
         self.app.show_main()
-        for tab, feature in [
-            (1, Feature.CALENDAR),
-            (2, Feature.COFFERS),
-            (3, Feature.QUEST_BOARD),
-            (4, Feature.GAMES),
-        ]:
-            self.app._tab(tab)
+        for place, feature in FULL_VERSION.items():
+            self.app.go(place)
             self.assertIn(locked_text(feature), self.shown())
-            column = of_type(of_type(self.app._body.content, ft.Container).content, ft.Column)
+            group = self.app._screens[where(place)[0]]
+            column = of_type(group.holder.content, ft.Column)
             self.assertTrue(column.controls[1].disabled, "its controls are off; it can be read")
-        self.app._tab(0)
+        self.app.go(JOURNAL)
         self.assertFalse(any("full version" in text for text in self.shown()))
 
         self.companion.enter_licence(key())
-        self.app._tab(3)
+        self.app.go(QUEST_BOARD)
         self.assertNotIn(locked_text(Feature.QUEST_BOARD), self.shown())
 
     def test_the_key_screen_refuses_then_unlocks_then_removes(self) -> None:
@@ -115,7 +119,7 @@ class PhoneLicenceTests(unittest.TestCase):
         self.app.show_main()
         self.page.appbar.actions[-1].items[1].on_click(None)  # Full version
         self.assertIn("Full version", self.shown())
-        self.app.show_main(2)
+        self.app.go(COFFERS)
         banner_button = find(self.app._body.content, ft.TextButton, content="Unlock")
         banner_button.on_click(None)
         self.assertIn("Full version", self.shown())

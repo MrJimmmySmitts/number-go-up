@@ -49,16 +49,19 @@ class AutoSync:
         delay: float = CHANGE_DELAY,
         timer: TimerFactory = _thread_timer,
         start: Callable[[Callable[[], None]], None] | None = None,
+        started: Callable[[bool], None] = lambda _asked: None,
     ) -> None:
         """Sync with ``sync``; report with ``done`` or ``failed``.
 
         Both get whether the user asked (``True``) or it ran by itself, so a
         sync that runs by itself can stay quiet when the computer isn't there.
+        ``started`` hears each sync begin (whether it was asked for), on its thread.
         ``timer`` and ``start`` (which runs work on another thread) are for tests.
         """
         self._sync = sync
         self._done = done
         self._failed = failed
+        self._started = started
         self._delay = delay
         self._timer_factory = timer
         self._start = start or _in_thread
@@ -122,6 +125,7 @@ class AutoSync:
     def _run(self, asked: bool) -> None:
         while True:
             try:
+                self._started(asked)
                 result = self._sync()
             except Exception as error:  # noqa: BLE001 - reported, never raised on a worker
                 if not self._stopped:

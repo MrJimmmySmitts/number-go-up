@@ -27,6 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     import flet as ft
     from phone_fakes import FakeHost, find, fire, lines, texts, walk
+
+    from numbergoup.ui_mobile.views.places import GAMES, QUEST_BOARD, RECORDS
 except ImportError:  # the phone UI is optional on the desktop
     ft = None  # type: ignore[assignment]
 
@@ -175,7 +177,7 @@ class TownSquareScreenTests(PhoneTestCase):
         self.assertEqual(self.today.journal_field.value, "")
         self.today.add_field.value = "Juggle three balls"
         self.today._quick_add()
-        self.assertEqual(self.host.toasts[-1], "Added.")
+        self.assertEqual(self.host.toasts, [], "it arrives lit on the board instead")
         self.assertIn("Juggle three balls", texts(self.today.control))
         from numbergoup.pocket.words import subtitle
 
@@ -186,7 +188,8 @@ class TownSquareScreenTests(PhoneTestCase):
         self.assertEqual(self.host.shown, [("coin",)], "the top bar's coin changes")
         undo = find(self.today.control, ft.TextButton)
         undo.on_click(None)
-        self.assertEqual(self.host.toasts[-1], f"Undone: {DISHES}")
+        lit = self.host.colours.primary_soft
+        self.assertEqual(self.today.fresh.rows[("task", dishes.task_id)].bgcolor, lit, "back, lit")
         self.host.sounds.undo.assert_called_once()
         self.assertEqual(self.host.shown, [("coin",)] * 2, "and back")
 
@@ -318,14 +321,14 @@ class PhoneAppTests(PhoneTestCase):
         self.assertEqual(coin.value, "0", "and what there is to spend")
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         self.companion.complete(dishes.task_id)
-        self.app._tab(3)
+        self.app.go(QUEST_BOARD)
         self.assertIn(NO_QUESTS_HERE, self.shown(), "the Quest Board")
-        self.app._tab(4)
+        self.app.go(GAMES)
         self.assertIn(SUBTITLE, self.shown())
         self.assertNotEqual(coin.value, "0", "redrawn with each tab")
-        self.app._tab(5)
+        self.app.go(RECORDS)
         self.assertIn("Tasks logged", self.shown())
-        self.app._tab(9)  # no such tab: it stays on Records
+        self.app._tab(9)  # no such tab: it stays on Play's Records
         self.assertIn("Tasks logged", self.shown())
         self.page.navigation_bar.on_change(
             SimpleNamespace(control=SimpleNamespace(selected_index=0))
@@ -351,7 +354,8 @@ class PhoneAppTests(PhoneTestCase):
             self.assertLessEqual(len(tab.label), 8, tab.label)
             self.assertTrue(tab.tooltip, "the full name")
             self.assertNotEqual(tab.icon, tab.selected_icon, "outlined, then filled")
-        self.assertEqual(tabs[0].tooltip, "Town Square")
+        self.assertEqual(len(tabs), 5, "Material 3: at most five")
+        self.assertTrue(tabs[0].tooltip.startswith("Town Square"))
 
     def test_a_tap_on_a_screen_leaves_its_holder_alone(self) -> None:
         # Flet's AnimatedSwitcher builds what it holds with a new key each time
@@ -386,15 +390,22 @@ class PhoneAppTests(PhoneTestCase):
         auto = self.auto_sync.return_value
         self.app.sync()
         auto.now.assert_called_with(asked=True)
+        mark = self.app._sync_mark
+        assert mark is not None
+        self.assertIs(self.page.appbar.actions[2], mark.button, "in the top bar")
         with mock.patch.object(self.app, "toast") as toast:
-            self.app._synced(SyncResult("x", "Desk", 0, 0, 0), False)
-            toast.assert_not_called()
+            self.app._sync_started(True)
+            self.assertTrue(mark.syncing, "the arrows turn instead of a Syncing… pop-up")
+            self.app._synced(SyncResult("x", "Desk", 0, 0, 0), True)
+            self.app._sync_started(False)
             self.app._synced(SyncResult("x", "Desk", 0, 2, 0), False)
-            self.assertEqual(toast.call_args.args[0], "Synced with Desk: 2 in, 0 out.")
+            self.assertFalse(mark.syncing)
+            self.assertIn("Synced with Desk: 2 in, 0 out.", str(mark.button.tooltip))
             self.app._sync_failed(OSError("No route"), False)
-            self.assertEqual(toast.call_count, 1, "quiet when it synced by itself")
+            toast.assert_not_called()  # quiet when it synced by itself, and when it worked
             self.app._sync_failed(OSError("No route"), True)
-            self.assertEqual(toast.call_args.args[0], "No route")
+            self.assertEqual(toast.call_args.args[0], "No route", "a problem still says why")
+            self.assertEqual(mark.button.icon, ft.Icons.SYNC_PROBLEM)
         for state, expected in (
             (ft.AppLifecycleState.RESUME, "now"),
             (ft.AppLifecycleState.PAUSE, "flush"),

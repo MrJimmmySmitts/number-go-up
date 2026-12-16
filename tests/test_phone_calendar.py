@@ -124,7 +124,7 @@ class CalendarTabTests(unittest.TestCase):
                         self.screen.refresh)  # fmt: skip
         form.form.delete()
         self.assertEqual(self.companion.calendar_day(date(2026, 12, 12)).notes, ())
-        self.assertEqual(self.host.toasts[-1], "Note deleted.")
+        self.assertEqual(self.host.toasts[-1], "A note can't be empty.", "no pop-up on deleting")
 
     def test_adding_changing_and_deleting_an_event(self) -> None:
         self.screen.open_day(date(2026, 12, 18))
@@ -136,7 +136,7 @@ class CalendarTabTests(unittest.TestCase):
         form.time.value = "7pm"
         form.form.save()
         self.assertFalse(form.form.dialog.open, "closed once saved")
-        self.assertEqual(self.host.toasts[-1], "Added “Carols”.")
+        self.assertEqual(self.host.toasts, [], "the event arrives lit instead of a pop-up")
         (event,) = self.companion.calendar_day(date(2026, 12, 18)).events
         self.assertEqual(event.time, "19:00")
         self.assertIn("Carols", self.shown())
@@ -152,7 +152,8 @@ class CalendarTabTests(unittest.TestCase):
                          ["Carol singing"])  # fmt: skip
         moved = self.companion.calendar_day(date(2026, 12, 19)).events[0]
         EventForm(self.host, THURSDAY, self.screen.refresh, moved).form.delete()
-        self.assertEqual(self.host.toasts[-1], "Deleted “Carol singing”.")
+        self.assertEqual(self.companion.calendar_day(date(2026, 12, 19)).events, ())
+        self.assertEqual(len(self.host.toasts), 1, "only the refusal: deleting has no pop-up")
 
     def test_a_day_button_picks_or_clears_a_day(self) -> None:
         button = DayButton(self.host, None, optional=True)

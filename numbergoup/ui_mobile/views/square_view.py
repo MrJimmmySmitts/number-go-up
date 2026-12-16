@@ -1,4 +1,7 @@
-"""The Town Square tab: level and XP, today's journal, and the Bounty Board.
+"""The Town Square tab, the phone's home: level and XP, today's journal, the widgets, the board.
+
+The widgets (:mod:`~numbergoup.ui_mobile.views.glance_view`) show Coming up, the latest
+note and the Coffers, each tapping through to its own screen.
 
 The board stacks the desktop's columns: a Dailies / Weeklies / Monthlies /
 Yearlies switch over the
@@ -34,6 +37,7 @@ from numbergoup.pocket.words import (
     NO_CHALLENGES,
     NOTHING_FOUND,
     empty_list,
+    gain_lines,
     outcome_text,
     summary_text,
 )
@@ -45,10 +49,12 @@ from numbergoup.ui_mobile.views.board_view import (
     waiting_row,
 )
 from numbergoup.ui_mobile.views.emblems import stat_chips
+from numbergoup.ui_mobile.views.glance_view import glance_widgets
 from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.main_quest_card import main_quest_card
 from numbergoup.ui_mobile.views.moments import announce
+from numbergoup.ui_mobile.views.row_motion import Fresh
 from numbergoup.ui_mobile.views.steady_rows import SteadyRows
 from numbergoup.ui_mobile.views.suggestions_view import suggestion_controls
 from numbergoup.wording.late import DO_LATE, NOT_NOW, late_question
@@ -77,6 +83,8 @@ class TownSquareScreen:
             hint_text=FIND_TASK, dense=True, prefix_icon=ft.Icons.SEARCH,
             on_change=lambda _event: self.refresh(),
         )  # fmt: skip
+        self.fresh = Fresh(host)  # (rows just added or brought back arrive lit)
+        self.spot: tuple[float, float] | None = None  # (where a task was last pressed)
         self.control = self.list
 
     def refresh(self) -> None:
@@ -87,6 +95,7 @@ class TownSquareScreen:
         controls: list[ft.Control] = [
             self._character(today),
             self._journal(today),
+            *glance_widgets(self.host, companion.glance(), self.refresh, self.fresh),
             _heading(BOARD, self.host.colours),
             choice_switch(LIST_NAMES, listed, self._choose_list, "list"),
             self.add_field,
@@ -154,15 +163,19 @@ class TownSquareScreen:
 
     def _held(self, item: TodayTask, late: str = "") -> ft.Control:
         """Return ``item`` to hold; a ``late`` one (a missed duty) asks before it's done."""
-        return hold_row(
-            self.host.page,
-            item,
-            self.host.colours,
-            (lambda held: self._ask_late(held, late)) if late else self._complete,
-            self._too_soon,
-            on_press=self._charge,
-            on_let_go=self.host.sounds.stop,
-            motion=self.host.motion,
+        return self.fresh.row(
+            ("task", item.task_id),
+            hold_row(
+                self.host.page,
+                item,
+                self.host.colours,
+                (lambda held: self._ask_late(held, late)) if late else self._complete,
+                self._too_soon,
+                on_press=self._charge,
+                on_let_go=self.host.sounds.stop,
+                on_spot=self._pressed_at,
+                motion=self.host.motion,
+            ),
         )
 
     def _note(self, text: str) -> ft.Control:
@@ -230,6 +243,9 @@ class TownSquareScreen:
 
     # ----- actions -----
 
+    def _pressed_at(self, x: float, y: float) -> None:
+        self.spot = (x, y)
+
     def _charge(self, item: TodayTask) -> None:
         self.host.sounds.play(f"charge_{item.rarity.value}")
 
@@ -260,7 +276,13 @@ class TownSquareScreen:
     def _complete(self, item: TodayTask) -> None:
         outcome: list[Outcome] = []
         if self.host.attempt(lambda: outcome.append(self.host.companion.complete(item.task_id))):
-            announce(self.host, outcome[0], outcome_text(item, outcome[0]))
+            announce(
+                self.host,
+                outcome[0],
+                outcome_text(item, outcome[0]),
+                rising=gain_lines(outcome[0]),
+                at=self.spot,
+            )
             self.host.show_coin()
         else:
             self.host.sounds.stop()
@@ -277,7 +299,8 @@ class TownSquareScreen:
     def _new_set(self) -> None:
         if self.host.attempt(self.host.companion.new_challenges):
             self.host.sounds.play("dice")
-            self.host.toast("A new set of challenges.")
+            board = self.host.companion.board()
+            self.fresh.mark_all(("task", item.task_id) for item in board.challenges)
         self.refresh()
 
     def _not_yet(self, duty: WeekDuty) -> None:
@@ -289,15 +312,16 @@ class TownSquareScreen:
     def _undo(self, item: TodayTask) -> None:
         if self.host.attempt(lambda: self.host.companion.undo(item.task_id)):
             self.host.sounds.undo()
-            self.host.toast(f"Undone: {item.title}")
+            self.fresh.mark(("task", item.task_id))  # (back on the board, lit)
             self.host.show_coin()
         self.refresh()
 
     def _quick_add(self, _event: object = None) -> None:
         text = self.add_field.value
-        if self.host.attempt(lambda: self.host.companion.quick_add(text)):
+        added: list[int] = []
+        if self.host.attempt(lambda: added.append(self.host.companion.quick_add(text))):
             self.add_field.value = ""
-            self.host.toast("Added.")
+            self.fresh.mark(("task", added[0]))  # (it arrives lit on the board)
             self.refresh()
 
     def _add_journal(self, _event: object = None) -> None:

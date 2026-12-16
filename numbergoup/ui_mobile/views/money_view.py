@@ -20,6 +20,7 @@ from numbergoup.domain.calendar import month_start, shift_month
 from numbergoup.domain.text import short_date
 from numbergoup.ui_mobile.views.budget_forms import CategoryForm, EntryForm
 from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.row_motion import Fresh
 from numbergoup.wording.budget import (
     NO_ENTRIES,
     NO_PLAN,
@@ -37,10 +38,14 @@ MONEY_VIEWS = {MONTH: "Month", ENTRIES: "Entries", PLAN: "Plan"}
 class MoneyPart:
     """The money in and out, drawn into the Coffers tab."""
 
-    def __init__(self, host: ScreenHost, redraw: Callable[[], None]) -> None:
-        """Draw from ``host``'s profile; ``redraw`` redraws the tab after a change."""
+    def __init__(self, host: ScreenHost, redraw: Callable[[], None], fresh: Fresh) -> None:
+        """Draw from ``host``'s profile; ``redraw`` redraws the tab after a change.
+
+        ``fresh`` has an entry or category saved arrive lit, and one deleted leave.
+        """
         self.host = host
         self.redraw = redraw
+        self.fresh = fresh
         self.view = MONTH
         self.first: date | None = None  # this month until it's turned
 
@@ -131,13 +136,16 @@ class MoneyPart:
         colours = self.host.colours
         colour = colours.green if entry.flow is Flow.INCOME else colours.text
         subtitle = short_date(entry.day) + (f" · {entry.note}" if entry.note else "")
-        return ft.ListTile(
-            title=ft.Text(entry.category),
-            subtitle=ft.Text(subtitle, size=12, color=colours.muted),
-            trailing=ft.Text(signed_amount(entry), color=colour, weight=ft.FontWeight.W_600),
-            dense=True,
-            on_click=lambda _e, it=entry: self.change_entry(it),
-            data=entry.id,
+        return self.fresh.row(
+            ("entry", entry.id),
+            ft.ListTile(
+                title=ft.Text(entry.category),
+                subtitle=ft.Text(subtitle, size=12, color=colours.muted),
+                trailing=ft.Text(signed_amount(entry), color=colour, weight=ft.FontWeight.W_600),
+                dense=True,
+                on_click=lambda _e, it=entry: self.change_entry(it),
+                data=entry.id,
+            ),
         )
 
     def _plan(self) -> list[ft.Control]:
@@ -166,11 +174,14 @@ class MoneyPart:
         return controls
 
     def _category(self, category: Category) -> ft.Control:
-        return ft.ListTile(
-            title=ft.Text(category_text(category)),
-            dense=True,
-            on_click=lambda _e, it=category: self.change_category(it),
-            data=category.id,
+        return self.fresh.row(
+            ("category", category.id),
+            ft.ListTile(
+                title=ft.Text(category_text(category)),
+                dense=True,
+                on_click=lambda _e, it=category: self.change_category(it),
+                data=category.id,
+            ),
         )
 
     def _add_button(self) -> ft.Control:
@@ -201,16 +212,17 @@ class MoneyPart:
         """Open the form for money in or out: on today, or on the first of another month."""
         today = self.host.companion.day_today()
         first = self.month_first()
-        EntryForm(self.host, today if month_start(today) == first else first, self.redraw).show()
+        day = today if month_start(today) == first else first
+        EntryForm(self.host, day, self.redraw, fresh=self.fresh).show()
 
     def change_entry(self, entry: Entry) -> None:
         """Open the form for changing or deleting ``entry``."""
-        EntryForm(self.host, entry.day, self.redraw, entry).show()
+        EntryForm(self.host, entry.day, self.redraw, entry, fresh=self.fresh).show()
 
     def new_category(self) -> None:
         """Open the form for planning a category."""
-        CategoryForm(self.host, self.redraw).show()
+        CategoryForm(self.host, self.redraw, fresh=self.fresh).show()
 
     def change_category(self, category: Category) -> None:
         """Open the form for changing or deleting ``category``."""
-        CategoryForm(self.host, self.redraw, category).show()
+        CategoryForm(self.host, self.redraw, category, fresh=self.fresh).show()

@@ -14,7 +14,14 @@ import flet as ft
 
 from numbergoup.design import BODY_LARGE, CORNER_M, SPACE_M, SPACE_S, SPACE_XS
 from numbergoup.palette import rarity_colour
-from numbergoup.pocket.words import ALSO_DONE, ALSO_DONE_TIP, DID_IT, OTHER_IDEAS, idea_line
+from numbergoup.pocket.words import (
+    ALSO_DONE,
+    ALSO_DONE_TIP,
+    DID_IT,
+    OTHER_IDEAS,
+    gain_lines,
+    idea_line,
+)
 from numbergoup.ui_mobile.views.moments import announce
 from numbergoup.ui_mobile.views.pictures import coin_line
 
@@ -53,7 +60,9 @@ def _row(host: ScreenHost, item: CatalogueItem, redraw: Callable[[], None]) -> f
     def did_it(_event: object) -> None:
         earned: list[Outcome] = []
         if host.attempt(lambda: earned.append(host.companion.do_suggestion(item.title))):
-            announce(host, earned[0], f"{item.title}: +{earned[0].xp} XP")
+            announce(
+                host, earned[0], f"{item.title}: +{earned[0].xp} XP", rising=gain_lines(earned[0])
+            )
             host.show_coin()
         redraw()
 

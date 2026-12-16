@@ -22,12 +22,12 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from sketchkit.palette import Palette
 
 from numbergoup.design import CORNER_M, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XS, TITLE_MEDIUM
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import Note, NoteColour
 from numbergoup.domain.text import short_date
+from numbergoup.palette import note_colour
 from numbergoup.ui_qt.editors.bullet_editor import BulletEditor, BulletRow
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.banner import with_banner
@@ -37,16 +37,6 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.host import EditorHost
 
 COLOUR_SETTING = "notes.colour"
-
-
-def note_border(colour: NoteColour, palette: Palette) -> str:
-    """Return the border colour of a note (the paper itself is a neutral highlight)."""
-    return {
-        NoteColour.BLUE: "#60A5FA",
-        NoteColour.GREEN: palette.green,
-        NoteColour.PINK: "#F472B6",
-        NoteColour.PURPLE: palette.purple,
-    }[colour]
 
 
 class NoteEditor(BulletEditor):
@@ -104,7 +94,7 @@ class SavedNoteCard(QFrame):
         self._panel = panel
         self.note = note
         palette = panel.host.colours
-        border = note_border(note.colour, palette)
+        border = note_colour(note.colour, palette)
         self.setObjectName("savedNote")
         self.setStyleSheet(
             f"QFrame#savedNote {{ background: {palette.field};"
@@ -368,7 +358,7 @@ class NotesPanel(QFrame):
             text, colour = "Saved", palette.green
         self._status.setText(text)
         self._status.setStyleSheet(f"color: {colour}; font-size: 9pt;")
-        border = note_border(self._colour, palette)
+        border = note_colour(self._colour, palette)
         self._paper.setStyleSheet(
             f"QFrame#paper {{ background: {palette.field}; border: 2px solid {border};"
             f" border-radius: 12px; }}"

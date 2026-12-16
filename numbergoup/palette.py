@@ -15,6 +15,7 @@ from enum import Enum
 
 from sketchkit.palette import Palette, mix
 
+from numbergoup.domain.notes import NoteColour
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
 
@@ -201,3 +202,13 @@ _STAT_COLOURS = {
     Skill.WISDOM: "#A78BFA",
     Skill.CHARISMA: "#2DD4BF",
 }
+
+
+def note_colour(colour: NoteColour, palette: Palette) -> str:
+    """Return a note's border colour (the paper itself is a neutral highlight), both UIs'."""
+    return {
+        NoteColour.BLUE: "#60A5FA",
+        NoteColour.GREEN: palette.green,
+        NoteColour.PINK: "#F472B6",
+        NoteColour.PURPLE: palette.purple,
+    }[colour]

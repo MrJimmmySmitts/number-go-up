@@ -18,6 +18,7 @@ from numbergoup.design import BODY_MEDIUM, CORNER_M, LABEL_SMALL, SPACE_S, roles
 from numbergoup.domain.calendar import CalendarDay, day_label
 from numbergoup.domain.day_notes import DayNote
 from numbergoup.domain.events import Event
+from numbergoup.ui_mobile.views.row_motion import Fresh
 
 WEEKDAYS = ("M", "T", "W", "T", "F", "S", "S")
 MOST_DOTS = 3
@@ -125,9 +126,14 @@ class DaySection:
         open_event: Callable[[Event | None], None],
         open_note: Callable[[DayNote], None],
         add_note: Callable[[str], None],
+        fresh: Fresh,
     ) -> None:
-        """Build the section; :meth:`show` fills it with a day."""
+        """Build the section; :meth:`show` fills it with a day.
+
+        ``fresh`` has an event or note saved arrive lit, and one deleted leave.
+        """
         self.colours = colours
+        self.fresh = fresh
         self.open_event = open_event
         self.open_note = open_note
         self.note_field: ft.TextField = ft.TextField(
@@ -149,8 +155,8 @@ class DaySection:
             ]
         )
         rows: list[ft.Control] = [heading]
-        rows += [self._event(event) for event in day.events]
-        rows += [self._note(note) for note in day.notes]
+        rows += [self.fresh.row(("event", event.id), self._event(event)) for event in day.events]
+        rows += [self.fresh.row(("note", note.id), self._note(note)) for note in day.notes]
         if not day.planned:
             rows.append(ft.Text(NO_EVENTS, color=colours.muted))
         rows.append(self.note_field)

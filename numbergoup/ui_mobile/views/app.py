@@ -1,6 +1,7 @@
-"""The phone app (Flet): login, making or linking a profile, then six tabs.
+"""The phone app (Flet): login, making or linking a profile, then five tabs.
 
-The tabs are the Town Square, Calendar, Coffers, Quest Board, Side Quests and Records.
+The five tabs (Square, Write, Plan, Coffers and Play) hold the Town Square, the Journal and
+Notes, the Calendar and Quest Board, the Coffers, and Side Quests and Records.
 
 :class:`PhoneApp` is the :class:`~numbergoup.ui_mobile.views.host.ScreenHost`
 the screens use. Everything about profiles, pairing and syncing is in
@@ -9,7 +10,7 @@ the screens use. Everything about profiles, pairing and syncing is in
 It syncs by itself (:class:`~numbergoup.ui_mobile.autosync.AutoSync`) when a
 profile opens, when the app comes back to the front, a few seconds after each
 change, and as the app goes to the background with changes waiting. Those
-syncs stay quiet unless something comes in; Sync in the top bar says how it went.
+syncs show only in the top bar's sync button, which turns while one runs.
 
 Each concern is its own part in :mod:`numbergoup.ui_mobile.views.app_parts`:
 :class:`~numbergoup.ui_mobile.views.app_parts.core.AppCore` (what the screens
@@ -52,6 +53,7 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self._screens = []
         self._coin = None
         self._auto = None
+        self._sync_mark = None
         self._game = None
         self._counting_item = None
         self._palette = DEFAULT_THEME

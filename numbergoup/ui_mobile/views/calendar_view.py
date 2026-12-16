@@ -28,6 +28,7 @@ from numbergoup.ui_mobile.views.calendar_month import (
 )
 from numbergoup.ui_mobile.views.event_form import EventForm, NoteForm
 from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.row_motion import Fresh
 from numbergoup.ui_mobile.views.steady_rows import SteadyRows
 
 TITLE = "Calendar"
@@ -49,11 +50,13 @@ class CalendarScreen:
         self.first: date | None = None  # the month shown
         self.list = ft.ListView(expand=True, spacing=8, padding=16)
         self.rows = SteadyRows(self.list)  # (a redraw sends only what changed)
+        self.fresh = Fresh(host)  # (an event or note saved arrives lit; one deleted leaves)
         self.day = DaySection(
             host.colours,
             open_event=self.open_event,
             open_note=self.open_note,
             add_note=self.add_note,
+            fresh=self.fresh,
         )
         self.control = self.list
 
@@ -97,9 +100,15 @@ class CalendarScreen:
                     color=roles(colours).accent_text if day.day == today else colours.muted,
                 )
             )
-            controls += [self._event_line(event) for event in day.events]
             controls += [
-                self._line(NOTE_DOT, note.text, NOTE_TIP, partial(self.open_day, day.day))
+                self.fresh.row(("event", event.id), self._event_line(event))
+                for event in day.events
+            ]
+            controls += [
+                self.fresh.row(
+                    ("note", note.id),
+                    self._line(NOTE_DOT, note.text, NOTE_TIP, partial(self.open_day, day.day)),
+                )
                 for note in day.notes
             ]
         return controls
@@ -186,15 +195,17 @@ class CalendarScreen:
         """Open the form for a new event (on the picked day) or for changing ``event``."""
         day = self.picked if self.view == MONTH and self.picked else None
         day = day or self.host.companion.day_today()
-        EventForm(self.host, day, self.refresh, event).show()
+        EventForm(self.host, day, self.refresh, event, fresh=self.fresh).show()
 
     def open_note(self, note: DayNote) -> None:
         """Open the form for changing or deleting ``note``."""
-        NoteForm(self.host, note, self.refresh).show()
+        NoteForm(self.host, note, self.refresh, fresh=self.fresh).show()
 
     def add_note(self, text: str) -> None:
         """Write ``text`` on the picked day."""
         day = self.picked or self.host.companion.day_today()
-        if self.host.attempt(lambda: self.host.companion.add_day_note(day, text)):
+        added: list[DayNote] = []
+        if self.host.attempt(lambda: added.append(self.host.companion.add_day_note(day, text))):
             self.day.note_field.value = ""
+            self.fresh.mark(("note", added[0].id))
             self.refresh()

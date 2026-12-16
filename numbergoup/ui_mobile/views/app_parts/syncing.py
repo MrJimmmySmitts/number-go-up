@@ -3,9 +3,12 @@
 :class:`Syncing` is the part of the app that runs
 :class:`~numbergoup.ui_mobile.autosync.AutoSync` while a profile is open: when
 it opens, when the app comes back to the front, a few seconds after each
-change, and as the app goes to the background with changes waiting. Those
-syncs stay quiet unless something comes in; Sync in the top bar says how it
-went. A game pauses in the background, and its clock stops.
+change, and as the app goes to the background with changes waiting. Every
+sync shows in the top bar's sync button
+(:class:`~numbergoup.ui_mobile.views.sync_mark.SyncMark`): it turns, then
+ticks, with what came in and how it went in its tooltip; only a sync asked for
+that failed says why in a message. A game pauses in the background, and its
+clock stops.
 """
 
 from __future__ import annotations
@@ -39,14 +42,16 @@ class Syncing(AppCore):
         """Sync the open profile with the computer now (Sync in the top bar)."""
         if self._auto is None:
             return
-        self.toast("Syncing…")
         self._auto.now(asked=True)
 
     def _start_syncing(self) -> None:
         """Sync now, then by itself while the profile is open."""
         if self._auto is None:
             self._auto = AutoSync(
-                self._companion.sync, done=self._synced, failed=self._sync_failed
+                self._companion.sync,
+                done=self._synced,
+                failed=self._sync_failed,
+                started=self._sync_started,
             )
             self._companion.changed = self._auto.soon
         self._auto.now()
@@ -60,13 +65,19 @@ class Syncing(AppCore):
             self._auto = None
         self._companion.changed = lambda: None
 
-    def _synced(self, result: SyncResult, asked: bool) -> None:
-        if asked or result.received:
-            self.toast(sync_text(result))
+    def _sync_started(self, _asked: bool) -> None:
+        if self._sync_mark is not None:
+            self._sync_mark.started()
+
+    def _synced(self, result: SyncResult, _asked: bool) -> None:
+        if self._sync_mark is not None:
+            self._sync_mark.done(sync_text(result), result.received)
         if result.received and self._screens and self._game is None:  # (a game plays on)
             self._redraw()
 
     def _sync_failed(self, error: Exception, asked: bool) -> None:
+        if self._sync_mark is not None:
+            self._sync_mark.failed(problem_text(error), asked)
         if asked:  # by itself, it stays quiet (the computer may just be off)
             self.toast(problem_text(error), error=True)
 

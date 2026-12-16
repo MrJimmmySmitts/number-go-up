@@ -21,6 +21,7 @@ from numbergoup.pocket.board import (
     list_or_daily,
     side_or_quest,
 )
+from numbergoup.pocket.glance import Glance, glance_of
 from numbergoup.pocket.records import Section, number_sections, record_sections, secret_sections
 from numbergoup.pocket.today import Today, today_of
 from numbergoup.service.book import Book
@@ -82,6 +83,10 @@ class Everyday(OpenProfile):
         """Return what the Town Square shows above its board, and the board's Daily view."""
         return self._with_book(today_of)
 
+    def glance(self) -> Glance:
+        """Return the Town Square's widgets: coming up, the latest note, the Coffers."""
+        return self._with_book(glance_of)
+
     def board(self) -> Board:
         """Return the board's Weekly and Challenges views."""
         return self._with_book(board_of)
@@ -142,10 +147,10 @@ class Everyday(OpenProfile):
         """Take back today's completion of a task."""
         self._change(lambda book: book.tasks.undo_log(task_id))
 
-    def quick_add(self, title: str) -> None:
-        """Add a common task, guessing its skills; it joins today's list."""
+    def quick_add(self, title: str) -> int:
+        """Add a common task, guessing its skills; it joins today's list. Return its id."""
         skills = suggest_skills(title) or (DEFAULT_SKILL,)
-        self._change(lambda book: book.tasks.add(title, Rarity.COMMON, skills))
+        return self._change(lambda book: book.tasks.add(title, Rarity.COMMON, skills)).id
 
     def count(self, counter: str) -> Outcome | None:
         """Count one more of ``counter`` (a tap, a screen ...); return a milestone it reached.

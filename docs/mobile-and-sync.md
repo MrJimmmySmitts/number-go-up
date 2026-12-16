@@ -216,7 +216,10 @@ later, on the same Wi-Fi:
   back to the front, 5 seconds after the last change (a burst of changes goes in one sync),
   and as the app goes to the background with changes waiting. One sync at a time; asking
   during one runs one more straight after. These syncs stay quiet unless something comes in
-  (then it redraws); a problem is only shown when Sync was pressed. `Companion.changed` says
+  (then it redraws); a problem is only shown when Sync was pressed. The top bar's sync
+  button (`ui_mobile/views/sync_mark.py`) shows each sync instead of a pop-up: it turns
+  while syncing and ends in a tick (a badge counting what came in) or, when Sync was
+  pressed, a warning; `AutoSync`'s `started` tells it a sync began. `Companion.changed` says
   when something changed.
 - **A quick first sync:** at pairing the desktop picks the copy's device id and puts it in
   the bundle with the newest stamp in it, then records that the new device has everything up

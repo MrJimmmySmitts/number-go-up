@@ -3,7 +3,8 @@
 The board shows it above the Dailies and Weeklies while there's a Main Quest, as
 the desktop's quest column does: its title and progress, the stage it's on, and
 that stage's steps still to do, each with **Done**, which ticks it off with the
-quest's reward. The Quest Board tab picks which quest is the Main Quest.
+quest's reward. A tap anywhere else opens the Quest Board, which picks which quest is
+the Main Quest.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import STEP_XP, QuestState, Step
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.moments import announce
+from numbergoup.ui_mobile.views.places import QUEST_BOARD
 from numbergoup.wording.quest_board import MAIN_QUEST, share_text, stage_text, told
 
 TIP = "The Main Quest's milestone you're on: the road is long, today asks only the next step"
@@ -58,6 +60,7 @@ def main_quest_card(host: ScreenHost, state: QuestState, done: Callable[[], None
         bgcolor=colours.surface,
         border=ft.Border.all(1, accent),
         tooltip=TIP,
+        on_click=lambda _e: host.go(QUEST_BOARD),  # (its Done buttons take their own taps)
     )
 
 

@@ -1,11 +1,13 @@
 """Which screen the phone app shows: login, linking, making or giving a profile, the tabs, a game.
 
 :class:`Screens` is the part of the app that swaps what's on the page, with its
-top and bottom bars: the profile screens have none, the open profile's six
-tabs (Town Square, Calendar, Coffers, Quest Board, Side Quests, Records) have both (the full
-version's tabs are view only until it's unlocked), and a game
-has a back arrow to Side Quests. Leaving a game stops its clock. The top bar shows the coin there
-is to spend, as the desktop's title bar does.
+top and bottom bars: the profile screens have none, the open profile's five
+tabs (:mod:`~numbergoup.ui_mobile.views.places`: Square, Write, Plan, Coffers and Play, each
+a :class:`~numbergoup.ui_mobile.views.tab_group.TabGroup`) have both (the full version's
+screens are view only until it's unlocked), and a game has a back arrow to Side Quests.
+Leaving a game stops its clock. The top bar shows the coin there is to spend, as the
+desktop's title bar does, and the sync button
+(:class:`~numbergoup.ui_mobile.views.sync_mark.SyncMark`).
 """
 
 from __future__ import annotations
@@ -18,61 +20,49 @@ from numbergoup.design import BODY_LARGE, SPACE_XS
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.domain.usage import VISITS
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.licensing import Feature
 from numbergoup.motion import MEDIUM_MS, SHORT_MS, duration, moves
 from numbergoup.pictures import COIN
 from numbergoup.remember import RememberedError
 from numbergoup.shelf import built, phone_spec_for
 from numbergoup.ui_mobile.views.app_parts.core import AppCore
-from numbergoup.ui_mobile.views.budget_view import TITLE as BUDGET
 from numbergoup.ui_mobile.views.budget_view import BudgetScreen
-from numbergoup.ui_mobile.views.calendar_view import TITLE as CALENDAR
 from numbergoup.ui_mobile.views.calendar_view import CalendarScreen
 from numbergoup.ui_mobile.views.create_view import create_screen
 from numbergoup.ui_mobile.views.game_view import game_screen
 from numbergoup.ui_mobile.views.give_view import give_screen
-from numbergoup.ui_mobile.views.licence_view import licence_screen, view_only
+from numbergoup.ui_mobile.views.host import Tab
+from numbergoup.ui_mobile.views.journal_view import JournalScreen
+from numbergoup.ui_mobile.views.licence_view import licence_screen
 from numbergoup.ui_mobile.views.link_view import link_screen
 from numbergoup.ui_mobile.views.login_view import login_screen
+from numbergoup.ui_mobile.views.notes_view import NotesScreen
 from numbergoup.ui_mobile.views.pictures import COIN_SCALE, picture
+from numbergoup.ui_mobile.views.places import (
+    CALENDAR,
+    COFFERS,
+    GAMES,
+    JOURNAL,
+    NOTES,
+    QUEST_BOARD,
+    RECORDS,
+    SQUARE,
+    TABS,
+    where,
+)
 from numbergoup.ui_mobile.views.quest_board_view import QuestBoardScreen
 from numbergoup.ui_mobile.views.quests_view import TITLE as SIDE_QUESTS
 from numbergoup.ui_mobile.views.quests_view import SideQuestsScreen
 from numbergoup.ui_mobile.views.records_view import RecordsScreen
 from numbergoup.ui_mobile.views.shed_view import shed_screen
-from numbergoup.ui_mobile.views.square_view import TITLE as TOWN_SQUARE
 from numbergoup.ui_mobile.views.square_view import TownSquareScreen
+from numbergoup.ui_mobile.views.sync_mark import SyncMark
+from numbergoup.ui_mobile.views.tab_group import TabGroup
 from numbergoup.ui_mobile.views.theme_view import theme_screen
 from numbergoup.wording.numbers import COUNTING_OFF, COUNTING_ON
-from numbergoup.wording.quest_board import TITLE as QUEST_BOARD
 
-QUESTS = 4  # the Side Quests tab
-FULL_VERSION_TABS = {
-    1: Feature.CALENDAR,
-    2: Feature.COFFERS,
-    3: Feature.QUEST_BOARD,
-    QUESTS: Feature.GAMES,
-}
-"""The tabs the full version unlocks: view only until it's unlocked."""
 COIN_TIP = "Coin: every finished task earns it"  # as on the desktop
 COIN_POP = 1.25
 """How big the coin grows for a moment when it changes, at Full Animations."""
-
-
-TABS = (
-    (ft.Icons.HOLIDAY_VILLAGE_OUTLINED, ft.Icons.HOLIDAY_VILLAGE, "Square", TOWN_SQUARE),
-    (ft.Icons.CALENDAR_MONTH_OUTLINED, ft.Icons.CALENDAR_MONTH, "Calendar", CALENDAR),
-    (ft.Icons.SAVINGS_OUTLINED, ft.Icons.SAVINGS, "Coffers", BUDGET),
-    (ft.Icons.ASSIGNMENT_OUTLINED, ft.Icons.ASSIGNMENT, "Quests", QUEST_BOARD),
-    (ft.Icons.SPORTS_ESPORTS_OUTLINED, ft.Icons.SPORTS_ESPORTS, "Games", SIDE_QUESTS),
-    (ft.Icons.EMOJI_EVENTS_OUTLINED, ft.Icons.EMOJI_EVENTS, "Records", "Records"),
-)
-"""The bottom bar's tabs, in order: (icon, selected icon, label, full name).
-
-One short word each, so every label fits one line and the icons line up (two-word
-names wrapped and pushed theirs off centre); the full name is the tooltip. The
-icons are outlined, and filled when their tab is chosen, as Material 3 does.
-"""
 
 
 class Screens(AppCore):
@@ -163,6 +153,7 @@ class Screens(AppCore):
         """Show the login screen with ``message``, ``profile_id`` chosen."""
         self._screens = []
         self._coin = None
+        self._sync_mark = None
         self._use_look()
         self._show_bare(login_screen(self, message, profile_id))
 
@@ -187,23 +178,29 @@ class Screens(AppCore):
         self._use_look()
         self._show_bare(theme_screen(self))
 
-    def show_main(self, tab: int = 0) -> None:
-        """Show the main screens for the open profile, on tab ``tab``."""
+    def show_main(self, tab: int = 0, place: str = "") -> None:
+        """Show the main screens for the open profile, on tab ``tab`` (at ``place``, if given)."""
         profile = self._companion.profile
         self._use_look()
         self._start_sounds()
         self._start_syncing()
+        screens: dict[str, Tab] = {
+            SQUARE: TownSquareScreen(self),
+            JOURNAL: JournalScreen(self),
+            NOTES: NotesScreen(self),
+            CALENDAR: CalendarScreen(self),
+            QUEST_BOARD: QuestBoardScreen(self),
+            COFFERS: BudgetScreen(self),
+            GAMES: SideQuestsScreen(self),
+            RECORDS: RecordsScreen(self),
+        }
         self._screens = [
-            TownSquareScreen(self),
-            CalendarScreen(self),
-            BudgetScreen(self),
-            QuestBoardScreen(self),
-            SideQuestsScreen(self),
-            RecordsScreen(self),
+            TabGroup(self, {place: screens[place] for place in spec.places}) for spec in TABS
         ]
         counting = ft.PopupMenuItem(COUNTING_ON, checked=self._companion.counting)
         counting.on_click = lambda _e: self._toggle_counting(counting)
         self._counting_item = counting
+        self._sync_mark = SyncMark(self._page, self._palette, self._motion, self.sync)
         self._coin = ft.Text(
             "",
             tooltip=COIN_TIP,
@@ -222,7 +219,7 @@ class Screens(AppCore):
                     tooltip=COIN_TIP,
                 ),
                 self._sound_button(),
-                ft.IconButton(ft.Icons.SYNC, tooltip="Sync", on_click=lambda _e: self.sync()),
+                self._sync_mark.button,
                 ft.IconButton(ft.Icons.LOCK, tooltip="Lock", on_click=lambda _e: self.lock()),
                 ft.PopupMenuButton(
                     items=[
@@ -253,13 +250,18 @@ class Screens(AppCore):
         self._page.navigation_bar = ft.NavigationBar(
             destinations=[
                 ft.NavigationBarDestination(
-                    icon=outlined, selected_icon=filled, label=label, tooltip=name
+                    icon=spec.icon,
+                    selected_icon=spec.selected_icon,
+                    label=spec.label,
+                    tooltip=spec.tip,
                 )
-                for outlined, filled, label, name in TABS
+                for spec in TABS
             ],
             selected_index=tab,
             on_change=lambda event: self._tab(int(event.control.selected_index)),
         )
+        if 0 <= tab < len(self._screens):
+            self._screens[tab].choose(place)
         self._tab(tab)
 
     def _toggle_counting(self, item: ft.PopupMenuItem) -> None:
@@ -275,11 +277,12 @@ class Screens(AppCore):
         if not built(cabinet):
             return
         self._page.navigation_bar = None
+        self._sync_mark = None  # (off the page with the bars: a sync shows on coming back)
         self._page.appbar = ft.AppBar(
             leading=ft.IconButton(
                 ft.Icons.ARROW_BACK,
                 tooltip=SIDE_QUESTS,
-                on_click=lambda _e: self.show_main(QUESTS),
+                on_click=lambda _e: self.go(GAMES),
             ),
             title=ft.Text(SIDE_QUESTS),
         )
@@ -292,14 +295,21 @@ class Screens(AppCore):
     def _tab(self, index: int) -> None:
         if not 0 <= index < len(self._screens):
             return
-        screen = self._screens[index]
-        feature = FULL_VERSION_TABS.get(index)
-        if feature is not None and feature in self._companion.locked_features():
-            self._show(view_only(self, feature, screen.control))
-        else:
-            self._show(screen.control)
+        group = self._screens[index]
+        if self._page.navigation_bar is not None:
+            self._page.navigation_bar.selected_index = index
+        self._show(group.control)
         self.show_coin()
-        screen.refresh()
+        group.refresh()
+
+    def go(self, place: str) -> None:
+        """Show the screen at ``place`` (:mod:`~numbergoup.ui_mobile.views.places`), in its tab."""
+        tab, _index = where(place)
+        if not self._screens or self._page.navigation_bar is None:  # (from a game: bars back)
+            self.show_main(tab, place)
+            return
+        self._screens[tab].choose(place)
+        self._tab(tab)
 
     def show_coin(self) -> None:
         """Show the coin there is to spend in the top bar (a task was done, or one came in)."""

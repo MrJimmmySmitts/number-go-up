@@ -73,6 +73,27 @@ def outcome_text(item: TodayTask, outcome: Outcome) -> str:
     return message
 
 
+def gain_lines(outcome: Outcome) -> tuple[str, ...]:
+    """Return what rises off a task done on the phone: ``+40 XP · +🪙 4``, then any marks.
+
+    The marks are a critical's double coin, a level reached, a cleared board or the day's
+    first task, as :func:`outcome_text` says them, but short.
+    """
+    gain = f"+{outcome.xp} XP"
+    if outcome.coin:
+        gain += f"  ·  +{coin_text(outcome.coin)}"
+    marks = []
+    if outcome.critical and outcome.coin:
+        marks.append("Critical!")
+    if outcome.character_level_up:
+        marks.append(f"Level {outcome.character_level_up}!")
+    if outcome.board_cleared:
+        marks.append("Board cleared!")
+    elif outcome.first_today:
+        marks.append("First of the day")
+    return (gain, "  ·  ".join(marks)) if marks else (gain,)
+
+
 def idea_line(item: CatalogueItem) -> str:
     """Return a suggestion's second line, such as ``Uncommon  ·  +25 XP  ·  🪙 3  ·  STR``."""
     stats = " ".join(skill.short for skill in item.skills)

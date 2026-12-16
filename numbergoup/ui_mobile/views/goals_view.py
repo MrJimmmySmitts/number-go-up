@@ -18,8 +18,9 @@ from numbergoup.design import BODY_MEDIUM, CORNER_M, SPACE_M, SPACE_S, roles
 from numbergoup.domain.budget import Flow
 from numbergoup.domain.goals import Goal, GoalProgress, Growth
 from numbergoup.domain.money import format_amount
-from numbergoup.ui_mobile.views.budget_forms import GoalForm, MoneyForm, TowardsForm
+from numbergoup.ui_mobile.views.budget_forms import GROWTH, GoalForm, MoneyForm, TowardsForm
 from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.row_motion import Fresh
 from numbergoup.wording.budget import NO_GOALS, goal_figures, growth_figures, share_text
 
 FREE_TO_GROW = "Free to grow"
@@ -28,10 +29,14 @@ FREE_TO_GROW = "Free to grow"
 class GoalsPart:
     """The goals and the month's growth, drawn into the Coffers tab."""
 
-    def __init__(self, host: ScreenHost, redraw: Callable[[], None]) -> None:
-        """Draw from ``host``'s profile; ``redraw`` redraws the tab after a change."""
+    def __init__(self, host: ScreenHost, redraw: Callable[[], None], fresh: Fresh) -> None:
+        """Draw from ``host``'s profile; ``redraw`` redraws the tab after a change.
+
+        ``fresh`` has a goal saved arrive lit, and one deleted leave.
+        """
         self.host = host
         self.redraw = redraw
+        self.fresh = fresh
         self.goals: list[GoalProgress] = []
         self.growth: Growth | None = None
         self.chooser: ft.AlertDialog | None = None
@@ -41,12 +46,13 @@ class GoalsPart:
         companion = self.host.companion
         self.goals, self.growth = companion.goals(), companion.growth()
         today = companion.day_today()
-        cards = [self._card(p, today) for p in self.goals]
+        cards = [self.fresh.row(("goal", p.goal.id), self._card(p, today)) for p in self.goals]
         new_goal = ft.FilledButton(
             "New goal", icon=ft.Icons.ADD, on_click=lambda _e: self.new_goal()
         )
         empty = [ft.Text(NO_GOALS, color=self.host.colours.muted)]
-        return [*(cards or empty), new_goal, self._growth(self.growth)]
+        growth = self.fresh.row(GROWTH, self._growth(self.growth))
+        return [*(cards or empty), new_goal, growth]
 
     def _card(self, progress: GoalProgress, today: date) -> ft.Control:
         colours = self.host.colours
@@ -142,15 +148,15 @@ class GoalsPart:
 
     def new_goal(self) -> None:
         """Open the form for a new goal."""
-        GoalForm(self.host, self.redraw).show()
+        GoalForm(self.host, self.redraw, fresh=self.fresh).show()
 
     def change(self, goal: Goal) -> None:
         """Open the form for changing or deleting ``goal``."""
-        GoalForm(self.host, self.redraw, goal).show()
+        GoalForm(self.host, self.redraw, goal, fresh=self.fresh).show()
 
     def add_to(self, goal: Goal, suggested: int = 0) -> None:
         """Ask how much to put towards ``goal``."""
-        TowardsForm(self.host, goal, self.redraw, suggested).show()
+        TowardsForm(self.host, goal, self.redraw, suggested, fresh=self.fresh).show()
 
     def send(self) -> None:
         """Offer the goals not yet reached; the one picked gets what's free."""
@@ -181,4 +187,4 @@ class GoalsPart:
 
     def record(self, flow: Flow) -> None:
         """Open the form for money in or out."""
-        MoneyForm(self.host, flow, self.redraw).show()
+        MoneyForm(self.host, flow, self.redraw, fresh=self.fresh).show()

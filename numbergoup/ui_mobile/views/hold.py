@@ -39,12 +39,14 @@ def hold_row(
     *,
     on_press: Callable[[TodayTask], None] = lambda _item: None,
     on_let_go: Callable[[], None] = lambda: None,
+    on_spot: Callable[[float, float], None] = lambda _x, _y: None,
     motion: Motion = Motion.FULL,
 ) -> ft.GestureDetector:
     """Return a task row that completes once held until its ring is full.
 
     ``on_press`` and ``on_let_go`` start and stop the charge-up sound;
-    ``on_let_go`` runs only when a hold stops short. ``motion`` is the phone's
+    ``on_let_go`` runs only when a hold stops short. ``on_spot`` hears where on the
+    screen it's pressed (what it earns rises from there). ``motion`` is the phone's
     Animations level: the pressed row sinks only at Full.
     """
     colour = rarity_colour(item.rarity, colours)
@@ -74,7 +76,9 @@ def hold_row(
             row.scale = PRESSED_SCALE if down else 1
         row.update()
 
-    def press(_event: object) -> None:
+    def press(event: ft.TapEvent[ft.GestureDetector]) -> None:
+        if event is not None and event.global_position is not None:
+            on_spot(event.global_position.x, event.global_position.y)
         holding["press"] += 1
         pressed(True)
         on_press(item)
