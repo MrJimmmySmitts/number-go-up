@@ -22,9 +22,7 @@ TOTALS = "ALL TIME"
 
 BESTS, NUMBERS, CHARTS, SECRETS = "bests", "numbers", "charts", "secrets"
 TABS = {BESTS: "Bests", NUMBERS: "Numbers", CHARTS: "Charts", SECRETS: "Secrets"}
-"""Records' tabs on the desktop, by key."""
-PHONE_TABS = {key: name for key, name in TABS.items() if key != CHARTS}
-"""Records' tabs on the phone: its charts are still to come."""
+"""Records' tabs, by key, on the computer and the phone alike."""
 TAB_TIPS = {
     BESTS: "Streaks, personal bests, the Quest Board's records and the games'",
     NUMBERS: "Everything counted: your words, when you get things done, the app, the totals",

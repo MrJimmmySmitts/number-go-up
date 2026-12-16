@@ -9,6 +9,7 @@ open profile's sound setting.
 from __future__ import annotations
 
 from numbergoup.catalogue import CatalogueItem
+from numbergoup.domain.charts import Chart, Period
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
@@ -124,6 +125,10 @@ class Everyday(OpenProfile):
     def numbers(self) -> list[Section]:
         """Return what Records' Numbers shows: everything counted."""
         return self._with_book(number_sections)
+
+    def charts(self, period: Period) -> list[Chart]:
+        """Return Records' charts for ``period``, up to today, as the desktop shows them."""
+        return self._with_book(lambda book: book.charts.charts(period, book.today()))
 
     def secrets(self) -> list[Section]:
         """Return what Records' Secrets shows: the secrets found, and ``???`` for the rest."""
