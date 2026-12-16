@@ -12,7 +12,7 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from checks import import_quest
+from checks import import_quest, in_the_daytime
 
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.domain.quest_board import STEP_XP
@@ -109,6 +109,7 @@ class BookTestCase(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.today = DAY
         self.database = Database(Path(folder.name) / DATABASE_NAME)
+        in_the_daytime(self)
         self.book = Book(self.database, clock=lambda: self.today)
         self.addCleanup(lambda: self.book.close())
         self.ledger = LedgerStore(self.database)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tempfile
+import unittest
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
@@ -78,3 +79,14 @@ def import_quest(board: QuestBoardService, text: str) -> QuestState:
         path = Path(folder) / "quest.quest.md"
         path.write_text(text, encoding="utf-8")
         return board.import_file(path)
+
+
+def in_the_daytime(test: unittest.TestCase) -> None:
+    """Stamp what ``test`` writes at noon, whatever the real hour.
+
+    The journal stamps its bullets with the real time, so run after midnight a test
+    would find Midnight Oil (and the other secrets of the hour) besides its own.
+    """
+    noon = mock.patch("numbergoup.storage.journal.now_text", return_value="2026-12-17T12:00:00")
+    noon.start()
+    test.addCleanup(noon.stop)

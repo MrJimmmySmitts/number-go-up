@@ -11,6 +11,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
+from checks import in_the_daytime
+
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -117,6 +119,7 @@ class DiscoveryTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / DATABASE_NAME
+        in_the_daytime(self)
         self.book = Book(Database(self.path), clock=lambda: THURSDAY)
         self.addCleanup(lambda: self.book.close())
 
@@ -193,6 +196,7 @@ class SecretSyncTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         root = Path(self._dir.name)
+        in_the_daytime(self)
         self.books = []
         for name in ("desktop", "phone"):
             (root / name).mkdir()

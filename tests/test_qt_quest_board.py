@@ -69,6 +69,10 @@ class QuestBoardTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.folder = Path(self._dir.name)
+        self.documents = self.folder / "Documents"  # never the real Documents folder
+        documents = mock.patch.object(files_module, "documents", return_value=self.documents)
+        documents.start()
+        self.addCleanup(documents.stop)
         store = ProfileStore(self.folder, cost=CHEAP)
         database, _ = store.create("Jim", "correct horse")
         self.book = Book(database, clock=lambda: THURSDAY)
@@ -92,6 +96,9 @@ class QuestBoardTests(unittest.TestCase):
         with mock.patch.object(files_module.QFileDialog, "getOpenFileName") as asked:
             asked.return_value = (str(path), "")
             self.panel.import_file()
+        quests = self.documents / "Number Go Up" / "Quests"
+        if not self.book.quest_board.board()[1:]:  # the first import: in the Quests folder
+            self.assertEqual(Path(asked.call_args.args[2]), quests)
         return self.book.quest_board.board()[0].quest.id
 
     def test_an_empty_board_says_how_to_start(self) -> None:
@@ -111,6 +118,24 @@ class QuestBoardTests(unittest.TestCase):
         (row,) = self.panel.rows()
         self.assertEqual((row.share.text(), row.next.text()),
                          ("0 / 3", "Next: Book a mentor session"))  # fmt: skip
+
+    def test_file_windows_start_in_the_quests_folder_then_the_last_one_used(self) -> None:
+        quests = self.documents / "Number Go Up" / "Quests"
+        self.import_cart()
+        self.assertTrue(quests.is_dir(), "made the first time, so quest files have a home")
+        quest_id = self.book.quest_board.board()[0].quest.id
+        with mock.patch.object(files_module.QFileDialog, "getSaveFileName") as asked:
+            asked.return_value = ("", "")
+            self.page.export()
+        suggested = Path(asked.call_args.args[2])
+        self.assertEqual(suggested.parent, self.folder, "the folder last used")
+        self.assertEqual(suggested.name, "launch-the-coffee-cart.quest.md")
+        self.assertEqual(self.book.quest_board.quest(quest_id).total, 3)
+        self.book.set_setting(files_module.FOLDER_SETTING, str(self.folder / "gone"))
+        with mock.patch.object(files_module.QFileDialog, "getOpenFileName") as asked:
+            asked.return_value = ("", "")
+            self.panel.import_file()
+        self.assertEqual(Path(asked.call_args.args[2]), quests, "a folder gone: Quests again")
 
     def test_a_bad_file_is_refused_in_the_status_line(self) -> None:
         path = self.folder / "bad.quest.md"
