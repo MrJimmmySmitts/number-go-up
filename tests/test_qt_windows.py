@@ -125,6 +125,16 @@ class QtWindowTests(unittest.TestCase):
         self.assertIn("340", texts)
         self.assertIn("Classic", texts)
 
+        records.tabs.buttons["numbers"].click()  # Numbers: everything counted
+        self.log("Make the bed")
+        texts = shown()
+        for heading in ("WORDS", "WHEN YOU GET THINGS DONE", "ALL TIME", "YOU ARE A"):
+            self.assertIn(heading, texts)
+        self.assertNotIn("QUEST BOARD", texts, "Bests' sections stay on Bests")
+        self.assertIn("game", texts, "one game: the unit is singular")
+        records.show_tab("bests")
+        self.assertIn("QUEST BOARD", shown())
+
     def test_records_follows_the_theme_and_forgets_itself_when_closed(self) -> None:
         self.window.open_records()
         self.window.set_theme(Background.ABYSS, Highlight.ARCANE)

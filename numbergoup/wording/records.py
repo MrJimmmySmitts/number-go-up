@@ -84,23 +84,25 @@ def best_tiles(records: Records, today: date) -> list[Tile]:
 def quest_tiles(quests: QuestRecords, today: date) -> list[Tile]:
     """Return the Quest Board's records: quests finished, milestones, steps, the best day."""
     return [
-        Tile("QUESTS FINISHED", f"{quests.finished:,}", _unit(quests.finished, "quest"),
+        Tile("QUESTS FINISHED", f"{quests.finished:,}", unit(quests.finished, "quest"),
              f"{quests.xp:,} XP earned"),
         Tile("MILESTONES", f"{quests.milestones:,}", "reached", "all quests"),
-        Tile("STEPS DONE", f"{quests.steps_done:,}", _unit(quests.steps_done, "step"),
+        Tile("STEPS DONE", f"{quests.steps_done:,}", unit(quests.steps_done, "step"),
              f"of {quests.steps_total:,}"),
-        Tile("BEST QUEST DAY", str(quests.best_day), _unit(quests.best_day, "step"),
+        Tile("BEST QUEST DAY", str(quests.best_day), unit(quests.best_day, "step"),
              when(quests.best_day_date, today)),
     ]  # fmt: skip
 
 
-def _unit(count: int, word: str) -> str:
+def unit(count: int, word: str) -> str:
+    """Return ``word`` for one of it, else with an s: a tile's unit."""
     return word if count == 1 else f"{word}s"
 
 
 def tile_line(tile: Tile) -> tuple[str, str]:
     """Return a tile as one line, (label, value), for a list: ``Best day``, ``1,240 XP · Mon``."""
-    return tile.title.capitalize(), f"{tile.value} {tile.unit}  ·  {tile.detail}"
+    figure = f"{tile.value} {tile.unit}" if tile.unit else tile.value
+    return tile.title.capitalize(), f"{figure}  ·  {tile.detail}"
 
 
 def streak_text(longest: int, current: int, unit: str) -> str:

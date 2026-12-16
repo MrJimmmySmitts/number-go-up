@@ -29,6 +29,7 @@ from numbergoup.palette import rarity_colour
 from numbergoup.shelf.records import game_records
 from numbergoup.ui_qt.style import set_kind, stylesheet
 from numbergoup.ui_qt.widgets.glide_bar import GlideBar
+from numbergoup.ui_qt.widgets.view_switch import ViewSwitch
 from numbergoup.ui_qt.windows.records_parts import (
     game_rows,
     label,
@@ -36,6 +37,7 @@ from numbergoup.ui_qt.windows.records_parts import (
     streak_row,
     tile_grid,
 )
+from numbergoup.wording import numbers as numbers_words
 from numbergoup.wording import records as words
 
 if TYPE_CHECKING:
@@ -60,6 +62,14 @@ class RecordsWindow(QWidget):
         self._card.setObjectName("card")
         card = QVBoxLayout(self._card)
         card.setContentsMargins(SPACE_XL, SPACE_XL, SPACE_XL, SPACE_XL)
+        self.tab = numbers_words.BESTS
+        top = QHBoxLayout()
+        top.addWidget(label("Records", "heading"))
+        top.addStretch(1)
+        self.tabs = ViewSwitch(self.tab, numbers_words.TABS, numbers_words.TAB_TIPS)
+        self.tabs.chosen.connect(self.show_tab)
+        top.addWidget(self.tabs)
+        card.addLayout(top)
         self._scroll = QScrollArea()
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setWidgetResizable(True)
@@ -81,19 +91,56 @@ class RecordsWindow(QWidget):
 
     # ----- content -----
 
+    def show_tab(self, tab: str) -> None:
+        """Show ``tab``: Bests or Numbers (:data:`numbergoup.wording.numbers.TABS`)."""
+        self.tab = tab if tab in numbers_words.TABS else numbers_words.BESTS
+        self.tabs.show_view(self.tab)
+        self.refresh()
+
     def refresh(self) -> None:
-        """Redraw from the current data: every record, from streaks to the games' bests."""
-        book, palette = self.host.book, self.host.colours
-        records, quests = book.progress.records(), book.progress.quest_records()
-        today = book.today()
+        """Redraw the tab showing from the current data."""
         holder = QWidget()
         holder.setObjectName("galleryInner")
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, SPACE_S, 0)
         column.setSpacing(SPACE_S)
         self._column = column
+        if self.tab == numbers_words.NUMBERS:
+            self._numbers()
+        else:
+            self._bests()
+        column.addStretch(1)
+        old = self._scroll.takeWidget()
+        self._scroll.setWidget(holder)
+        if old is not None:
+            old.deleteLater()
 
-        column.addWidget(label("Records", "heading"))
+    def _numbers(self) -> None:
+        """Everything counted: the words written, when things get done, the totals."""
+        book, palette = self.host.book, self.host.colours
+        numbers = book.numbers.numbers()
+        self._heading(numbers_words.WORDS)
+        if numbers.words.total:
+            self._column.addLayout(
+                tile_grid(numbers_words.word_tiles(numbers, book.today()), palette)
+            )
+        else:
+            self._column.addWidget(label(numbers_words.NO_WORDS, "faint"))
+        self._heading(numbers_words.HOURS)
+        if numbers.hours.tasks:
+            hours = numbers_words.hour_tiles(numbers.hours, book.today())
+            self._column.addLayout(tile_grid(hours, palette))
+        else:
+            self._column.addWidget(label(numbers_words.NO_HOURS, "faint"))
+        self._heading(numbers_words.TOTALS)
+        self._column.addLayout(tile_grid(numbers_words.total_tiles(numbers), palette))
+
+    def _bests(self) -> None:
+        """Today's tasks done, the streaks, the bests, the Quest Board's and the games' records."""
+        book, palette = self.host.book, self.host.colours
+        records, quests = book.progress.records(), book.progress.quest_records()
+        today = book.today()
+        column = self._column
         self._done_today()
         self._heading(words.STREAKS)
         column.addLayout(tile_grid(words.streak_tiles(records, quests, today), palette))
@@ -123,12 +170,6 @@ class RecordsWindow(QWidget):
             column.addWidget(label("Log some tasks to see where your time goes.", "faint"))
         for category, count in ranked:
             self._bar_row(category.label, count, ranked[0][1], palette.primary)
-        column.addStretch(1)
-
-        old = self._scroll.takeWidget()
-        self._scroll.setWidget(holder)
-        if old is not None:
-            old.deleteLater()
 
     def _quests(self, quests: QuestRecords, today: date) -> None:
         """The Quest Board's records, then the quests finished last."""

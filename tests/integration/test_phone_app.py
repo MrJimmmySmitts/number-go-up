@@ -380,6 +380,12 @@ class ScreenTests(unittest.TestCase):
         shown = texts(records.control)
         self.assertIn("Magical Locks  ·  Padlock  ·  Hardcore", shown)
         self.assertTrue(any(t.startswith("0:42  ·  ") for t in shown), shown)
+        records.show_tab("numbers")
+        shown = texts(records.control)
+        for heading in ("WORDS", "WHEN YOU GET THINGS DONE", "ALL TIME"):
+            self.assertIn(heading, shown)
+        self.assertNotIn("SIDE QUESTS", shown, "the games' bests stay on Bests")
+        self.assertIn("Side quests", shown)
 
     def test_messages(self) -> None:
         from numbergoup.domain.progress import Outcome

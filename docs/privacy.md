@@ -1,6 +1,6 @@
 # Number Go Up: privacy policy
 
-*Effective 15 December 2026. Applies to the Number Go Up desktop app (Windows, Linux)
+*Effective 16 December 2026. Applies to the Number Go Up desktop app (Windows, Linux)
 and the Android app, made and sold by AlloWorld
 (ABN 74 158 953 936), Victoria, Australia.*
 
@@ -27,6 +27,11 @@ tracking. Everything you put in it stays on your own devices, encrypted.
   the profile or unticking it when you next unlock.
 - Some **settings** (such as light or dark mode and sound) are kept on the device with the
   profile.
+- **Records** counts things about how you use the app: how many words you've written, your
+  favourite and longest words, the languages you write in, what time of day you get things
+  done, and totals such as days active and games played. These numbers are worked out on
+  your device from what's already in your profile, are kept with it (encrypted, synced only
+  to your own linked devices) and are never sent anywhere else. Counting is on by default.
 
 ## Syncing between your devices
 

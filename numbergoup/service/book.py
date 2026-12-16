@@ -31,6 +31,7 @@ from numbergoup.service.hub import (
 from numbergoup.service.journal import JournalService
 from numbergoup.service.licence import LicenceService
 from numbergoup.service.notes import NoteService
+from numbergoup.service.numbers import NumbersService
 from numbergoup.service.prizes import PrizeService
 from numbergoup.service.progress import ProgressService
 from numbergoup.service.quest_board import QuestBoardService
@@ -67,6 +68,7 @@ class Book:
         self._hub = Hub(database, clock)
         self._turned_away = TurnedAway(self._hub)
         self.progress = ProgressService(self._hub)
+        self.numbers = NumbersService(self._hub)
         self.journal = JournalService(self._hub, self.progress)
         self.tasks = TaskService(self._hub, self.progress)
         self.routine = RoutineService(self._hub)

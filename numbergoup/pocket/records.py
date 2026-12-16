@@ -1,4 +1,4 @@
-"""The phone's Records screen, as sections of lines (no toolkit), read from a :class:`Book`.
+"""The phone's Records screen, Bests and Numbers, as sections of lines (no toolkit).
 
 Each section is a heading, its lines (label, value) and what it says while it has
 none. The Side Quest games' section is :func:`numbergoup.shelf.records.game_section`'s
@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from numbergoup.service.book import Book
+from numbergoup.wording import numbers as numbers_words
 from numbergoup.wording import records as words
 
 
@@ -46,5 +47,27 @@ def record_sections(book: Book) -> list[Section]:
         Section(words.BESTS, tuple(bests)),
         Section(
             words.QUESTS, (*quest_lines, *finished) if quests.steps_total else (), words.NO_QUESTS
+        ),
+    ]
+
+
+def number_sections(book: Book) -> list[Section]:
+    """Return Numbers: the words written, when things get done and the totals, as sections."""
+    numbers = book.numbers.numbers()
+    words_tiles = numbers_words.word_tiles(numbers, book.today())
+    hours = numbers_words.hour_tiles(numbers.hours, book.today())
+    return [
+        Section(
+            numbers_words.WORDS,
+            tuple(map(words.tile_line, words_tiles)) if numbers.words.total else (),
+            numbers_words.NO_WORDS,
+        ),
+        Section(
+            numbers_words.HOURS,
+            tuple(map(words.tile_line, hours)) if numbers.hours.tasks else (),
+            numbers_words.NO_HOURS,
+        ),
+        Section(
+            numbers_words.TOTALS, tuple(map(words.tile_line, numbers_words.total_tiles(numbers)))
         ),
     ]
