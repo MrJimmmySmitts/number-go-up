@@ -15,6 +15,7 @@ from __future__ import annotations
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QGuiApplication, QScreen
 from PySide6.QtWidgets import QWidget
+from shiboken6 import isValid
 
 from numbergoup.domain.window_place import Place, Rect, fit, relative
 from numbergoup.ui_qt.display import on_wayland
@@ -36,8 +37,13 @@ def screen_named(name: str) -> QScreen | None:
 
 
 def screen_of(window: QWidget) -> QScreen:
-    """Return the monitor ``window`` is on (the primary one if Qt can't say)."""
-    return window.screen() or QGuiApplication.primaryScreen()
+    """Return the monitor ``window`` is on (the primary one if Qt can't say).
+
+    PySide can hand back a monitor whose wrapper it has already let go of (it happened
+    after several windows had come and gone), so one it says is gone counts as none.
+    """
+    screen = window.screen()
+    return screen if screen is not None and isValid(screen) else QGuiApplication.primaryScreen()
 
 
 def place_of(window: QWidget) -> Place:
@@ -80,7 +86,16 @@ def put(window: QWidget, place: Place, screen: QScreen) -> Rect:
 
 
 def show_placed(window: QWidget, place: Place | None, screen: QScreen) -> None:
-    """Show ``window`` at ``place`` on ``screen``: maximised there with none, or if it was."""
+    """Show ``window`` at ``place`` on ``screen``: maximised there with none, or if it was.
+
+    A window hidden while maximised (as Mini view hides the full window) and going back
+    maximised on the same monitor is just shown: taking a hidden window out of maximised
+    and back leaves it maximised but laid out at its normal size, the rest unpainted.
+    """
+    maximise = place is None or place.maximised
+    if maximise and window.isMaximized() and screen_of(window) == screen:
+        window.showMaximized()
+        return
     if window.isMaximized():
         window.setWindowState(Qt.WindowState.WindowNoState)
     if place is not None:

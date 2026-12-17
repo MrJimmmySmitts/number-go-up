@@ -355,3 +355,7 @@ The user's choices:
   far as both allow. Stacked panels close up the same way. Unlock Mode opens every panel
   while they're arranged and folds them again after. Folds are kept in `square.folded`,
   one set for the wide and narrow layouts alike, on this computer only.
+- **Mini view's Tasks page** folds as the phone does: the Character to its level line
+  (the arrow beside it), the Bounty Board (quick add, the switch, the rows and Done today)
+  to its banner. Kept in `mini.folded`, the mini window's own. Its other pages are one
+  panel each, filling the window, so they don't fold.

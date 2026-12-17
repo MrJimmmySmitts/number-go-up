@@ -248,6 +248,21 @@ class QtWindowTests(unittest.TestCase):
         self.assertTrue(self.book.tasks.find("Feed the fish"))
         self.assertEqual(mini.tasks.quick_add.text(), "")
 
+    def test_a_maximised_window_comes_back_from_mini_view_full_size(self) -> None:
+        self.window.showNormal()
+        self.settle()
+        self.window.resize(900, 700)  # its normal size, smaller than the screen
+        self.window.showMaximized()
+        self.settle()
+        full = self.window.size()
+        for _ in range(2):  # (twice: the second return went wrong as the first)
+            self.window.open_mini()
+            self.settle()
+            self.window.close_mini()
+            self.settle()
+            self.assertTrue(self.window.isMaximized())
+            self.assertEqual(self.window.size(), full, "maximised, and laid out to fill it")
+
     def test_mini_controls_are_remembered_and_full_view_returns(self) -> None:
         self.window.open_mini()
         mini = present(self.window.mini)

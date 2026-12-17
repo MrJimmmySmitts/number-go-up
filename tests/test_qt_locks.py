@@ -69,15 +69,36 @@ class LocksPageTests(unittest.TestCase):
         point = self.view.fit().to_screen(cell[0] + 0.5, cell[1] + 0.5)
         return QPoint(round(point[0]), round(point[1]))
 
+    def ready(self) -> None:
+        """Give the game the keyboard and carry on, as a player looking at it would.
+
+        The view pauses when it loses focus, and a click on a paused game only carries
+        on; a busy test machine can move focus at any time (CI did, failing a hold).
+        """
+        self.view.setFocus()
+        self.view.set_paused(False)
+
     def click(self, cell: tuple[int, int], *, right: bool = False) -> None:
+        self.ready()
         button = Qt.MouseButton.RightButton if right else Qt.MouseButton.LeftButton
         QTest.mouseClick(self.view, button, pos=self.at(cell))
 
     def hold(self, cell: tuple[int, int]) -> None:
-        """Hold the click on ``cell`` long enough to dissipate it, as a held finger does."""
+        """Hold the click on a trap at ``cell`` until it goes off, as a held finger does.
+
+        It waits for the trap, not for a fixed time: the hold's timer may fire late on a
+        busy machine, and a release before it is a click, which seals instead.
+        """
+        self.ready()
+        game = self.game()
+        lives = game.lives
         QTest.mousePress(self.view, Qt.MouseButton.LeftButton, pos=self.at(cell))
-        QTest.qWait(HOLD_MS + 150)
+        for _ in range(HOLD_MS // 10):  # at most ten times the hold's time
+            QTest.qWait(50)
+            if sprung := game.over or game.lives != lives:
+                break
         QTest.mouseRelease(self.view, Qt.MouseButton.LeftButton, pos=self.at(cell))
+        self.assertTrue(sprung, "the held click sprang the trap")
 
     def status(self) -> str:
         return present(self.window._status).text()

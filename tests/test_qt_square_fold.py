@@ -70,6 +70,9 @@ class FoldTests(unittest.TestCase):
             button = self.slot(placement.name).fold_button
             self.assertIsNotNone(button, placement.name)
             self.assertTrue(present(button).isVisible(), placement.name)
+            self.assertLessEqual(
+                present(button).width(), present(button).sizeHint().width(), "not stretched"
+            )
 
     def test_folding_shrinks_a_panel_and_raises_the_ones_below(self) -> None:
         grid = self.grid()

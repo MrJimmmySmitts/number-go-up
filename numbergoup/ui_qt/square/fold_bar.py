@@ -12,7 +12,14 @@ from collections.abc import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QWidget,
+)
 from sketchkit.palette import Palette
 
 from numbergoup.design import SPACE_S, SPACE_XL, SPACE_XS
@@ -23,12 +30,16 @@ OPEN_ARROW = "▾"
 FOLDED_ARROW = "▸"
 
 
-def _arrow(text: str, tip: str, palette: Palette, on_click: Callable[[], None]) -> QPushButton:
+def fold_arrow(folded: bool, palette: Palette, on_click: Callable[[], None]) -> QPushButton:
+    """Return the arrow that folds a panel (``▾``), or opens a ``folded`` one (``▸``)."""
+    text, tip = (FOLDED_ARROW, "Unfold") if folded else (OPEN_ARROW, "Fold")
     button = QPushButton(text)
     button.setObjectName("foldArrow")
+    # Only as wide as the arrow: a banner with no stretch (the Character's) would widen it.
+    button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
     set_kind(button, kind="ghost")
     button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.setToolTip(card(palette, tip, hint="Folded panels stay folded on this computer."))
+    button.setToolTip(card(palette, tip, hint="What's folded stays folded on this computer."))
     button.clicked.connect(lambda _checked=False: on_click())
     return button
 
@@ -41,7 +52,7 @@ def add_fold_button(
     row = banner.layout() if banner is not None else None
     if not isinstance(row, QHBoxLayout):
         return None
-    button = _arrow(OPEN_ARROW, "Fold", palette, on_click)
+    button = fold_arrow(False, palette, on_click)
     row.insertWidget(0, button, 0, Qt.AlignmentFlag.AlignVCenter)
     return button
 
@@ -59,7 +70,7 @@ class FoldBar(QFrame):
         row = QHBoxLayout(self)
         row.setContentsMargins(SPACE_XL, SPACE_XS, SPACE_XL, SPACE_XS)
         row.setSpacing(SPACE_S)
-        self.arrow = _arrow(FOLDED_ARROW, "Unfold", palette, on_open)
+        self.arrow = fold_arrow(True, palette, on_open)
         row.addWidget(self.arrow, 0, Qt.AlignmentFlag.AlignVCenter)
         title = QLabel(name)
         title.setObjectName("heading")

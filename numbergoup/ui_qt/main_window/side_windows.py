@@ -116,8 +116,10 @@ class SideWindows:
         self.save_pending()
         self.set_unlocked(False)
         self.save_place()
-        screen = screen_of(cast("QWidget", self))
         mini = self._mini.get()
+        # Asked for after the mini window is built, not before: a monitor held across
+        # building it was found let go of by then (PySide's wrapper, after many windows).
+        screen = screen_of(cast("QWidget", self))
         self.hide()
         mini.place_on(screen)
         mini.show()
