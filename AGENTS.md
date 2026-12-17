@@ -24,6 +24,8 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
   - `sealbox`: encryption in an app's own `Format`, key files, recovery codes.
   - `arcadeshell`: a game's screens on the desktop (Qt) and the phone (Flet) from one
     `GameSpec`; the app supplies a `GameHost` (`ui_qt/arcade/keeper`, `ui_mobile/views/game_view`).
+  - `recordkit`: a game's records, a top 10 for each of its boards.
+  - `savekit`: a game's save file, read within a size, a damaged one put aside.
 - The games that are products of their own, each in its own repository, pinned here by
   tag: [the-forge](https://github.com/MrJimmmySmitts/the-forge) (`theforge`,
   Brick Breaker: `numbergoup/shelf/bricks` gives it the character's level, what's worn
@@ -54,7 +56,7 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
 
 | When | Task |
 | --- | --- |
-| Once, and after the requirements change | `task setup` |
+| Once, and after the requirements change | `task setup` (it also turns on `.githooks/`: every commit is linted and type-checked first) |
 | While working | `task fix`, `task test:unit`, `task test -- -k name` (tests run in parallel; `-n 0` runs them one at a time) |
 | Before every commit | `task check` |
 | Changing a library | In alloworld-kits beside this repository: `task setup:kits` here, change and `task check` there; `task phone KITS=../../AlloWorldKits/alloworld-kits` tries it on the phone before it's released; then release a tag there and move the kits pins here (the games ask for a version range, so they needn't be released too, unless a library's minor version moved) |
@@ -168,7 +170,7 @@ Every change comes with tests at the level where it can break.
 | Unit | `tests/test_*.py` (the libraries' in alloworld-kits) | One module's rules, with no I/O beyond a temporary folder |
 | Component | `tests/test_qt_*.py`, `tests/test_phone_*.py` | A screen or service with its real collaborators; Qt offscreen, Flet with `phone_fakes` |
 | Integration | `tests/integration/` | Separate parts working together over real sockets and threads: pairing, syncing, giving a profile, a phone game reaching the computer |
-| Contract | `tests/fixtures/` | What older versions made still opens: data sealed by the old code (`vault_v1.json`), the old apps' databases (Daybook, NumberGoUp v1) |
+| Contract | `tests/fixtures/` | What older versions made still opens: data sealed by the old code (`vault_v1.json`), the old apps' databases (Daybook, NumberGoUp v1), and every old schema ending like a new profile's (`tests/test_schema_upgrade.py`) |
 | System | `task smoke`, the release build | An installed bundle makes a profile and opens its window |
 | Security | `tests/test_sync_protocol.py`, `tests/test_sync_merge.py` (and sealbox's own, in alloworld-kits) | Hostile input is refused or stays harmless: wrong keys and passwords, damaged key files, reflected and oversized messages, used codes, SQL in synced text |
 | Performance | `task audit:perf` | Frame time and bytes sent stay within budget |
@@ -191,7 +193,12 @@ The rules:
 - Keep setup cheap: a batch of changes goes in one `Database.transaction()` (they
   nest), which commits and saves once.
 - Coverage (`task cov`, with branches) must not fall below the minimum in
-  `pyproject.toml`. The libraries are covered by their own tests.
+  `pyproject.toml` (CI's coverage job fails under it). The libraries are covered by
+  their own tests.
+- Coverage shows a line ran, not that a test would notice it change. A rule existing
+  profiles depend on (the level curve, titles, coin, what syncs and in what order) is
+  pinned by its values, never checked against itself: a test that calls the code to
+  work out what the code should return proves nothing.
 
 ## The workflow
 

@@ -30,6 +30,11 @@ UNLINKED = (
     " and choose Let it sync again beside this phone, then sync here."
 )
 """What an unlinked phone is told: how to fix it on the computer, keeping its copy."""
+GIVE_HERE_INSTEAD = (
+    "This computer is open to sync, not to take a profile. On its list of profiles, choose"
+    " Add a profile from a phone, then try again."
+)
+"""What a phone giving its profile to the sync port is told (only that screen takes one)."""
 _T = TypeVar("_T")
 
 
@@ -99,7 +104,9 @@ class SyncServer(Listener[PairingOffer]):
             if self._on_paired is not None:
                 self._on_paired(client.name)
             return
-        assert client.mode == SYNC
+        if client.mode != SYNC:  # a phone giving its profile: that's another screen's port
+            refuse(channel, GIVE_HERE_INSTEAD)
+            return
         if client.device in ("", replica.device):
             refuse(channel, "That device needs to be paired again.")
             return

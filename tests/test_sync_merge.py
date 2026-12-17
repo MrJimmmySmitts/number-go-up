@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -412,6 +413,51 @@ class MergeTests(unittest.TestCase):
         with self.desktop.database.transaction() as writing:
             peers.forget(writing, tablet.id)
         self.assertEqual(peers.peers(connection), [])
+
+    def test_a_task_edited_after_it_was_done_still_brings_its_log(self) -> None:
+        """The task's change is newer than its log's, so tasks have to merge first."""
+        dishes = self.phone.book.tasks.find(DISHES)[0].task
+        cat = self.phone.book.tasks.add("Feed the cat", dishes.rarity, dishes.skills)
+        self.phone.book.tasks.log(cat.id)
+        self.phone.book.tasks.rename(cat.id, "Feed the cats")  # after the log: a newer stamp
+        result = self.desktop.book.merge(self.phone.changes(), source=self.phone.id)
+        self.assertEqual(result.rejected, 0)
+        done = [done.task.title for done in self.desktop.book.tasks.completed_today()]
+        self.assertEqual(done, ["Feed the cats"])
+        self.assert_same(self.desktop, self.phone)
+
+    def test_an_older_devices_change_keeps_the_fields_it_doesnt_know(self) -> None:
+        self.desktop.book.tasks.set_dated(self.desktop.task_id(DISHES), 15)
+        self.sync(self.desktop, self.phone)
+        self.assertEqual(self.phone.book.tasks.find(DISHES)[0].task.month_day, 15)
+        self.phone.book.tasks.rename(self.phone.task_id(DISHES), "Dishes, monthly")
+        (change,) = [c for c in self.phone.changes() if c.uid == catalogue_uid(DISHES)]
+        older = {k: v for k, v in change.data.items() if k not in ("month_day", "month",
+                                                                   "due_from")}  # fmt: skip
+        self.desktop.book.merge([replace(change, data=older)])
+        (task,) = [s.task for s in self.desktop.book.tasks.find("Dishes, monthly")]
+        self.assertEqual(task.month_day, 15, "left out, so kept")
+        self.phone.book.tasks.set_dated(self.phone.task_id("Dishes, monthly"), 20)
+        self.sync(self.desktop, self.phone)
+        self.assertEqual(self.desktop.book.tasks.find("Dishes, monthly")[0].task.month_day, 20,
+                         "sent, so changed")  # fmt: skip
+
+    def test_a_merge_rewinds_the_other_devices_only_when_it_applied_something(self) -> None:
+        tablet = self.device(Path(self._dir.name) / "tablet")
+        connection = self.desktop.database.connection
+        sent_up_to = max(change.stamp for change in self.desktop.changes())
+        with self.desktop.database.transaction() as writing:
+            peers.record_sent(writing, tablet.id, "Tablet", sent_up_to)
+        self.phone.book.journal.add(TODAY, "for the tablet too")
+        changes = self.phone.changes()
+        self.desktop.book.merge(changes, source=self.phone.id)
+        rewound = peers.synced_to(connection, tablet.id)
+        self.assertLess(rewound, min(c.stamp for c in changes if c.kind == "journal"),
+                        "the tablet gets the phone's changes from the desktop")  # fmt: skip
+        with self.desktop.database.transaction() as writing:
+            peers.record_sent(writing, tablet.id, "Tablet", sent_up_to)
+        self.desktop.book.merge(changes, source=self.phone.id)  # nothing new
+        self.assertEqual(peers.synced_to(connection, tablet.id), sent_up_to)
 
     def test_only_changes_since_are_read(self) -> None:
         connection = self.phone.database.connection

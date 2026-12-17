@@ -8,7 +8,7 @@ touched. ``--seed`` puts an old unencrypted database there first (a journal
 bullet, a few finished tasks, some events, a day note, a budget, goals and a quest), to show
 the first-run import and some XP.
 ``--data`` uses (and keeps) a folder of your choosing. ``--shots`` walks through
-the login screens and the main window in light and dark, saves a PNG of each,
+the login screens and the main window in two themes, saves a PNG of each,
 and exits.
 """
 

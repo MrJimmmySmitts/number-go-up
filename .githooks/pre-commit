@@ -1,0 +1,5 @@
+#!/bin/sh
+# Before every commit: lint (with every suppression's reason) and the type checks, the
+# quick gates (a few seconds). `task check` before a commit still runs everything else.
+# `task setup` (or `task setup:hooks`) points git here.
+exec task lint types

@@ -575,7 +575,8 @@ the CVE check (pip-audit) asks the vulnerability databases. Nothing needs signin
 git clone https://github.com/MrJimmmySmitts/number-go-up.git && cd number-go-up
 sh tools/install_linux_qt_libs.sh        # once: the system libraries Qt needs (apt-get, sudo)
 python3.12 -m venv .venv && . .venv/bin/activate
-task setup                               # the app, the tests and the audit's tools, pinned
+task setup                               # the app, the tests and the audit's tools, pinned,
+                                         # and the commit hook (.githooks/: lint and types)
 task check                               # every gate CI runs, then every test
 task audit                               # every audit check, into .audit/report.md
 ```
@@ -637,6 +638,7 @@ app (its own tests check). They moved there from `libs/` on 2026-12-08, with the
 | `sketchkit` | Drawing in a game's units: `sketch` (the `Sketch` interface, points), `fit`, `palette`, `camera`; back ends `qt` (`QtSketch`) and `flet` (`CanvasSketch`, marks, and the `ShapeCache` that sends only what changed) | PySide6 or Flet, for a back end |
 | `sealbox` | Envelope encryption: `seal` (AES-256-GCM in an app's `Format`, `Sealer`, HKDF), `keys` (`KeyFile`: a data key under a password and a recovery code), `licence` (licence keys signed with Ed25519, checked offline), `device` (secrets kept by the OS: DPAPI, the Secret Service) | `cryptography` (`keyring` on Linux) |
 | `savekit` | A game's save file: `place` (the save folder on each platform), `jsonfile` (read within a size, written whole, a damaged file put aside), `check` (checking what's read, `DamagedError`) | nothing |
+| `recordkit` | A game's records, a top 10 for each of its boards: `entry` (one finished game), `ranking` (fastest win or highest score), `board` (a top 10, and where a new game would place), `book` (every board, as it goes in a save), `words` (a time, a score, a place, a date as read) | savekit |
 | `arcadeshell` | A game's screens round an `arcadekit` game: `spec` (`GameSpec`: one game for the desktop and the phone, keys by name), `play` (`Play`: the clock, pausing, notes, mouse, keys and touches, no toolkit), `records`, `host` (`GameHost`: what an app supplies); back ends `qt` (`GameView`, `ScoreBar`, `GamePage`) and `flet` (`GameScreen`, its board and help) | arcadekit, sketchkit; PySide6 or Flet, for a back end |
 
 The app pins one release of them by its git tag (`requirements/libs.txt` and
