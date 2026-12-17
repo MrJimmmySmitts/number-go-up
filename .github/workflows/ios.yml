@@ -49,13 +49,16 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           app=$(find mobile/build/ios-simulator -name '*.app' -maxdepth 3 | head -n 1)
           bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          program=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
           echo "Installing $app ($bundle)"
           xcrun simctl install "$udid" "$app"
           xcrun simctl launch "$udid" "$bundle"
           sleep 60
           xcrun simctl io "$udid" screenshot dist/ios-simulator.png
-          xcrun simctl spawn "$udid" log show --last 3m --style compact \
-            --predicate 'process == "Runner"' > dist/ios-simulator-log.txt || true
+          # The app's own process, by the name in its Info.plist (Flet's is the project's).
+          xcrun simctl spawn "$udid" log show --last 3m --style compact --info --debug \
+            --predicate "process == \"$program\"" > dist/ios-simulator-log.txt || true
+          echo "Log lines kept: $(wc -l < dist/ios-simulator-log.txt)"
           if xcrun simctl spawn "$udid" launchctl list | grep -q "$bundle"; then
             echo "Still running after a minute."
           else
