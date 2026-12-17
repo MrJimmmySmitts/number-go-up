@@ -1,8 +1,9 @@
 # Number Go Up's tasks (https://taskfile.dev): `task --list` shows them all.
 #
 # The everyday loop: `task fix`, then `task check` before every commit. `task audit`
-# runs every audit check and writes .audit/report.md. CI runs `task ci:lint` and
-# `task ci:test`. Arguments after `--` go to the tool: `task test -- -k sync`.
+# runs every audit check and writes .audit/report.md. CI runs `task ci:lint`,
+# `task ci:test`, `task ci:security` and `task cov`. Arguments after `--` go to the tool:
+# `task test -- -k sync`.
 # AGENTS.md says when to use which.
 version: "3"
 
@@ -23,9 +24,15 @@ tasks:
   # ----- setting up -----
 
   setup:
-    desc: Install what the app, the tests and the audit need (the libraries at their pinned tag)
+    desc: Install what the app, the tests and the audit need (the libraries at their pinned tag), and the commit hook
     cmds:
       - "{{.PYTHON}} -m pip install -r requirements/dev.txt"
+      - task: setup:hooks
+
+  setup:hooks:
+    desc: Use the repository's git hooks (.githooks/), so every commit is linted and type-checked first
+    cmds:
+      - git config core.hooksPath .githooks
 
   setup:kits:
     desc: Install the libraries editable from alloworld-kits beside this repository, to change both
@@ -99,7 +106,7 @@ tasks:
       - "{{.PYTHON}} -m mypy"
 
   check:
-    desc: Before every commit - every gate CI's lint job runs, docstring references, then every test
+    desc: Before every commit - every gate CI runs but the online CVE check and coverage (task cov)
     cmds:
       - task: lint
       - task: types
@@ -109,6 +116,7 @@ tasks:
       - task: audit:deps
       - task: audit:design
       - task: audit:bandit
+      - task: audit:perf
       - task: test
 
   # ----- tests -----
@@ -135,7 +143,7 @@ tasks:
       - "{{.PYTHON}} -m pytest -q -p no:cacheprovider -n auto tests/integration {{.CLI_ARGS}}"
 
   cov:
-    desc: Every test under coverage (with branches), then the report; one at a time
+    desc: Every test under coverage (with branches), then the report, failing under the minimum; one at a time (CI's coverage job)
     env: *offscreen
     cmds:
       - "{{.PYTHON}} -m coverage run -m pytest -q -p no:cacheprovider tests"
@@ -234,7 +242,7 @@ tasks:
     cmds: ["{{.PYTHON}} tools/qt_preview.py {{.CLI_ARGS}}"]
 
   shots:
-    desc: Screenshots of the login and main windows, light and dark, into shots/
+    desc: Screenshots of the login and main windows, in two themes, into shots/
     cmds: ["{{.PYTHON}} tools/qt_preview.py --shots shots"]
 
   quest:from-html:

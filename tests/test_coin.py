@@ -6,7 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
@@ -66,6 +66,17 @@ class CoinTests(unittest.TestCase):
             done = [Done(Rarity.COMMON, plain, day, 1) for day in days]
             base = sum(paid(Rarity.COMMON, is_critical(plain, day)) for day in days)
             self.assertEqual(task_coin(done), base + bonus, "the third day pays +10%")
+
+    def test_streak_coin_starts_on_16_december_2026_and_not_before(self) -> None:
+        """Coin earned before the streak bonus came in stays as it was, on every profile."""
+        self.assertEqual(STREAK_COIN_FROM, date(2026, 12, 16))
+        plain = "Walk the dogs"
+        for last, bonus in ((date(2026, 12, 15), 0), (date(2026, 12, 16), 1)):
+            days = [last - timedelta(days=n) for n in range(3)]
+            done = [Done(Rarity.COMMON, plain, day, 1) for day in days]
+            base = sum(paid(Rarity.COMMON, is_critical(plain, day)) for day in days)
+            with self.subTest(last=last.isoformat()):
+                self.assertEqual(task_coin(done), base + bonus)
 
     def test_the_same_title_pays_once_a_day(self) -> None:
         day = STREAK_COIN_FROM - timedelta(days=1)

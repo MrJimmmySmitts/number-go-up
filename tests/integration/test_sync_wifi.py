@@ -31,7 +31,7 @@ from numbergoup.service.book import Book
 from numbergoup.service.replica import BookReplica
 from numbergoup.storage.database import Database
 from numbergoup.sync.channel import Channel, ProtocolError
-from numbergoup.sync.client import pair_with, sync_with
+from numbergoup.sync.client import give_to, pair_with, sync_with
 from numbergoup.sync.discovery import Responder, find
 from numbergoup.sync.handshake import RefusedError
 from numbergoup.sync.pairing import (
@@ -309,6 +309,14 @@ class WifiTests(unittest.TestCase):
         for kind in (OtherProfile, SameDevice):
             with self.assertRaises(RefusedError, msg=kind.__name__):
                 sync_with(LOCAL, self.server.port, kind(phone.book, phone.profile_id, "Pixel"))
+
+    def test_giving_a_profile_to_the_sync_port_is_refused_with_a_reason(self) -> None:
+        """Only "Add a profile from a phone" takes a profile; the sync port says so."""
+        bundle = self.desktop.store.link_bundle(self.desktop.profile_id, self.desktop.database)
+        code = format_code(new_code())
+        with self.assertRaisesRegex(RefusedError, "Add a profile from a phone"):
+            give_to(LOCAL, self.server.port, code, bundle, "Pixel")
+        self.assertEqual(self.desktop.book.linked_devices(), [], "nothing linked")
 
     def test_an_unlinked_phone_is_turned_away_until_paired_again(self) -> None:
         phone = self.pair_phone()
