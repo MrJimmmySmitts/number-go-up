@@ -7,14 +7,14 @@ license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 dependencies = [
     "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox
-    "keyring>=25.7; sys_platform == 'linux'",  # Remember me's key store on Linux (sealbox)
+    "keyring>=25.7; sys_platform == 'linux' or sys_platform == 'darwin'",  # Remember me's key store (sealbox)
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=sketchkit",
-    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.8.0#subdirectory=sealbox",
-    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=arcadeshell",
-    "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=recordkit",
-    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=savekit",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=sketchkit",
+    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=sealbox",
+    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=arcadeshell",
+    "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=recordkit",
+    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=savekit",
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.3",
@@ -98,7 +98,7 @@ DEP003 = ["shiboken6"]  # PySide6's own binding layer, installed and versioned w
 # The games and arcadeshell use arcadekit and savekit (and the tests arcadekit); the app pins
 # them with the other kits, at one tag (the games ask for a version range), but doesn't import
 # them itself.
-DEP002 = ["arcadekit", "savekit", "keyring"]  # keyring: sealbox.device imports it on Linux
+DEP002 = ["arcadekit", "savekit", "keyring"]  # keyring: sealbox.device uses it on Linux, macOS
 
 [tool.coverage.run]
 branch = true

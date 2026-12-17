@@ -2,7 +2,7 @@
 
 When someone ticks Remember me as they unlock, the profile's data key (never the
 password) is handed to the device's own secret store (:mod:`sealbox.device`:
-Windows' DPAPI, the Secret Service on Linux, the Android Keystore on the phone),
+Windows' DPAPI, the Secret Service on Linux, the Keychain on a Mac, the phone's own store),
 which ties it to their account on this device. Next time the app starts, it opens
 that profile straight away.
 

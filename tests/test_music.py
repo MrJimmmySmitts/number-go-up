@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -16,6 +17,7 @@ from numbergoup.music import (
     DEFAULT_MUSIC_VOLUME,
     MUSIC_CEILING,
     CommandMusic,
+    MacMusic,
     MusicPlayer,
     WindowsMusic,
     music_level,
@@ -162,6 +164,95 @@ class OutputTests(unittest.TestCase):
         self.assertIn("25", ffplay)
         with mock.patch.object(music.shutil, "which", return_value=None):
             self.assertIsNone(CommandMusic.command(path, 0.5))
+
+
+class FakeRun:
+    """A player process that ends when told to, with the exit code it's given."""
+
+    def __init__(self, code: int) -> None:
+        self.code = code
+        self.ended = threading.Event()
+        self.terminated = False
+
+    def wait(self) -> int:
+        self.ended.wait(5)
+        return self.code
+
+    def poll(self) -> int | None:
+        return self.code if self.ended.is_set() else None
+
+    def terminate(self) -> None:
+        self.terminated = True
+        self.code = -15
+        self.ended.set()
+
+
+class MacMusicTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.runs: list[FakeRun] = []
+        self.commands: list[list[str]] = []
+        self.started = threading.Semaphore(0)
+        self.codes = [0, 0, 0]  # the exit code each run will end with, in turn
+
+        def popen(command: list[str], **_kwargs: object) -> FakeRun:
+            self.commands.append(command)
+            run = FakeRun(self.codes.pop(0) if self.codes else 0)
+            self.runs.append(run)
+            self.started.release()
+            return run
+
+        patcher = mock.patch.object(music.subprocess, "Popen", side_effect=popen)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def wait_for_runs(self, count: int) -> None:
+        for _ in range(count):
+            self.assertTrue(self.started.acquire(timeout=5), "the player was started")
+
+    def test_a_mac_plays_with_afplay_at_the_level(self) -> None:
+        self.assertIsInstance(music.default_output("darwin"), MacMusic)
+        self.assertIsInstance(music.default_output("win32"), WindowsMusic)
+        self.assertIsInstance(music.default_output("linux"), CommandMusic)
+        output = MacMusic()
+        path = Path("/data/town-theme.mp3")
+        self.assertEqual(output.command(path, 0.25), ["/usr/bin/afplay", "-v", "0.250", str(path)])
+        self.assertEqual(output.command(path, 3.0)[2], "1.000", "clamped to full")
+
+    def test_it_plays_again_each_time_the_file_ends_until_stopped(self) -> None:
+        output = MacMusic()
+        output.start(Path("/data/town-theme.mp3"), 0.1)
+        self.wait_for_runs(1)
+        self.runs[0].ended.set()  # the file played to its end
+        self.wait_for_runs(1)
+        output.stop()
+        self.assertTrue(self.runs[1].terminated)
+        self.assertFalse(self.started.acquire(timeout=0.3), "nothing starts after a stop")
+
+    def test_a_new_level_starts_it_again_at_that_level(self) -> None:
+        output = MacMusic()
+        output.start(Path("/data/town-theme.mp3"), 0.1)
+        self.wait_for_runs(1)
+        output.set_level(0.3)
+        self.wait_for_runs(1)
+        self.assertTrue(self.runs[0].terminated)
+        self.assertEqual(self.commands[-1][2], "0.300")
+        output.stop()
+
+    def test_a_failing_player_is_not_started_over_and_over(self) -> None:
+        self.codes = [1]
+        output = MacMusic()
+        output.start(Path("/data/town-theme.mp3"), 0.1)
+        self.wait_for_runs(1)
+        self.runs[0].ended.set()
+        self.assertFalse(self.started.acquire(timeout=0.3), "a failed run ends the loop")
+        output.stop()
+
+    def test_with_no_player_it_stays_quiet(self) -> None:
+        output = MacMusic()
+        with mock.patch.object(music.subprocess, "Popen", side_effect=OSError("no afplay")):
+            output.start(Path("/data/town-theme.mp3"), 0.1)
+            output.set_level(0.2)  # nothing playing: nothing to restart
+        output.stop()
 
 
 if __name__ == "__main__":

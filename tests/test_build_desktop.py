@@ -27,14 +27,16 @@ class NamingTests(unittest.TestCase):
     def test_systems_and_cpu_types(self) -> None:
         self.assertEqual(build.system_name("win32"), "windows")
         self.assertEqual(build.system_name("linux"), "linux")
-        for other in ("darwin", "freebsd14"):  # no macOS downloads
-            with self.assertRaises(SystemExit):
-                build.system_name(other)
+        self.assertEqual(build.system_name("darwin"), "macos")
+        with self.assertRaises(SystemExit):
+            build.system_name("freebsd14")
         self.assertEqual(build.arch_name("windows", "AMD64"), "x64")
         self.assertEqual(build.arch_name("linux", "x86_64"), "x86_64")
         self.assertEqual(build.arch_name("linux", "aarch64"), "arm64")
         self.assertEqual(build.arch_name("windows", "ARM64"), "arm64")
         self.assertEqual(build.arch_name("linux", "riscv64"), "riscv64")
+        self.assertEqual(build.arch_name("macos", "arm64"), "arm64")
+        self.assertEqual(build.arch_name("macos", "x86_64"), "x86_64")
 
     def test_file_names_and_where_the_program_is(self) -> None:
         stem = build.file_stem("0.3.0", "linux", "x86_64")
@@ -42,6 +44,11 @@ class NamingTests(unittest.TestCase):
         self.assertRegex(build.project_version(), r"^\d+\.\d+\.\d+$")
         self.assertEqual(build.executable("windows").name, "NumberGoUp.exe")
         self.assertEqual(build.executable("linux").name, "NumberGoUp")
+        mac = build.executable("macos")
+        self.assertEqual(mac.relative_to(build.BUNDLES).parts,
+                         ("Number Go Up.app", "Contents", "MacOS", "NumberGoUp"))  # fmt: skip
+        mac_stem = build.file_stem("0.3.0", "macos", "arm64")
+        self.assertEqual(mac_stem, "NumberGoUp-0.3.0-macos-arm64")
 
 
 class ToolTests(unittest.TestCase):
@@ -118,8 +125,35 @@ class PackagingFileTests(unittest.TestCase):
         text = (ROOT / "packaging" / "numbergoup.spec").read_text(encoding="utf-8")
         self.assertIn('"numbergoup/data"', text)
         self.assertIn('"numbergoup.ui_mobile"', text)
-        self.assertNotIn("BUNDLE(", text, "no macOS app")
         self.assertTrue(re.search(r"console=False", text))
+
+    def test_only_a_mac_makes_an_app_and_it_says_why_it_uses_the_network(self) -> None:
+        text = (ROOT / "packaging" / "numbergoup.spec").read_text(encoding="utf-8")
+        self.assertIn('if sys.platform == "darwin":\n    BUNDLE(', text, "only on macOS")
+        self.assertIn('"com.alloworld.numbergoup"', text)
+        self.assertIn('f"{APP_NAME}.app"', text)
+        self.assertIn('"NSLocalNetworkUsageDescription"', text, "macOS 15 asks before syncing")
+        self.assertTrue((ROOT / "packaging" / "icons" / "numbergoup.icns").is_file())
+
+    def test_a_mac_needs_hdiutil_for_its_disk_image(self) -> None:
+        with mock.patch.object(build.shutil, "which", return_value=None):
+            self.assertIn("hdiutil", build.missing_tool("macos", {}))
+        with mock.patch.object(build.shutil, "which", return_value="/usr/bin/hdiutil"):
+            self.assertEqual(build.missing_tool("macos", {}), "")
+
+    @unittest.skipIf(os.name == "nt", "symbolic links need Developer Mode on Windows")
+    def test_the_disk_image_holds_the_app_and_a_link_to_applications(self) -> None:
+        with tempfile.TemporaryDirectory() as made, tempfile.TemporaryDirectory() as shown:
+            app = Path(made) / "Number Go Up.app"
+            (app / "Contents" / "MacOS").mkdir(parents=True)
+            (app / "Contents" / "MacOS" / "NumberGoUp").write_text("#!/bin/sh\n")
+            with mock.patch.object(build, "mac_app", return_value=app):
+                build.make_dmg_folder(Path(shown))
+            program = Path(shown) / app.name / "Contents" / "MacOS" / "NumberGoUp"
+            self.assertTrue(program.is_file())
+            link = Path(shown) / "Applications"
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(os.readlink(link), "/Applications")
 
 
 if __name__ == "__main__":

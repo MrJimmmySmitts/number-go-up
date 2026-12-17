@@ -1,14 +1,21 @@
-# PyInstaller spec for the desktop app: one folder, windowed, with the app's data files.
+# PyInstaller spec for the desktop app: one folder, windowed, with the app's data files;
+# on macOS, that folder made into an app (Number Go Up.app).
 #
 # Build with tools/build_desktop.py (it runs this, then makes the installer):
 #
 #     python tools/build_desktop.py
 
+import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(SPECPATH).parent  # noqa: F821 - PyInstaller defines SPECPATH
 ICONS = ROOT / "packaging" / "icons"
 EXE_NAME = "NumberGoUp"
+APP_NAME = "Number Go Up"
+BUNDLE_ID = "com.alloworld.numbergoup"  # the phone app's too (mobile/pyproject.toml's org)
+with (ROOT / "pyproject.toml").open("rb") as stream:
+    VERSION = tomllib.load(stream)["project"]["version"]
 
 
 # The phone's UI and the build tools never run on the desktop.
@@ -43,7 +50,8 @@ analysis.binaries = [entry for entry in analysis.binaries if needed(entry)]
 analysis.datas = [entry for entry in analysis.datas if needed(entry)]
 pyz = PYZ(analysis.pure)  # noqa: F821
 
-icon = ICONS / "numbergoup.ico"  # Windows shows it; Linux uses the .desktop file's
+icon = ICONS / ("numbergoup.icns" if sys.platform == "darwin" else "numbergoup.ico")
+# Windows shows the .ico; Linux uses the .desktop file's; the .app the .icns.
 exe = EXE(  # noqa: F821
     pyz,
     analysis.scripts,
@@ -61,3 +69,28 @@ collected = COLLECT(  # noqa: F821
     name=EXE_NAME,
     upx=False,
 )
+
+if sys.platform == "darwin":
+    BUNDLE(  # noqa: F821
+        collected,
+        name=f"{APP_NAME}.app",
+        icon=str(ICONS / "numbergoup.icns"),
+        bundle_identifier=BUNDLE_ID,
+        version=VERSION,
+        info_plist={
+            "CFBundleName": APP_NAME,
+            "CFBundleDisplayName": APP_NAME,
+            "CFBundleShortVersionString": VERSION,
+            "CFBundleVersion": VERSION,
+            "LSApplicationCategoryType": "public.app-category.productivity",
+            "LSMinimumSystemVersion": "12.0",  # Qt 6.8's oldest macOS
+            "NSHighResolutionCapable": True,
+            "NSRequiresAquaSystemAppearance": False,  # dark mode's title bar too
+            # macOS 15 and later ask before an app talks on the local network: the phone sync.
+            "NSLocalNetworkUsageDescription": (
+                f"{APP_NAME} finds your phone on your Wi-Fi to sync your profile with it."
+                " Nothing leaves your network."
+            ),
+            "NSHumanReadableCopyright": "Copyright (C) 2026 AlloWorld",
+        },
+    )
