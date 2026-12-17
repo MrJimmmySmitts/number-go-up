@@ -42,7 +42,7 @@ class Games(OpenProfile):
             lambda book: Player(
                 book.arcade.level(),
                 book.prizes.collection().worn_in(cabinet),
-                book.arcade.scores().won_variants(cabinet),
+                book.arcade.scores().wins_by_variant(cabinet),
             )
         )
 

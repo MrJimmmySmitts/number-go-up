@@ -17,7 +17,7 @@ from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.service.arcade import variant_setting
-from numbergoup.shelf import cabinet_of
+from numbergoup.shelf import cabinet_of, practice_text
 from numbergoup.wording.arcade import finished_text
 from numbergoup.wording.prizes import box_text
 
@@ -49,8 +49,8 @@ class BookKeeper:
         collection = self.host.call(book.prizes.collection)
         worn = collection.worn_in(cabinet) if collection is not None else {}
         scores = self.host.call(book.arcade.scores)
-        won = scores.won_variants(cabinet) if scores is not None else frozenset()
-        return Player(level, worn, won)
+        wins = scores.wins_by_variant(cabinet) if scores is not None else {}
+        return Player(level, worn, wins)
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the variant last picked for the game (``""``: none yet)."""
@@ -69,6 +69,9 @@ class BookKeeper:
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished game; return what to say about it (a new record, say)."""
+        practice = practice_text(spec, variant, won=game.won)
+        if practice is not None:
+            return practice
         arcade, cabinet = self.host.book.arcade, cabinet_of(spec)
         done = self.host.call(
             lambda: arcade.finish(cabinet, game.score, variant, game.seconds, won=game.won)

@@ -21,7 +21,7 @@ from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.prizes.catalogue import has_prizes
-from numbergoup.shelf import cabinet_of
+from numbergoup.shelf import cabinet_of, practice_text
 from numbergoup.ui_mobile.views.prizes_view import PrizesPopup
 from numbergoup.wording.arcade import finished_text
 from numbergoup.wording.prizes import box_text, button_text
@@ -92,6 +92,9 @@ class PhoneKeeper:
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished game; return what to say about it (a new record, say)."""
+        practice = practice_text(spec, variant, won=game.won)
+        if practice is not None:
+            return practice
         cabinet, finish = cabinet_of(spec), self.host.companion.finish_game
         found = self._found(
             lambda: finish(cabinet, game.score, variant, game.seconds, won=game.won)

@@ -33,8 +33,7 @@ from dungeondelve.delve.game import Delve
 from dungeondelve.table import Table
 from expeditions.classic import Snake
 from expeditions.wild.expedition import Expedition
-from magicallocks import levels
-from magicallocks.lock import Lock, Size
+from magicallocks.lock import Closed, Lock, Size
 from sealbox.keys import ScryptCost
 from sketchkit.camera import TAPPABLE
 from sketchkit.fit import Fit
@@ -210,9 +209,12 @@ class BricksPlayTests(unittest.TestCase):
         self.assertEqual(snake.game.inputs, [], "Snake has no strip")
 
 
+OPENED = Player(wins={size.key: 1 for size in Size})  # every size won once, so open
+
+
 class LocksPlayTests(unittest.TestCase):
     def play(self, size: Size) -> Play:
-        play = touch_play(MINES, seed=3, variant=size.key, player=Player(level=8))
+        play = touch_play(MINES, seed=3, variant=size.key, player=OPENED)
         play.width, play.height = 360.0, 600.0
         return play
 
@@ -254,12 +256,12 @@ class LocksPlayTests(unittest.TestCase):
         around = [n for n in game.neighbours(number) if n not in game.traps]
         self.assertTrue(all(n in game.dissipated for n in around))
 
-    def test_the_padlock_fits_and_bigger_locks_open_zoomed_in(self) -> None:
-        beginner = self.play(Size.PADLOCK)
-        self.assertIsNotNone(beginner.camera)
-        beginner.fit()
-        assert beginner.camera is not None
-        self.assertTrue(beginner.camera.whole and beginner.camera.tappable)
+    def test_the_trinket_fits_and_bigger_locks_open_zoomed_in(self) -> None:
+        trinket = self.play(Size.TRINKET)
+        self.assertIsNotNone(trinket.camera)
+        trinket.fit()
+        assert trinket.camera is not None
+        self.assertTrue(trinket.camera.whole and trinket.camera.tappable)
         for size in (Size.CHEST, Size.DOOR, Size.VAULT):
             play = self.play(size)
             fit = play.fit()
@@ -288,8 +290,8 @@ class LocksPlayTests(unittest.TestCase):
         after = play.fit().to_game(180, 300)
         self.assertAlmostEqual(after.x - before.x, 100 / TAPPABLE)
         play.pan(10_000, 10_000)
-        self.assertEqual(play.fit().to_game(8, 300).x, 0, "no further than the left edge")
-        self.assertEqual(play.fit().top, (600 - 16 * TAPPABLE) / 2, "the height fits: centred")
+        self.assertAlmostEqual(play.fit().to_game(180, 300).x, 0, msg="the edge in the middle")
+        self.assertEqual(play.fit().top, 300, "and the top edge, with its rim, too")
         snake = snake_play()
         snake.pan(50, 0)
         snake.zoom(2.0, 100, 100)
@@ -755,24 +757,35 @@ class LocksScreenTests(PhoneTestCase):
         super().setUp()
         self.host = FakeHost(self.companion)
 
-    @mock.patch.object(levels, "ALL_OPEN", False)
     def test_a_size_is_picked_and_remembered(self) -> None:
         screen = self.screen()
-        self.assertEqual(screen.play.variant, "beginner")
+        self.assertEqual(screen.play.variant, "tutorial", "new players: the tutorial")
         self.assertIsNotNone(screen.variants)
         screen.pick("intermediate")
         game = screen.play.game
         assert isinstance(game, Lock)
-        self.assertEqual(game.closed_until, 3, "a new character can't open the chest yet")
+        self.assertEqual(game.closed, Closed(Size.COFFER, 5), "a new character's chest is shut")
         self.companion.finish_game(Cabinet.MINES, 381, "expert", 300.0, won=True)
         screen.pick("expert")
         game = screen.play.game
         assert isinstance(game, Lock)
-        self.assertIsNone(game.closed_until, "a size won before stays open")
+        self.assertIsNone(game.closed, "a size won before stays open")
         self.assertEqual(screen.play.variant, "expert")
         self.assertIsNotNone(screen.play.camera)
         self.assertEqual(screen.play.width, 360.0)
         self.assertEqual(self.screen().play.variant, "expert", "a new screen starts there")
+
+    def test_a_finished_lesson_is_noted_nowhere(self) -> None:
+        from numbergoup.ui_mobile.views.game_view import PhoneKeeper
+
+        screen = self.screen()
+        keeper = screen.host
+        assert isinstance(keeper, PhoneKeeper)
+        game = screen.play.game
+        with mock.patch.object(game, "won", True):
+            said = keeper.finished(MINES, game, "tutorial.standard")
+        self.assertIn("ready", said)
+        self.assertEqual(self.companion.scores().plays(Cabinet.MINES), 0, "practice only")
 
     def test_the_map_pinching_and_the_best_time(self) -> None:
         self.companion.finish_game(Cabinet.MINES, 381, "expert", 300.0, won=True)

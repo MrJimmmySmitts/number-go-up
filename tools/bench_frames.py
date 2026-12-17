@@ -59,7 +59,7 @@ from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa:
 from arcanesupplies.week.day import DAY  # noqa: E402
 from arcanesupplies.week.game import Week  # noqa: E402
 from expeditions.wild.expedition import Expedition  # noqa: E402
-from magicallocks.lock import Lock  # noqa: E402
+from magicallocks.lock import Lock, Size  # noqa: E402
 from numbergoup.palette import DEFAULT_THEME  # noqa: E402
 from arcadeshell.flet.screen import MARGIN, GameScreen  # noqa: E402
 from arcadekit.core import Control  # noqa: E402
@@ -188,8 +188,8 @@ def evening(screen: GameScreen, frame: int) -> None:
         game.day.seconds = DAY
 
 
-ARCANIST = Player(level=20)
-"""Every lock open (a new character can open only the padlock)."""
+ARCANIST = Player(wins={size.key: 1 for size in Size})
+"""Every lock open: each size won once (a new character can open only the trinket)."""
 
 
 def mines_start(screen: GameScreen, frame: int) -> None:
