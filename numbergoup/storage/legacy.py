@@ -20,7 +20,7 @@ from numbergoup.domain.constants import (
 from numbergoup.domain.skills import DEFAULT_SKILL, skills_to_text, suggest_skills
 from numbergoup.domain.text import now_text
 from numbergoup.storage.files import platform_data_dir
-from numbergoup.storage.schema import categorise, ensure_journal_task
+from numbergoup.storage.upgrade import categorise, ensure_journal_task
 
 if TYPE_CHECKING:
     from numbergoup.storage.database import Database

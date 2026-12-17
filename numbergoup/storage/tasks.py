@@ -13,7 +13,7 @@ from numbergoup.domain.schedule import EVERY_DAY
 from numbergoup.domain.skills import Skill, skills_from_text, skills_to_text
 from numbergoup.domain.tasks import Task, TaskKind
 from numbergoup.domain.text import now_text
-from numbergoup.storage.schema import ensure_journal_task
+from numbergoup.storage.upgrade import ensure_journal_task
 
 if TYPE_CHECKING:
     from numbergoup.storage.database import Database

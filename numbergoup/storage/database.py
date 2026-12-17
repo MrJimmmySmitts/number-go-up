@@ -18,8 +18,8 @@ from numbergoup.domain.constants import APP_NAME, BACKUPS_KEPT, LEGACY_JSON_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.storage.files import restrict_permissions, write_atomically
 from numbergoup.storage.legacy import import_legacy_json
-from numbergoup.storage.schema import prepare
 from numbergoup.storage.stamps import latest_stamp, replace_device
+from numbergoup.storage.upgrade import prepare
 
 if TYPE_CHECKING:
     from sealbox.seal import Sealer
