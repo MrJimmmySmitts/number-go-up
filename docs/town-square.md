@@ -317,11 +317,15 @@ views at any time. They are one panel now, the **Bounty Board**, in three column
 
 1. **Dailies / Weeklies / Monthlies / Yearlies**, a switch over one scrolling list (no
    pages), with a quick-add box on top. The choice is the setting `bounty.list`. (First
-   since 2026-12-13; it was second. Monthlies and Yearlies since 2026-12-16.)
+   since 2026-12-13; it was second. Monthlies and Yearlies since 2026-12-16.) Since
+   2026-12-17 the Dailies are the mini window's (Duties today, Daily, Done today with
+   Undo, the done ones read by `pocket.today.done_items`), so the two never disagree.
 2. **The Main Quest or the challenges.** With a Main Quest (and the full version), its
    title, progress, the milestone it's on and that milestone's steps, ticked off where they are;
    a small switch peeks at the challenges. With none, today's challenges.
-3. **Tools**: search and the filters (kept in `daily.filters`), a new task, the routine
+3. **Tools**: search and the filters (for this run only since 2026-12-17: kept between
+   launches, a forgotten filter hid most of the dailies; the line over the list names
+   them, with Clear filters), a new task, the routine
    survey (seven questions: every day, would like to, weekly, monthly, yearly, now and
    then, challenging), one question, and Start fresh.
 

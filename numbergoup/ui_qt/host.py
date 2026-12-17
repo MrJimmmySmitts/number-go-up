@@ -224,11 +224,11 @@ class SuggestionHost(HasBook, Coloured, Feedback, Sounded, Protocol):
     """What the suggestions once the dailies are done use (``bounty.suggestions``)."""
 
 
-class BoardHost(CardHost, SuggestionHost, FreshStartHost, NewTasks, MainQuestHost, Protocol):
+class BoardHost(CardHost, SuggestionHost, FreshStartHost, NewTasks, MainQuestHost, Undo, Protocol):
     """What the Bounty Board uses.
 
-    It makes cards, adds tasks, opens the survey, can start fresh, and shows the
-    Main Quest.
+    It makes cards, adds tasks, opens the survey, can start fresh, shows the Main
+    Quest, and takes back what's done today (its Done today's **Undo**).
     """
 
 
@@ -348,6 +348,7 @@ class PanelsHost(
     Sounded,
     TaskMenus,
     Holds,
+    Undo,
     NewTasks,
     QuestVisits,
     SurveyVisits,

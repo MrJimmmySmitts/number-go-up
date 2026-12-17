@@ -32,6 +32,7 @@ from checks import add_default_tasks, of_type, present
 from sealbox.keys import ScryptCost
 
 from numbergoup.catalogue import CATALOGUE
+from numbergoup.domain.categories import Category
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.tasks import TaskState
@@ -219,7 +220,58 @@ class QtBoardTests(unittest.TestCase):
         self.tools.search.clear()
         self.tools.set_rarity(Rarity.LEGENDARY)
         self.assertTrue(all(c.task.rarity is Rarity.LEGENDARY for c in self.tasks.cards()))
-        self.assertEqual(self.book.setting("daily.filters", {})["rarity"], "legendary")
+
+    def test_filters_start_afresh_each_launch(self) -> None:
+        self.tools.set_rarity(Rarity.COMMON)
+        self.tools.set_category(Category.SELF_CARE)
+        again = task_list.TaskList(self.window)
+        self.addCleanup(again.deleteLater)
+        self.assertIsNone(again.category)
+        self.assertIsNone(again.rarity)
+        self.assertNotIn("filtered", again.subtitle.text())
+
+    def test_a_filtered_board_says_so_and_never_claims_all_done(self) -> None:
+        self.tools.set_rarity(Rarity.COMMON)
+        self.tools.set_category(Category.SELF_CARE)
+        for card in self.tasks.cards():
+            self.book.tasks.log(card.task.id)
+        self.settle()
+        self.assertEqual(self.tasks.cards(), [])
+        self.assertIn("filtered: Self-care, Common", self.tasks.subtitle.text())
+        messages = self.messages(self.tasks)
+        self.assertFalse(any("All done for today" in t for t in messages), messages)
+        self.assertTrue(any(task_list.ALL_DONE_FILTERED in t for t in messages), messages)
+        self.assertTrue(self.tasks.clear_filters.isVisible())
+        self.tasks.clear_filters.click()
+        self.settle()
+        self.assertFalse(self.tasks.filtered)
+        self.assertFalse(self.tasks.clear_filters.isVisible())
+        self.assertIn("All categories", self.tools.category_button.text())
+        self.assertIn("Any rarity", self.tools.rarity_button.text())
+        self.assertTrue(self.tasks.cards(), "every other daily task shows again")
+
+    def test_the_dailies_match_the_mini_window(self) -> None:
+        from numbergoup.pocket.today import today_of
+
+        sweep = self.exact("Sweep the floor").task
+        self.book.tasks.set_schedule(sweep.id, 1 << WEDNESDAY.weekday())
+        first = next(c for c in self.tasks.cards() if c.task.id != sweep.id)
+        done_title, done_id = first.task.title, first.task.id
+        self.book.tasks.log(done_id)
+        self.settle()
+        today = today_of(self.book)
+        shown = (*today.duties, *today.daily[: task_list.SEARCH_LIMIT])  # the rest: "+ N more"
+        self.assertEqual([c.task.id for c in self.tasks.cards()], [i.task_id for i in shown])
+        self.assertEqual(self.tasks.cards()[0].task.id, sweep.id, "today's duties come first")
+        messages = self.messages(self.tasks)
+        for heading in (task_list.DUTIES_TODAY, task_list.DAILY_HEADING, task_list.DONE_TODAY):
+            self.assertIn(heading, messages)
+        self.assertIn(done_title, messages, "Done today lists it")
+        undo = next(b for b in self.tasks.findChildren(QPushButton) if b.text() == "Undo")
+        undo.click()
+        self.settle()
+        self.assertIn(done_title, self.titles())
+        self.assertNotIn(task_list.DONE_TODAY, self.messages(self.tasks))
 
     def messages(self, board: QWidget) -> list[str]:
         return [label.text() for label in board.findChildren(QLabel) if label.isVisible()]
@@ -293,9 +345,7 @@ class QtBoardTests(unittest.TestCase):
             self.tools.category_button.click()
         with choose("Any rarity"):
             self.tools.rarity_button.click()
-        self.assertEqual(
-            self.book.setting("daily.filters", {}), {"category": None, "rarity": None}
-        )
+        self.assertFalse(self.tasks.filtered)
 
     def test_challenges_leave_when_done(self) -> None:
         cards = self.quest.cards()

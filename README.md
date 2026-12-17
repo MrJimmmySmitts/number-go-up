@@ -121,7 +121,8 @@ in three columns:
   month lacks, such as the 31st, falls on its last day) or **Yearly…** (a date; 29
   February falls on the 28th in other years), or pick them in the new task window.
   Monthly and yearly tasks also show under Duties today on their day, and on the
-  calendar. Press and hold a card to complete it. A box above the
+  calendar. The Dailies are the mini window's: **Duties today**, then **Daily**, then
+  **Done today** with **Undo**. Press and hold a card to complete it. A box above the
   list adds a task as you type it (Enter adds it, Common, its stats guessed from its words).
   Once every daily is done, **Also done today?** suggests a few more everyday things from
   the built-in list that aren't your tasks yet (never the weekly, monthly or yearly ones;
@@ -137,7 +138,9 @@ in three columns:
   (drawn like the task cards' rings). A small switch
   beside it peeks at today's **Challenges**, which fill the column when there's no Main
   Quest, with **⟳ New set** to roll them again.
-- **The tools**: search (it switches to the Dailies), the category and rarity filters,
+- **The tools**: search (it switches to the Dailies), the category and rarity filters
+  (they start afresh each launch; while one is on, the line over the list says so, with
+  **Clear filters**),
   **＋ New task…** (the full window, with the search's words), **Routine survey**, **One
   question**, and **⟲ Start fresh…** at the bottom.
 

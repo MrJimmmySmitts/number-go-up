@@ -5,13 +5,14 @@ Done today lists the duties, daily tasks and challenges done today, each once.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from numbergoup.domain.categories import Category
 from numbergoup.domain.progress import Progress, character_title
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import Skill
-from numbergoup.domain.tasks import TaskState
+from numbergoup.domain.tasks import DutyState, TaskState
 from numbergoup.games.coin import coin_for, with_streak
 from numbergoup.service.book import Book
 
@@ -73,6 +74,25 @@ def item_of(state: TaskState, done: bool) -> TodayTask:
     )  # fmt: skip
 
 
+def done_items(
+    duties: Iterable[DutyState], daily: Iterable[TaskState], challenges: Iterable[TaskState]
+) -> list[TodayTask]:
+    """Return what's done today among ``duties``, ``daily`` and ``challenges``, each once.
+
+    Duties come first, then daily tasks, then challenges, as on every Done today list
+    (the phone's, the mini window's and the Bounty Board's), so they all agree.
+    """
+    seen: set[int] = set()
+    done: list[TodayTask] = []
+    finished = [duty.state for duty in duties if duty.done]
+    finished += [state for state in (*daily, *challenges) if state.done_today]
+    for state in finished:
+        if state.task.id not in seen:
+            seen.add(state.task.id)
+            done.append(item_of(state, True))
+    return done
+
+
 def today_of(book: Book) -> Today:
     """Read the Today screen from ``book``: what's left to do first, then what's done."""
     today = book.today()
@@ -81,20 +101,7 @@ def today_of(book: Book) -> Today:
     daily = book.tasks.daily()
     count, xp = book.tasks.today_summary()
     journal = book.journal.state()
-    seen: set[int] = set()
-    done: list[TodayTask] = []
-    for duty in duties:
-        if duty.done and duty.task.id not in seen:
-            seen.add(duty.task.id)
-            done.append(item_of(duty.state, True))
-    for state in daily:
-        if state.done_today and state.task.id not in seen:
-            seen.add(state.task.id)
-            done.append(item_of(state, True))
-    for state in book.challenges.today():
-        if state.done_today and state.task.id not in seen:
-            seen.add(state.task.id)
-            done.append(item_of(state, True))
+    done = done_items(duties, daily, book.challenges.today())
     return Today(
         level=character.level,
         title=character_title(character.level),
