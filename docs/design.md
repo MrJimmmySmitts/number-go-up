@@ -149,7 +149,7 @@ so the full calendar, the widest, doesn't hold a narrow window wide.
 Motion is feedback, never the only way to learn something, and it can always be
 turned down: Settings ▸ **Animations** is Full, Reduced or Off, kept per device. A
 device without a choice follows the system (on Windows, "Animation effects" off gives
-Reduced). The rules are in `numbergoup/motion.py`.
+Reduced; on a Mac, "Reduce motion" on gives Reduced). The rules are in `numbergoup/motion.py`.
 
 - **Durations come from the tokens**: `SHORT_MS` (150, a hover, a press, a colour or
   opacity change), `MEDIUM_MS` (300, a page sliding, a panel opening, a bar filling)

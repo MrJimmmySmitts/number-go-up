@@ -114,8 +114,23 @@ class AnimationLevelTests(unittest.TestCase):
 
     def test_the_system_default_is_full_or_reduced(self) -> None:
         self.assertIn(motion.system_default(), (Motion.FULL, Motion.REDUCED))
-        with mock.patch.object(motion.sys, "platform", "linux"):
-            self.assertIs(motion.system_default(), Motion.FULL)
+        self.assertIs(motion.system_default("linux"), Motion.FULL)
+
+    def test_a_mac_asks_for_less_motion_with_reduce_motion_on(self) -> None:
+        def answer(text: str) -> mock.Mock:
+            return mock.Mock(return_value=mock.Mock(stdout=text))
+
+        with mock.patch.object(motion.subprocess, "run", answer("1\n")) as run:
+            self.assertIs(motion.system_default("darwin"), Motion.REDUCED)
+        self.assertEqual(
+            run.call_args.args[0],
+            ["/usr/bin/defaults", "read", "com.apple.universalaccess", "reduceMotion"],
+        )
+        with mock.patch.object(motion.subprocess, "run", answer("0\n")):
+            self.assertIs(motion.system_default("darwin"), Motion.FULL)
+        unset = mock.Mock(side_effect=motion.subprocess.TimeoutExpired("defaults", 2))
+        with mock.patch.object(motion.subprocess, "run", unset):
+            self.assertIs(motion.system_default("darwin"), Motion.FULL, "unreadable is Full")
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")

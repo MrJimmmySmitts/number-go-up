@@ -20,7 +20,7 @@ tracking. Everything you put in it stays on your own devices, encrypted.
   profile's key (never your password) so the profile opens without the password next
   time, on that device only. The key is held by the device's own protection: on Windows,
   locked to your Windows account on that computer (DPAPI); on Linux, in your desktop's
-  keyring; on Android, in the phone's Keystore. Anyone who can sign in to that account,
+  keyring; on a Mac, in your login Keychain; on Android, in the phone's Keystore. Anyone who can sign in to that account,
   or use the unlocked phone, can open the profile while it's on. It never syncs and is
   never part of a profile copied to another device. **Lock** (in Settings on a computer,
   in the top bar on the phone) turns it off and deletes the kept key, as does deleting

@@ -3,4 +3,4 @@
 -r libs.txt
 PySide6-Essentials>=6.8
 qrcode>=7.4
-keyring>=25.7; sys_platform == 'linux'  # Remember me's key store on Linux (sealbox.device)
+keyring>=25.7; sys_platform == 'linux' or sys_platform == 'darwin'  # Remember me's key store (sealbox.device)

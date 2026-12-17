@@ -181,6 +181,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(flow["permissions"], {"contents": "read"})
         self.assertIn("task ci:lint", self.commands(flow["jobs"]["lint"]))
         self.assertIn("task ci:test", self.commands(flow["jobs"]["test"]))
+        systems = flow["jobs"]["test"]["strategy"]["matrix"]["os"]
+        for system in ("ubuntu", "windows", "macos"):
+            self.assertTrue(any(s.startswith(system) for s in systems), system)
         self.assertIn("task ci:security", self.commands(flow["jobs"]["security"]))
         self.assertIn("schedule", flow["on"], "weekly, for vulnerabilities found since")
         self.assertEqual(flow["env"]["NUMBERGOUP_SILENT"], "1")
@@ -219,14 +222,22 @@ class WorkflowTests(unittest.TestCase):
         systems = {entry["os"] for entry in jobs["desktop"]["strategy"]["matrix"]["include"]}
         self.assertTrue(any(s.startswith("windows") for s in systems))
         self.assertTrue(any(s.startswith("ubuntu") for s in systems))
-        self.assertFalse(any(s.startswith("macos") for s in systems), "no macOS downloads")
         self.assertIn("tools/build_desktop.py", self.commands(jobs["desktop"]))
+        mac = jobs["macos"]
+        self.assertTrue(mac["runs-on"].startswith("macos"))
+        self.assertIn("tools/build_desktop.py", self.commands(mac))
+        self.assertNotIn("macos", systems, "on a job of its own, so it can't hold others up")
         android = self.commands(jobs["android"])
         self.assertIn("build_android.py --release arm64-v8a", android)
         self.assertIn("check_android_build.py", android)
         self.assertNotIn("--aab", android, "the Play Store is on hold")
         self.assertIn('rm -f "$RUNNER_TEMP/upload.jks"', android)
         release = jobs["release"]
+        self.assertIn("macos", release["needs"], "its disk image goes in the draft")
+        self.assertIn("always()", release["if"], "a failed macOS build doesn't stop the release")
+        for needed in ("desktop", "android"):
+            self.assertIn(f"needs.{needed}.result == 'success'", release["if"])
+        self.assertNotIn("needs.macos", release["if"])
         self.assertEqual(release["permissions"], {"contents": "write"})
         self.assertIn("--draft", self.commands(release))
         self.assertEqual(flow["permissions"], {"contents": "read"}, "only the release writes")
