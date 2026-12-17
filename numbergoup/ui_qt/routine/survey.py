@@ -5,7 +5,8 @@ panel, whole or one question at a time. Answers are typed in, or picked from
 the ideas (default tasks you don't have yet). Next adds the answers as tasks and
 goes on; the last question's Finish (or Add, for a single question) goes back
 to the Town Square. Skip, fixed at the bottom in the middle, keeps what's on the
-page and leaves the rest for later. Esc goes back, except on a new profile.
+page and leaves the rest for later. Esc goes back, except on a new profile. On a
+new profile, leaving either way starts the spotlight tour of the Town Square.
 """
 
 from __future__ import annotations
@@ -350,6 +351,9 @@ class SurveyPage(QWidget):
             self.host.close_survey()
 
     def _leave(self, added: Added) -> None:
+        first = self.first_run
         self.first_run = False
         self.host.close_survey()
         self.host.say(added.summary() + " Add more any time from the Add tasks panel.")
+        if first:
+            self.host.offer_tour()  # a new profile is shown round the Town Square next

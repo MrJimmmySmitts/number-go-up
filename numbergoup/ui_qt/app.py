@@ -8,15 +8,16 @@ each at most once) sit in a grid laid out by the profile's saved
 puts back them. The Bounty Board uses press-and-hold to complete, with
 rewards and a task menu. It also opens the Records window, the new-task dialog and Mini
 view. A game's page takes the panels' place until Back or Esc, and so does the routine
-survey (a new profile opens on it).
+survey (a new profile opens on it, and the spotlight tour follows it).
 
 Each concern lives in its own module under :mod:`numbergoup.ui_qt.main_window`.
 What other components may call on the window (``ui_qt.host``) comes from its
 parts: :class:`~numbergoup.ui_qt.main_window.refreshing.Refreshing`,
 :class:`~numbergoup.ui_qt.main_window.unlocking.Unlocking`,
 :class:`~numbergoup.ui_qt.main_window.navigation.PageNavigation`,
-:class:`~numbergoup.ui_qt.main_window.task_actions.TaskActions` and
-:class:`~numbergoup.ui_qt.main_window.side_windows.SideWindows`. This window builds
+:class:`~numbergoup.ui_qt.main_window.task_actions.TaskActions`,
+:class:`~numbergoup.ui_qt.main_window.side_windows.SideWindows` and
+:class:`~numbergoup.ui_qt.main_window.touring.Touring` (the spotlight tour). This window builds
 the rest, wires them together, and closes the profile with itself.
 """
 
@@ -63,6 +64,7 @@ from numbergoup.ui_qt.main_window.refreshing import Refreshing
 from numbergoup.ui_qt.main_window.side_windows import SideWindows
 from numbergoup.ui_qt.main_window.status import StatusLine, run_reporting
 from numbergoup.ui_qt.main_window.task_actions import TaskActions
+from numbergoup.ui_qt.main_window.touring import Touring
 from numbergoup.ui_qt.main_window.unlocking import Unlocking
 from numbergoup.ui_qt.main_window.window_slot import WindowSlot
 from numbergoup.ui_qt.motion import stored_level
@@ -78,7 +80,9 @@ from numbergoup.ui_qt.windows.theme_dialog import ThemeDialog
 T = TypeVar("T")
 
 
-class MainWindow(Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows, QMainWindow):
+class MainWindow(
+    Refreshing, Unlocking, PageNavigation, TaskActions, SideWindows, Touring, QMainWindow
+):
     """The full window for one open profile."""
 
     closed = Signal()
