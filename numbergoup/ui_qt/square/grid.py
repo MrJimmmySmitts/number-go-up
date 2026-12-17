@@ -17,10 +17,17 @@ two columns would squeeze every panel, so the panels stack in one column instead
 the full width and as tall as its rows, in reading order (by row, then column), and the
 view scrolls. The saved layout is unchanged, and Unlock Mode shows the grid again (the
 panels are covered then, so nothing is cut off) so they can still be moved.
+
+A panel folds to its title bar (the accordion): the panels below it, in the columns it
+covers, move up by what it gave back (:func:`~numbergoup.square.fold.fold_places`), and
+stacked ones close up. The grid keeps which are folded and says so through
+:attr:`SquareGrid.on_fold` to have it saved. Unlock Mode opens them all while the panels
+are arranged, and folds them again after.
 """
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable, Iterable
 
 from PySide6.QtCore import QPoint, QRect, Qt
@@ -28,6 +35,7 @@ from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import QFrame, QScrollArea, QWidget
 from sketchkit.palette import Palette
 
+from numbergoup.square.fold import fold_places, toggled
 from numbergoup.square.layout import (
     COLUMNS,
     MAX_ROWS,
@@ -74,7 +82,9 @@ class SquareGrid(QWidget):
         for slot in slots:
             slot.setParent(self)
             slot.hide()
+            slot.on_fold = functools.partial(self.fold, slot.name)
             self.slots[slot.name] = slot
+        self._folded: frozenset[str] = frozenset()
         self._palette = palette
         self._layout: Layout | None = None
         self._unlocked = False
@@ -83,6 +93,30 @@ class SquareGrid(QWidget):
         self._mark = _DropMark(palette, self)
         self.on_shape: Callable[[int], object] | None = None
         """Told the columns the grid's shape calls for, when its layout has others."""
+        self.on_fold: Callable[[frozenset[str]], object] | None = None
+        """Told the folded panels when one is folded or opened, to keep them."""
+
+    @property
+    def folded(self) -> frozenset[str]:
+        """Return the names of the folded panels."""
+        return self._folded
+
+    def set_folded(self, names: frozenset[str]) -> None:
+        """Fold the panels ``names`` names and open the rest."""
+        self._folded = names
+        self._show_folds()
+        self._place()
+
+    def fold(self, name: str) -> None:
+        """Fold the panel placed as ``name``, or open it if it's folded; say so to be kept."""
+        self.set_folded(toggled(self._folded, name))
+        if self.on_fold is not None:
+            self.on_fold(self._folded)
+
+    def _show_folds(self) -> None:
+        """Show each panel folded or open (all open in Unlock Mode)."""
+        for name, slot in self.slots.items():
+            slot.set_folded(name in self._folded and not self._unlocked)
 
     @property
     def layout_shown(self) -> Layout | None:
@@ -150,13 +184,28 @@ class SquareGrid(QWidget):
             self._stack()
             return
         rows = self.rows
-        self.setFixedHeight(rows * self.row_height + (rows - 1) * SPACING)
+        height = rows * self.row_height + (rows - 1) * SPACING
         if self._layout is not None:
+            places = fold_places(
+                self._layout,
+                set() if self._unlocked else self._folded,
+                row_height=self.row_height,
+                spacing=SPACING,
+                folded_height=self._folded_height,
+            )
             for placement in self._layout:
                 slot = self.slots.get(placement.name)
                 if slot is not None:
-                    slot.setGeometry(self.area(placement))
+                    area, place = self.area(placement), places[placement.name]
+                    slot.setGeometry(area.x(), place.top, area.width(), place.height)
+            if self._folded and not self._unlocked:  # (folds may leave less to scroll)
+                height = max([0, *(place.bottom for place in places.values())])
+        self.setFixedHeight(height)
         self.update()
+
+    def _folded_height(self, name: str) -> int:
+        slot = self.slots.get(name)
+        return slot.folded_height() if slot is not None else self.row_height
 
     def _stack(self) -> None:
         """Place the panels one under another, each the full width and its rows tall."""
@@ -168,6 +217,8 @@ class SquareGrid(QWidget):
                 continue
             rows = placement.size.rows
             height = rows * self.row_height + (rows - 1) * SPACING
+            if placement.name in self._folded:
+                height = min(slot.folded_height(), height)
             slot.setGeometry(0, top, self.width(), height)
             top += height + SPACING
         self.setFixedHeight(max(top - SPACING, 0))
@@ -217,6 +268,7 @@ class SquareGrid(QWidget):
             layout = self._layout
             placement = layout.get(name) if layout is not None else None
             slot.set_unlocked(on and placement is not None, placement.size if placement else None)
+        self._show_folds()
         self._place()
 
     def set_spare_row(self, on: bool) -> None:

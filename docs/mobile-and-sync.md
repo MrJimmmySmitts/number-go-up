@@ -161,9 +161,13 @@ later, on the same Wi-Fi:
 ### The companion app (phase 6)
 - **Screens (`ui_mobile/views/`):** `login_view` (a welcome screen with no profiles, else
   the password), `link_view` (type the code; the computer's address if it can't be found),
-  `square_view` (the Town Square: level and XP, today's journal with a line to add to it,
-  and the Bounty Board, its desktop columns stacked: a Dailies / Weeklies / Monthlies / Yearlies
-  switch, quick add and a box to find in the list: today's duties and daily tasks, or the
+  `square_view` (the Town Square: level and XP (`character_card`), the Bounty Board, then
+  today's journal with a line to add to it, then At a glance (the widgets); each section
+  folds with a tap on its title (`fold_view`), kept in `phone.square.folded`. The Bounty
+  Board stacks its desktop columns: a Dailies / Weeklies / Monthlies / Yearlies
+  switch, quick add and a box to find in the list (it shows `phone.board.limit` tasks, five
+  at first and chosen on the Theme screen, then Show all; a search, or a task just added,
+  shows them all): today's duties and daily tasks, or the
   week's, month's or year's duties marked Today, their day (`THU`, `20 DEC`) or Missed; tasks that can be done now are pressed and held, each
   with its XP and coin (a missed duty asks first, then is done late); once every daily is
   done, Also done today? with a few suggestions from the built-in list, Did it on each,

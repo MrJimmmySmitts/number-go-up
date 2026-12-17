@@ -42,6 +42,7 @@ from numbergoup.pocket.board import (
     side_or_quest,
     view_or_daily,
 )
+from numbergoup.pocket.square import SECTIONS
 from numbergoup.pocket.words import ALSO_DONE
 from numbergoup.service.book import Book
 from numbergoup.square.stored import BOARD_VIEWS
@@ -278,7 +279,9 @@ class BoardScreenTests(BoardTestCase):
         challenges = len(self.companion.board().challenges)
         self.assertEqual(len(held) - challenges, 2, "today's duty, and the missed one")
         waiting = [
-            n for n in walk(self.square.control) if isinstance(n, ft.Container) and n.on_click
+            n
+            for n in walk(self.square.control)
+            if isinstance(n, ft.Container) and n.on_click and n.data not in SECTIONS
         ]
         self.assertEqual(len(waiting), 1, "Saturday's waits")
         fire(waiting[0].on_click)

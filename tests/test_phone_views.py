@@ -186,7 +186,7 @@ class TownSquareScreenTests(PhoneTestCase):
         dishes = next(i for i in self.companion.today().daily if i.title == DISHES)
         self.today._complete(dishes)
         self.assertEqual(self.host.shown, [("coin",)], "the top bar's coin changes")
-        undo = find(self.today.control, ft.TextButton)
+        undo = find(self.today.control, ft.TextButton, content="Undo")
         undo.on_click(None)
         lit = self.host.colours.primary_soft
         self.assertEqual(self.today.fresh.rows[("task", dishes.task_id)].bgcolor, lit, "back, lit")

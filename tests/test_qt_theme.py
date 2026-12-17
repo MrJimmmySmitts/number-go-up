@@ -109,7 +109,7 @@ class ThemeWindowTests(unittest.TestCase):
         slots = self.window.findChildren(PanelSlot)
         self.assertTrue(slots)
         for slot in slots:
-            banners = slot.findChildren(QFrame, "banner")
+            banners = slot.panel.findChildren(QFrame, "banner")  # (the fold bar is another)
             self.assertEqual(len(banners), 1, slot.objectName())
             self.assertTrue(banners[0].findChildren(QLabel, "heading"), slot.objectName())
 

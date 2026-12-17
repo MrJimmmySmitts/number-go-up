@@ -1,11 +1,16 @@
-"""The Town Square tab, the phone's home: level and XP, today's journal, the widgets, the board.
+"""The Town Square tab, the phone's home: the character, the board, the journal, the widgets.
 
-The widgets (:mod:`~numbergoup.ui_mobile.views.glance_view`) show Coming up, the latest
-note and the Coffers, each tapping through to its own screen.
+Top to bottom: the Character card (:mod:`~numbergoup.ui_mobile.views.character_card`),
+the Bounty Board, today's Journal, then At a glance: the widgets
+(:mod:`~numbergoup.ui_mobile.views.glance_view`) show Coming up, the latest note and the
+Coffers, each tapping through to its own screen. Each section folds to its title with a
+tap on it, and stays folded on this phone (:mod:`~numbergoup.ui_mobile.views.fold_view`).
 
 The board stacks the desktop's columns: a Dailies / Weeklies / Monthlies /
 Yearlies switch over the
-list, with boxes to add a task and to find one in the list; then the Main
+list, with boxes to add a task and to find one in the list (it shows the phone's limit of
+tasks, then Show all; a search shows every task found, and adding one shows them all, so
+it's seen arriving); then the Main
 Quest's stage (with a switch to the challenges) or, with no Main Quest, the
 challenges. The phone remembers its own list and side. Tasks that can be done now are
 held to complete; a duty due another day (weekly, monthly or yearly) is shown
@@ -17,7 +22,7 @@ from __future__ import annotations
 import flet as ft
 from sketchkit.palette import Palette
 
-from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, TITLE_LARGE, TITLE_SMALL, roles
+from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, TITLE_SMALL, roles
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState
 from numbergoup.palette import rarity_colour
@@ -28,6 +33,9 @@ from numbergoup.pocket.board import (
     SIDE_NAMES,
     WeekDuty,
 )
+from numbergoup.pocket.square import ALL, JOURNAL, WIDGETS, within
+from numbergoup.pocket.square import BOARD as BOARD_SECTION
+from numbergoup.pocket.square import CHARACTER as CHARACTER_SECTION
 from numbergoup.pocket.today import Today, TodayTask
 from numbergoup.pocket.words import (
     ADD_JOURNAL,
@@ -39,7 +47,6 @@ from numbergoup.pocket.words import (
     empty_list,
     gain_lines,
     outcome_text,
-    summary_text,
 )
 from numbergoup.ui_mobile.views.board_view import (
     badge,
@@ -48,7 +55,8 @@ from numbergoup.ui_mobile.views.board_view import (
     new_set_button,
     waiting_row,
 )
-from numbergoup.ui_mobile.views.emblems import stat_chips
+from numbergoup.ui_mobile.views.character_card import character_card
+from numbergoup.ui_mobile.views.fold_view import fold_banner, fold_row, show_more
 from numbergoup.ui_mobile.views.glance_view import glance_widgets
 from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
@@ -61,6 +69,7 @@ from numbergoup.wording.late import DO_LATE, NOT_NOW, late_question
 
 TITLE = "Town Square"
 BOARD = "Bounty Board"
+GLANCE = "At a glance"
 
 
 class TownSquareScreen:
@@ -85,18 +94,54 @@ class TownSquareScreen:
         )  # fmt: skip
         self.fresh = Fresh(host)  # (rows just added or brought back arrive lit)
         self.spot: tuple[float, float] | None = None  # (where a task was last pressed)
+        self.expanded = False  # (whether the list shows every task, past the limit)
+        self.folded: frozenset[str] = frozenset()
+        self.limit = ALL  # (how many tasks the list shows before Show all; read on refresh)
         self.control = self.list
 
     def refresh(self) -> None:
         """Redraw everything from the open profile."""
         companion = self.host.companion
         today = companion.today()
-        listed = companion.board_list()
+        self.folded = companion.folded()
+        self.limit = companion.board_limit()
         controls: list[ft.Control] = [
-            self._character(today),
+            character_card(
+                today,
+                self.host.colours,
+                folded=CHARACTER_SECTION in self.folded,
+                on_fold=lambda: self._fold(CHARACTER_SECTION),
+            ),
+            *self._board(today),
             self._journal(today),
-            *glance_widgets(self.host, companion.glance(), self.refresh, self.fresh),
-            _heading(BOARD, self.host.colours),
+            *self._widgets(),
+        ]
+        self.rows.show(controls)
+        self.host.page.update()
+
+    def _banner(self, text: str, section: str) -> ft.Control:
+        """Return ``section``'s banner, which folds it."""
+        folded = section in self.folded
+        return fold_banner(text, folded, lambda: self._fold(section), self.host.colours, section)
+
+    def _widgets(self) -> list[ft.Control]:
+        """Return At a glance and its widgets (none at all if there's nothing to show)."""
+        widgets = glance_widgets(self.host, self.host.companion.glance(), self.refresh, self.fresh)
+        if not widgets:
+            return []
+        banner = self._banner(GLANCE, WIDGETS)
+        return [banner] if WIDGETS in self.folded else [banner, *widgets]
+
+    # ----- the board -----
+
+    def _board(self, today: Today) -> list[ft.Control]:
+        """Return the Bounty Board: its list, the Main Quest or challenges, and Done today."""
+        banner = self._banner(BOARD, BOARD_SECTION)
+        if BOARD_SECTION in self.folded:
+            return [banner]
+        listed = self.host.companion.board_list()
+        controls: list[ft.Control] = [
+            banner,
             choice_switch(LIST_NAMES, listed, self._choose_list, "list"),
             self.add_field,
             self.find_field,
@@ -106,10 +151,25 @@ class TownSquareScreen:
         if today.done:
             controls.append(_heading("Done today", self.host.colours))
             controls += [self._done_row(item) for item in today.done]
-        self.rows.show(controls)
-        self.host.page.update()
+        return controls
 
-    # ----- the board -----
+    def _searching(self) -> bool:
+        return bool((self.find_field.value or "").strip())
+
+    def _limit(self) -> int | None:
+        """Return how many tasks the list shows, or ``None`` for every one."""
+        unlimited = self.expanded or self._searching() or self.limit == ALL
+        return None if unlimited else self.limit
+
+    def _more(self, total: int) -> list[ft.Control]:
+        """Return Show all (or Show fewer) under a list of ``total`` tasks, if it's cut short."""
+        if self.limit == ALL or total <= self.limit or self._searching():
+            return []
+        return [show_more(total - self.limit, self.expanded, self._show_all)]
+
+    def _show_all(self) -> None:
+        self.expanded = not self.expanded
+        self.refresh()
 
     def _quest_or_challenges(self) -> list[ft.Control]:
         """Return the Main Quest's card (with the switch), or the challenges."""
@@ -132,20 +192,31 @@ class TownSquareScreen:
         if not today.duties and not today.daily:
             more = suggestion_controls(self.host, self.refresh) if today.done else []
             return [self._note(ALL_DONE_DAILY), *more]
+        found = {
+            heading: [item for item in items if self._found(item)]
+            for heading, items in (("Duties today", today.duties), ("Daily", today.daily))
+        }
+        total = sum(len(items) for items in found.values())
+        room = total if (limit := self._limit()) is None else limit
         controls: list[ft.Control] = []
-        for heading, items in (("Duties today", today.duties), ("Daily", today.daily)):
-            if found := [item for item in items if self._found(item)]:
+        for heading, items in found.items():
+            shown = within(items, room)[0] if room else []
+            room -= len(shown)
+            if shown:
                 controls.append(_heading(heading, self.host.colours))
-                controls += [self._held(item) for item in found]
-        return controls or [self._note(NOTHING_FOUND)]
+                controls += [self._held(item) for item in shown]
+        return [*controls, *self._more(total)] if controls else [self._note(NOTHING_FOUND)]
 
     def _duties(self, listed: str) -> list[ft.Control]:
         """Return the Weeklies, Monthlies or Yearlies (``listed``)."""
         duties, any_at_all = self.host.companion.board().duties(listed)
         if not duties:
             return [self._note(empty_list(listed, any_at_all))]
-        rows = [self._duty(duty) for duty in duties if self._found(duty.task)]
-        return rows or [self._note(NOTHING_FOUND)]
+        found = [duty for duty in duties if self._found(duty.task)]
+        limit = self._limit()
+        shown = found if limit is None else within(found, limit)[0]
+        rows = [self._duty(duty) for duty in shown]
+        return [*rows, *self._more(len(found))] if rows else [self._note(NOTHING_FOUND)]
 
     def _challenges(self) -> list[ft.Control]:
         board = self.host.companion.board()
@@ -183,48 +254,21 @@ class TownSquareScreen:
 
     # ----- parts -----
 
-    def _character(self, today: Today) -> ft.Control:
-        colours = self.host.colours
-        return ft.Container(
-            content=ft.Column(
-                [
-                    ft.Text(
-                        f"Level {today.level}  ·  {today.title}",
-                        size=TITLE_LARGE.size,
-                        weight=ft.FontWeight.W_700,
-                    ),
-                    ft.ProgressBar(
-                        value=today.fraction,
-                        color=colours.primary,
-                        bgcolor=colours.track,
-                        bar_height=8,
-                        border_radius=4,
-                    ),
-                    ft.Text(summary_text(today), size=12, color=colours.muted),
-                    *([stat_chips(today.stats, colours)] if today.stats else []),
-                ],
-                spacing=8,
-            ),
-            padding=16,
-            border_radius=16,
-            bgcolor=colours.primary_soft,
-        )
-
     def _journal(self, today: Today) -> ft.Control:
         colours = self.host.colours
         tier = today.journal_tier
         heading = f"Journal  ·  {tier.label}" if tier else "Journal"
         colour = rarity_colour(tier, colours) if tier else colours.muted
-        bullets = [ft.Text(f"•  {text}", size=14) for text in today.journal]
+        title = ft.Text(heading, weight=ft.FontWeight.W_600, color=colour)
+        folded = JOURNAL in self.folded
+        lines: list[ft.Control] = [
+            fold_row(title, folded, lambda: self._fold(JOURNAL), colours, JOURNAL)
+        ]
+        if not folded:
+            lines += [ft.Text(f"•  {text}", size=14) for text in today.journal]
+            lines.append(self.journal_field)
         return ft.Container(
-            content=ft.Column(
-                [
-                    ft.Text(heading, weight=ft.FontWeight.W_600, color=colour),
-                    *bullets,
-                    self.journal_field,
-                ],
-                spacing=SPACE_S,
-            ),
+            content=ft.Column(lines, spacing=SPACE_S),
             padding=SPACE_M,
             border_radius=CORNER_M,
             bgcolor=colours.surface,
@@ -288,8 +332,13 @@ class TownSquareScreen:
             self.host.sounds.stop()
         self.refresh()
 
+    def _fold(self, section: str) -> None:
+        if self.host.attempt(lambda: self.host.companion.fold(section)):
+            self.refresh()
+
     def _choose_list(self, key: str) -> None:
         self.host.companion.set_board_list(key)
+        self.expanded = False
         self.refresh()
 
     def _choose_side(self, side: str) -> None:
@@ -322,6 +371,7 @@ class TownSquareScreen:
         if self.host.attempt(lambda: added.append(self.host.companion.quick_add(text))):
             self.add_field.value = ""
             self.fresh.mark(("task", added[0]))  # (it arrives lit on the board)
+            self.expanded = True  # (it goes at the end, so the whole list shows)
             self.refresh()
 
     def _add_journal(self, _event: object = None) -> None:

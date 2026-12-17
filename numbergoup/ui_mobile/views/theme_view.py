@@ -1,8 +1,9 @@
-"""The phone's Theme screen: a background, a highlight, and how much it animates.
+"""The phone's Theme screen: a background, a highlight, how much it animates, the board's list.
 
 As on the desktop, a theme is a dark background lit by a highlight; each choice is a
 swatch drawn in its own colours and applies at once. Animations are Full, Reduced or
-Off, said in words beside each choice. Both stay on this phone.
+Off, said in words beside each choice. Last, how many tasks the Bounty Board's list shows
+before Show all. All of them stay on this phone.
 """
 
 from __future__ import annotations
@@ -22,12 +23,14 @@ from numbergoup.design import (
 )
 from numbergoup.motion import Motion
 from numbergoup.palette import Background, Highlight, choices_of, theme
+from numbergoup.pocket.square import LIMITS, limit_label
 
 if TYPE_CHECKING:
     from numbergoup.ui_mobile.views.host import ScreenHost
 
 SWATCH_WIDTH = 96
 SWATCH_HEIGHT = 72
+LIMIT_HINT = "Tasks the Bounty Board shows before Show all"
 HINTS = {
     Motion.FULL: "Every animation",
     Motion.REDUCED: "Nothing moves across the screen; fades stay, made short",
@@ -92,6 +95,21 @@ def theme_screen(host: ScreenHost) -> ft.Control:
         )
         for choice in Highlight
     ]
+
+    def cap(event: ft.Event[ft.RadioGroup]) -> None:
+        chosen = int(event.control.value or 0)
+        if host.attempt(lambda: companion.set_board_limit(chosen)):
+            host.show_theme()
+
+    limits = ft.RadioGroup(
+        content=ft.Row(
+            [ft.Radio(value=str(limit), label=limit_label(limit)) for limit in LIMITS],
+            wrap=True,
+            spacing=SPACE_S,
+        ),
+        value=str(companion.board_limit()),
+        on_change=cap,
+    )
     motions = ft.RadioGroup(
         content=ft.Column(
             [
@@ -111,6 +129,8 @@ def theme_screen(host: ScreenHost) -> ft.Control:
         ft.Row(highlights, wrap=True, spacing=SPACE_L, run_spacing=SPACE_L),
         ft.Text("Animations", size=BODY_MEDIUM.size, color=host.colours.muted),
         motions,
+        ft.Text(LIMIT_HINT, size=BODY_MEDIUM.size, color=host.colours.muted),
+        limits,
         ft.TextButton("Back", icon=ft.Icons.ARROW_BACK, on_click=lambda _e: host.show_main()),
     ]
     return ft.Container(

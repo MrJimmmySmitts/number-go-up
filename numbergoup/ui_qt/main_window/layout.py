@@ -3,6 +3,7 @@
 There are two: the wide one (four columns), and a narrow window's (two columns, as
 when the window is snapped to half the screen), each arranged and saved on its own.
 Until the narrow one is first arranged, it's the wide one poured into two columns.
+Which panels are folded is kept too, the same for both.
 See :mod:`numbergoup.ui_qt.square`.
 """
 
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import QApplication
 
 from numbergoup.service.book import Book
 from numbergoup.square.arrange import reflow
+from numbergoup.square.fold import FOLDED_SETTING, folded_of, to_stored
 from numbergoup.square.layout import COLUMNS, NARROW_COLUMNS, Layout, PanelKind, Size
 from numbergoup.square.stored import parse, to_text
 from numbergoup.ui_qt.square.arranger import Arranger
@@ -51,6 +53,9 @@ class SquareLayout:
         self._layout = self.shown
         self.arranger = Arranger(grid, self._layout, save=self._save, refuse=self._refuse)
         grid.on_shape = self._reshape
+        known = [kind.key for kind in PanelKind]
+        grid.set_folded(folded_of(self._book.setting(FOLDED_SETTING, []), known))
+        grid.on_fold = self._save_folds
 
     def for_columns(self, columns: int) -> Layout:
         """Return the layout for a grid ``columns`` wide: the wide one, or the narrow one."""
@@ -109,6 +114,9 @@ class SquareLayout:
         else:
             self._narrow = layout
             self._feedback.call(self._book.set_setting, NARROW_SETTING, to_text(layout))
+
+    def _save_folds(self, folded: frozenset[str]) -> None:
+        self._feedback.call(self._book.set_setting, FOLDED_SETTING, to_stored(folded))
 
     def _refuse(self, reason: str) -> None:
         self._feedback.say(reason, error=True)

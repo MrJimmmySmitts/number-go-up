@@ -23,11 +23,13 @@ from numbergoup.pocket.board import (
 )
 from numbergoup.pocket.glance import Glance, glance_of
 from numbergoup.pocket.records import Section, number_sections, record_sections, secret_sections
+from numbergoup.pocket.square import FOLDED_SETTING, LIMIT_SETTING, SECTIONS, limit_or_default
 from numbergoup.pocket.today import Today, today_of
 from numbergoup.service.book import Book
 from numbergoup.shelf.records import game_section
 from numbergoup.sound import MAX_VOLUME, clamp_volume
 from numbergoup.sound.packs import PACK_SETTING, Pack, usable, won
+from numbergoup.square.fold import folded_of, to_stored, toggled
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
 
 SOUND_SETTING = "sound"  # as on the desktop
@@ -106,6 +108,29 @@ class Everyday(OpenProfile):
     def set_board_side(self, side: str) -> None:
         """Remember ``side`` above the list on this phone (anything else: the Main Quest)."""
         self._with_book(lambda book: book.set_setting(SIDE_SETTING, side_or_quest(side)))
+
+    def board_limit(self) -> int:
+        """Return how many tasks the board's list shows before Show all, on this phone."""
+        return self._with_book(lambda book: limit_or_default(book.setting(LIMIT_SETTING, None)))
+
+    def set_board_limit(self, limit: int) -> None:
+        """Remember ``limit`` for the board's list on this phone (anything else: the default)."""
+        self._with_book(lambda book: book.set_setting(LIMIT_SETTING, limit_or_default(limit)))
+
+    def folded(self) -> frozenset[str]:
+        """Return the Town Square's sections folded on this phone."""
+        return self._with_book(lambda book: folded_of(book.setting(FOLDED_SETTING, []), SECTIONS))
+
+    def fold(self, section: str) -> frozenset[str]:
+        """Fold ``section`` of the Town Square, or unfold it if it's folded; return the folds."""
+
+        def step(book: Book) -> frozenset[str]:
+            folds = folded_of(book.setting(FOLDED_SETTING, []), SECTIONS)
+            folds = toggled(folds, section) & frozenset(SECTIONS)
+            book.set_setting(FOLDED_SETTING, to_stored(folds))
+            return folds
+
+        return self._with_book(step)
 
     def new_challenges(self) -> None:
         """Deal a new set of today's challenges (the computer deals the same set)."""

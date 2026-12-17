@@ -336,3 +336,22 @@ Format 4 stores the kinds the app had when it was saved (`seen`), so a panel tak
 stays away while one new to the app is still added. Older layouts keep the first of each
 kind where it was (the first task board becomes the Bounty Board) and drop the copies and
 the old Add tasks panel (`routine`), leaving its cells empty.
+
+## 8. Folding panels, and the phone's order (2026-12-17)
+
+The user's choices:
+
+- **The phone's order:** the Character, the Bounty Board (with Done today), the Journal,
+  then **At a glance** (Coming up, the latest note and the Coffers). Each section folds to
+  its title with a tap on it, kept on the phone in `phone.square.folded`.
+- **The board's list on the phone** shows `phone.board.limit` tasks (3, 5, 8, 12 or All;
+  five at first, chosen on the Theme screen), then **Show all (N more)** and **Show
+  fewer**. A search shows every task found; adding a task shows the whole list, so it's
+  seen arriving.
+- **On the desktop** every panel folds with the ▾ at the start of its banner, to a bar
+  with its name; a click on the bar opens it. The panels below a folded one, in the
+  columns it covers, move up by what it gave back (`square.fold.fold_places`); nothing
+  moves sideways, empty cells stay empty, and a panel covering two columns rises only as
+  far as both allow. Stacked panels close up the same way. Unlock Mode opens every panel
+  while they're arranged and folds them again after. Folds are kept in `square.folded`,
+  one set for the wide and narrow layouts alike, on this computer only.

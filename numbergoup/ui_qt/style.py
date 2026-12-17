@@ -51,6 +51,7 @@ def stylesheet(palette: Palette) -> str:
         border-top-left-radius: {CORNER_L}px; border-top-right-radius: {CORNER_L}px;
     }}
     QFrame#banner QLabel#heading {{ font-family: {SERIF}; color: {r.accent_text}; }}
+    QFrame#banner[folded="true"] {{ border-radius: {CORNER_L}px; }}
     QLabel#appTitle {{ font-family: {SERIF}; font-size: {DISPLAY.size}px; color: {p.text}; }}
     QLabel#heading {{ font-size: {TITLE_MEDIUM.size}px; font-weight: {TITLE_MEDIUM.weight}; }}
     QLabel#subtitle {{ color: {p.muted}; }}

@@ -1,5 +1,8 @@
 """One panel in the Town Square's grid, with the cover Unlock Mode puts over it.
 
+A panel folds to its title bar (:mod:`~numbergoup.ui_qt.square.fold_bar`): the slot
+says so through :attr:`PanelSlot.on_fold`, and the grid decides what moves.
+
 In Unlock Mode the cover hides the panel's own controls (so nothing is done by
 accident) and offers a drag handle, a size picker, a grip in the bottom-right
 corner to drag the panel bigger or smaller, and, on a panel there's another of,
@@ -19,6 +22,7 @@ from sketchkit.palette import Palette
 
 from numbergoup.design import WindowSize, window_size
 from numbergoup.square.layout import PanelKind, Size
+from numbergoup.ui_qt.square.fold_bar import FoldBar, add_fold_button
 from numbergoup.ui_qt.square.size_icon import size_icon
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.tip import card
@@ -227,7 +231,14 @@ class PanelSlot(QWidget):
         self.notice.hide()
         self.on_notice: Callable[[], None] = lambda: None
         box.addWidget(self.notice)
+        self.fold_bar = FoldBar(kind.label, palette, self._ask_fold)
+        self.fold_bar.hide()
+        box.addWidget(self.fold_bar)
         box.addWidget(panel, 1)
+        self.fold_button = add_fold_button(panel, palette, self._ask_fold)
+        self.on_fold: Callable[[], None] = lambda: None
+        """Asked to fold the panel, or open it: the grid decides."""
+        self.folded = False
         self._palette = palette
         self.cover = UnlockCover(kind, name, choices, palette, self)
         self._short = False
@@ -242,6 +253,20 @@ class PanelSlot(QWidget):
             else ""
         )
         self.notice.setVisible(bool(text))
+
+    def _ask_fold(self) -> None:
+        self.on_fold()
+
+    def set_folded(self, on: bool) -> None:
+        """Show the panel folded to its bar, or open."""
+        self.folded = on
+        self.fold_bar.setVisible(on)
+        self.panel.setVisible(not on)
+
+    def folded_height(self) -> int:
+        """Return how tall the slot is folded: its bar, and the notice line if it shows."""
+        notice = self.notice.sizeHint().height() if not self.notice.isHidden() else 0
+        return notice + self.fold_bar.sizeHint().height()
 
     def set_size(self, size: Size) -> None:
         """Let the panel switch to (or from) its compact form for ``size`` and its width."""
