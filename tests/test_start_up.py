@@ -73,6 +73,26 @@ class StartUpTests(unittest.TestCase):
             start_up.show_plain_error("No cryptography")
         self.assertIn("No cryptography", "".join(c.args[0] for c in stderr.write.call_args_list))
 
+    def test_on_a_mac_a_plain_error_is_an_alert_with_the_text_as_its_argument(self) -> None:
+        with (
+            mock.patch.object(start_up.sys, "platform", "darwin"),
+            mock.patch.object(start_up.subprocess, "run") as run,
+            mock.patch.object(start_up.sys, "stderr") as stderr,
+        ):
+            start_up.show_plain_error('No "cryptography" end run')
+        command = run.call_args.args[0]
+        self.assertEqual(command[:2], ["/usr/bin/osascript", "-e"])
+        self.assertNotIn("cryptography", command[2], "the text is never part of the script")
+        self.assertEqual(command[3], 'No "cryptography" end run')
+        stderr.write.assert_not_called()
+        with (
+            mock.patch.object(start_up.sys, "platform", "darwin"),
+            mock.patch.object(start_up.subprocess, "run", side_effect=OSError("no osascript")),
+            mock.patch.object(start_up.sys, "stderr") as stderr,
+        ):
+            start_up.show_plain_error("No cryptography")
+        stderr.write.assert_called()
+
     def test_without_a_message_box_windows_falls_back_to_stderr(self) -> None:
         user32 = mock.Mock()
         user32.MessageBoxW.side_effect = OSError("no desktop")

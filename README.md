@@ -12,7 +12,7 @@ nothing: see the [privacy policy](docs/privacy.md). Plans for the Play Store and
 installers are in [docs/distribution.md](docs/distribution.md).
 
 ## Install
-Windows and Linux downloads (no Python needed), and how to build them:
+Windows, macOS and Linux downloads (no Python needed), and how to build them:
 [docs/install-desktop.md](docs/install-desktop.md). The Android app:
 [docs/install-android.md](docs/install-android.md): a signed APK on each GitHub Release.
 The Play Store is on hold; its checklist is ready in [docs/play-store.md](docs/play-store.md)
@@ -550,7 +550,7 @@ standards, the workflow and the audit. The tools are pinned in `requirements/dev
 `task setup` installs them, from the repository's root (with the libraries at their pinned
 release; `task setup:kits` installs them editable from a copy of alloworld-kits beside
 this repository instead, to change a library and the app together). GitHub Actions runs
-`task ci:lint`, `task ci:test` (on Linux and Windows) and `task ci:security` on every push to `main` and every
+`task ci:lint`, `task ci:test` (on Linux, Windows and macOS) and `task ci:security` on every push to `main` and every
 pull request, and again every Monday for newly found vulnerabilities
 (`.github/workflows/checks.yml`).
 
@@ -617,7 +617,7 @@ another module's private names.
 | 5 | `remember` | Remember me: one profile opened on this device without its password, its key kept by the OS (`sealbox.device`); bad keys forgotten with a reason |
 | 4 | `service/` | One service per area: `journal`, `tasks`, `rewards` (paying the one-off rewards, and adding them up), `routine` (the routine survey, and taking one default task as yours), `challenges`, `suggestions` (once the dailies are done: default tasks to do too, dealt for the day), `notes`, `calendar` (each day's events and notes, duties due, tasks done and journal; what's coming up; adding events and notes), `budget` (the plan, money in and out, a month), `goals` (setting goals, putting money towards them, a month's growth), `quest_board` (quests crafted, reshaped or imported, steps ticked off), `progress` (the character level from tasks and quests, records, what a change earned), `numbers` (Records' Numbers: the words written, when tasks get done, the app, the totals; the words' numbers kept until the writing changes), `charts` (Records' Charts: what's been done, earned, written and saved, over a period), `usage` (counting what's done in the app in memory, saving it in batches, milestones), `secrets` (finding secrets newly met and keeping them; the writing's checked only once it changes), `coin` (the balance, from tasks done and the old Taproom's ledger), `arcade` (finished games, best scores, the level games are made with), `shed` (the Greenhouse, over its own `greenhouse` package: its entries in the ledger, the character's level as the gardener's), `prizes` (earning boxes by playing or finishing a quest, opening them, buying and wearing cosmetics), sharing a `hub` (clock, change notifications, preferences). `book.Book` builds them: `book.journal`, `book.tasks`, ..., and `merge`s a linked device's changes; `replica` makes a `Book` one end of a sync; `turned_away` (unlinked phones: turned away, listed, let sync again); `licence` (the full version: the key kept as a shared setting, what's unlocked) |
 | 4 | `sound/` | Generated effect WAVs, volume, `SoundPlayer` (with the combo), and `DesktopOutput` (the phone plugs in its own output); `synth` (notes, noise, sweeps, brass and the mixer), `effects` (each moment's sound, and a task's layered completion by rarity, combo step, critical and first of the day), `packs` (the sound packs: the levels they're won at, and each one's voice) |
-| 5 | `music` | The town theme: `MusicPlayer`, its quiet volume curve and ceiling, and its outputs (`WindowsMusic` over MCI, `CommandMusic` over `mpg123` or `ffplay`) |
+| 5 | `music` | The town theme: `MusicPlayer`, its quiet volume curve and ceiling, and its outputs (`WindowsMusic` over MCI, `MacMusic` over `afplay`, `CommandMusic` over `mpg123` or `ffplay`) |
 | 5 | `wording/` | Words and icons shared by both UIs (no toolkit): `coin` (amounts with the coin sign, and splitting words at it so each UI draws the coin's picture there), `moments` (how something done is shown: inline, a brief pop-up or a lasting one, its words and its coins), `late` (the warning before a missed duty is done late), `arcade` (with the games that have a picture of their own) (the games' icons, finished games, records; times are arcadeshell's `clock_text`), `prizes` (the Prizes window's words and rows), `budget` (goals, growth, a month's lines and entries), `quest_board` (a quest's progress, next step and milestones, Quest Craft's words, finding links in details), `tips` (the Tooltips levels and the bank of flavour), `licence` (the full version: what it adds, a locked part's line), `records` (what Records says: its sections' tiles and lines, a streak's words), `numbers` (Records' Numbers tab: its tiles, and the tabs' names), `charts` (Records' charts: titles, the periods, bar labels and tooltips), `chart_colours` (each chart's series' colours: the stats' and rarities' own), `secrets` (Records' Secrets tab: what found each, or `???`) |
 | 6 | `pocket/` | The pocket view, the phone's Town Square and the desktop's mini window, as plain data (no toolkit): `today` (the character and today), `board` (the Bounty Board's Weeklies, Monthlies, Yearlies and Challenges, as plain rows), `words` (what both say: the rows' second line, the summary, the empty boards), `records` (the phone's Records screen, Bests, Numbers and Secrets, in sections), `glance` (the Town Square's widgets: Coming up, the latest note and the Coffers this month), `square` (the phone's Town Square: its sections, which are folded, and the board list's limit) |
 | 7 | `shelf/` | The built games, for both UIs (no toolkit): one arcadeshell `GameSpec` per game (`snake` (Expeditions' spec in Snake's cabinet, with the character's level, what's worn as the outfit and the prize boxes; Explore keeps the levels' key), `mines` (Magical Locks' spec in Minesweeper's cabinet, with the character's level as the arcanist's and the sizes won staying open), `bricks` (The Forge's spec in Brick Breaker's old cabinet, with the character's level, what's worn and the prize boxes), `pinball` (Dungeon Delve's spec in Pinball's cabinet, with the character's level as the delver's; its old games count as Classic's), `store` (Arcane Supplies' spec in the Storefront's cabinet, wide, and `PHONE` upright, with the character's level as the shopkeeper's; its old games count as Classic's), with the keys and the phone's touches and help), `named` (a spec's key, name, icon and clock, from its cabinet); `SHELF` (the desktop's), `PHONE_SHELF` (the shop upright), `OWN_PAGES` (the Greenhouse), `cabinet_of`; `records` (each game's best at each variant, from its top 10, and how many were played and won, for Records) |
@@ -746,7 +746,8 @@ building it: [docs/install-android.md](docs/install-android.md). The design:
 ## Desktop builds
 `python tools/build_desktop.py` bundles the app with PyInstaller for the system it runs on,
 smoke-tests the bundle, then makes the installer in `dist/`: an Inno Setup `.exe` on
-Windows, an AppImage on Linux. Details and the tools each needs:
+Windows, an AppImage on Linux, a `.dmg` holding `Number Go Up.app` on macOS. Details and
+the tools each needs:
 [docs/install-desktop.md](docs/install-desktop.md). The packaging files are in
 `packaging/` (`numbergoup.spec`, `windows/numbergoup.iss`, `linux/`).
 
@@ -764,7 +765,7 @@ afterwards, and `-- --no-install` only builds. It needs `requirements/build-desk
 installed, and the Qt libraries (see Running the checks on Linux).
 
 ## Releases
-Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows and Linux
+Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows, Linux and macOS
 downloads and the signed Android APK, and put them in a
 draft GitHub Release (`.github/workflows/release.yml`). The steps are in
 [docs/distribution.md](docs/distribution.md), section 4.
@@ -776,8 +777,9 @@ The desktop plays the town theme, "Town Theme" by [cynicmusic.com](https://cynic
 to sit in the background: it starts quiet (30 on its own slider in Settings) and even at 100
 plays at only 35% of full volume (`music.MUSIC_CEILING`). Settings has **♫ Music on/off**
 and the slider, kept apart from the effects' sound and volume. On Windows it plays through
-Windows' own media interface (MCI), so the effects still play over it; on Linux it uses
-`mpg123` or `ffplay` if one is installed, and is silent otherwise. The phone has no music
+Windows' own media interface (MCI), so the effects still play over it; on a Mac through
+its own `afplay`, started again each time the theme ends; on Linux it uses `mpg123` or
+`ffplay` if one is installed, and is silent otherwise. The phone has no music
 yet.
 
 ## Tooltips
@@ -803,14 +805,15 @@ a window, their contents fade in over the window's background instead; `ui_qt/di
 after another when a profile opens. Cards glow in the highlight under the pointer and
 brighter while pressed, Epic and Legendary tasks glow at rest, and buttons go deeper
 when pressed. It is kept per device; without a choice it follows
-Windows' "Animation effects" (off gives Reduced). The rules are in
+Windows' "Animation effects" (off gives Reduced) or a Mac's "Reduce motion" (on gives
+Reduced). The rules are in
 [docs/design.md](docs/design.md#motion).
 
 ## Icons
 `tools/make_icons.py` draws the icon (three rising bars on a gold-edged Midnight tile, the
 tallest gold, flat like the app) and writes every size:
-`numbergoup/data/icon.png` (the window icon), `packaging/icons/` (Windows `.ico`, the Play
-Store's 512 px PNG) and `mobile/src/assets/icon.png` (the phone's glyph;
+`numbergoup/data/icon.png` (the window icon), `packaging/icons/` (Windows `.ico`, macOS
+`.icns`, the Play Store's 512 px PNG) and `mobile/src/assets/icon.png` (the phone's glyph;
 its background colour is in `mobile/pyproject.toml`). Change the drawing there and rerun it
 (needs Pillow).
 

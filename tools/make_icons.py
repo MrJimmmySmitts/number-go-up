@@ -8,6 +8,8 @@ It writes, all from one drawing:
 
 - ``numbergoup/data/icon.png``: the desktop window icon (256 px), also Linux's.
 - ``packaging/icons/numbergoup.ico``: Windows (16 to 256 px in one file).
+- ``packaging/icons/numbergoup.icns``: macOS (16 to 1024 px in one file), the tile inside
+  the margin a Mac's icons keep, so it sits in the Dock the size of its neighbours.
 - ``packaging/icons/play-store-512.png``: the Play Store listing's icon (a full square;
   Google rounds it).
 - ``mobile/src/assets/icon.png``: the phone's glyph on transparent (1024 px); Flet frames
@@ -31,6 +33,8 @@ PALE = (0xEC, 0xE6, 0xD6, 255)  # a warm parchment white
 GOLD = (0xE9, 0xB9, 0x49, 255)  # the Gold highlight
 RIM = 0.025  # the gold edge's width, as a share of the side
 ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+ICNS_SIZES = [16, 32, 64, 128, 256, 512, 1024]
+MAC_TILE = 824 / 1024  # a Mac icon's tile within its square (Apple's icon grid)
 
 
 def _bars(draw: ImageDraw.ImageDraw, size: int, area: float) -> None:
@@ -62,6 +66,15 @@ def tile(size: int, *, rounded: bool = True) -> Image.Image:
     return icon.resize((size, size), Image.Resampling.LANCZOS)
 
 
+def mac_icon(size: int) -> Image.Image:
+    """Return the tile centred on transparent, in the margin macOS keeps round each icon."""
+    icon = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    inner = round(size * MAC_TILE)
+    offset = (size - inner) // 2
+    icon.alpha_composite(tile(inner), (offset, offset))
+    return icon
+
+
 def glyph(size: int) -> Image.Image:
     """Return the bars alone on transparent, filling the square (Flet adds the margin)."""
     big = size * SCALE
@@ -76,6 +89,7 @@ def main() -> None:
     large = tile(1024)
     tile(256).save(ROOT / "numbergoup" / "data" / "icon.png")
     large.save(PACKAGING / "numbergoup.ico", sizes=[(s, s) for s in ICO_SIZES])
+    mac_icon(1024).save(PACKAGING / "numbergoup.icns", sizes=[(s, s) for s in ICNS_SIZES])
     tile(512, rounded=False).convert("RGB").save(PACKAGING / "play-store-512.png")
     glyph(1024).save(ROOT / "mobile" / "src" / "assets" / "icon.png")
     print("Icons written.")

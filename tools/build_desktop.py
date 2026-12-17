@@ -9,6 +9,9 @@ What lands in dist/ (the version comes from pyproject.toml):
   installed in the usual place) and NumberGoUp-<version>-windows-x64.zip.
 - Linux: NumberGoUp-<version>-linux-<arch>.AppImage (appimagetool on PATH, or the
   APPIMAGETOOL environment variable naming it) and a .tar.gz of the same folder.
+- macOS: NumberGoUp-<version>-macos-<arch>.dmg, a disk image holding Number Go Up.app
+  beside a link to Applications to drag it to (hdiutil, which every Mac has). Not
+  signed with a Developer ID yet: PyInstaller signs it ad hoc, which Apple Silicon needs.
 
 Before packaging, the bundle runs its own smoke test (``--smoke-test``): it makes
 a throwaway profile, opens the main window off screen and closes it. A bundle
@@ -46,12 +49,14 @@ def project_version() -> str:
 
 
 def system_name(platform_name: str = sys.platform) -> str:
-    """Return ``windows`` or ``linux`` for ``sys.platform`` (the systems with downloads)."""
+    """Return ``windows``, ``linux`` or ``macos`` for ``sys.platform`` (those with downloads)."""
     if platform_name == "win32":
         return "windows"
     if platform_name.startswith("linux"):
         return "linux"
-    raise SystemExit(f"Can't build for {platform_name}: only Windows and Linux.")
+    if platform_name == "darwin":
+        return "macos"
+    raise SystemExit(f"Can't build for {platform_name}: only Windows, Linux and macOS.")
 
 
 def arch_name(system: str, machine: str = "") -> str:
@@ -69,8 +74,15 @@ def file_stem(version: str, system: str, arch: str) -> str:
     return f"{EXE_NAME}-{version}-{system}-{arch}"
 
 
+def mac_app() -> Path:
+    """Return where the built macOS app is (the spec's BUNDLE step makes it)."""
+    return BUNDLES / f"{APP_NAME}.app"
+
+
 def executable(system: str) -> Path:
-    """Return where the built bundle's program is."""
+    """Return where the built bundle's program is (on macOS, the one inside the app)."""
+    if system == "macos":
+        return mac_app() / "Contents" / "MacOS" / EXE_NAME
     return BUNDLES / EXE_NAME / (f"{EXE_NAME}.exe" if system == "windows" else EXE_NAME)
 
 
@@ -101,6 +113,12 @@ def find_appimagetool(environ: dict[str, str]) -> Path | None:
     return Path(found) if found else None
 
 
+def find_hdiutil() -> Path | None:
+    """Return macOS's disk image tool, if this is a Mac."""
+    found = shutil.which("hdiutil")
+    return Path(found) if found else None
+
+
 def missing_tool(system: str, environ: dict[str, str]) -> str:
     """Return what to install to make ``system``'s installer ('' if nothing)."""
     if system == "windows" and find_iscc(environ) is None:
@@ -115,6 +133,8 @@ def missing_tool(system: str, environ: dict[str, str]) -> str:
             " Get it from https://github.com/AppImage/appimagetool/releases, or run with"
             f" {BUNDLE_ONLY}."
         )
+    if system == "macos" and find_hdiutil() is None:
+        return f"hdiutil isn't on PATH, so there's no disk image. Run with {BUNDLE_ONLY}."
     return ""
 
 
@@ -217,6 +237,39 @@ def package_linux(stem: str, arch: str, environ: dict[str, str]) -> list[Path]:
     return [target, archive]
 
 
+def make_dmg_folder(folder: Path) -> None:
+    """Lay out what the disk image shows: the app, and a link to drag it into Applications."""
+    shutil.copytree(mac_app(), folder / mac_app().name, symlinks=True)
+    (folder / "Applications").symlink_to("/Applications")
+
+
+def package_macos(stem: str) -> list[Path]:
+    """Make the disk image (compressed, read-only) holding the app."""
+    hdiutil = find_hdiutil()
+    assert hdiutil is not None
+    target = DIST / f"{stem}.dmg"
+    with tempfile.TemporaryDirectory() as folder:
+        make_dmg_folder(Path(folder))
+        subprocess.run(
+            [
+                str(hdiutil),
+                "create",
+                "-volname",
+                APP_NAME,
+                "-srcfolder",
+                folder,
+                "-fs",
+                "HFS+",
+                "-format",
+                "UDZO",
+                "-ov",
+                str(target),
+            ],
+            check=True,
+        )
+    return [target]
+
+
 def main(arguments: list[str]) -> int:
     bundle_only = BUNDLE_ONLY in arguments
     environ = dict(os.environ)
@@ -231,10 +284,13 @@ def main(arguments: list[str]) -> int:
     build_bundle()
     smoke_test(executable(system))
     if bundle_only:
-        print(f"Bundle (no installer): {executable(system).parent}")
+        bundle = mac_app() if system == "macos" else executable(system).parent
+        print(f"Bundle (no installer): {bundle}")
         return 0
     if system == "windows":
         made = package_windows(version, stem, environ)
+    elif system == "macos":
+        made = package_macos(stem)
     else:
         made = package_linux(stem, arch, environ)
     for path in made:

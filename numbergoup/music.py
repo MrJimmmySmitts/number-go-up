@@ -8,8 +8,9 @@ full volume, squared so the slider feels even.
 
 The desktop's sound effects play through ``winsound``, which can't play MP3s and
 plays one sound at a time, so on Windows the music plays through Windows' own media
-interface (MCI, :class:`WindowsMusic`) alongside them. Elsewhere it uses ``mpg123``
-or ``ffplay`` if one is installed (:class:`CommandMusic`), and is silent otherwise.
+interface (MCI, :class:`WindowsMusic`) alongside them. A Mac plays it with its own
+``afplay`` (:class:`MacMusic`). Elsewhere it uses ``mpg123`` or ``ffplay`` if one is
+installed (:class:`CommandMusic`), and is silent otherwise.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from importlib import resources
 from pathlib import Path
 from typing import Protocol
@@ -148,9 +150,80 @@ class CommandMusic:
         self._process = None
 
 
-def default_output() -> MusicOutput:
-    """Return the music output for this computer."""
-    return WindowsMusic() if sys.platform == "win32" else CommandMusic()
+class MacMusic:
+    """Loops an MP3 with macOS's own ``afplay``, which plays a file once: so, again and again.
+
+    Each run is watched from a thread of its own, which starts the next when one
+    ends. A run that fails (an exit code other than 0) ends the loop, so a broken
+    player isn't started over and over; one this stops is never started again.
+    """
+
+    PLAYER = "/usr/bin/afplay"
+    """Where every Mac has the player: a full path, so nothing on PATH stands in for it."""
+
+    def __init__(self, player: str = PLAYER) -> None:
+        """Start with nothing playing (``player`` is for tests)."""
+        self._player = player
+        self._lock = threading.Lock()
+        self._process: subprocess.Popen[bytes] | None = None
+        self._path: Path | None = None
+        self._level = 0.0
+        self._run = 0  # counts starts and stops: a loop whose number has passed ends
+
+    def command(self, path: Path, level: float) -> list[str]:
+        """Return the command that plays ``path`` once at ``level`` (afplay's 1 is full)."""
+        share = min(max(level, 0.0), 1.0)
+        return [self._player, "-v", f"{share:.3f}", str(path)]
+
+    def start(self, path: Path, level: float) -> None:
+        """Start looping ``path`` at ``level``."""
+        self.stop()
+        with self._lock:
+            self._path, self._level = path, level
+            run = self._run
+        threading.Thread(target=self._loop, args=(run,), daemon=True).start()
+
+    def _loop(self, run: int) -> None:
+        """Play the file over and over until stopped, or until a run fails."""
+        while True:
+            with self._lock:
+                if run != self._run or self._path is None:
+                    return
+                try:
+                    # The system's own player, by its full path, our own file, no shell.
+                    process = subprocess.Popen(  # noqa: S603 - fixed player, own file, no shell
+                        self.command(self._path, self._level),
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+                except OSError:
+                    return
+                self._process = process
+            if process.wait() != 0:
+                return
+
+    def set_level(self, level: float) -> None:
+        """Change the volume (afplay takes it only when it starts, so start again)."""
+        if self._path is not None and self._process is not None:
+            self.start(self._path, level)
+
+    def stop(self) -> None:
+        """Stop the player, and the loop that would start it again."""
+        with self._lock:
+            self._run += 1
+            process, self._process = self._process, None
+        if process is not None and process.poll() is None:
+            with contextlib.suppress(OSError):
+                process.terminate()
+
+
+def default_output(platform: str = sys.platform) -> MusicOutput:
+    """Return the music output for this computer (``platform`` as ``sys.platform`` names it)."""
+    if platform == "win32":
+        return WindowsMusic()
+    if platform == "darwin":
+        return MacMusic()
+    return CommandMusic()
 
 
 class MusicPlayer:
