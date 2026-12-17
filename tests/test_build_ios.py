@@ -119,6 +119,8 @@ class ConfigTests(unittest.TestCase):
         }
         self.assertIn("build_ios.py simulator", runs["simulator"])
         self.assertIn("xcrun simctl launch", runs["simulator"])
+        self.assertIn("CFBundleExecutable", runs["simulator"], "the log is the app's own")
+        self.assertNotIn('"Runner"', runs["simulator"], "Flet's app isn't called Runner")
         self.assertIn("build_ios.py device", runs["device"])
         for job in jobs.values():
             self.assertTrue(job["runs-on"].startswith("macos"))
