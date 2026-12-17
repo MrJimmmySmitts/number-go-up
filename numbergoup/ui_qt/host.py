@@ -198,6 +198,20 @@ class SurveyVisits(Protocol):
         """Go back from the routine survey to the Town Square's panels."""
 
 
+class TourOffer(Protocol):
+    """Offering the spotlight tour when a new profile's routine survey ends."""
+
+    def offer_tour(self) -> None:
+        """Start the tour, if it hasn't run on this computer yet."""
+
+
+class TourStart(Protocol):
+    """Starting the spotlight tour of the Town Square (Settings, Take the tour)."""
+
+    def start_tour(self) -> None:
+        """Show the Town Square's panels and tour them."""
+
+
 class FreshStartHost(HasBook, Coloured, Feedback, SurveyVisits, Protocol):
     """What starting fresh uses: clearing the tasks, then opening the routine survey."""
 
@@ -253,8 +267,8 @@ class ThemeHost(Coloured, Protocol):
         """Show ``background`` lit by ``highlight``."""
 
 
-class SettingsHost(HasBook, Coloured, Feedback, Sounded, FullVersion, Protocol):
-    """What the Settings menu uses (sound, volume, music, theme, phones, the full version)."""
+class SettingsHost(HasBook, Coloured, Feedback, Sounded, FullVersion, TourStart, Protocol):
+    """What the Settings menu uses (sound, music, theme, phones, the tour, the full version)."""
 
     @property
     def music(self) -> MusicPlayer:
@@ -323,7 +337,7 @@ class ArcadeHost(HasBook, Coloured, Feedback, Sounded, Protocol):
         """Go back from a game to the Town Square's panels."""
 
 
-class RoutineHost(HasBook, Coloured, Feedback, NewTasks, SurveyVisits, Protocol):
+class RoutineHost(HasBook, Coloured, Feedback, NewTasks, SurveyVisits, TourOffer, Protocol):
     """What the Add tasks panel and the routine survey's page use."""
 
 

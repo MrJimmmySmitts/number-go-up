@@ -1,7 +1,7 @@
 """The title bar's Settings button.
 
 Sound, its pack, animations, tooltips, counting what's done in the app, the theme, a
-phone, the full version, About, and Lock profile.
+phone, the spotlight tour, the full version, About, and Lock profile.
 """
 
 from __future__ import annotations
@@ -92,6 +92,9 @@ class SettingsButton(QPushButton):
         if host.can_link:
             self.link_action = menu.addAction("Link a phone…")
             self.link_action.triggered.connect(lambda _checked=False: host.open_link())
+        self.tour_action = menu.addAction("🧭  Take the tour")
+        self.tour_action.setToolTip("A stop at each panel and button, saying what it's for")
+        self.tour_action.triggered.connect(lambda _checked=False: host.start_tour())
         menu.addSeparator()
         self.licence_action = menu.addAction("★  Full version…")
         self.licence_action.triggered.connect(lambda _checked=False: host.open_licence())
