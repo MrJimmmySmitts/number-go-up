@@ -15,6 +15,8 @@ installers are in [docs/distribution.md](docs/distribution.md).
 Windows, macOS and Linux downloads (no Python needed), and how to build them:
 [docs/install-desktop.md](docs/install-desktop.md). The Android app:
 [docs/install-android.md](docs/install-android.md): a signed APK on each GitHub Release.
+The iPhone app is a proof build for now, unsigned, built on GitHub's Macs by hand:
+[docs/install-ios.md](docs/install-ios.md).
 The Play Store is on hold; its checklist is ready in [docs/play-store.md](docs/play-store.md)
 (the listing and graphics are in `packaging/play/`).
 
@@ -587,9 +589,10 @@ task audit                               # every audit check, into .audit/report
   install the same libraries (listed in the script) with its own package manager.
 - The tests run Qt offscreen and play no sounds, so they need no desktop: SSH is fine.
 - The perf check's frame times have loose budgets, but a very slow machine may still go
-  over them; on a Mac they're half as loose again (`MAC_LEEWAY` in `tools/bench_frames.py`),
-  as GitHub's Mac runners stall the odd frame. The sizes sent are exact, the same on every
-  machine, and never loosened.
+  over them. On a Mac the times are shown but never fail (`times_count` in
+  `tools/bench_frames.py`): GitHub's Mac runners stall the odd frame by more than any
+  budget allows, and Linux and Windows check the phone's drawing. The sizes sent are
+  exact, the same on every machine, and count everywhere.
 - The Android build (`task build:android`, `task phone`) isn't part of the checks.
 
 `tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them. `tests/checks.py`, `tests/qt_fakes.py` and `tests/phone_fakes.py` are shared helpers, not tests themselves. A window's parts are typed `X | None` until it's built, so tests reach for them with `present(...)` from `checks.py`, which fails the test clearly if the part isn't there.

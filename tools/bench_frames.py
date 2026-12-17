@@ -23,8 +23,9 @@ faster it is, so CI's slower runners hold a frame to the same phone.
 A case over its time budget is measured again, up to :data:`TRIES` times in
 all, keeping the best average and the best worst frame: one stalled frame on a
 busy computer (CI's runners are shared) isn't a slower drawing. On a Mac the times
-have :data:`MAC_LEEWAY` more room: GitHub's Mac runners stall the odd frame more than
-the others, even after the tries. The kilobytes are never loosened.
+are shown but never fail (:func:`times_count`): GitHub's Mac runners stall the odd frame
+by more than any budget allows, and how the phone draws doesn't depend on the desktop
+system, which Linux and Windows check. The kilobytes count everywhere.
 
 The kilobytes are exact (the same every run), so their budgets are tight: a
 change that makes a still frame send something shows at once. They count what
@@ -73,13 +74,11 @@ FRAME = 1 / 60
 TRIES = 3  # times a case over its time budget is measured, keeping the best
 PHONE_SLOWER = 5  # how many times slower a phone is than the computer the budgets were set on
 PACE_MS = 48.0  # pace() on that computer
-MAC_LEEWAY = 1.5
-"""How much longer a frame may take on a Mac (GitHub's Mac runners are the noisiest)."""
 
 
-def leeway(platform: str | None = None) -> float:
-    """Return how many times looser the time budgets are on ``platform`` (this one if None)."""
-    return MAC_LEEWAY if (platform or sys.platform) == "darwin" else 1.0
+def times_count(platform: str | None = None) -> bool:
+    """Return whether the time budgets fail a case on ``platform`` (this one if None)."""
+    return (platform or sys.platform) != "darwin"
 
 
 PAN_MS = 1.0  # a frame of a drag, on average
@@ -555,19 +554,18 @@ def main(argv: list[str]) -> int:
         return profile(" ".join(argv[argv.index("--profile") + 1 :]))
     scale = pace() / PACE_MS
     print(f"This computer takes {scale:.2f} times as long as the budgets' own: scaled to match.")
-    if leeway() != 1.0:
-        print(f"On a Mac the times may be {leeway():g} times that.")
-    scale *= leeway()
+    if not times_count():
+        print("On a Mac the times are shown, not budgeted; the sizes still count.")
     over = 0
     for case in CASES:
         got = measure(case)
         most, worst = case.most_ms * scale, case.worst_budget * scale
         for _ in range(TRIES - 1):  # (a busy computer can stall one frame: try again)
-            if got.ms <= most and got.worst_ms <= worst:
+            if (got.ms <= most and got.worst_ms <= worst) or not times_count():
                 break
             again = measure(case)
             got = Result(min(got.ms, again.ms), min(got.worst_ms, again.worst_ms), got.kb)
-        slow = got.ms > most or got.worst_ms > worst
+        slow = times_count() and (got.ms > most or got.worst_ms > worst)
         heavy = got.kb > case.most_kb
         over += slow or heavy
         flag = " OVER BUDGET" if slow or heavy else ""

@@ -17,5 +17,10 @@ copyright = "Copyright (C) 2026 AlloWorld"
 [tool.flet.android]
 adaptive_icon_background = "#0B101B"  # behind assets/icon.png (tools/make_icons.py)
 
+# The iPhone app (tools/build_ios.py). iOS asks before an app talks on the local network:
+# this says why, for the sync with the computer.
+[tool.flet.ios.info]
+NSLocalNetworkUsageDescription = "Number Go Up finds your computer on your Wi-Fi to sync your profile with it. Nothing leaves your network."
+
 [tool.flet.app]
 path = "src"

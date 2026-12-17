@@ -1,0 +1,89 @@
+# The iPhone proof build, run by hand (Actions, iPhone proof build, Run workflow), and on a
+# pull request that changes the iPhone build itself: does the phone app build for iOS, and
+# does it start? Nothing is signed (no Apple Developer Program yet), so nothing here is a
+# release.
+#
+# - simulator: builds the app for Xcode's iPhone simulator, starts it there, and keeps a
+#   screenshot after a minute and the app's log, as the run's artifacts.
+# - device: builds an unsigned .ipa, for AltStore or SideStore to sign and install on an
+#   iPhone with a free Apple ID (docs/install-ios.md).
+name: iPhone proof build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/build_ios.py
+      - .github/workflows/ios.yml
+      - mobile/pyproject.toml
+
+permissions:
+  contents: read
+
+env:
+  NUMBERGOUP_SILENT: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  simulator:
+    name: Simulator (build and start)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/*.txt
+      - run: python -m pip install -r requirements/build-android.txt
+      - run: python tools/build_ios.py simulator
+      - name: Start it in the simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          print(next(d['udid'] for runtime, found in devices.items() if 'iOS' in runtime
+                     for d in found if d['name'].startswith('iPhone')))")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          app=$(find mobile/build/ios-simulator -name '*.app' -maxdepth 3 | head -n 1)
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          echo "Installing $app ($bundle)"
+          xcrun simctl install "$udid" "$app"
+          xcrun simctl launch "$udid" "$bundle"
+          sleep 60
+          xcrun simctl io "$udid" screenshot dist/ios-simulator.png
+          xcrun simctl spawn "$udid" log show --last 3m --style compact \
+            --predicate 'process == "Runner"' > dist/ios-simulator-log.txt || true
+          if xcrun simctl spawn "$udid" launchctl list | grep -q "$bundle"; then
+            echo "Still running after a minute."
+          else
+            echo "::error::The app stopped within a minute: see ios-simulator-log.txt."
+            exit 1
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-simulator
+          path: dist/*
+          if-no-files-found: warn
+
+  device:
+    name: Device (unsigned .ipa)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/*.txt
+      - run: python -m pip install -r requirements/build-android.txt
+      - run: python tools/build_ios.py device
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-unsigned-ipa
+          path: dist/*.ipa
+          if-no-files-found: error
