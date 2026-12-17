@@ -89,10 +89,6 @@ class ThemedTips(QObject):
             QToolTip.hideText()
             return True
         text = watched.toolTip()
-        colours = tips.palette()
-        if not text and chosen is TipLevel.FULL and colours is not None:
-            card = tips.fallback(watched)
-            text = item(colours, card) if card is not None else ""
         if chosen is TipLevel.USEFUL:
             text = tips.without_flavour(text)
         if not text:

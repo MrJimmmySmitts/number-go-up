@@ -97,7 +97,6 @@ class QuestPage(QWidget):
         self.main_button.setCheckable(True)
         top.addWidget(self.main_button)
         self.add_button = self._button("+ Step", self.add_step, "primary")
-        self.add_button.setToolTip("Add a step to the quest")
         self.export_button = self._button("Export", self.export, "secondary")
         self.export_button.setToolTip("Save the quest as a quest file, to keep or share")
         self.change_button = self._button("⚒ Craft", self.change, "secondary")
@@ -140,7 +139,6 @@ class QuestPage(QWidget):
                 host.colours,
                 "Tracks",
                 details=("Show the milestones on one track, or all of them",),
-                flavour="Two roads, one traveller.",
             )
         )
         self.track_picker.currentTextChanged.connect(lambda _text: self._draw_steps())
@@ -196,7 +194,6 @@ class QuestPage(QWidget):
                 MAIN_QUEST,
                 details=("Its next step shows above the daily tasks, to do among them",),
                 hint="Click again to stop." if main else "Only one quest at a time.",
-                flavour="Every hero has one road that matters most.",
             )
         )
         self.summary.setText(state.quest.summary)

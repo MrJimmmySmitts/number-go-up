@@ -85,17 +85,12 @@ class QuestBoardPanel(QFrame):
             host.colours, "More ways to start", details=(f"{TOME} and Import",)
         ))  # fmt: skip
         self.more_button.hide()
-        for button, (title, line, flavour) in (
-            (self.new_button, (
-                CRAFT, "Draft a quest: a goal, its milestones and their steps",
-                "Every great quest starts on a scrap of parchment.",
-            )),
-            (self.tome_button, (TOME, "Add a ready-made quest", "Dog-eared, but wise.")),
-            (self.import_button, (
-                "Import", "From a quest file (.quest.md) or an HTML guide", ""
-            )),
-        ):  # fmt: skip
-            button.setToolTip(card(host.colours, title, details=(line,), flavour=flavour))
+        for button, (title, line) in (
+            (self.new_button, (CRAFT, "Draft a quest: a goal, its milestones and their steps")),
+            (self.tome_button, (TOME, "Add a ready-made quest")),
+            (self.import_button, ("Import", "From a quest file (.quest.md) or an HTML guide")),
+        ):
+            button.setToolTip(card(host.colours, title, details=(line,)))
             top.addWidget(button)
         top.addWidget(self.more_button)
         if checklist is not None:  # its way back and to the full page, in the banner

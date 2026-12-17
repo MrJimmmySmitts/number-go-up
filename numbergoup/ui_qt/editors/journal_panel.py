@@ -135,7 +135,6 @@ class JournalPanel(QFrame):
         row.addWidget(self._date)
         row.addStretch(1)
         self._today = self._button("Today", self.go_today, "secondary")
-        self._today.setToolTip("Back to today's page")
         set_kind(self._today, size="small")
         row.addWidget(self._today)
         later = self._button("›", lambda: self.go(1), "arrow")

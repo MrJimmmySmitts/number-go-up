@@ -120,7 +120,6 @@ class GrowthStrip(QFrame):
                 f" to goals {format_amount(growth.set_aside)}",
                 "What came in, less what went out and what went to goals",
             ),
-            flavour="Coin left idle grows no taller.",
         )
         for label in (self.caption, self.free):
             label.setToolTip(explained)

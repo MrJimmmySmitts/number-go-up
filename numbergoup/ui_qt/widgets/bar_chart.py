@@ -103,11 +103,13 @@ class BarChartView(QWidget):
     # ----- events -----
 
     def event(self, event: QEvent) -> bool:
-        """Show a bar's tooltip over it, and the flavour anywhere else."""
+        """Show a bar's tooltip over it, and none anywhere else."""
         if event.type() == QEvent.Type.ToolTip and isinstance(event, QHelpEvent):
             index = self.bucket_at(QPointF(event.pos()))
-            text = words.FLAVOUR if index is None else words.bar_tip(self.chart, index)
-            QToolTip.showText(event.globalPos(), text, self)
+            if index is None:
+                QToolTip.hideText()
+            else:
+                QToolTip.showText(event.globalPos(), words.bar_tip(self.chart, index), self)
             return True
         return super().event(event)
 

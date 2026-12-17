@@ -80,7 +80,6 @@ class LicenceDialog(QDialog):
         buttons.addWidget(self.remove_button)
         buttons.addStretch(1)
         close = QPushButton("Close")
-        close.setToolTip("Close this window")
         set_kind(close, kind="secondary")
         close.clicked.connect(lambda _checked=False: self.reject())
         self.unlock_button = QPushButton("Unlock")

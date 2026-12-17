@@ -61,7 +61,6 @@ class CalendarPage(QWidget):
         self.later = self._button("›", lambda: self.step(1), "arrow")
         self.later.setToolTip("The month after")
         self.today_button = self._button("Today", self.go_today, "secondary")
-        self.today_button.setToolTip("Back to today")
         for widget in (self.earlier, self.title, self.later, self.today_button):
             top.addWidget(widget)
         outer.addLayout(top)

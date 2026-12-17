@@ -202,7 +202,6 @@ class MainWindow(
         motion.set_level(stored_level(self._book))
         tips.set_level(tips.stored_level(self._book))
         palette = self.colours
-        tips.set_palette(palette)
         page, column = styled_page(palette)
         self.title_bar = TitleBar(self)
         column.addWidget(self.title_bar)

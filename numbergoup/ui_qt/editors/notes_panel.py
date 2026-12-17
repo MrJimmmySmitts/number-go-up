@@ -179,7 +179,6 @@ class NotesPanel(QFrame):
         self._colour_button.setToolTip("Change the note's colour")
         tools.addWidget(self._colour_button)
         new = self._button("＋ New", self.new_note, "picker")
-        new.setToolTip("Start a new note")
         tools.addWidget(new)
         save = self._button("Save", self.save, "primary")
         save.setToolTip("Save the note now (it also saves as you go)")
@@ -197,7 +196,6 @@ class NotesPanel(QFrame):
         paper.setContentsMargins(SPACE_M, SPACE_M, SPACE_M, SPACE_M)
         paper.setSpacing(SPACE_XS)
         self._title = QLineEdit()
-        self._title.setToolTip("The note's title")
         self._title.setPlaceholderText("Title (optional)")
         self._title.setStyleSheet(
             "QLineEdit { background: transparent; border: none; font-weight: 600; padding: 2px;"

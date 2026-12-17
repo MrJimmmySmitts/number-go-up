@@ -1,13 +1,16 @@
-"""Tests for tooltips (Qt): every control says something, and the Tooltips setting.
+"""Tests for tooltips (Qt): each one says something, and the Tooltips setting.
 
-Every button, field, picker and slider on the Town Square, its pages and its
-windows has a tooltip of its own, or sits in an element that has one (a task
-card, say). Anything else (a label, a bar) gets a card of flavour at Full.
+On the Town Square, its pages and its windows, no tooltip only repeats the words
+of the element it's on (a "Save" button's "Save the goal", or its name and a line
+of flavour), and every button that shows only a symbol is named by one. An
+element with nothing to say has no tooltip at all: there's no catch-all.
 """
 
 from __future__ import annotations
 
+import html
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -24,15 +27,9 @@ try:
     from PySide6.QtGui import QHelpEvent
     from PySide6.QtWidgets import (
         QAbstractButton,
-        QAbstractSlider,
-        QAbstractSpinBox,
         QApplication,
-        QComboBox,
         QLabel,
         QLineEdit,
-        QPlainTextEdit,
-        QScrollBar,
-        QTextEdit,
         QToolTip,
         QWidget,
     )
@@ -48,43 +45,58 @@ from sealbox.keys import ScryptCost
 from numbergoup.domain.budget import Flow
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
-from numbergoup.wording.tips import FLAVOUR, TIPS_SETTING, TipLevel, flavour, tip_level_named
+from numbergoup.wording.tips import TIPS_SETTING, TipLevel, tip_level_named
 
 CHEAP = ScryptCost(n=2**10)
 THURSDAY = date(2026, 12, 10)
 CART = "# Launch the cart\n## Advice {cart}\n- [ ] Checkpoint: Book a mentor\n  https://x.org\n"
 
 
-def untipped(root: QWidget) -> list[str]:
-    """Return the controls under ``root`` that show with no tooltip of theirs or above."""
-    kinds = (
-        QAbstractButton, QAbstractSlider, QAbstractSpinBox, QComboBox, QLineEdit,
-        QPlainTextEdit, QTextEdit,
-    )  # fmt: skip
+def plain(text: str) -> str:
+    """Return ``text`` (a label's or a tooltip's) as bare words, in lower case."""
+    text = re.sub(r"<span style=\"color: [^\"]*; font-style: italic;\">.*?</span>", " ", text)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+    return " ".join(re.findall(r"[^\W_]+", text.casefold()))
+
+
+def owner(widget: QWidget) -> str:
+    """Return the name of the app's class ``widget`` belongs to, for a failure's message."""
+    above = widget.parentWidget()
+    while above is not None and not type(above).__module__.startswith("numbergoup"):
+        above = above.parentWidget()
+    return type(above).__name__
+
+
+def pointless(root: QWidget) -> list[str]:
+    """Return the elements under ``root`` whose tooltip says no more than they do.
+
+    That is a tooltip with nothing in it but the element's own words (with or without
+    flavour), and a button showing only a symbol with no tooltip to name it.
+    """
     found = []
     for widget in root.findChildren(QWidget):
-        if not isinstance(widget, kinds) or not widget.isVisibleTo(root):
+        if not isinstance(widget, (QAbstractButton, QLabel, QLineEdit)):
             continue
-        if isinstance(widget, QScrollBar):
-            continue  # Qt's own scroll bars: nothing to say about them
-        above: QWidget | None = widget
-        while above is not None and not above.toolTip():
-            above = above.parentWidget()
-        if above is None:
-            owner = widget.parentWidget()
-            while owner is not None and not type(owner).__module__.startswith("numbergoup"):
-                owner = owner.parentWidget()
-            text = getattr(widget, "text", lambda: "")()
-            found.append(f"{type(owner).__name__}: {type(widget).__name__} {text!r}")
+        if not widget.isVisibleTo(root):
+            continue
+        own = plain(widget.text())
+        tip = plain(widget.toolTip())
+        if widget.toolTip() and tip in ("", own):
+            found.append(f"{owner(widget)}: {widget.text()!r} says nothing")
+        symbol = isinstance(widget, QAbstractButton) and widget.text().strip() and not own
+        if symbol and not widget.toolTip() and not widget.accessibleName():
+            found.append(f"{owner(widget)}: {widget.text()!r} isn't named")
     return found
 
 
-class FlavourTests(unittest.TestCase):
-    def test_the_same_element_always_gets_the_same_line(self) -> None:
-        self.assertEqual(flavour("QPushButton:Save"), flavour("QPushButton:Save"))
-        self.assertIn(flavour("anything"), FLAVOUR)
-        lines = {flavour(f"key {n}") for n in range(200)}
-        self.assertGreater(len(lines), len(FLAVOUR) // 2, "spread across the bank")
+class LevelTests(unittest.TestCase):
+    def test_plain_drops_markup_flavour_and_symbols(self) -> None:
+        tip = (
+            '<p><span>＋ Save</span><br><span style="color: #fff; font-style: italic;">'
+            "&ldquo;Shiny.&rdquo;</span></p>"
+        )
+        self.assertEqual(plain(tip), "save")
+        self.assertEqual(plain("‹"), "")
 
     def test_a_stored_level_that_isnt_one_is_full(self) -> None:
         self.assertIs(tip_level_named("useful"), TipLevel.USEFUL)
@@ -121,7 +133,7 @@ class TooltipTests(unittest.TestCase):
 
     def check(self, *roots: QWidget) -> None:
         self.app.processEvents()
-        missing = [line for root in roots for line in untipped(root)]
+        missing = [line for root in roots for line in pointless(root)]
         self.assertEqual(missing, [], "\n".join(missing))
 
     def test_the_town_square_and_its_pages(self) -> None:
@@ -130,15 +142,15 @@ class TooltipTests(unittest.TestCase):
         for key in ("daily", "duties"):
             tasks.show_list(key)
             self.app.processEvents()
-            missing += untipped(self.window)
+            missing += pointless(self.window)
         state = import_quest(self.book.quest_board, CART)
         self.window.open_quest(state.quest.id)
         self.app.processEvents()
-        missing += untipped(self.window)
+        missing += pointless(self.window)
         self.window.close_quest()
         self.window.open_calendar(THURSDAY)
         self.app.processEvents()
-        missing += untipped(self.window)
+        missing += pointless(self.window)
         unique = sorted(set(missing))
         self.assertEqual(unique, [], "\n".join(unique))
 
@@ -167,7 +179,7 @@ class TooltipTests(unittest.TestCase):
         for dialog in made:
             dialog.show()
             self.app.processEvents()
-            missing += untipped(dialog)
+            missing += pointless(dialog)
             dialog.close()
         unique = sorted(set(missing))
         self.assertEqual(unique, [], "\n".join(unique))
@@ -181,7 +193,7 @@ class TooltipTests(unittest.TestCase):
         for key in KEYS:
             mini.show_page(key)
             self.app.processEvents()
-            missing += untipped(mini)
+            missing += pointless(mini)
         unique = sorted(set(missing))
         self.assertEqual(unique, [], "\n".join(unique))
 
@@ -190,11 +202,9 @@ class TooltipTests(unittest.TestCase):
         label = QLabel("Gold", self.window)
         label.show()
         event = QHelpEvent(QEvent.Type.ToolTip, QPoint(1, 1), label.mapToGlobal(QPoint(1, 1)))
-        self.assertTrue(filter_.eventFilter(label, event), "a fallback card at Full")
-        self.assertIn(flavour("QLabel:Gold"), QToolTip.text().replace("&#x27;", "'"))
+        self.assertFalse(filter_.eventFilter(label, event), "nothing to say: no tooltip")
         tips.set_level(TipLevel.USEFUL)
         QToolTip.hideText()
-        self.assertFalse(filter_.eventFilter(label, event), "nothing where flavour was all")
         label.setToolTip(
             '<p><span>Gold</span><br><span style="color: #fff; font-style: italic;">'
             "&ldquo;Shiny.&rdquo;</span></p>"
