@@ -2,28 +2,34 @@
 
 A Dailies / Weeklies / Monthlies / Yearlies switch picks the list, and a box
 above it adds a task as you type it (Enter). The list scrolls; each task is its
-full card, held to finish it. Search and the filters (set from the tools
-column) narrow the daily list, and searching shows it.
+full card, held to finish it. The Dailies are the mini window's: today's duties,
+then the daily tasks, then Done today with **Undo**. Search and the filters (set
+from the tools column) narrow the daily list, and searching shows it; the
+filters start afresh each time the app opens, and the line over the list says
+when they're on, with **Clear filters**.
 """
 
 from __future__ import annotations
 
-import contextlib
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_S, roles
 from numbergoup.domain.categories import Category
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.skills import DEFAULT_SKILL, suggest_skills
-from numbergoup.domain.tasks import DutyState
+from numbergoup.domain.tasks import DutyState, TaskState
 from numbergoup.pocket.board import duty_marks
+from numbergoup.pocket.today import TodayTask, done_items
 from numbergoup.ui_qt.bounty.suggestions import suggestion_rows
 from numbergoup.ui_qt.gallery.task_card import CARD_HEIGHT, TaskCard
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.row_list import RowList
 from numbergoup.ui_qt.widgets.view_switch import ViewSwitch
+from numbergoup.ui_qt.windows.mini_parts import heading
+from numbergoup.ui_qt.windows.mini_rows import done_row
 
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import BoardHost
@@ -38,9 +44,11 @@ LIST_TIPS = {
 }
 LIST_SETTING = "bounty.list"
 """Which list the board shows (stays on this device)."""
-FILTER_SETTING = "daily.filters"  # as the old daily board stored them, so they carry over
 SEARCH_LIMIT = 60
-ALL_DONE_DAILY = "All done for today!\nThey'll be back tomorrow. Records lists what you did."
+DUTIES_TODAY, DAILY_HEADING, DONE_TODAY = "Duties today", "Daily", "Done today"
+"""The Dailies' sections, as the mini window's."""
+ALL_DONE_DAILY = "All done for today!\nThey'll be back tomorrow."
+ALL_DONE_FILTERED = "Everything with these filters is done today."
 ALL_DONE_DUTIES = "All caught up on this week's duties.\nEach comes back on its next due day."
 NO_DUTIES = "No weekly duties yet.\nRight-click any task  ›  Schedule to give it a day."
 ALL_DONE_MONTHLY = "All caught up on this month's tasks.\nEach comes back next month."
@@ -61,19 +69,17 @@ NO_DAILY = "No daily tasks yet.\nThe routine survey, in the tools beside this, h
 class TaskList(QWidget):
     """The Dailies or a list of duties, a scrolling column of task cards, with a quick-add box."""
 
+    filters_changed = Signal()
+    """The search or a filter changed (the tools column shows them)."""
+
     def __init__(self, host: BoardHost, parent: QWidget | None = None) -> None:
-        """Build the list on the one it last showed; call :meth:`refresh` after tasks change."""
+        """Build the list on the one it last showed, unfiltered; :meth:`refresh` redraws it."""
         super().__init__(parent)
         self.host = host
         self.book = host.book
         self.query = ""
         self.category: Category | None = None
         self.rarity: Rarity | None = None
-        stored = self.book.setting(FILTER_SETTING, {})
-        if isinstance(stored, dict):
-            with contextlib.suppress(ValueError):
-                self.category = Category(stored["category"]) if stored.get("category") else None
-                self.rarity = Rarity(stored["rarity"]) if stored.get("rarity") else None
         chosen = self.book.setting(LIST_SETTING, DAILY)
         self.list_key = chosen if chosen in LISTS else DAILY
         box = QVBoxLayout(self)
@@ -90,9 +96,20 @@ class TaskList(QWidget):
         )
         self.quick_add.returnPressed.connect(self.add)
         box.addWidget(self.quick_add)
+        line = QHBoxLayout()
+        line.setSpacing(SPACE_S)
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("small")
-        box.addWidget(self.subtitle)
+        self.subtitle.setWordWrap(True)
+        line.addWidget(self.subtitle, 1)
+        self.clear_filters = QPushButton("Clear filters")
+        self.clear_filters.setToolTip("Show every category and rarity again")
+        set_kind(self.clear_filters, kind="link", size="small")
+        self.clear_filters.clicked.connect(
+            lambda _checked=False: self.set_filters(self.query, None, None)
+        )
+        line.addWidget(self.clear_filters)
+        box.addLayout(line)
         self.rows = RowList()
         box.addWidget(self.rows, 1)
         self.refresh()
@@ -109,22 +126,22 @@ class TaskList(QWidget):
         self.refresh()
 
     def set_filters(self, query: str, category: Category | None, rarity: Rarity | None) -> None:
-        """Narrow the daily list (and show it): search text, a category and a rarity."""
+        """Narrow the daily list (and show it): search text, a category and a rarity.
+
+        They last until the app closes: each launch starts with every task showing.
+        """
         changed = (category, rarity) != (self.category, self.rarity)
         self.query, self.category, self.rarity = query.strip(), category, rarity
-        if changed:
-            self.host.call(
-                self.book.set_setting,
-                FILTER_SETTING,
-                {
-                    "category": category.value if category else None,
-                    "rarity": rarity.value if rarity else None,
-                },
-            )
         if self.list_key != DAILY and (self.query or changed):
             self.show_list(DAILY)
         else:
             self.refresh()
+        self.filters_changed.emit()
+
+    @property
+    def filtered(self) -> bool:
+        """Return whether a category or rarity filter is on."""
+        return self.category is not None or self.rarity is not None
 
     def add(self) -> None:
         """Add the quick-add box's words as a common daily task."""
@@ -144,41 +161,80 @@ class TaskList(QWidget):
 
     def refresh(self) -> None:
         """Redraw the list showing."""
-        rows = self._daily() if self.list_key == DAILY else self._duties(self.list_key)
+        daily = self.list_key == DAILY
+        rows = self._daily() if daily else self._duties(self.list_key)
         for row in rows:
             if isinstance(row, TaskCard):
                 row.setFixedHeight(CARD_HEIGHT)
+        self.clear_filters.setVisible(daily and self.filtered)
         self.rows.show_rows(rows)
 
     def _daily(self) -> list[QWidget]:
+        """Return the Dailies as the mini window has them: duties, daily tasks, done today."""
+        if self.query or self.filtered:
+            return self._found()
+        duties = self.book.tasks.due_today()
+        daily = self.book.tasks.daily()
+        done = done_items(duties, daily, self.book.challenges.today())
+        waiting_duties = [duty.state for duty in duties if not duty.done]
+        waiting = [state for state in daily if not state.done_today]
+        to_go = len(waiting_duties) + len(waiting)
+        self.subtitle.setText(f"{to_go} to go  ·  {len(done)} done today")
+        rows: list[QWidget] = []
+        if not to_go:
+            more = suggestion_rows(self.host) if done else []
+            rows += [_message(ALL_DONE_DAILY if done else NO_DAILY), *more]
+        for title, states in ((DUTIES_TODAY, waiting_duties), (DAILY_HEADING, waiting)):
+            if states:
+                rows.append(heading(title, self.host.colours))
+                rows += self._cards(states)
+        return rows + self._done_rows(done)
+
+    def _found(self) -> list[QWidget]:
+        """Return the daily tasks the search or filters find, those to do, then those done."""
         query = self.query
         found = self.book.tasks.daily(query, self.category, self.rarity)
-        # Finished tasks leave the list until tomorrow; Records lists them (with undo).
         states = [state for state in found if not state.done_today]
-        done = len(found) - len(states)
+        done = done_items((), found, ())
         if query:
-            extra = f"  ·  {done} done today" if done else ""
-            self.subtitle.setText(f"{len(states)} found for “{query}”{extra}")
+            extra = f"  ·  {len(done)} done today" if done else ""
+            text = f"{len(states)} found for “{query}”{extra}"
         else:
-            self.subtitle.setText(f"{len(states)} to go  ·  {done} done today")
-        if not states:
-            unfiltered = not query and self.category is None and self.rarity is None
-            more = suggestion_rows(self.host) if done and unfiltered else []
-            return [self._daily_message(done), *more]
+            text = f"{len(states)} to go  ·  {len(done)} done today"
+        if self.filtered:
+            labels = [chosen.label for chosen in (self.category, self.rarity) if chosen]
+            text += f"  ·  filtered: {', '.join(labels)}"
+        self.subtitle.setText(text)
+        rows = self._cards(states) if states else [self._daily_message(len(done))]
+        return rows + self._done_rows(done)
+
+    def _cards(self, states: list[TaskState]) -> list[QWidget]:
+        """Return ``states``' cards, at most :data:`SEARCH_LIMIT`, saying how many more."""
         rows: list[QWidget] = [TaskCard(self.host, state) for state in states[:SEARCH_LIMIT]]
         hidden = len(states) - SEARCH_LIMIT
         if hidden > 0:
             rows.append(_message(f"+ {hidden} more. Narrow the search to see them."))
         return rows
 
+    def _done_rows(self, done: list[TodayTask]) -> list[QWidget]:
+        """Return Done today: its heading, then each task done, with **Undo**."""
+        if not done:
+            return []
+        palette = self.host.colours
+        rows = [done_row(item, palette, self.undo) for item in done]
+        return [heading(DONE_TODAY, palette), *rows]
+
+    def undo(self, item: TodayTask) -> None:
+        """Take back today's completion of ``item``."""
+        self.host.undo_task(item.task_id)
+
     def _daily_message(self, done: int) -> QWidget:
+        """Return why the search or filters show nothing to do (``done`` of them are done)."""
         query = self.query
-        if done and not query:
-            return _message(ALL_DONE_DAILY)
         if done:
-            return _message(f"Everything matching “{query}” is done today.")
-        if not query and self.category is None and self.rarity is None:
-            return _message(NO_DAILY)
+            return _message(
+                f"Everything matching “{query}” is done today." if query else ALL_DONE_FILTERED
+            )
         if not query:
             return _message("Nothing here with these filters.")
         holder = _message(f"Nothing matches “{query}”.")

@@ -83,6 +83,7 @@ class ToolsColumn(QWidget):
         self.fresh.setToolTip("Clear every task and start again with the survey (it asks first)")
         box.addWidget(self.fresh)
 
+        tasks.filters_changed.connect(self.refresh)  # the list's Clear filters, too
         self.refresh()
 
     @staticmethod
@@ -121,12 +122,10 @@ class ToolsColumn(QWidget):
     def set_category(self, category: Category | None, _checked: bool = False) -> None:
         """Show only ``category``'s tasks (``None`` for every category)."""
         self.tasks.set_filters(self.search.text(), category, self.tasks.rarity)
-        self.refresh()
 
     def set_rarity(self, rarity: Rarity | None, _checked: bool = False) -> None:
         """Show only ``rarity``'s tasks (``None`` for any rarity)."""
         self.tasks.set_filters(self.search.text(), self.tasks.category, rarity)
-        self.refresh()
 
     def _choose_category(self) -> None:
         menu = QMenu(self)
