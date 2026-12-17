@@ -218,11 +218,13 @@ The rules:
 6. **Commit.** One sensible commit per piece of work: a short summary line, then what
    changed and why. Write the message to a file and use `git commit -F <file>`: on
    Windows, never pass it through a PowerShell here-string or a pipe. Asking for a
-   commit includes pushing it.
+   commit includes pushing it. `main` is protected (a ruleset): work goes on a branch
+   and reaches `main` by a pull request once CI's lint, tests (Linux, Windows, macOS)
+   and coverage pass; `main` can't be force-pushed or deleted.
 7. **Versions** stay below 1.0 (1.0.0 is the finished app): a feature release bumps
    the minor version. To release, bump `pyproject.toml`, `mobile/pyproject.toml` and
-   `numbergoup/domain/about.py`, run `task release:check -- vX.Y.0`, commit, push, and
-   push the tag only when asked. The workflow makes a draft release to check and
+   `numbergoup/domain/about.py`, run `task release:check -- vX.Y.0`, commit, and merge it
+   by a pull request; push the tag (on `main`) only when asked. The workflow makes a draft release to check and
    publish.
 
 ## Guides
