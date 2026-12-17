@@ -1,4 +1,5 @@
-# Building the Android app (tools/build_android.py); the versions match mobile/pyproject.toml.
+# Building the phone app: Android (tools/build_android.py) and iPhone (tools/build_ios.py);
+# the versions match mobile/pyproject.toml.
 # The build copies the kits and the games from where they're installed, so it needs them too.
 -r libs.txt
 cryptography>=42

@@ -177,5 +177,8 @@ The step-by-step checklist, with the answer to each Play Console form:
 - The Microsoft Store and Flathub, if wanted.
 - **Signing and notarising the macOS app** (a Developer ID, from the Apple Developer
   Program), so macOS opens it without asking; and an Intel Mac build, if wanted.
-- The iPhone app (Flet's iOS build, from the same phone code), after the Mac.
+- The iPhone app (Flet's iOS build, from the same phone code). A proof build first
+  (2026-12-17): unsigned, built on GitHub's Macs by hand (`.github/workflows/ios.yml`),
+  tried on the simulator and, through AltStore, on the user's own iPhone
+  (docs/install-ios.md). TestFlight waits for the Apple Developer Program.
 - The phone's missing parts (boards, notes, upgrades, active games).

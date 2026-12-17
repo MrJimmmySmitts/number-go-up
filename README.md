@@ -15,6 +15,8 @@ installers are in [docs/distribution.md](docs/distribution.md).
 Windows, macOS and Linux downloads (no Python needed), and how to build them:
 [docs/install-desktop.md](docs/install-desktop.md). The Android app:
 [docs/install-android.md](docs/install-android.md): a signed APK on each GitHub Release.
+The iPhone app is a proof build for now, unsigned, built on GitHub's Macs by hand:
+[docs/install-ios.md](docs/install-ios.md).
 The Play Store is on hold; its checklist is ready in [docs/play-store.md](docs/play-store.md)
 (the listing and graphics are in `packaging/play/`).
 
