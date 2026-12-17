@@ -17,6 +17,7 @@ from arcadeshell.spec import GameSpec
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf.bricks import SPEC as BRICKS
 from numbergoup.shelf.mines import SPEC as MINES
+from numbergoup.shelf.mines import lesson_text
 from numbergoup.shelf.pinball import SPEC as PINBALL
 from numbergoup.shelf.snake import SPEC as SNAKE
 from numbergoup.shelf.store import PHONE as STORE_UPRIGHT
@@ -50,6 +51,14 @@ def phone_spec_for(cabinet: Cabinet) -> GameSpec[Any] | None:
 def built(cabinet: Cabinet) -> bool:
     """Return whether ``cabinet``'s game has been built (and plays on both)."""
     return cabinet in SHELF or cabinet in OWN_PAGES
+
+
+def practice_text(spec: GameSpec[Any], variant: str, *, won: bool) -> str | None:
+    """Return what to say when a game of ``variant`` that's only practice ends, noting nothing.
+
+    ``None``: it isn't practice (Magical Locks' lessons are), so the game is noted.
+    """
+    return lesson_text(variant, won=won) if spec.key == MINES.key else None
 
 
 def cabinet_of(spec: GameSpec[Any]) -> Cabinet:

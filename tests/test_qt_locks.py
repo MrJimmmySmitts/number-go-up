@@ -1,4 +1,4 @@
-"""Tests for Magical Locks' page: clicks, seals, sizes, levels and the best time, offscreen."""
+"""Tests for Magical Locks' page: clicks, seals, sizes opened by wins, best times, offscreen."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -24,13 +23,15 @@ except ImportError:  # the Qt UI is optional
 
 from arcadekit.core import Phase
 from checks import present
-from magicallocks import levels
-from magicallocks.lock import Lock, Size
+from magicallocks.guided import GuidedLock
+from magicallocks.lock import Closed, Lock, Size
 from sealbox.keys import ScryptCost
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
+from numbergoup.service.arcade import variant_setting
 from numbergoup.service.book import Book
+from numbergoup.storage.database import Database
 
 CHEAP = ScryptCost(n=2**10)
 
@@ -50,6 +51,8 @@ class LocksPageTests(unittest.TestCase):
         self.addCleanup(self._dir.cleanup)
         database, _ = ProfileStore(Path(self._dir.name), cost=CHEAP).create("Jim", "correct horse")
         self.book = Book(database)
+        if self._testMethodName != "test_a_new_player_starts_at_the_tutorial":
+            self.returning(database)
         self.window = MainWindow(self.book)
         self.window.resize(1600, 1000)
         self.window.show()
@@ -59,6 +62,13 @@ class LocksPageTests(unittest.TestCase):
         self.app.processEvents()
         self.page = present(self.window.pages).game
         self.view = self.page.view
+
+    def returning(self, database: Database) -> None:
+        """Be back after three trinkets won (the padlock open), with the padlock last picked."""
+        with database.transaction():
+            for _ in range(3):
+                self.book.arcade.finish(Cabinet.MINES, 0, "trinket.standard", 60.0, won=True)
+        self.book.set_setting(variant_setting(Cabinet.MINES), "beginner.standard")
 
     def game(self) -> Lock:
         game = self.view.game
@@ -113,7 +123,11 @@ class LocksPageTests(unittest.TestCase):
         """Play Hardcore: one trap, and it's over (as before there were modes)."""
         self.page.bar.mode_buttons[""].click()
 
-    def test_it_opens_at_the_padlock_with_the_traps_counter(self) -> None:
+    def test_a_new_player_starts_at_the_tutorial(self) -> None:
+        self.assertIsInstance(self.game(), GuidedLock)
+        self.assertEqual(self.view.variant, "tutorial.standard")
+
+    def test_it_opens_at_the_padlock_picked_last_with_the_traps_counter(self) -> None:
         self.assertEqual(
             (self.game().size, self.view.variant), (Size.PADLOCK, "beginner.standard")
         )
@@ -124,7 +138,7 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(self.page.bar.best.text(), "–")
         sizes = present(self.page.bar.variant_list)
         self.assertEqual([sizes.itemData(i) for i in range(sizes.count())],
-                         [size.key for size in Size])  # fmt: skip
+                         ["tutorial", *(size.key for size in Size)])  # fmt: skip
         self.assertEqual(sizes.currentData(), "beginner")
         self.assertEqual(list(self.page.bar.mode_buttons), ["standard", "zen", ""])
         self.assertTrue(self.page.bar.mode_buttons["standard"].isChecked())
@@ -157,7 +171,7 @@ class LocksPageTests(unittest.TestCase):
         self.assertFalse(self.game().over)
         self.assertEqual(self.page.bar.status.text(), "4/5")
         self.assertEqual(self.game().dissipated, set(), "a padlock is one sector: all of it")
-        self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 0, "still playing")
+        self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 3, "still playing")
 
     def test_in_hardcore_a_trap_ends_it_and_shows_the_lock(self) -> None:
         self.hardcore()
@@ -171,7 +185,7 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(self.page.bar.best.text(), "–", "a loss sets no time")
         self.assertEqual(self.view.note(), "", "no banner hides the field")
         self.assertFalse(self.view.grab().isNull(), "the traps and wrong seals draw")
-        self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 1)
+        self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 4, "3 trinkets, this")
         sprung = self.game()
         QTest.mouseDClick(self.view, Qt.MouseButton.LeftButton, pos=self.view.rect().center())
         self.assertIsNot(self.game(), sprung, "a double click plays again")
@@ -199,15 +213,15 @@ class LocksPageTests(unittest.TestCase):
         self.assertTrue(records.isVisible(), "a win pops up the records")
         self.assertEqual(records.heading.text(), "Won! New record!")
 
-    @mock.patch.object(levels, "ALL_OPEN", False)
     def test_a_size_not_yet_open_is_closed_and_one_won_before_stays_open(self) -> None:
         self.pick_size("intermediate")
-        self.assertEqual((self.game().size, self.game().closed_until), (Size.CHEST, 3))
+        chest = self.game()
+        self.assertEqual((chest.size, chest.closed), (Size.CHEST, Closed(Size.COFFER, 5)))
         self.click((4, 4))
         self.assertFalse(self.game().armed, "a closed lock takes no touches")
         self.book.arcade.finish(Cabinet.MINES, 381, "expert", 300.0, won=True)  # (Hardcore)
         self.pick_size("expert")
-        self.assertEqual((self.game().size, self.game().closed_until), (Size.DOOR, None),
+        self.assertEqual((self.game().size, self.game().closed), (Size.DOOR, None),
                          "won before in another mode: open")  # fmt: skip
         self.assertEqual(self.page.bar.score.text(), "99")
         self.page.bar.mode_buttons["zen"].click()
@@ -247,7 +261,7 @@ class LocksPageTests(unittest.TestCase):
         self.window.close_game()
         cards = present(self.window.panels).side_quests.cards
         card = next(card for card in cards if card.cabinet is Cabinet.MINES)
-        self.assertEqual(card.note.text(), "0 won  ·  1 played")
+        self.assertEqual(card.note.text(), "3 won  ·  4 played", "and the trinkets before")
 
 
 if __name__ == "__main__":
