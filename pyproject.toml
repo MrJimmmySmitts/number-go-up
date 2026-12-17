@@ -9,17 +9,17 @@ dependencies = [
     "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox
     "keyring>=25.7; sys_platform == 'linux' or sys_platform == 'darwin'",  # Remember me's key store (sealbox)
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.1#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.1#subdirectory=sketchkit",
-    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.1#subdirectory=sealbox",
-    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.1#subdirectory=arcadeshell",
-    "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.1#subdirectory=recordkit",
-    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.1#subdirectory=savekit",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.3#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.3#subdirectory=sketchkit",
+    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.3#subdirectory=sealbox",
+    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.3#subdirectory=arcadeshell",
+    "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.3#subdirectory=recordkit",
+    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.3#subdirectory=savekit",
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.3",
     "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.9",
-    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.6.1",
+    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.6.4",
     # Expeditions (Snake), by release tag.
     "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.3",
     # Dungeon Delve (Pinball), by release tag.
