@@ -586,7 +586,9 @@ task audit                               # every audit check, into .audit/report
   install the same libraries (listed in the script) with its own package manager.
 - The tests run Qt offscreen and play no sounds, so they need no desktop: SSH is fine.
 - The perf check's frame times have loose budgets, but a very slow machine may still go
-  over them; the sizes sent are exact, the same on every machine.
+  over them; on a Mac they're half as loose again (`MAC_LEEWAY` in `tools/bench_frames.py`),
+  as GitHub's Mac runners stall the odd frame. The sizes sent are exact, the same on every
+  machine, and never loosened.
 - The Android build (`task build:android`, `task phone`) isn't part of the checks.
 
 `tests/fixtures/` holds earlier releases (Daybook v5, v6, Number Go Up v1); the upgrade tests use them to build old databases. Don't edit them. `tests/checks.py`, `tests/qt_fakes.py` and `tests/phone_fakes.py` are shared helpers, not tests themselves. A window's parts are typed `X | None` until it's built, so tests reach for them with `present(...)` from `checks.py`, which fails the test clearly if the part isn't there.
