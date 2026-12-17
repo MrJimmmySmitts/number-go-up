@@ -164,15 +164,19 @@ Reduced; on a Mac, "Reduce motion" on gives Reduced). The rules are in `numbergo
 
 ### Tooltips
 
-Every element has a tooltip. Where there's something useful to say, it says it: what a
-read-only part means (the level, XP, streak, each stat, a task, a goal, a quest and its
-steps, a calendar day), what a button, field or picker does or is for, or a hidden way to
-use something (a right-click, a double-click, a drag). Where there's nothing more to say,
-`ThemedTips` gives the element its name and a line of flavour (`wording/tips.py`, picked
-by the element so it never changes). `tests/test_qt_tooltips.py` fails any button, field,
-picker or slider on the Town Square, its pages or its windows without a tooltip of its own
-(or of the card it sits in). The Tooltips setting (Full, Useful only, Off) is read as each
-tooltip shows: Useful only takes out the flavour line.
+A tooltip is there only when it has something useful to say: what a read-only part
+means (the level, XP, streak, each stat, a task, a goal, a quest and its steps, a
+calendar day), what a button, field or picker does when its label doesn't say it, a
+hidden way to use something (a right-click, a double-click, a drag), or the name of a
+button that shows only a symbol. An element with nothing more to say than its label has
+no tooltip: never its own name back, and never a stray line of flavour.
+
+Flavour is for items: a task, a stat, the level, the streak, the coin, a quest and its
+steps, a savings goal, a quest in the Tome. Each has its own line, written for it.
+Buttons, fields and figures have none. `tests/test_qt_tooltips.py` fails any tooltip on
+the Town Square, its pages or its windows that only repeats its element's words, and any
+symbol-only button with no name. The Tooltips setting (Full, Useful only, Off) is read
+as each tooltip shows: Useful only takes out the flavour line.
 Each is an item card, like an RPG item's description (`wording/item_cards.py` says what
 it holds; `ui_qt/widgets/tip.py`'s `item` and `card` draw it), in this order:
 

@@ -110,7 +110,6 @@ class MiniTabs(QFrame):
             button.setCheckable(True)
             button.setChecked(page.key == current)
             button.setAccessibleName(page.label)
-            button.setToolTip(page.label)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
             button.setMinimumWidth(0)

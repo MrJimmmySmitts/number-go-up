@@ -131,7 +131,6 @@ class CraftDialog(QDialog):
                 palette,
                 "Craft it" if state is None else "Save",
                 hint="Adds the quest and opens it." if state is None else "Reshapes the quest.",
-                flavour="Measure twice, cut once.",
             )
         )
         self.save_button.clicked.connect(lambda _checked=False: self.save())

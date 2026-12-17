@@ -53,8 +53,6 @@ EMPTY = {
     MONEY: "Nothing came in or went out in these days.",
     SAVED: "Put something towards a goal and it shows up here.",
 }
-FLAVOUR = "A tavern tally, chalked on the wall."
-"""A chart's tooltip away from its bars: every element has one (the design's rule)."""
 
 LEGEND_LONGEST = 14
 """The most letters a name has in a legend (a goal's name can be 40)."""

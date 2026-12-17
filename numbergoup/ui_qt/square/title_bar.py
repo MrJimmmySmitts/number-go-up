@@ -183,13 +183,17 @@ class TitleBar(QFrame):
                 self._name(button, self._names[button])
 
     def _name(self, button: QPushButton, name: str) -> None:
-        """Label ``button`` ``name``, or its symbol (its name in the tooltip) when compact."""
+        """Label ``button`` ``name``, or its symbol when compact, named by its tooltip then."""
         self._names[button] = name
         button.setText(SHORT[name] if self.compact else name)
+        words = name.strip("◆↺＋🔓🔒⚙▾ ")
+        named = card(self._host.colours, words)  # the symbol's name, while it shows alone
         if self.compact:
-            button.setAccessibleName(name.strip("◆↺＋🔓🔒⚙▾ "))
-        if self.compact and not button.toolTip():
-            button.setToolTip(card(self._host.colours, name.strip("◆↺＋🔓🔒⚙▾ ")))
+            button.setAccessibleName(words)
+            if not button.toolTip():
+                button.setToolTip(named)
+        elif button.toolTip() == named:
+            button.setToolTip("")  # its name is on it again: nothing more to say
 
     def paint_add_menu(self) -> None:
         """Offer the panels not in the Town Square; those showing are greyed out."""

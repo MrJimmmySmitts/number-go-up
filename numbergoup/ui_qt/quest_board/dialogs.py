@@ -79,7 +79,6 @@ class _Window(QDialog):
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         cancel = QPushButton("Cancel")
-        cancel.setToolTip("Close without saving")
         set_kind(cancel, kind="secondary")
         cancel.clicked.connect(lambda _checked=False: self.reject())
         self.save_button = QPushButton(self._save_text)
