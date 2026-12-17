@@ -5,12 +5,12 @@
 # library and the app together, `task setup:kits` installs them editable instead.
 # sealbox, which only the app uses, is from the release that added Remember me's key store
 # (sealbox.device).
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=arcadekit
-sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=sketchkit
-sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.8.0#subdirectory=sealbox
-arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=arcadeshell
-recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=recordkit
-savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.2#subdirectory=savekit
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=arcadekit
+sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=sketchkit
+sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=sealbox
+arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=arcadeshell
+recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=recordkit
+savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.11.0#subdirectory=savekit
 # The games of their own, pinned by release tag:
 # The Forge (github.com/MrJimmmySmitts/the-forge), Brick Breaker; the Greenhouse
 # (github.com/MrJimmmySmitts/greenhouse); and Magical Locks

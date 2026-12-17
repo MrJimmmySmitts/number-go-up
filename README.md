@@ -516,8 +516,8 @@ Several people can use one computer, each with their own profile and password.
 - **Remember me** (`remember.py`), ticked on the unlock page, opens one profile on this
   device without its password: its data key (never the password) is kept by the
   operating system through `sealbox.device`, Windows' DPAPI (a file in `remembered/`,
-  sealed to this Windows account and bound to the profile's id) or the Secret Service on
-  Linux (`keyring`), and the phone's Android Keystore (`ui_mobile/device_keys`, over
+  sealed to this Windows account and bound to the profile's id), the Secret Service on
+  Linux or the login Keychain on a Mac (`keyring`), and the phone's Android Keystore (`ui_mobile/device_keys`, over
   `flet-secure-storage`). `remember-me` names the profile; neither syncs or travels with
   a copy. Where nothing protects secrets, the box isn't shown. Lock profile (Settings) or
   the phone's Lock, unticking it, or deleting the profile forget it. A kept key that's
