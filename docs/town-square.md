@@ -359,3 +359,6 @@ The user's choices:
   (the arrow beside it), the Bounty Board (quick add, the switch, the rows and Done today)
   to its banner. Kept in `mini.folded`, the mini window's own. Its other pages are one
   panel each, filling the window, so they don't fold.
+- **Mini view's list switch** (Daily to Challenges) keeps every label whole: when the
+  five won't fit side by side, as at its narrowest, they wrap onto two rows (three and
+  two), each row filling the width.

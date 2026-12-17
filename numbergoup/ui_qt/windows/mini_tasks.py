@@ -22,7 +22,6 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -122,10 +121,7 @@ class MiniTasks(QScrollArea):
         """Add the board's switch, its rows and Done today to ``column``."""
         palette = self.host.colours
         view = self.view()
-        switch = ViewSwitch(view)
-        for button in switch.buttons.values():  # share the width, whatever it is
-            button.setMinimumWidth(0)
-            button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        switch = ViewSwitch(view, wrap=True)  # five labels don't fit a narrow row
         switch.chosen.connect(self.choose)
         column.addWidget(switch)
         if view == DAILY:
