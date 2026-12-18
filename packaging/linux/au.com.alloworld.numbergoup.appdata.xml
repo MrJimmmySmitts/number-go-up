@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- What Linux software centres show about Number Go Up (AppStream). The AppImage carries it
-     in usr/share/metainfo, beside the .desktop file it names. -->
+     in usr/share/metainfo, named after its id, as is the .desktop file it names there. Kept to
+     what the oldest appstreamcli on GitHub's Linux machines knows (no <developer>). -->
 <component type="desktop-application">
   <id>au.com.alloworld.numbergoup</id>
   <name>Number Go Up</name>
   <summary>Level up by doing real-life tasks</summary>
-  <developer id="au.com.alloworld">
-    <name>AlloWorld</name>
-  </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>LicenseRef-proprietary</project_license>
   <description>
@@ -20,7 +18,7 @@
       companion over your own Wi-Fi.
     </p>
   </description>
-  <launchable type="desktop-id">numbergoup.desktop</launchable>
+  <launchable type="desktop-id">au.com.alloworld.numbergoup.desktop</launchable>
   <icon type="stock">numbergoup</icon>
   <url type="homepage">https://alloworld.com.au/number-go-up/</url>
   <url type="bugtracker">https://github.com/MrJimmmySmitts/number-go-up/issues</url>
