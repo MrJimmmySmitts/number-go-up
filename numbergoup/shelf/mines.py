@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from arcadeshell.spec import GameSpec
-from magicallocks.arcanist import Arcanist
+from magicallocks.arcanist import Arcanist, VaultKeeping
 from magicallocks.lessons import lesson_of
 from magicallocks.levels import make_lock
 from magicallocks.lock import Lock
@@ -27,14 +27,19 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf.named import named
 
 
-def arcanist_of(player: Player) -> Arcanist:
-    """Return the arcanist: the locks the player has won, by size and mode."""
-    return Arcanist(dict(player.wins))
+def arcanist_of(player: Player, vaults: VaultKeeping | None = None) -> Arcanist:
+    """Return the arcanist: the locks the player has won, by size and mode, and their vaults."""
+    return Arcanist(dict(player.wins), vaults)
 
 
-def make(seed: int, variant: str, player: Player | None = None) -> Lock:
-    """Return a new lock of ``variant`` (a size and mode) for ``player`` (closed if not open)."""
-    return make_lock(seed, variant, arcanist_of(player or Player()))
+def make(seed: int, variant: str, player: Player | Arcanist | None = None) -> Lock:
+    """Return a new lock of ``variant`` (a size and mode) for ``player`` (closed if not open).
+
+    The keepers bring an :class:`~magicallocks.arcanist.Arcanist` with their vaults
+    (:mod:`numbergoup.shelf.vaults`); a plain player has nowhere to keep one.
+    """
+    arcanist = player if isinstance(player, Arcanist) else arcanist_of(player or Player())
+    return make_lock(seed, variant, arcanist)
 
 
 def lesson_text(variant: str, *, won: bool) -> str | None:

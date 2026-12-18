@@ -189,6 +189,8 @@ def evening(screen: GameScreen, frame: int) -> None:
         game.day.seconds = DAY
 
 
+ANCIENTS_MIDDLE = 4 * 64 + 31.5  # a stone in the vault's middle zone (zones of 64, nine a side)
+
 ARCANIST = Player(wins={size.key: 1 for size in Size})
 """Every lock open: each size won once (a new character can open only the trinket)."""
 
@@ -198,6 +200,27 @@ def mines_start(screen: GameScreen, frame: int) -> None:
     if frame == 0:
         x, y = screen.play.fit().to_screen(15.5, 8.5)
         screen.play.tap(x, y)
+
+
+def vault_start(screen: GameScreen, frame: int) -> None:
+    """Touch a stone in the vault's middle zone (the only one open), which deals that zone."""
+    if frame == 0:
+        middle = ANCIENTS_MIDDLE
+        screen.play.tap(*screen.play.fit().to_screen(middle, middle))
+
+
+def vault_pan(screen: GameScreen, frame: int) -> None:
+    """Start the vault, then drag it a little every frame, as a finger does."""
+    vault_start(screen, frame)
+    if frame:
+        screen.play.pan(4, 2)
+
+
+def vault_map_open(screen: GameScreen, frame: int) -> None:
+    """Start the vault, then open its map (drawn by sector) and leave it open."""
+    vault_start(screen, frame)
+    if frame == 1:
+        screen.toggle_map()
 
 
 def mines_seal(screen: GameScreen, frame: int) -> None:
@@ -419,6 +442,27 @@ CASES = [
         "archive.standard",
         (360, 560),
         mines_map_open,
+        40,
+        1.0,
+        ARCANIST,
+    ),
+    Case(
+        "locks ancients panning",
+        PHONE_SHELF[Cabinet.MINES],
+        "ancients.standard",
+        (360, 560),
+        vault_pan,
+        PAN_MS,
+        2.0,
+        ARCANIST,
+        PAN_WORST_MS,
+    ),
+    Case(
+        "locks ancients map open",
+        PHONE_SHELF[Cabinet.MINES],
+        "ancients.standard",
+        (360, 560),
+        vault_map_open,
         40,
         1.0,
         ARCANIST,

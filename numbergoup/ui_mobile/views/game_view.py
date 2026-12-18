@@ -8,6 +8,12 @@ device that's synced),
 the finished games and the prize boxes they earn, all noted on the phone's copy
 of the profile, which then syncs like everything else. A game with prizes gets
 a Prizes button beside its name, showing how many boxes wait.
+
+Magical Locks' player is an arcanist, who brings their Vaults of the Ancients
+(:class:`~numbergoup.shelf.vaults.KeptVaults`, kept on this phone), and while
+the vault is picked its own Charms and Abandon vault show beside the name
+(:mod:`magicallocks.phone.vaultbar`). A vault waiting to be kept is written as
+the game stops (:func:`stop_game`).
 """
 
 from __future__ import annotations
@@ -17,28 +23,47 @@ from typing import TYPE_CHECKING, Any
 
 import flet as ft
 from arcadeshell.flet.screen import GameScreen
+from magicallocks.phone.vaultbar import VaultButtons
+from magicallocks.vaultuse import picked
 from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.prizes.catalogue import has_prizes
 from numbergoup.shelf import cabinet_of, practice_text
+from numbergoup.shelf.mines import arcanist_of
+from numbergoup.shelf.vaults import KeptVaults
 from numbergoup.ui_mobile.views.prizes_view import PrizesPopup
 from numbergoup.wording.arcade import finished_text
 from numbergoup.wording.prizes import box_text, button_text
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from arcadekit.core import ArcadeGame
     from arcadeshell.spec import GameSpec
+    from greenhouse.phone.screen import GreenhouseScreen
+    from magicallocks.arcanist import Arcanist
     from sketchkit.palette import Palette
 
-    from numbergoup.games.cabinets import Cabinet
     from numbergoup.games.prizes.collection import Collection
     from numbergoup.ui_mobile.views.host import ScreenHost
 
 
 def game_screen(host: ScreenHost, spec: GameSpec[Any], seed: int | None = None) -> GameScreen:
     """Return a screen with a new game of ``spec`` (from ``seed``, or a random one)."""
-    return GameScreen(PhoneKeeper(host), spec, seed)
+    keeper = PhoneKeeper(host)
+    screen = GameScreen(keeper, spec, seed)
+    keeper.screen = screen
+    return screen
+
+
+def stop_game(screen: GameScreen | GreenhouseScreen) -> None:
+    """Stop ``screen``'s game (it's left, or the app goes to the background), keeping a vault."""
+    screen.stop()
+    host = getattr(screen, "host", None)  # (the Greenhouse's screen has no keeper)
+    if isinstance(host, PhoneKeeper):
+        host.vaults.flush()
 
 
 class PhoneKeeper:
@@ -48,6 +73,10 @@ class PhoneKeeper:
         """Keep the games' records in ``host``'s open profile."""
         self.host = host
         self.prizes_button: ft.TextButton | None = None  # once a game with prizes asks
+        self.screen: GameScreen | None = None  # (once it's built)
+        self.vaults = KeptVaults(PhoneVaults(host), host.toast)
+        self.vault: VaultButtons | None = None  # once Magical Locks asks
+        self._wins: dict[str, int] = {}  # Magical Locks' locks won, as last read
 
     @property
     def page(self) -> ft.Page:
@@ -65,11 +94,18 @@ class PhoneKeeper:
         self.host.attempt(lambda: found.append(work()))
         return found
 
-    def player(self, spec: GameSpec[Any]) -> Player:
-        """Return the game's stat's level and what's worn in it now (plain, if unreadable)."""
+    def player(self, spec: GameSpec[Any]) -> Player | Arcanist:
+        """Return the game's stat's level and what's worn in it now (plain, if unreadable).
+
+        Magical Locks' is an arcanist: the locks won, and where their vaults are kept.
+        """
         cabinet = cabinet_of(spec)
         found = self._found(lambda: self.host.companion.player(cabinet))
-        return found[0] if found else Player()
+        player = found[0] if found else Player()
+        if cabinet is not Cabinet.MINES:
+            return player
+        self._wins = dict(player.wins)
+        return arcanist_of(player, self.vaults)
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the variant last picked for the game (``""``: its first)."""
@@ -82,6 +118,8 @@ class PhoneKeeper:
         """Remember ``variant`` for the game (on this phone)."""
         cabinet = cabinet_of(spec)
         self.host.attempt(lambda: self.host.companion.set_variant(cabinet, variant))
+        if self.vault is not None:
+            self.vault.show(shown=picked(variant, self._wins))
 
     def records(self, spec: GameSpec[Any], variant: str) -> Board:
         """Return the game's top 10 at ``variant``, from every synced game (none: unreadable)."""
@@ -115,13 +153,36 @@ class PhoneKeeper:
         self.host.toast(message)
 
     def extras(self, spec: GameSpec[Any]) -> list[ft.Control]:
-        """Return a Prizes button for a game with prizes (nothing for one without)."""
+        """Return a Prizes button for a game with prizes; Magical Locks' vault buttons."""
         cabinet = cabinet_of(spec)
+        if cabinet is Cabinet.MINES:
+            return self._vault_buttons(spec)
         if not has_prizes(cabinet):
             return []
         self.prizes_button = ft.TextButton("Prizes", on_click=lambda _e: self.show_prizes(cabinet))
         self.show_boxes(cabinet)
         return [self.prizes_button]
+
+    def _vault_buttons(self, spec: GameSpec[Any]) -> list[ft.Control]:
+        """Return Charms and Abandon vault, shown while the vault is picked."""
+        self.vault = VaultButtons(
+            self.page, self._game, self.vaults, self.relics, self.say, self._again
+        )
+        self.player(spec)  # (the locks won, which open the vault)
+        self.vault.show(shown=picked(self.variant(spec), self._wins))
+        return list(self.vault.controls)
+
+    def relics(self) -> list[str]:
+        """Return the relics found in Magical Locks' vaults, on every device (none: unreadable)."""
+        found = self._found(self.host.companion.relics)
+        return found[0] if found else []
+
+    def _game(self) -> ArcadeGame | None:
+        return self.screen.play.game if self.screen is not None else None
+
+    def _again(self) -> None:
+        if self.screen is not None:
+            self.screen.new_game()
 
     def show_prizes(self, cabinet: Cabinet) -> PrizesPopup:
         """Pop up ``cabinet``'s prizes; return the pop-up."""
@@ -138,3 +199,34 @@ class PhoneKeeper:
         button.content = button_text(found[0], cabinet)
         with contextlib.suppress(RuntimeError):  # not on the page yet
             button.update()
+
+
+class PhoneVaults:
+    """The phone's vaults, as :class:`~numbergoup.shelf.vaults.KeptVaults` reaches them.
+
+    A problem is shown (by ``host``) and comes to nothing: no vault read, nothing kept.
+    """
+
+    def __init__(self, host: ScreenHost) -> None:
+        """Reach the vaults through ``host``'s companion."""
+        self.host = host
+
+    def form(self, mode: str) -> str | None:
+        """Return the JSON of ``mode``'s vault in play (``None``: none, or unreadable)."""
+        found: list[str | None] = []
+        self.host.attempt(lambda: found.append(self.host.companion.form(mode)))
+        return found[0] if found else None
+
+    def keep(self, mode: str, form: str) -> None:
+        """Keep ``form`` as ``mode``'s vault in play."""
+        self.host.attempt(lambda: self.host.companion.keep(mode, form))
+
+    def drop(self, mode: str) -> None:
+        """Let ``mode``'s vault go."""
+        self.host.attempt(lambda: self.host.companion.drop(mode))
+
+    def note_relics(self, keys: Iterable[str]) -> list[str]:
+        """Note the relics in ``keys`` not noted before; return them."""
+        found: list[list[str]] = []
+        self.host.attempt(lambda: found.append(self.host.companion.note_relics(list(keys))))
+        return found[0] if found else []

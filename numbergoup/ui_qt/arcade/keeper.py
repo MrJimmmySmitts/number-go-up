@@ -6,24 +6,32 @@ synced), the finished games
 (:meth:`~numbergoup.service.arcade.ArcadeService.finish`) and the prize boxes
 they earn, each announced. The player a game is made for is its stat's level
 and what's worn in it. A spec's game is its cabinet's (``spec.key``).
+
+Magical Locks' player is an arcanist, who brings their Vaults of the Ancients
+(:class:`~numbergoup.shelf.vaults.KeptVaults`, kept in the profile on this
+computer), and the relics found in them (from every device).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING, Any
 
 from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.service.arcade import variant_setting
 from numbergoup.shelf import cabinet_of, practice_text
+from numbergoup.shelf.mines import arcanist_of
+from numbergoup.shelf.vaults import KeptVaults
 from numbergoup.wording.arcade import finished_text
 from numbergoup.wording.prizes import box_text
 
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
     from arcadeshell.spec import GameSpec
+    from magicallocks.arcanist import Arcanist
     from sketchkit.palette import Palette
 
     from numbergoup.ui_qt.host import ArcadeHost
@@ -36,21 +44,30 @@ class BookKeeper:
         """Keep the games' records in ``host``'s book."""
         self.host = host
         self._boxes = boxes
+        self.vaults = KeptVaults(BookVaults(host), host.say)
 
     @property
     def colours(self) -> Palette:
         """The app's colours."""
         return self.host.colours
 
-    def player(self, spec: GameSpec[Any]) -> Player:
-        """Return the character's level, what's worn and what's won in the game (if readable)."""
+    def player(self, spec: GameSpec[Any]) -> Player | Arcanist:
+        """Return the character's level, what's worn and what's won in the game (if readable).
+
+        Magical Locks' is an arcanist: the locks won, and where their vaults are kept.
+        """
         book, cabinet = self.host.book, cabinet_of(spec)
         level = self.host.call(book.arcade.level) or 1
         collection = self.host.call(book.prizes.collection)
         worn = collection.worn_in(cabinet) if collection is not None else {}
         scores = self.host.call(book.arcade.scores)
         wins = scores.wins_by_variant(cabinet) if scores is not None else {}
-        return Player(level, worn, wins)
+        player = Player(level, worn, wins)
+        return arcanist_of(player, self.vaults) if cabinet is Cabinet.MINES else player
+
+    def relics(self) -> Collection[str]:
+        """Return the relics found in Magical Locks' vaults, on every device (none: unreadable)."""
+        return self.host.call(self.host.book.vaults.relics) or []
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the variant last picked for the game (``""``: none yet)."""
@@ -90,3 +107,32 @@ class BookKeeper:
     def say(self, message: str) -> None:
         """Show ``message`` in the status bar."""
         self.host.say(message)
+
+
+class BookVaults:
+    """The profile's vaults, as :class:`~numbergoup.shelf.vaults.KeptVaults` reaches them here.
+
+    A problem is shown (by ``host``) and comes to nothing: no vault read, nothing kept.
+    """
+
+    def __init__(self, host: ArcadeHost) -> None:
+        """Reach the vaults in ``host``'s book."""
+        self.host = host
+
+    def form(self, mode: str) -> str | None:
+        """Return the JSON of ``mode``'s vault in play (``None``: none, or unreadable)."""
+        vaults = self.host.book.vaults
+        found = self.host.call(lambda: (vaults.form(mode),))  # (a call giving None gives True)
+        return found[0] if found is not None else None
+
+    def keep(self, mode: str, form: str) -> None:
+        """Keep ``form`` as ``mode``'s vault in play."""
+        self.host.call(self.host.book.vaults.keep, mode, form)
+
+    def drop(self, mode: str) -> None:
+        """Let ``mode``'s vault go."""
+        self.host.call(self.host.book.vaults.drop, mode)
+
+    def note_relics(self, keys: Collection[str]) -> list[str]:
+        """Note the relics in ``keys`` not noted before; return them."""
+        return self.host.call(self.host.book.vaults.note_relics, keys) or []

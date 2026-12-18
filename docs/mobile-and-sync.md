@@ -29,6 +29,7 @@ Schema v7 (`storage/stamps.py`, `domain/clock.py`) makes each copy mergeable:
 | Settings are split into **shared** settings (character name, today's challenge reroll) and **device** settings (everything else: theme, sound, window sizes, filters, note colour) in `domain/settings.py` | Your phone's theme shouldn't change your desktop's. Only shared settings sync. |
 | Today's challenges were already dealt from a seed of the date and reroll count; they're now ordered by title, not local id | Both devices deal the same challenges, given the same tasks and the shared reroll count. |
 | A `device` table (this device's id) and `peers` (each paired device's id, name, and the stamp synced up to) | Each sync sends only what changed since the last one. |
+| A `vaults` table (Magical Locks' Vaults of the Ancients in play), with no stamps; the relics found go in the ledger | A vault played on two devices could only be one or the other's, so each keeps its own. The relics are the arcanist's collection, so they sync. |
 
 The migration fills uids and stamps for existing rows, so current profiles carry over.
 

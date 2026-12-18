@@ -28,7 +28,7 @@ from numbergoup.ui_mobile.views.app_parts.core import AppCore
 from numbergoup.ui_mobile.views.budget_view import BudgetScreen
 from numbergoup.ui_mobile.views.calendar_view import CalendarScreen
 from numbergoup.ui_mobile.views.create_view import create_screen
-from numbergoup.ui_mobile.views.game_view import game_screen
+from numbergoup.ui_mobile.views.game_view import game_screen, stop_game
 from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.host import Tab
 from numbergoup.ui_mobile.views.journal_view import JournalScreen
@@ -123,7 +123,7 @@ class Screens(AppCore):
 
     def _show(self, control: ft.Control) -> None:
         if self._game is not None:  # (leaving a game stops its clock)
-            self._game.stop()
+            stop_game(self._game)
             self._game = None
         shown = self._body.content
         if isinstance(shown, ft.Container) and shown.content is control:
