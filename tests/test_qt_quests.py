@@ -83,13 +83,19 @@ class SideQuestsWindowTests(unittest.TestCase):
 
     def test_the_coin_is_in_the_title_bar(self) -> None:
         coin = present(self.window.title_bar).coin
-        self.assertIn("0", coin.text())
+
+        def shown() -> str:  # the number after the coin's picture
+            return coin.text().rsplit(">", 1)[-1].strip()
+
+        self.assertEqual(shown(), "0")
         self.earn("Swim across the bay")
-        for _ in range(100):  # it counts up to the new amount
-            if "40" in coin.text():
+        balance = self.book.coin.balance()
+        self.assertGreater(balance, 0, "finishing a task pays coin")
+        for _ in range(500):  # it counts up to the new amount, then stays
+            if shown() == str(balance):
                 break
             QTest.qWait(10)
-        self.assertIn("40", coin.text(), "finishing a task pays coin")
+        self.assertEqual(shown(), str(balance))
 
     def test_each_card_is_a_button_and_fits_inside_the_panel(self) -> None:
         panel = present(self.window.panels).side_quests
