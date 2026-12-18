@@ -18,7 +18,8 @@ become many times slower (Minesweeper Expert once took over a second).
 
 The times are budgeted for the computer they were set on. Another runs a fixed
 piece of Flet's work first (:func:`pace`) and scales them by how much slower or
-faster it is, so CI's slower runners hold a frame to the same phone.
+faster it is, so CI's slower runners hold a frame to the same phone (a faster
+one tightens only the average: :func:`budgets`).
 
 A case over its time budget is measured again, up to :data:`TRIES` times in
 all, keeping the best average and the best worst frame: one stalled frame on a
@@ -549,6 +550,17 @@ def pace() -> float:
     return min(once() for _ in range(7)) * 1000
 
 
+def budgets(case: Case, scale: float) -> tuple[float, float]:
+    """Return ``case``'s average and worst-frame budgets on a computer ``scale`` times as slow.
+
+    A slower computer loosens both. A faster one tightens only the average: its
+    worst frame is mostly a stall (a shared runner's scheduler, a collection), and
+    a stall is no shorter on a faster computer, so that budget never drops below
+    its own.
+    """
+    return case.most_ms * scale, case.worst_budget * max(scale, 1.0)
+
+
 def main(argv: list[str]) -> int:
     if "--profile" in argv:
         return profile(" ".join(argv[argv.index("--profile") + 1 :]))
@@ -559,7 +571,7 @@ def main(argv: list[str]) -> int:
     over = 0
     for case in CASES:
         got = measure(case)
-        most, worst = case.most_ms * scale, case.worst_budget * scale
+        most, worst = budgets(case, scale)
         for _ in range(TRIES - 1):  # (a busy computer can stall one frame: try again)
             if (got.ms <= most and got.worst_ms <= worst) or not times_count():
                 break

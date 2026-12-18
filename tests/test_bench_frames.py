@@ -53,3 +53,19 @@ class MacTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScaleTests(unittest.TestCase):
+    def test_a_faster_computer_shrinks_the_average_but_not_the_worst_frame(self) -> None:
+        case = next(case for case in bench.CASES if case.name == "locks sanctum panning")
+        # As CI's Linux runner measured it on 18 Dec: fast (0.92), one frame stalled.
+        most, worst = bench.budgets(case, 0.92)
+        self.assertAlmostEqual(most, case.most_ms * 0.92)
+        self.assertEqual(worst, case.worst_budget)
+        self.assertLess(3.19, worst)
+
+    def test_a_slower_computer_loosens_both(self) -> None:
+        case = next(case for case in bench.CASES if case.name == "locks sanctum panning")
+        most, worst = bench.budgets(case, 1.4)
+        self.assertAlmostEqual(most, case.most_ms * 1.4)
+        self.assertAlmostEqual(worst, case.worst_budget * 1.4)
