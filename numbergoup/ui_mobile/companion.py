@@ -16,6 +16,7 @@ profiles and the lock, which the others build on),
 :class:`~numbergoup.ui_mobile.companion_parts.everyday.Everyday`,
 :class:`~numbergoup.ui_mobile.companion_parts.writing.Writing` (the Journal and Notes),
 :class:`~numbergoup.ui_mobile.companion_parts.games.Games`,
+:class:`~numbergoup.ui_mobile.companion_parts.vaults.Vaults` (Magical Locks' vaults),
 :class:`~numbergoup.ui_mobile.companion_parts.diary.Diary` (the Calendar),
 :class:`~numbergoup.ui_mobile.companion_parts.purse.Purse` (the Coffers),
 :class:`~numbergoup.ui_mobile.companion_parts.quest_log.QuestLog` (the Quest Board) and
@@ -43,10 +44,13 @@ from numbergoup.ui_mobile.companion_parts.linking import Linking
 from numbergoup.ui_mobile.companion_parts.look import Look
 from numbergoup.ui_mobile.companion_parts.purse import Purse
 from numbergoup.ui_mobile.companion_parts.quest_log import QuestLog
+from numbergoup.ui_mobile.companion_parts.vaults import Vaults
 from numbergoup.ui_mobile.companion_parts.writing import Writing
 
 
-class Companion(Linking, Everyday, Writing, Games, Diary, Purse, QuestLog, Licensing, Look):
+class Companion(
+    Linking, Everyday, Writing, Games, Vaults, Diary, Purse, QuestLog, Licensing, Look
+):
     """The phone's profiles, the open one, and pairing and syncing it."""
 
     def __init__(

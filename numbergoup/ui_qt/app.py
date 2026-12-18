@@ -264,6 +264,8 @@ class MainWindow(
             if self._fading_out:
                 event.ignore()
                 return
+        if self.pages is not None:
+            self.pages.show_panels()  # (a game left: its clock stops, a vault waiting is kept)
         self.set_unlocked(False)
         self.save_pending()
         self.save_place()

@@ -45,6 +45,7 @@ from numbergoup.service.suggestions import SuggestionService
 from numbergoup.service.tasks import TaskService
 from numbergoup.service.turned_away import TurnedAway, UnlinkedPhone
 from numbergoup.service.usage import UsageService
+from numbergoup.service.vaults import VaultService
 from numbergoup.storage.database import Database
 from numbergoup.sync import peers
 from numbergoup.sync.changes import Change, changes_for, changes_since
@@ -57,7 +58,8 @@ class Book:
     Each area has its own service: :attr:`journal`, :attr:`tasks`, :attr:`routine` (the
     routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`coin`,
     :attr:`arcade` (the games' scores), :attr:`prizes` (the games' cosmetic boxes),
-    :attr:`shed` (the Greenhouse), :attr:`quest_board`, :attr:`usage` (what's done in the
+    :attr:`shed` (the Greenhouse), :attr:`vaults` (Magical Locks' vaults in play, and their
+    relics), :attr:`quest_board`, :attr:`usage` (what's done in the
     app), :attr:`secrets` and :attr:`licence` (what the full version unlocks). What they share
     (today's date, change notifications and preferences) is here too.
     """
@@ -95,6 +97,7 @@ class Book:
         self.licence = LicenceService(self._hub)
         self.arcade = ArcadeService(self._hub, now)
         self.shed = ShedService(self._hub, self.arcade.level, now)
+        self.vaults = VaultService(self._hub, now)
         self.prizes = PrizeService(self._hub, now)
         self.quest_board = QuestBoardService(self._hub, self.progress, self.prizes)
 

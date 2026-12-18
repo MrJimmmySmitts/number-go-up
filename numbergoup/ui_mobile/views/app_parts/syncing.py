@@ -20,6 +20,7 @@ import flet as ft
 from numbergoup.sync.session import SyncResult
 from numbergoup.ui_mobile.autosync import AutoSync
 from numbergoup.ui_mobile.views.app_parts.core import AppCore, problem_text
+from numbergoup.ui_mobile.views.game_view import stop_game
 
 
 def sync_text(result: SyncResult) -> str:
@@ -89,7 +90,7 @@ class Syncing(AppCore):
             if event.state == ft.AppLifecycleState.RESUME:
                 self._game.start()
             elif event.state in (ft.AppLifecycleState.PAUSE, ft.AppLifecycleState.HIDE):
-                self._game.stop()
+                stop_game(self._game)
         if self._auto is None:
             return
         if event.state == ft.AppLifecycleState.RESUME:

@@ -4,7 +4,9 @@ It takes the place of the Town Square's panels until Back or Esc. The page
 itself (the score bar, the game, pausing, variants and records) is
 arcadeshell's :class:`~arcadeshell.qt.page.GamePage`; what lasts is kept in the
 open profile by a :class:`~numbergoup.ui_qt.arcade.keeper.BookKeeper`. A game
-with prizes gets a Prizes button, showing how many boxes wait.
+with prizes gets a Prizes button, showing how many boxes wait, and while a Vault
+of the Ancients is played, Magical Locks' own Charms and Abandon vault show
+(:mod:`magicallocks.desktop.vaultbar`).
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from arcadeshell.qt.page import GamePage
+from magicallocks.desktop.vaultbar import VaultButtons
 from PySide6.QtWidgets import QPushButton, QWidget
 
 from numbergoup.games.prizes.catalogue import has_prizes
@@ -39,12 +42,19 @@ class ArcadePage(GamePage):
         set_kind(self.prizes, kind="secondary")
         self.prizes.clicked.connect(lambda _checked=False: self.show_prizes())
         self.extras.addWidget(self.prizes)
+        self.keeper = keeper
+        self.vault = VaultButtons(self, keeper.vaults, keeper.relics, host.say)
 
     def play(self, spec: GameSpec[Any], seed: int | None = None) -> None:
         """Put a new game of ``spec`` on the page (from ``seed``, or a random one)."""
         super().play(spec, seed)
         self.prizes.setVisible(has_prizes(cabinet_of(spec)))
         self._show_boxes()
+
+    def closing(self) -> None:
+        """Stop the game, and write a vault still waiting to be kept: the page is going."""
+        super().closing()
+        self.keeper.vaults.flush()
 
     def show_prizes(self) -> PrizesDialog | None:
         """Open the game's Prizes window, and wait for it to close; return it."""

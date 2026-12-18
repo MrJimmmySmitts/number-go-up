@@ -4,10 +4,10 @@ How a database reaches it, from a new file or from any earlier version, is
 :mod:`~numbergoup.storage.upgrade`.
 """
 
-SCHEMA_VERSION = 20  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
+SCHEMA_VERSION = 21  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
 #                     13: goals; 14: quests; 15: D&D stats; 16: checkpoints, notes, stages;
 #                     17: critical steps; 18: monthly and yearly tasks; 19: usage counts;
-#                     20: secrets found
+#                     20: secrets found; 21: Vaults of the Ancients in play
 
 
 DATED_COLUMNS = (
@@ -215,5 +215,13 @@ CREATE INDEX IF NOT EXISTS quest_steps_by_quest ON quest_steps (quest, position)
 CREATE TABLE IF NOT EXISTS settings (
     key         TEXT    PRIMARY KEY,
     value       TEXT    NOT NULL               -- JSON-encoded
+);
+
+CREATE TABLE IF NOT EXISTS vaults (            -- Vaults of the Ancients in play (never synced)
+    mode        TEXT    PRIMARY KEY
+                        CHECK (typeof(mode) = 'text' AND length(mode) BETWEEN 1 AND 20),
+    form        TEXT    NOT NULL                   -- JSON, as Magical Locks keeps it
+                        CHECK (typeof(form) = 'text' AND length(form) <= 2097152),
+    updated_at  TEXT    NOT NULL
 );
 """.replace("{DATED}", ",\n".join(f"    {column}" for column in DATED_COLUMNS))

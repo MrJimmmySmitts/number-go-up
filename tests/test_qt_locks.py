@@ -234,6 +234,38 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(self.view.variant, "expert.zen", "remembered, with its mode")
         self.assertEqual(self.book.setting("arcade.mines.variant", ""), "expert.zen")
 
+    def test_the_vault_is_kept_on_this_computer_with_its_charms_and_abandon(self) -> None:
+        from unittest import mock
+
+        from magicallocks.vault import START, ZONE, Vault
+        from PySide6.QtWidgets import QMessageBox
+
+        self.pick_size("ancients")
+        vault = self.view.game
+        assert isinstance(vault, Vault)
+        self.assertFalse(self.page.vault.charms.isHidden(), "Charms, while a vault is played")
+        self.assertFalse(self.page.vault.abandon.isHidden())
+        middle = (START[0] * ZONE + 30, START[1] * ZONE + 30)
+        vault.point(middle[0] + 0.5, middle[1] + 0.5, alt=False)
+        vault.kept()
+        opened = set(vault.dissipated)
+        self.assertTrue(opened)
+        self.window.close_game()  # (leaving writes the vault waiting)
+        self.assertIsNotNone(self.book.vaults.form("standard"), "in the profile")
+        self.window.open_game(Cabinet.MINES)
+        again = self.view.game
+        assert isinstance(again, Vault)
+        self.assertIsNot(again, vault)
+        self.assertEqual(again.dissipated, opened, "where it was left")
+        with mock.patch.object(QMessageBox, "exec"):
+            self.assertIsNotNone(self.page.vault.show_charms())
+        yes = QMessageBox.StandardButton.Yes
+        with mock.patch.object(QMessageBox, "question", return_value=yes):
+            self.assertTrue(self.page.vault.abandon_vault())
+        self.assertIsNone(self.book.vaults.form("standard"), "abandoned: let go")
+        self.pick_size("beginner")
+        self.assertTrue(self.page.vault.charms.isHidden(), "not a vault: no Charms")
+
     def test_a_pause_hides_the_field(self) -> None:
         self.click((4, 4))
         playing = self.view.grab().toImage()

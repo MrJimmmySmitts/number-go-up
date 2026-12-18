@@ -551,6 +551,69 @@ class GameScreenTests(PhoneTestCase):
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class VaultScreenTests(PhoneTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.host = FakeHost(self.companion)
+        self.companion.set_variant(Cabinet.MINES, "ancients")
+
+    def test_the_vault_is_kept_on_this_phone_and_its_buttons_show(self) -> None:
+        from magicallocks.vault import START, ZONE, Vault
+
+        from numbergoup.ui_mobile.views.game_view import game_screen, stop_game
+
+        screen = game_screen(self.host, MINES, seed=1)
+        vault = screen.play.game
+        assert isinstance(vault, Vault)
+        bar = keeper(screen).vault
+        assert bar is not None
+        self.assertTrue(bar.charms.visible and bar.abandon.visible, "the vault is picked")
+        middle = (START[0] * ZONE + 30.5, START[1] * ZONE + 30.5)
+        vault.point(*middle, alt=False)
+        vault.kept()
+        changes = self.changes
+        stop_game(screen)  # (left: the vault waiting is written)
+        self.assertEqual(self.changes, changes, "a vault kept asks for no sync")
+        again = game_screen(self.host, MINES, seed=2).play.game
+        assert isinstance(again, Vault)
+        self.assertEqual(again.dissipated, vault.dissipated, "where it was left")
+        self.assertIsNotNone(bar.show_charms())
+        keeper(screen).remember_variant(MINES, "trinket.standard")
+        self.assertFalse(bar.charms.visible, "not the vault: no Charms")
+
+    def test_abandoning_lets_the_kept_vault_go(self) -> None:
+        from magicallocks.vault import START, ZONE, Vault
+
+        from numbergoup.shelf.vaults import mode_name
+        from numbergoup.ui_mobile.views.game_view import game_screen
+
+        screen = game_screen(self.host, MINES, seed=1)
+        vault = screen.play.game
+        assert isinstance(vault, Vault)
+        vault.point(START[0] * ZONE + 30.5, START[1] * ZONE + 30.5, alt=False)
+        vault.kept()
+        keeper(screen).vaults.flush()
+        kept_as = mode_name(vault.mode)
+        self.assertIsNotNone(self.companion.form(kept_as))
+        bar = keeper(screen).vault
+        assert bar is not None
+        dialog = bar.ask_abandon()
+        assert dialog is not None
+        _keep_playing, abandon = dialog.actions or []
+        abandon.on_click(None)  # type: ignore[attr-defined]
+        self.assertIsNone(self.companion.form(kept_as))
+        self.assertIsNot(screen.play.game, vault, "a new vault begins")
+
+    def test_a_relic_found_on_the_phone_syncs(self) -> None:
+        from magicallocks.relics import RELICS
+
+        changes = self.changes
+        self.assertEqual(self.companion.note_relics([RELICS[0].key]), [RELICS[0].key])
+        self.assertEqual(self.changes, changes + 1, "it asks for a sync")
+        self.assertEqual(self.companion.relics(), [RELICS[0].key])
+
+
 class BricksScreenTests(PhoneTestCase):
     def test_the_strip_steers_and_a_tap_plays_again(self) -> None:
         from numbergoup.ui_mobile.views.game_view import game_screen
