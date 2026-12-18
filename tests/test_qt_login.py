@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.windows.login import LoginWindow
 
 CHEAP = ScryptCost(n=2**10)
+DAY = date(2026, 12, 10)  # the old data's journal day: fixed, so a run over midnight passes
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
@@ -114,7 +116,7 @@ class QtLoginTests(unittest.TestCase):
 
     def test_first_run_imports_old_data_after_the_recovery_key_is_saved(self) -> None:
         old = Book(Database(self.folder / DATABASE_NAME))
-        old.journal.add(old.today(), "from before")
+        old.journal.add(DAY, "from before")
         old.close()
         self.start(import_from=find_old_data(self.folder, legacy=[]))
         self.assertIn("Create your profile", self.visible_texts())
@@ -133,7 +135,7 @@ class QtLoginTests(unittest.TestCase):
         database = self.opened[0]
         self.assertEqual(database.notice, IMPORTED_NOTICE)
         book = Book(database)
-        self.assertEqual([e.text for e in book.journal.entries_on(book.today())], ["from before"])
+        self.assertEqual([e.text for e in book.journal.entries_on(DAY)], ["from before"])
         self.assertFalse(book.routine.due, "imported data has its tasks: no routine survey")
         self.assertFalse((self.folder / DATABASE_NAME).exists())
         self.assertEqual(len(key.replace("-", "").replace("\n", "")), 32)
@@ -142,7 +144,7 @@ class QtLoginTests(unittest.TestCase):
         path = self.folder / "Daybook" / "daybook.db"
         path.parent.mkdir()
         old = Book(Database(path))
-        old.journal.add(old.today(), "from Daybook")
+        old.journal.add(DAY, "from Daybook")
         old.close()
         return path
 
@@ -164,7 +166,7 @@ class QtLoginTests(unittest.TestCase):
         self.press("Continue")
         self.assertEqual(self.answers, [], "the question was asked")
         book = Book(self.opened[0])
-        self.assertEqual([e.text for e in book.journal.entries_on(book.today())], ["from Daybook"])
+        self.assertEqual([e.text for e in book.journal.entries_on(DAY)], ["from Daybook"])
         self.assertFalse(daybook.parent.exists(), "Daybook's unencrypted copy is gone")
 
     def test_daybook_stays_out_when_unticked(self) -> None:
@@ -173,7 +175,7 @@ class QtLoginTests(unittest.TestCase):
         self.create_first(bring=False)
         self.press("Continue")  # no question about Daybook's files: answers is empty
         book = Book(self.opened[0])
-        self.assertEqual(book.journal.entries_on(book.today()), [])
+        self.assertEqual(book.journal.entries_on(DAY), [])
         self.assertTrue(book.routine.due, "a fresh profile starts with the routine survey")
         self.assertTrue(daybook.exists())
         self.assertIsNotNone(find_old_data(self.folder, legacy=[daybook]), "offered again")
