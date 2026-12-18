@@ -12,6 +12,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from unittest import mock
+from xml.etree import ElementTree
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")
 
@@ -100,11 +101,26 @@ class ToolTests(unittest.TestCase):
         self.assertTrue((appdir / "usr" / "bin" / "NumberGoUp").is_file())
         for name in ("AppRun", "numbergoup.desktop", "numbergoup.png", ".DirIcon"):
             self.assertTrue((appdir / name).is_file(), name)
+        for name in (
+            "applications/numbergoup.desktop",
+            "metainfo/numbergoup.appdata.xml",
+            "icons/hicolor/256x256/apps/numbergoup.png",
+        ):
+            self.assertTrue((appdir / "usr" / "share" / name).is_file(), name)
         if os.name == "posix":
             self.assertTrue((appdir / "AppRun").stat().st_mode & stat.S_IXUSR)
 
 
 class PackagingFileTests(unittest.TestCase):
+    def test_the_appstream_metadata_names_the_desktop_file_and_icon(self) -> None:
+        linux = ROOT / "packaging" / "linux"
+        component = ElementTree.parse(linux / "numbergoup.appdata.xml").getroot()
+        self.assertEqual(component.findtext("id"), "au.com.alloworld.numbergoup")
+        self.assertEqual(component.findtext("launchable"), "numbergoup.desktop")
+        desktop = (linux / "numbergoup.desktop").read_text(encoding="utf-8").splitlines()
+        self.assertIn(f"Icon={component.findtext('icon')}", desktop)
+        self.assertEqual(component.findtext("metadata_license"), "CC0-1.0")
+
     def test_the_installer_script_installs_per_user_with_a_fixed_id(self) -> None:
         text = (ROOT / "packaging" / "windows" / "numbergoup.iss").read_text(encoding="utf-8")
         self.assertIn("PrivilegesRequired=lowest", text)

@@ -209,13 +209,30 @@ def package_windows(version: str, stem: str, environ: dict[str, str]) -> list[Pa
 
 
 def make_appdir(appdir: Path) -> None:
-    """Lay out an AppDir: the bundle in usr/bin, AppRun, the .desktop file and the icon."""
+    """Lay out an AppDir: the bundle in usr/bin, AppRun, the .desktop file and the icon.
+
+    The AppStream metadata goes in usr/share/metainfo, with the .desktop file and icon it
+    names in usr/share as well, where appimagetool checks them (``appstreamcli``).
+    """
     shutil.copytree(BUNDLES / EXE_NAME, appdir / "usr" / "bin", symlinks=True)
     shutil.copy2(PACKAGING / "linux" / "AppRun", appdir / "AppRun")
     (appdir / "AppRun").chmod(0o755)
-    shutil.copy2(PACKAGING / "linux" / "numbergoup.desktop", appdir / "numbergoup.desktop")
-    shutil.copy2(ROOT / "numbergoup" / "data" / "icon.png", appdir / "numbergoup.png")
-    shutil.copy2(ROOT / "numbergoup" / "data" / "icon.png", appdir / ".DirIcon")
+    icon = ROOT / "numbergoup" / "data" / "icon.png"
+    share = appdir / "usr" / "share"
+    for folder, name, source in (
+        (appdir, "numbergoup.desktop", PACKAGING / "linux" / "numbergoup.desktop"),
+        (appdir, "numbergoup.png", icon),
+        (appdir, ".DirIcon", icon),
+        (share / "applications", "numbergoup.desktop", PACKAGING / "linux" / "numbergoup.desktop"),
+        (share / "icons" / "hicolor" / "256x256" / "apps", "numbergoup.png", icon),
+        (
+            share / "metainfo",
+            "numbergoup.appdata.xml",
+            PACKAGING / "linux" / "numbergoup.appdata.xml",
+        ),
+    ):
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, folder / name)
 
 
 def package_linux(stem: str, arch: str, environ: dict[str, str]) -> list[Path]:
