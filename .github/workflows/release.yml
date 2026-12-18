@@ -58,9 +58,10 @@ jobs:
           cache: pip
           cache-dependency-path: requirements/*.txt
       - if: runner.os == 'Linux'
-        name: Install Qt's libraries and appimagetool
+        name: Install Qt's libraries, appimagetool and appstreamcli (it checks the metadata)
         run: |
           sh tools/install_linux_qt_libs.sh
+          sudo apt-get install -y --no-install-recommends appstream
           curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x "$RUNNER_TEMP/appimagetool"

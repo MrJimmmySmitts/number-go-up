@@ -208,14 +208,38 @@ def package_windows(version: str, stem: str, environ: dict[str, str]) -> list[Pa
     return [DIST / f"{EXE_NAME}-{version}-setup.exe", portable]
 
 
+APP_ID = "au.com.alloworld.numbergoup"
+"""The app's AppStream id, which names its metadata and .desktop file in the AppImage."""
+
+
 def make_appdir(appdir: Path) -> None:
-    """Lay out an AppDir: the bundle in usr/bin, AppRun, the .desktop file and the icon."""
+    """Lay out an AppDir: the bundle in usr/bin, AppRun, the .desktop file and the icon.
+
+    The AppStream metadata goes in usr/share/metainfo, with the .desktop file and icon it
+    names in usr/share as well, where appimagetool checks them (``appstreamcli``). Both are
+    named after the app's AppStream id, :data:`APP_ID`: appimagetool finds the metadata by
+    the .desktop file's name, and appstreamcli wants it named after its id.
+    """
     shutil.copytree(BUNDLES / EXE_NAME, appdir / "usr" / "bin", symlinks=True)
     shutil.copy2(PACKAGING / "linux" / "AppRun", appdir / "AppRun")
     (appdir / "AppRun").chmod(0o755)
-    shutil.copy2(PACKAGING / "linux" / "numbergoup.desktop", appdir / "numbergoup.desktop")
-    shutil.copy2(ROOT / "numbergoup" / "data" / "icon.png", appdir / "numbergoup.png")
-    shutil.copy2(ROOT / "numbergoup" / "data" / "icon.png", appdir / ".DirIcon")
+    icon = ROOT / "numbergoup" / "data" / "icon.png"
+    desktop = PACKAGING / "linux" / "numbergoup.desktop"
+    share = appdir / "usr" / "share"
+    for folder, name, source in (
+        (appdir, f"{APP_ID}.desktop", desktop),
+        (appdir, "numbergoup.png", icon),
+        (appdir, ".DirIcon", icon),
+        (share / "applications", f"{APP_ID}.desktop", desktop),
+        (share / "icons" / "hicolor" / "256x256" / "apps", "numbergoup.png", icon),
+        (
+            share / "metainfo",
+            f"{APP_ID}.appdata.xml",
+            PACKAGING / "linux" / f"{APP_ID}.appdata.xml",
+        ),
+    ):
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, folder / name)
 
 
 def package_linux(stem: str, arch: str, environ: dict[str, str]) -> list[Path]:
