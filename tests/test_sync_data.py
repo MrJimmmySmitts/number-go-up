@@ -60,6 +60,16 @@ class ClockTests(unittest.TestCase):
         clock.observe(Stamp(10, 0, DEVICE).text)  # older: ignored
         self.assertEqual(Stamp.parse(clock.next()).millis, 9_000)
 
+    def test_a_stored_stamp_reads_as_these_numbers(self) -> None:
+        # Pinned by value: profiles and other devices hold stamps in this form, and the
+        # clock must move past the one it read, or a later edit could lose to an older one.
+        text = "0000000009000-00ff-" + "f" * 16
+        self.assertEqual(Stamp.parse(text), Stamp(9_000, 255, "f" * 16))
+        self.assertEqual(Stamp(9_000, 255, "f" * 16).text, text)
+        clock = HybridClock(DEVICE, now=Ticks(1_000))
+        clock.observe(text)
+        self.assertEqual(clock.next(), "0000000009000-0100-" + DEVICE)
+
     def test_counter_overflow_borrows_the_next_millisecond(self) -> None:
         clock = HybridClock(DEVICE, now=Ticks(1_000))
         clock.observe(Stamp(1_000, MAX_COUNTER, DEVICE).text)

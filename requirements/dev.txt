@@ -17,3 +17,4 @@ deptry==0.25.1
 pip-audit==2.10.1
 bandit==1.9.4
 pyinstrument==5.1.4
+mutmut==2.5.1  # mutation testing, run by hand overnight (3.x needs fork: not on Windows)

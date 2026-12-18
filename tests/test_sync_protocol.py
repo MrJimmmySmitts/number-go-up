@@ -33,6 +33,7 @@ from numbergoup.sync.handshake import (
     refuse,
     server_handshake,
 )
+from numbergoup.sync.pairing import OneTimeCode
 
 PROFILE = "0123456789abcdef"
 DEVICE = "fedcba9876543210"
@@ -303,6 +304,35 @@ class DiscoveryTests(unittest.TestCase):
         self.assertRegex(local_address(), r"^\d+\.\d+\.\d+\.\d+$")
         with mock.patch.object(discovery.socket.socket, "connect", side_effect=OSError("no net")):
             self.assertEqual(local_address(), "127.0.0.1")
+
+
+class OneTimeCodeTests(unittest.TestCase):
+    """A code shown for pairing works once, and only until it runs out."""
+
+    def setUp(self) -> None:
+        self.time = 100.0
+
+    def now(self) -> float:
+        return self.time
+
+    def test_a_code_works_once(self) -> None:
+        code = OneTimeCode(seconds=60, now=self.now)
+        self.assertTrue(code.take())
+        self.assertFalse(code.take(), "a used code is turned away")
+        self.assertTrue(code.expired)
+        self.assertEqual(code.seconds_left, 0.0)
+
+    def test_a_code_runs_out_on_time(self) -> None:
+        code = OneTimeCode(seconds=60, now=self.now)
+        self.time += 20
+        self.assertEqual(code.seconds_left, 40.0)
+        self.assertFalse(code.expired)
+        self.time += 40
+        self.assertTrue(code.expired, "it runs out at its last second")
+        self.assertEqual(code.seconds_left, 0.0)
+        self.time += 5
+        self.assertEqual(code.seconds_left, 0.0, "never below nothing")
+        self.assertFalse(code.take(), "an expired code is turned away")
 
 
 if __name__ == "__main__":
