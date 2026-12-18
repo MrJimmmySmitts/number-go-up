@@ -1,8 +1,8 @@
 # Number Go Up's tasks (https://taskfile.dev): `task --list` shows them all.
 #
 # The everyday loop: `task fix`, then `task check` before every commit. `task audit`
-# runs every audit check and writes .audit/report.md. CI runs `task ci:lint`,
-# `task ci:test`, `task ci:security` and `task cov`. Arguments after `--` go to the tool:
+# runs every audit check and writes .audit/report.md. CI runs `task ci:lint` and
+# `task cov` on a pull request, and `task ci:test` and `task ci:security` weekly. Arguments after `--` go to the tool:
 # `task test -- -k sync`.
 # AGENTS.md says when to use which.
 version: "3"
@@ -143,7 +143,7 @@ tasks:
       - "{{.PYTHON}} -m pytest -q -p no:cacheprovider -n auto tests/integration {{.CLI_ARGS}}"
 
   cov:
-    desc: Every test under coverage (with branches), then the report, failing under the minimum; one at a time (CI's coverage job)
+    desc: Every test under coverage (with branches), then the report, failing under the minimum; one at a time (CI's pull-request check)
     env: *offscreen
     cmds:
       - "{{.PYTHON}} -m coverage run -m pytest -q -p no:cacheprovider tests"
@@ -312,7 +312,7 @@ tasks:
   # ----- what CI runs (.github/workflows/checks.yml) -----
 
   ci:lint:
-    desc: "CI's lint job: lint, types, dead code, complexity, dependencies, unsafe patterns"
+    desc: "CI's lint (the pull-request check, first): lint, types, dead code, complexity, dependencies, unsafe patterns"
     cmds:
       - task: lint
       - task: types
@@ -323,13 +323,13 @@ tasks:
       - task: audit:bandit
 
   ci:security:
-    desc: "CI's security job (each push and weekly): known CVEs, unsafe code patterns"
+    desc: "CI's security job (weekly, and by hand): known CVEs, unsafe code patterns"
     cmds:
       - task: audit:cves
       - task: audit:bandit
 
   ci:test:
-    desc: "CI's test job: every test, the docstring references and the frame budgets"
+    desc: "CI's test job (weekly on Linux, Windows and macOS, and by hand): every test, the docstring references and the frame budgets"
     cmds:
       - task: test
       - task: audit:refs

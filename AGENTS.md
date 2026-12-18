@@ -136,8 +136,8 @@ The app keeps people's private data, encrypted, and talks to other devices over 
 local network, so security is checked like everything else, at every commit.
 
 - **No known vulnerabilities.** Every pinned package is checked against the
-  vulnerability databases (pip-audit): on every push, and every Monday, as new ones
-  come out for old packages. A finding is fixed by upgrading the pin to the fixed
+  vulnerability databases (pip-audit): by `task audit:cves` whenever a package is added
+  or upgraded, and by CI every Monday, as new ones come out for old packages. A finding is fixed by upgrading the pin to the fixed
   version, at once. If there is no fix yet, say so and decide with the user.
 - **No unsafe code patterns.** Ruff's `S` rules (bandit's checks) run with every
   lint, and bandit itself runs in `task check` and CI. Anything of medium risk or
@@ -193,7 +193,7 @@ The rules:
 - Keep setup cheap: a batch of changes goes in one `Database.transaction()` (they
   nest), which commits and saves once.
 - Coverage (`task cov`, with branches) must not fall below the minimum in
-  `pyproject.toml` (CI's coverage job fails under it). The libraries are covered by
+  `pyproject.toml` (CI's pull-request check fails under it). The libraries are covered by
   their own tests.
 - Coverage shows a line ran, not that a test would notice it change. A rule existing
   profiles depend on (the level curve, titles, coin, what syncs and in what order) is
@@ -219,8 +219,12 @@ The rules:
    changed and why. Write the message to a file and use `git commit -F <file>`: on
    Windows, never pass it through a PowerShell here-string or a pipe. Asking for a
    commit includes pushing it. `main` is protected (a ruleset): work goes on a branch
-   and reaches `main` by a pull request once CI's lint, tests (Linux, Windows, macOS)
-   and coverage pass; `main` can't be force-pushed or deleted.
+   and reaches `main` by a pull request once CI's one check, "Checks (Linux)" (lint,
+   then every test under coverage), passes; `main` can't be force-pushed or deleted.
+   CI is kept lean on purpose: a draft or docs-only PR runs nothing, a merge doesn't
+   run it again, and Windows, macOS, the frame budgets and the CVE check run every
+   Monday or by hand (Actions, Checks, Run workflow), so `task check` locally is the
+   real gate. Run the full set by hand before a release.
 7. **Versions** stay below 1.0 (1.0.0 is the finished app): a feature release bumps
    the minor version. To release, bump `pyproject.toml`, `mobile/pyproject.toml` and
    `numbergoup/domain/about.py`, run `task release:check -- vX.Y.0`, commit, and merge it

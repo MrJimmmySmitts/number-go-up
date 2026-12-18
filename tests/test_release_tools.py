@@ -176,10 +176,16 @@ class WorkflowTests(unittest.TestCase):
 
     def test_checks_run_the_tests_ruff_and_mypy(self) -> None:
         flow = self.load("checks.yml")
-        self.assertEqual(flow["on"]["push"]["branches"], ["main"])
-        self.assertIn("pull_request", flow["on"])
+        self.assertNotIn("push", flow["on"], "a merge isn't checked again")
+        self.assertIn("ready_for_review", flow["on"]["pull_request"]["types"])
+        self.assertIn("workflow_dispatch", flow["on"])
         self.assertEqual(flow["permissions"], {"contents": "read"})
-        self.assertIn("task ci:lint", self.commands(flow["jobs"]["lint"]))
+        checks = flow["jobs"]["checks"]
+        self.assertEqual(checks["name"], "Checks (Linux)", "the check main's ruleset requires")
+        for command in ("task ci:lint", "task cov", "task audit:refs"):
+            self.assertIn(command, self.commands(checks))
+        for job in ("test", "security"):  # (weekly and by hand, never on a pull request)
+            self.assertEqual(flow["jobs"][job]["if"], "github.event_name != 'pull_request'")
         self.assertIn("task ci:test", self.commands(flow["jobs"]["test"]))
         systems = flow["jobs"]["test"]["strategy"]["matrix"]["os"]
         for system in ("ubuntu", "windows", "macos"):

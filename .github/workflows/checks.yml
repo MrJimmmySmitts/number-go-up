@@ -1,14 +1,20 @@
-# The checks on every push to main and every pull request, as tasks (Taskfile.yml):
-# `task ci:lint`, `task ci:test`, `task cov` and `task ci:security` run the same here as on
-# your own computer. Every Monday it runs again, as new vulnerabilities come out for old packages.
+# The checks, as tasks (Taskfile.yml), so they run the same here as on your own computer.
+#
+# - A pull request runs one job, "Checks (Linux)": lint, types and the other gates
+#   (`task ci:lint`), then every test under coverage (`task cov`) and the docstring
+#   references. It's the check main's ruleset requires. A draft runs nothing until it's
+#   ready, and a change only to docs (*.md, docs/) passes without running.
+# - The rest, slower and rarely the one to find anything, runs every Monday and by hand
+#   (Actions, Checks, Run workflow): the tests on Windows and macOS too, the frame budgets
+#   (`audit:perf`), and the known CVEs (new ones come out for old packages).
+# - Nothing runs again when a pull request is merged: main is what the PR checked.
 name: Checks
 
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
-    - cron: "17 6 * * 1"  # Mondays: new vulnerabilities are found in packages that haven't changed
+    - cron: "17 6 * * 1"  # Mondays
   workflow_dispatch:
 
 permissions:
@@ -24,24 +30,49 @@ env:
   PYTHONUTF8: "1"
 
 jobs:
-  lint:
-    name: Ruff and mypy
+  checks:
+    name: Checks (Linux)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+        with:
+          fetch-depth: 0  # (to see what the pull request changes)
+      - name: Anything but docs changed?
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ] && ! git diff --name-only \
+              "origin/${{ github.base_ref }}...HEAD" | grep -qvE '(\.md$|^docs/)'; then
+            echo "Only docs changed: nothing to check."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.code == 'true'
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements/*.txt
-      - uses: go-task/setup-task@v2
+      - if: steps.changed.outputs.code == 'true'
+        run: sh tools/install_linux_qt_libs.sh
+      - if: steps.changed.outputs.code == 'true'
+        uses: go-task/setup-task@v2
         with:
           version: 3.x
-      - run: python -m pip install -r requirements/dev.txt
-      - run: task ci:lint
+      - if: steps.changed.outputs.code == 'true'
+        run: python -m pip install -r requirements/dev.txt
+      - if: steps.changed.outputs.code == 'true'
+        run: task ci:lint
+      - if: steps.changed.outputs.code == 'true'
+        run: task cov  # every test; fails under pyproject.toml's fail_under
+      - if: steps.changed.outputs.code == 'true'
+        run: task audit:refs
 
   test:
     name: Tests (${{ matrix.os }})
+    if: github.event_name != 'pull_request'
     strategy:
       fail-fast: false
       matrix:
@@ -63,26 +94,9 @@ jobs:
       - run: python -m pip install -r requirements/dev.txt
       - run: task ci:test
 
-  coverage:
-    name: Coverage (with branches, at least the minimum)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements/*.txt
-      - run: sh tools/install_linux_qt_libs.sh
-      - uses: go-task/setup-task@v2
-        with:
-          version: 3.x
-      - run: python -m pip install -r requirements/dev.txt
-      - run: task cov  # fails under pyproject.toml's fail_under
-
   security:
     name: Security (known CVEs, unsafe code)
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

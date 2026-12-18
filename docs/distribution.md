@@ -102,8 +102,9 @@ How to install and build: [install-desktop.md](install-desktop.md).
 
 ### Phase D4: Automated builds (done)
 
-- **Checks** (`.github/workflows/checks.yml`): on every push to `main` and every pull
-  request, the tests run on Linux and Windows, and ruff and mypy run once. The tools'
+- **Checks** (`.github/workflows/checks.yml`): a pull request runs one Linux job (lint,
+  types, then every test under coverage); every Monday, and by hand, the tests also run
+  on Windows and macOS, with the frame budgets and the known-CVE check. The tools'
   versions are pinned in `requirements/dev.txt`.
 - **Releases** (`.github/workflows/release.yml`): pushing a version tag (`v*`) builds
   everything and makes a **draft** GitHub Release, with notes from the commits and a

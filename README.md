@@ -565,10 +565,11 @@ shows them all); `AGENTS.md` says how the work is done here: the code and testin
 standards, the workflow and the audit. The tools are pinned in `requirements/dev.txt`:
 `task setup` installs them, from the repository's root (with the libraries at their pinned
 release; `task setup:kits` installs them editable from a copy of alloworld-kits beside
-this repository instead, to change a library and the app together). GitHub Actions runs
-`task ci:lint`, `task ci:test` (on Linux, Windows and macOS) and `task ci:security` on every push to `main` and every
-pull request, and again every Monday for newly found vulnerabilities
-(`.github/workflows/checks.yml`).
+this repository instead, to change a library and the app together). GitHub Actions
+(`.github/workflows/checks.yml`) runs one job on a pull request, on Linux: `task ci:lint`,
+then `task cov` (every test under coverage); a draft or a docs-only change runs nothing,
+and a merge doesn't run it again. Every Monday, and by hand, it also runs `task ci:test`
+on Linux, Windows and macOS (with the frame budgets) and `task ci:security` (known CVEs).
 
 ```
 task check              # before every commit: lint, types, references, dead code, every test
