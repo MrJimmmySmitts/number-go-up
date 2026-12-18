@@ -239,10 +239,16 @@ class QtWindowTests(unittest.TestCase):
         QTest.mousePress(row, Qt.MouseButton.LeftButton, pos=QPoint(10, 10))
         later = time.monotonic() + 30
         frozen = mock.Mock(monotonic=mock.Mock(return_value=later))
+
+        def done() -> bool:
+            return bool(self.book.tasks.find(row.task.title)[0].done_today)
+
         with mock.patch.object(hold_module, "time", frozen):
-            self.settle()
+            end = time.monotonic() + 5  # (until the hold's timer ticks: a busy runner is slow)
+            while not done() and time.monotonic() < end:
+                self.settle()
         self.settle()
-        self.assertTrue(self.book.tasks.find(row.task.title)[0].done_today)
+        self.assertTrue(done())
         QTest.keyClicks(mini.tasks.quick_add, "Feed the fish")
         mini.tasks.add()
         self.assertTrue(self.book.tasks.find("Feed the fish"))
