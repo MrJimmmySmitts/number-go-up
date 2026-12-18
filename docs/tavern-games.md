@@ -225,7 +225,8 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
     when the lock changes. It has modes (Standard, five lives, a trap resetting what
     isn't solved; Zen; Hardcore, as before) and three bigger locks, up to the archive.
     Since Magical Locks 0.6.0 (alloworld-kits v0.11.0) there are twelve sizes, the
-    trinket first, each opened by clearing the one before it a set number of times; a
+    trinket first, each opened by clearing the one before it a set number of times (ten
+    of the smallest, down to one of the biggest, since 0.7.2); a
     guided tutorial on a fixed 8 by 8 lock comes first; a drag goes past the lock's edge
     until it's in the middle, with a gold rim where it ends (0.6.2 redraws it after a
     pinch); a lock that fits doesn't zoom; and a closed size has a lock by its name and

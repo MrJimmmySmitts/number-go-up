@@ -64,9 +64,9 @@ class LocksPageTests(unittest.TestCase):
         self.view = self.page.view
 
     def returning(self, database: Database) -> None:
-        """Be back after three trinkets won (the padlock open), with the padlock last picked."""
+        """Be back after ten trinkets won (the padlock open), with the padlock last picked."""
         with database.transaction():
-            for _ in range(3):
+            for _ in range(10):
                 self.book.arcade.finish(Cabinet.MINES, 0, "trinket.standard", 60.0, won=True)
         self.book.set_setting(variant_setting(Cabinet.MINES), "beginner.standard")
 
@@ -171,7 +171,7 @@ class LocksPageTests(unittest.TestCase):
         self.assertFalse(self.game().over)
         self.assertEqual(self.page.bar.status.text(), "4/5")
         self.assertEqual(self.game().dissipated, set(), "a padlock is one sector: all of it")
-        self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 3, "still playing")
+        self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 10, "still playing")
 
     def test_in_hardcore_a_trap_ends_it_and_shows_the_lock(self) -> None:
         self.hardcore()
@@ -185,7 +185,7 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(self.page.bar.best.text(), "–", "a loss sets no time")
         self.assertEqual(self.view.note(), "", "no banner hides the field")
         self.assertFalse(self.view.grab().isNull(), "the traps and wrong seals draw")
-        self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 4, "3 trinkets, this")
+        self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 11, "10 trinkets, this")
         sprung = self.game()
         QTest.mouseDClick(self.view, Qt.MouseButton.LeftButton, pos=self.view.rect().center())
         self.assertIsNot(self.game(), sprung, "a double click plays again")
@@ -216,7 +216,7 @@ class LocksPageTests(unittest.TestCase):
     def test_a_size_not_yet_open_is_closed_and_one_won_before_stays_open(self) -> None:
         self.pick_size("intermediate")
         chest = self.game()
-        self.assertEqual((chest.size, chest.closed), (Size.CHEST, Closed(Size.COFFER, 5)))
+        self.assertEqual((chest.size, chest.closed), (Size.CHEST, Closed(Size.COFFER, 8)))
         self.click((4, 4))
         self.assertFalse(self.game().armed, "a closed lock takes no touches")
         self.book.arcade.finish(Cabinet.MINES, 381, "expert", 300.0, won=True)  # (Hardcore)
@@ -293,7 +293,7 @@ class LocksPageTests(unittest.TestCase):
         self.window.close_game()
         cards = present(self.window.panels).side_quests.cards
         card = next(card for card in cards if card.cabinet is Cabinet.MINES)
-        self.assertEqual(card.note.text(), "3 won  ·  4 played", "and the trinkets before")
+        self.assertEqual(card.note.text(), "10 won  ·  11 played", "and the trinkets before")
 
 
 if __name__ == "__main__":

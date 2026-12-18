@@ -827,7 +827,7 @@ class LocksScreenTests(PhoneTestCase):
         screen.pick("intermediate")
         game = screen.play.game
         assert isinstance(game, Lock)
-        self.assertEqual(game.closed, Closed(Size.COFFER, 5), "a new character's chest is shut")
+        self.assertEqual(game.closed, Closed(Size.COFFER, 8), "a new character's chest is shut")
         self.companion.finish_game(Cabinet.MINES, 381, "expert", 300.0, won=True)
         screen.pick("expert")
         game = screen.play.game

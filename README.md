@@ -426,8 +426,9 @@ real tasks do.
   open yet has a lock by its name and says what opens it), and a mode: Standard (five lives: a trap resets what isn't solved
   and the traps there are dealt again), Zen (no end of lives) or Hardcore (one trap and
   it stays shut); beat your best time in each. The first click always opens a quiet
-  patch, and no lock needs a guess. Twelve sizes, from the trinket up: win a few of one
-  size, in any mode, and the next opens (a size you've won before stays open). Open from
+  patch, and no lock needs a guess. Twelve sizes, from the trinket up: win ten of the
+  smallest, in any mode, and the next opens, fewer as they grow, down to one of each of
+  the biggest (a size you've won before stays open). Open from
   the start, beside them, is the **Vault of the Ancients**: a map of 81 walled zones, each with
   lives of its own, guardians, rune sectors and timed ones, and charms, keys and relics
   hidden in it, played over many sessions. Each device keeps its own vault in the profile

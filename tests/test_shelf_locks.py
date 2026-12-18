@@ -56,9 +56,9 @@ class LocksOnTheShelfTests(unittest.TestCase):
 
     def test_wins_of_the_size_before_open_the_next(self) -> None:
         self.assertIsNone(make(1, "trinket").closed, "the trinket is open to anyone")
-        self.assertEqual(make(1, "beginner").closed, Closed(Size.TRINKET, 3))
-        player = Player(wins={"trinket.standard": 2, "trinket.zen": 1})
-        self.assertEqual(arcanist_of(player).clears, {"trinket.standard": 2, "trinket.zen": 1})
+        self.assertEqual(make(1, "beginner").closed, Closed(Size.TRINKET, 10))
+        player = Player(wins={"trinket.standard": 6, "trinket.zen": 4})
+        self.assertEqual(arcanist_of(player).clears, {"trinket.standard": 6, "trinket.zen": 4})
         self.assertIsNone(make(1, "beginner.standard", player).closed)
         self.assertIsNotNone(make(1, "coffer", player).closed)
 
