@@ -153,7 +153,7 @@ class SideWindows:
 
     @property
     def link_window(self) -> LinkWindow | None:
-        """Return the "Link a phone" window, if it's open."""
+        """Return the "Link a phone" window, if it's open (for tests and tools)."""
         return self.phones.window
 
     def open_link(self) -> None:

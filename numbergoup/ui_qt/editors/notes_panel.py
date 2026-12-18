@@ -258,7 +258,7 @@ class NotesPanel(QFrame):
 
     @property
     def dirty(self) -> bool:
-        """Return whether the note has unsaved changes."""
+        """Return whether the note has unsaved changes (for tests and tools)."""
         return self._dirty
 
     def load(self, note: Note | None) -> None:
@@ -388,6 +388,6 @@ class NotesPanel(QFrame):
             old.deleteLater()
 
     def saved_cards(self) -> list[SavedNoteCard]:
-        """Return the saved-note cards showing now."""
+        """Return the saved-note cards showing now (for tests and tools)."""
         holder = self._saved.widget()
         return [] if holder is None else holder.findChildren(SavedNoteCard)
