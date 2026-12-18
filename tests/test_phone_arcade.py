@@ -556,7 +556,6 @@ class VaultScreenTests(PhoneTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.host = FakeHost(self.companion)
-        self.companion.finish_game(Cabinet.MINES, 0, "archive.standard", 900.0, won=True)
         self.companion.set_variant(Cabinet.MINES, "ancients")
 
     def test_the_vault_is_kept_on_this_phone_and_its_buttons_show(self) -> None:

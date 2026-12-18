@@ -240,7 +240,6 @@ class LocksPageTests(unittest.TestCase):
         from magicallocks.vault import START, ZONE, Vault
         from PySide6.QtWidgets import QMessageBox
 
-        self.book.arcade.finish(Cabinet.MINES, 0, "archive.standard", 900.0, won=True)
         self.pick_size("ancients")
         vault = self.view.game
         assert isinstance(vault, Vault)
