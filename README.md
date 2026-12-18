@@ -418,10 +418,12 @@ real tasks do.
   [expeditions](https://github.com/MrJimmmySmitts/expeditions).
   **Magical Locks** (once Minesweeper) is ready too, played as on the phone: the first
   click dissipates a rune stone, then a click seals a trap and a held click dissipates;
-  click a number to clear round it, and double-click a finished lock for another; pick the padlock, chest,
-  door, vault, sanctum, citadel, labyrinth or archive (the big ones solved a sector at a
-  time; drag and turn the wheel to move and zoom, and Map, or M, shows the whole lock to
-  jump to a place), and a mode: Standard (five lives: a trap resets what isn't solved
+  click a number to clear round it, and double-click a finished lock for another; pick the trinket,
+  padlock, coffer, chest, strongbox, door, vault, reliquary, sanctum, citadel, labyrinth or
+  archive (the big ones solved a sector at a time; drag and turn the wheel to move and
+  zoom, past the lock's edge until it's in the middle, with a gold rim where it ends; a lock
+  that fits doesn't zoom; Map, or M, shows the whole lock to jump to a place; a size not
+  open yet has a lock by its name and says what opens it), and a mode: Standard (five lives: a trap resets what isn't solved
   and the traps there are dealt again), Zen (no end of lives) or Hardcore (one trap and
   it stays shut); beat your best time in each. The first click always opens a quiet
   patch, and no lock needs a guess. Twelve sizes, from the trinket up: win a few of one

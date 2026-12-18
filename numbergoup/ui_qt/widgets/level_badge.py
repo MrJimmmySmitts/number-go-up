@@ -36,7 +36,7 @@ class LevelBadge(QWidget):
 
     @property
     def flare(self) -> float:
-        """Return how brightly the level-up flare lights the badge now (0 to 1)."""
+        """Return how brightly the level-up flare lights the badge now, 0 to 1 (for tests)."""
         return self._flare
 
     def set(self, level: int) -> None:

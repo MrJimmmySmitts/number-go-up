@@ -38,7 +38,7 @@ class EntriesView(QWidget):
         self.list.show_rows(list(rows) or [faint(NO_ENTRIES)])
 
     def entry_rows(self) -> list[EntryRow]:
-        """Return the entries' rows, in order."""
+        """Return the entries' rows, in order (for tests and tools)."""
         return [row for row in self.list.rows() if isinstance(row, EntryRow)]
 
     def entry_menu(self, point: QPoint, entry: Entry) -> None:

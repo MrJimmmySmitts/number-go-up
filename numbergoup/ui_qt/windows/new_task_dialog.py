@@ -222,7 +222,7 @@ class NewTaskDialog(QDialog):
         self._paint()
 
     def schedule_note(self) -> str:
-        """Return the line explaining the schedule."""
+        """Return the line explaining the schedule (for tests and tools)."""
         return self._schedule_note.text()
 
     def _paint(self) -> None:

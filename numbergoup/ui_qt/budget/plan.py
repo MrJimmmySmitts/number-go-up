@@ -87,7 +87,7 @@ class PlanView(QWidget):
         self.list.show_rows(rows or [faint(NO_CATEGORIES)])
 
     def category_rows(self) -> list[CategoryRow]:
-        """Return the categories' rows, in order."""
+        """Return the categories' rows, in order (for tests and tools)."""
         return [row for row in self.list.rows() if isinstance(row, CategoryRow)]
 
     def add(self) -> None:

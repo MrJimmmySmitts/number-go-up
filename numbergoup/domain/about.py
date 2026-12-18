@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from numbergoup.domain.constants import APP_NAME
 
-VERSION = "0.10.2"
+VERSION = "0.11.0"
 MAKER = "AlloWorld"
 ABN = "74 158 953 936"
 """The maker's Australian Business Number: it sells the app under that name."""

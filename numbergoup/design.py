@@ -227,6 +227,6 @@ def luminance(colour: str) -> float:
 
 
 def contrast(first: str, second: str) -> float:
-    """Return the contrast ratio between two colours, from 1 to 21."""
+    """Return the contrast ratio between two colours, from 1 to 21 (the design tests' measure)."""
     light, dark = sorted((luminance(first), luminance(second)), reverse=True)
     return (light + 0.05) / (dark + 0.05)
