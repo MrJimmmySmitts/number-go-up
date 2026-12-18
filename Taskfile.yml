@@ -8,7 +8,11 @@
 version: "3"
 
 vars:
-  PYTHON: '{{.PYTHON | default "python"}}'
+  # The game's own virtual environment (.venv, made by `task setup`): games pinned to
+  # different kits releases never share one Python. Where there's none (CI), python.
+  VENV_PYTHON: '{{if eq OS "windows"}}.venv/Scripts/python.exe{{else}}.venv/bin/python{{end}}'
+  PYTHON:
+    sh: 'if [ -f "{{.VENV_PYTHON}}" ]; then echo "{{.VENV_PYTHON}}"; else echo python; fi'
 
 env:
   NUMBERGOUP_SILENT: "1"  # never play sounds from a task
@@ -24,10 +28,18 @@ tasks:
   # ----- setting up -----
 
   setup:
-    desc: Install what the app, the tests and the audit need (the libraries at their pinned tag), and the commit hook
+    desc: Install (in the game's own .venv, made if need be) what the app, the tests and the audit need (the libraries at their pinned tag), and the commit hook
     cmds:
-      - "{{.PYTHON}} -m pip install -r requirements/dev.txt"
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install -r requirements/dev.txt"
       - task: setup:hooks
+
+  venv:
+    desc: Make the game's own virtual environment (.venv), if it has none
+    status:
+      - test -f "{{.VENV_PYTHON}}"
+    cmds:
+      - '{{.BASE_PYTHON | default "python"}} -m venv .venv'
 
   setup:hooks:
     desc: Use the repository's git hooks (.githooks/), so every commit is linted and type-checked first
@@ -39,8 +51,9 @@ tasks:
     vars:
       KITS: '{{.KITS | default "../../AlloWorldKits/alloworld-kits"}}'
     cmds:
+      - task: venv
       - >-
-        {{.PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit
+        {{.VENV_PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit
         -e {{.KITS}}/sealbox -e {{.KITS}}/savekit -e {{.KITS}}/recordkit -e {{.KITS}}/arcadeshell[qt]
 
   setup:forge:
@@ -48,42 +61,48 @@ tasks:
     vars:
       FORGE: '{{.FORGE | default "../../TheForge/the-forge"}}'
     cmds:
-      - "{{.PYTHON}} -m pip install --no-deps -e {{.FORGE}}"
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.FORGE}}"
 
   setup:greenhouse:
     desc: Install the Greenhouse editable from greenhouse beside this repository, to change both
     vars:
       GREENHOUSE: '{{.GREENHOUSE | default "../../Greenhouse/greenhouse"}}'
     cmds:
-      - "{{.PYTHON}} -m pip install --no-deps -e {{.GREENHOUSE}}"
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.GREENHOUSE}}"
 
   setup:locks:
     desc: Install Magical Locks editable from magical-locks beside this repository, to change both
     vars:
       LOCKS: '{{.LOCKS | default "../../MagicalLocks/magical-locks"}}'
     cmds:
-      - "{{.PYTHON}} -m pip install --no-deps -e {{.LOCKS}}"
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.LOCKS}}"
 
   setup:expeditions:
     desc: Install Expeditions editable from expeditions beside this repository, to change both
     vars:
       EXPEDITIONS: '{{.EXPEDITIONS | default "../../Expeditions/expeditions"}}'
     cmds:
-      - "{{.PYTHON}} -m pip install --no-deps -e {{.EXPEDITIONS}}"
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.EXPEDITIONS}}"
 
   setup:delve:
     desc: Install Dungeon Delve editable from dungeon-delve beside this repository, to change both
     vars:
       DELVE: '{{.DELVE | default "../../DungeonDelve/dungeon-delve"}}'
     cmds:
-      - "{{.PYTHON}} -m pip install --no-deps -e {{.DELVE}}"
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.DELVE}}"
 
   setup:supplies:
     desc: Install Arcane Supplies editable from arcane-supplies beside this repository, to change both
     vars:
       SUPPLIES: '{{.SUPPLIES | default "../../ArcaneSupplies/arcane-supplies"}}'
     cmds:
-      - "{{.PYTHON}} -m pip install --no-deps -e {{.SUPPLIES}}"
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.SUPPLIES}}"
 
   # ----- the everyday loop -----
 
