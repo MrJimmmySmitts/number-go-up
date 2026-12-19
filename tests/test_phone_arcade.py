@@ -578,7 +578,10 @@ class VaultScreenTests(PhoneTestCase):
         again = game_screen(self.host, MINES, seed=2).play.game
         assert isinstance(again, Vault)
         self.assertEqual(again.dissipated, vault.dissipated, "where it was left")
-        self.assertIsNotNone(bar.show_charms())
+        charms = bar.show_charms()
+        assert charms is not None and isinstance(charms.content, ft.Column)
+        uses = [c for c in charms.content.controls if isinstance(c, ft.TextButton)]
+        self.assertEqual(len(uses), 4, "four charms, the dowsing rod too (Magical Locks 0.9)")
         keeper(screen).remember_variant(MINES, "trinket.standard")
         self.assertFalse(bar.charms.visible, "not the vault: no Charms")
 
@@ -871,8 +874,10 @@ class LocksScreenTests(PhoneTestCase):
         self.assertTrue(screen.play.camera.whole, "pinched all the way out")
         self.assertEqual(screen.play.note(), ZOOM_IN)
         settle(screen)
-        self.assertGreater(len(drawn(board)), 480, "all of it in sight")
-        self.assertLess(near_sight, len(drawn(board)), "before, only the squares near sight")
+        far = drawn(board)  # (Magical Locks 0.8: too far out to touch, drawn as the map is)
+        self.assertLess(len(far), 120, "the 480 stones in runs of one colour, not one by one")
+        self.assertLess(len(far), near_sight, "cheaper than the stones near sight")
+        self.assertTrue(any(type(shape).__name__ == "Line" for shape in far), "the gaps, as lines")
         fire(screen.touch.on_scale_update, _pinch(2, 4.0, 180, 300))
         self.assertTrue(screen.play.camera.tappable)
         settle(screen)

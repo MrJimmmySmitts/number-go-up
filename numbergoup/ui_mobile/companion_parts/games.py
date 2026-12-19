@@ -8,7 +8,7 @@ this phone.
 
 from __future__ import annotations
 
-from greenhouse.greenhouse import Act, Greenhouse
+from greenhouse.embed import Act, Greenhouse
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.arcade.scores import Scores

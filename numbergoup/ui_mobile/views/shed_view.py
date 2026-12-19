@@ -13,9 +13,8 @@ from collections.abc import Callable
 from typing import TypeVar
 
 import flet as ft
-from greenhouse.greenhouse import Act, Greenhouse
+from greenhouse.embed import TAP_CONTROLS, Act, Greenhouse
 from greenhouse.phone.screen import GreenhouseScreen
-from greenhouse.words import TAP_CONTROLS
 from sketchkit.palette import Palette
 
 from numbergoup.games.cabinets import Cabinet

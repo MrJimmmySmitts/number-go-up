@@ -22,10 +22,7 @@ import time
 from collections.abc import Callable, Collection, Hashable
 from typing import Any, Protocol
 
-from magicallocks.lock import Closed
-from magicallocks.modes import Mode
-from magicallocks.vault import Vault
-from magicallocks.vaultform import from_form, to_form
+from magicallocks.embed import Closed, Mode, Vault, from_form, to_form
 from savekit.check import DamagedError
 
 KEEP_EVERY = 30.0

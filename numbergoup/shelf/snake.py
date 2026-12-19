@@ -15,14 +15,10 @@ from collections.abc import Mapping
 from dataclasses import replace
 
 from arcadeshell.spec import GameSpec
-from expeditions.classic import Snake
-from expeditions.modes import CLASSIC, boxes_earned
-from expeditions.modes import EXPLORE as OWN_EXPLORE
-from expeditions.modes import make as make_expedition
-from expeditions.outfit import Outfit
-from expeditions.party import Party
-from expeditions.spec import SPEC as EXPEDITIONS_SPEC
-from expeditions.wild.expedition import Expedition
+from expeditions.embed import CLASSIC, Expedition, Outfit, Party, Snake, boxes_earned
+from expeditions.embed import EXPLORE as OWN_EXPLORE
+from expeditions.embed import SPEC as EXPEDITIONS_SPEC
+from expeditions.embed import make as make_expedition
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet

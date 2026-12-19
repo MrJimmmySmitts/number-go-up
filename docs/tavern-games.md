@@ -230,7 +230,14 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
     guided tutorial on a fixed 8 by 8 lock comes first; a drag goes past the lock's edge
     until it's in the middle, with a gold rim where it ends (0.6.2 redraws it after a
     pinch); a lock that fits doesn't zoom; and a closed size has a lock by its name and
-    says what opens it in the banner (0.6.3).
+    says what opens it in the banner (0.6.3). Since Magical Locks 0.8.0 (arcadeshell 0.8)
+    a lock zoomed out too far to touch is drawn plainly, its stones in runs of one
+    colour as the map has them, with no numbers. Since 0.9.0 notes sit in the middle of
+    the screen for a second and a half, a vault's zones have five lives in Standard,
+    middle zones have runes, and there is a fourth charm, the dowsing rod; since 0.10.0
+    the scrying stone finds one trap, and a trap a charm finds stays sealed for good.
+    (0.10.0 also gave the game its own title menu, which the app leaves out: it takes
+    the game through `magicallocks.embed`.)
     And every phone game's loop keeps to 60 frames a second: a late wake-up is made up.
   - Brick Breaker: slide along a strip under the play area to move the paddle; tap to serve.
   - Pinball: touch and hold the left or right half of the screen for each flipper; a

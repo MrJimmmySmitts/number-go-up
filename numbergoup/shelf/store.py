@@ -15,13 +15,10 @@ from __future__ import annotations
 from dataclasses import replace
 
 from arcadeshell.spec import GameSpec
-from arcanesupplies.classic.store import Store
-from arcanesupplies.modes import CLASSIC, WEEK
-from arcanesupplies.modes import make as make_shop
-from arcanesupplies.shopkeeper import Shopkeeper
-from arcanesupplies.spec import PHONE as SHOP_UPRIGHT
-from arcanesupplies.spec import SPEC as SHOP
-from arcanesupplies.week.game import Week
+from arcanesupplies.embed import CLASSIC, WEEK, Shopkeeper, Store, Week
+from arcanesupplies.embed import PHONE as SHOP_UPRIGHT
+from arcanesupplies.embed import SPEC as SHOP
+from arcanesupplies.embed import make as make_shop
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet

@@ -31,7 +31,7 @@ from numbergoup.wording.prizes import box_text
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
     from arcadeshell.spec import GameSpec
-    from magicallocks.arcanist import Arcanist
+    from magicallocks.embed import Arcanist
     from sketchkit.palette import Palette
 
     from numbergoup.ui_qt.host import ArcadeHost

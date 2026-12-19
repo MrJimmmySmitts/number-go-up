@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from greenhouse.greenhouse import Greenhouse
+from greenhouse.embed import Greenhouse
 
 from numbergoup.games.arcade.scores import Scores
 from numbergoup.service.book import Book

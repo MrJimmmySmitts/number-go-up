@@ -13,12 +13,9 @@ from __future__ import annotations
 from dataclasses import replace
 
 from arcadeshell.spec import GameSpec
-from dungeondelve.classic import Pinball
-from dungeondelve.delve.game import Delve
-from dungeondelve.delver import Delver
-from dungeondelve.modes import CLASSIC, DELVE
-from dungeondelve.modes import make as make_delve
-from dungeondelve.spec import SPEC as DELVE_SPEC
+from dungeondelve.embed import CLASSIC, DELVE, Delve, Delver, Pinball
+from dungeondelve.embed import SPEC as DELVE_SPEC
+from dungeondelve.embed import make as make_delve
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet

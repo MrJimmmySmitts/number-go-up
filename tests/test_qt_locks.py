@@ -258,7 +258,11 @@ class LocksPageTests(unittest.TestCase):
         self.assertIsNot(again, vault)
         self.assertEqual(again.dissipated, opened, "where it was left")
         with mock.patch.object(QMessageBox, "exec"):
-            self.assertIsNotNone(self.page.vault.show_charms())
+            charms = self.page.vault.show_charms()
+        assert charms is not None
+        action = QMessageBox.ButtonRole.ActionRole
+        uses = [b for b in charms.buttons() if charms.buttonRole(b) == action]
+        self.assertEqual(len(uses), 5, "four charms, the dowsing rod too, and Relics")
         yes = QMessageBox.StandardButton.Yes
         with mock.patch.object(QMessageBox, "question", return_value=yes):
             self.assertTrue(self.page.vault.abandon_vault())

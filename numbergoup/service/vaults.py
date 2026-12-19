@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from datetime import datetime
 
-from magicallocks.relics import BY_KEY
+from magicallocks.embed import RELICS
 
 from numbergoup.games.ledger import utc_now
 from numbergoup.service.hub import Hub
@@ -54,14 +54,14 @@ class VaultService:
         found: list[str] = []
         for entry in sorted(self._ledger.entries(GAME), key=lambda entry: entry.at):
             key = entry.data.get("key") if entry.action == RELIC else None
-            if isinstance(key, str) and key in BY_KEY and key not in found:
+            if isinstance(key, str) and key in RELICS and key not in found:
                 found.append(key)
         return found
 
     def note_relics(self, keys: Collection[str]) -> list[str]:
         """Note the relics in ``keys`` not noted before (known ones only); return them."""
         have = set(self.relics())
-        new = sorted(key for key in set(keys) if key in BY_KEY and key not in have)
+        new = sorted(key for key in set(keys) if key in RELICS and key not in have)
         at = self._now()
         for key in new:
             self._ledger.add(GAME, RELIC, at, {"key": key})

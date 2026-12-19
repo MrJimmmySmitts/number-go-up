@@ -16,9 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
-from greenhouse.greenhouse import Act, Greenhouse
-from greenhouse.levels import why_locked
-from greenhouse.tracker import Tracker
+from greenhouse.embed import Act, Greenhouse, Tracker, why_locked
 
 from numbergoup.domain.errors import UserError
 from numbergoup.games.ledger import utc_now

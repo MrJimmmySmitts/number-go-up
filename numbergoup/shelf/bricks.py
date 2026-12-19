@@ -13,13 +13,9 @@ from collections.abc import Mapping
 from dataclasses import replace
 
 from arcadeshell.spec import GameSpec
-from theforge.classic import Bricks
-from theforge.forge.game import Forge
-from theforge.modes import fine_blades
-from theforge.modes import make as make_forge
-from theforge.smith import Smith
-from theforge.spec import SPEC as FORGE_SPEC
-from theforge.trim import Trim
+from theforge.embed import SPEC as FORGE_SPEC
+from theforge.embed import Bricks, Forge, Smith, Trim, fine_blades
+from theforge.embed import make as make_forge
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
