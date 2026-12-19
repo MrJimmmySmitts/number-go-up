@@ -11,7 +11,9 @@ from pathlib import Path
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 
-from numbergoup.domain.constants import DATABASE_NAME
+from numbergoup.domain.constants import DATABASE_NAME, MAX_BULLET_LENGTH
+from numbergoup.domain.errors import UserError
+from numbergoup.domain.notes import clean_note
 from numbergoup.domain.outline import branch_end
 from numbergoup.domain.outline_matching import Matching, match_lines
 from numbergoup.service.book import Book
@@ -58,6 +60,28 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(branch_end(levels, 1), 3)
         self.assertEqual(branch_end(levels, 2), 3)
         self.assertEqual(branch_end(levels, 4), 6)
+
+
+class BulletLengthTests(unittest.TestCase):
+    """A bullet can be 10,000 characters long, in the journal and in notes."""
+
+    def test_the_limit(self) -> None:
+        self.assertEqual(MAX_BULLET_LENGTH, 10_000)
+        with tempfile.TemporaryDirectory() as folder:
+            book = Book(Database(Path(folder) / DATABASE_NAME))
+            try:
+                long = "word " * 1999 + "words"  # 10,000 characters
+                self.assertEqual(len(long), 10_000)
+                self.assertEqual(book.journal.add(DAY, long).text, long)
+                self.assertEqual(clean_note("", [long])[1], (long,))
+                for refused in (
+                    lambda: book.journal.add(DAY, long + "!"),
+                    lambda: clean_note("", [long + "!"]),
+                ):
+                    with self.subTest(), self.assertRaises(UserError):
+                        refused()
+            finally:
+                book.close()
 
 
 class JournalLevelTests(unittest.TestCase):

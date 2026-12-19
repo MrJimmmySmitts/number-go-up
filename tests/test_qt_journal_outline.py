@@ -33,6 +33,7 @@ except ImportError:  # the Qt UI is optional
 from checks import present
 from sealbox.keys import ScryptCost
 
+from numbergoup.domain.constants import MAX_BULLET_LENGTH
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.book import Book
 
@@ -246,7 +247,7 @@ class JournalOutlineTests(unittest.TestCase):
     def test_a_bullet_too_long_to_save_leaves_the_rest_saved(self) -> None:
         self.write([(0, "short")])
         self.editor.start_bullet_at_end()
-        self.editor.insertPlainText("x" * 5000)
+        self.editor.insertPlainText("x" * (MAX_BULLET_LENGTH + 1))
         self.journal.flush()
         self.assertEqual(self.saved(), [(0, "short")])
         self.menu_on(0, "Add to the task catalogue")  # which bullet is which is still known
