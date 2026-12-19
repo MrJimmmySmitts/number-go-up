@@ -20,7 +20,7 @@ import atexit
 import json
 from collections.abc import Iterable
 
-from PySide6.QtCore import QMimeData, QPointF, Qt, QTimer
+from PySide6.QtCore import QMimeData, QPointF, QRect, Qt, QTimer
 from PySide6.QtGui import (
     QAction,
     QContextMenuEvent,
@@ -105,6 +105,7 @@ class OutlineEditor(QTextEdit):
             f" selection-color: {colours.text}; }}"
         )
         self._tidy_due = False
+        self._hint = ""
         self.document().contentsChanged.connect(self._tidy_soon)
         self.set_outline(())
 
@@ -259,10 +260,35 @@ class OutlineEditor(QTextEdit):
 
     # ----- drawing -----
 
+    def setPlaceholderText(self, text: str) -> None:  # noqa: N802 - Qt's name
+        """Show ``text`` while the outline is empty, where a top bullet's text starts.
+
+        Qt would draw it at the document's margin, in the gutter before the bullet's dot,
+        so the editor draws it itself (:meth:`hint_rect`).
+        """
+        self._hint = text
+        self.viewport().update()
+
+    def placeholderText(self) -> str:  # noqa: N802 - Qt's name
+        """Return the text shown while the outline is empty."""
+        return self._hint
+
+    def hint_rect(self) -> QRect | None:
+        """Return where the hint is drawn, in the viewport, or None while it isn't."""
+        if not self._hint or not self.document().isEmpty():
+            return None
+        margin = int(self.document().documentMargin())
+        return self.viewport().rect().adjusted(margin + GUTTER, margin, -margin, -margin)
+
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
-        """Draw the text, then each bullet's dot in the margin before it."""
+        """Draw the text (or the hint), then each bullet's dot in the margin before it."""
         super().paintEvent(event)
         painter = QPainter(self.viewport())
+        hint = self.hint_rect()
+        if hint is not None:
+            painter.setPen(self.palette().placeholderText().color())
+            flags = Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap
+            painter.drawText(hint, flags, self._hint)
         painter.setPen(self.colours.primary)
         painter.setFont(self.font())
         top = -self.verticalScrollBar().value()

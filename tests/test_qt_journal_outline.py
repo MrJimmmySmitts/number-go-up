@@ -116,6 +116,13 @@ class JournalOutlineTests(unittest.TestCase):
 
     # ----- selecting and copying across bullets -----
 
+    def test_the_hint_starts_where_a_bullets_text_does(self) -> None:
+        self.editor.set_outline(())
+        self.assertIn("Start writing", self.editor.placeholderText())
+        hint = self.editor.hint_rect()
+        assert hint is not None
+        self.assertEqual(hint.left(), self.editor.cursorRect().left())
+
     def test_ctrl_a_copies_the_whole_day(self) -> None:
         self.write(DAY)
         self.key(Qt.Key.Key_A, CTRL)

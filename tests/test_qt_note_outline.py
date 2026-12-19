@@ -96,6 +96,17 @@ class NoteOutlineTests(unittest.TestCase):
         cursor.setPosition(cursor.position() + offset)
         return self.editor.cursorRect(cursor).center()
 
+    # ----- the hint -----
+
+    def test_the_hint_starts_where_a_bullets_text_does(self) -> None:
+        self.editor.set_outline(())
+        self.assertIn("Jot it down", self.editor.placeholderText())
+        hint = self.editor.hint_rect()
+        assert hint is not None
+        self.assertEqual(hint.left(), self.editor.cursorRect().left())
+        self.editor.set_outline([(0, "Pack")])
+        self.assertIsNone(self.editor.hint_rect())
+
     # ----- selecting and copying across bullets -----
 
     def test_ctrl_a_copies_every_bullet_with_its_level(self) -> None:
