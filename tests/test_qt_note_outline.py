@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -322,6 +323,41 @@ class NoteOutlineTests(unittest.TestCase):
         with choosing(outline_editor, "Delete bullet"):
             self.editor.contextMenuEvent(event)
         self.assertEqual(self.editor.outline(), [(0, "")])
+
+
+COPY_THEN_EXIT = """
+from PySide6.QtWidgets import QApplication
+from numbergoup.palette import Background, Highlight, theme
+from numbergoup.ui_qt.editors.outline_editor import OutlineEditor
+app = QApplication([])
+editor = OutlineEditor(theme(Background.MIDNIGHT, Highlight.GOLD))
+editor.set_outline([(0, "Pack"), (1, "tent")])
+editor.selectAll()
+editor.copy()
+print(QApplication.clipboard().text())
+"""
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class CopyAtExitTests(unittest.TestCase):
+    def test_copied_bullets_stay_on_the_clipboard_and_the_app_exits_cleanly(self) -> None:
+        """Bullets on the clipboard as the app ends mustn't crash it (offscreen, as in CI).
+
+        Qt frees the clipboard's data only after Python has stopped; data made in Python
+        can't be freed then, so it's handed back as plain text first.
+        """
+        environment = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "NUMBERGOUP_SILENT": "1"}
+        finished = subprocess.run(
+            [sys.executable, "-c", COPY_THEN_EXIT],
+            capture_output=True,
+            text=True,
+            env=environment,
+            cwd=Path(__file__).resolve().parent.parent,
+            timeout=60,
+            check=False,
+        )
+        self.assertEqual(finished.returncode, 0, finished.stderr)
+        self.assertEqual(finished.stdout.strip(), "- Pack\n  - tent")
 
 
 if __name__ == "__main__":

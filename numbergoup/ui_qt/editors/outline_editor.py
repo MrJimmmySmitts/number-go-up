@@ -9,10 +9,14 @@ its block format, and the dots are drawn in the margin by level.
 
 Copied bullets carry their levels: as a Markdown list for other apps, and exactly for
 pasting back into a note or the journal (:mod:`numbergoup.domain.outline_text`).
+They're made in Python, which Qt can't free once Python has stopped, and the clipboard
+holds its data until the very end; so as Python exits, copied bullets still on the
+clipboard are put back as plain text (:func:`hand_back_clipboard`), which stays there.
 """
 
 from __future__ import annotations
 
+import atexit
 import json
 from collections.abc import Iterable
 
@@ -20,6 +24,7 @@ from PySide6.QtCore import QMimeData, QPointF, Qt, QTimer
 from PySide6.QtGui import (
     QAction,
     QContextMenuEvent,
+    QGuiApplication,
     QKeyEvent,
     QPainter,
     QPaintEvent,
@@ -46,6 +51,25 @@ INDENT = SPACE_XL
 """How much further in each level starts."""
 
 _LEVEL = QTextFormat.Property.UserProperty + 1  # a block's level, in its format
+
+
+def hand_back_clipboard() -> None:
+    """Swap copied bullets still on the clipboard for the same text, made by Qt.
+
+    Run as Python exits (it's registered at import): the clipboard's data is freed only
+    when the application is, after Python has stopped, and data made in Python then
+    crashes the process (seen with the offscreen platform, as in CI). Text set by
+    ``setText`` is Qt's own, and the bullets' data goes now, while Python can free it.
+    """
+    if QGuiApplication.instance() is None:
+        return
+    clipboard = QGuiApplication.clipboard()
+    data = clipboard.mimeData()
+    if data is not None and data.hasFormat(OUTLINE_MIME):
+        clipboard.setText(data.text())
+
+
+atexit.register(hand_back_clipboard)  # after PySide's own exit work, so it runs first
 
 
 def level_format(level: int) -> QTextBlockFormat:
