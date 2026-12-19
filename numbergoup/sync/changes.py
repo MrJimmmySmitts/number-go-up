@@ -50,7 +50,10 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
             "due_from",
         ),
     ),
-    "journal": ("journal_entries", ("entry_date", "position", "text", "created_at", "updated_at")),
+    "journal": (
+        "journal_entries",
+        ("entry_date", "position", "text", "created_at", "updated_at", "level"),
+    ),
     "note": ("notes", ("title", "body", "colour", "created_at", "updated_at")),
     "ledger": ("ledger", ("game", "action", "data", "at")),
     "event": ("events", ("day", "time", "title", "created_at", "updated_at")),
@@ -91,6 +94,7 @@ ROW_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
 ADDED_FIELDS: dict[str, frozenset[str]] = {
     "task": frozenset({"month_day", "month", "due_from"}),
     "quest_step": frozenset({"critical"}),
+    "journal": frozenset({"level"}),
 }
 """Fields added since devices began syncing, which an older device's changes leave out.
 

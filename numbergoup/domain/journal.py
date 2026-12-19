@@ -53,10 +53,15 @@ class JournalState:
 
 @dataclass(frozen=True)
 class JournalEntry:
-    """One bullet in the journal, filed under the date it was written for."""
+    """One bullet in the journal, filed under the date it was written for.
+
+    ``level`` is how far it sits under the bullets above it
+    (:mod:`~numbergoup.domain.outline`); only the top bullets count towards the tier.
+    """
 
     id: int
     day: date
     text: str
     position: float
     updated: datetime
+    level: int = 0

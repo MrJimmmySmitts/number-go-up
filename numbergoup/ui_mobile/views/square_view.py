@@ -23,6 +23,7 @@ import flet as ft
 from sketchkit.palette import Palette
 
 from numbergoup.design import CORNER_M, SPACE_M, SPACE_S, TITLE_SMALL, roles
+from numbergoup.domain.outline import bullet_line
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.quest_board import QuestState
 from numbergoup.palette import rarity_colour
@@ -62,6 +63,7 @@ from numbergoup.ui_mobile.views.hold import hold_row
 from numbergoup.ui_mobile.views.host import ScreenHost
 from numbergoup.ui_mobile.views.main_quest_card import main_quest_card
 from numbergoup.ui_mobile.views.moments import announce
+from numbergoup.ui_mobile.views.notes_view import PHONE_INDENT
 from numbergoup.ui_mobile.views.row_motion import Fresh
 from numbergoup.ui_mobile.views.steady_rows import SteadyRows
 from numbergoup.ui_mobile.views.suggestions_view import suggestion_controls
@@ -265,7 +267,10 @@ class TownSquareScreen:
             fold_row(title, folded, lambda: self._fold(JOURNAL), colours, JOURNAL)
         ]
         if not folded:
-            lines += [ft.Text(f"•  {text}", size=14) for text in today.journal]
+            lines += [
+                ft.Text(bullet_line(level, text, PHONE_INDENT), size=14)
+                for level, text in today.journal
+            ]
             lines.append(self.journal_field)
         return ft.Container(
             content=ft.Column(lines, spacing=SPACE_S),

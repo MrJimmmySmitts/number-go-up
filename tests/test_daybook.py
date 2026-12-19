@@ -23,7 +23,12 @@ from checks import add_default_tasks, present
 
 from numbergoup.catalogue import CATALOGUE, JOURNAL_TASK_TITLE, catalogue_uid
 from numbergoup.domain.categories import Category
-from numbergoup.domain.constants import BACKUPS_KEPT, DATABASE_NAME, LEGACY_JSON_NAME
+from numbergoup.domain.constants import (
+    BACKUPS_KEPT,
+    DATABASE_NAME,
+    LEGACY_JSON_NAME,
+    MAX_BULLET_LENGTH,
+)
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import NoteColour
 from numbergoup.domain.rarity import Rarity
@@ -475,7 +480,7 @@ class NotesTests(ServiceTestCase):
         with self.assertRaises(UserError):
             self.book.notes.save(None, "", ["", "  "], NoteColour.BLUE)
         with self.assertRaises(UserError):
-            self.book.notes.save(None, "", ["x" * 5000], NoteColour.BLUE)
+            self.book.notes.save(None, "", ["x" * (MAX_BULLET_LENGTH + 1)], NoteColour.BLUE)
         with self.assertRaises(UserError):
             self.book.notes.save(999, "t", ["b"], NoteColour.BLUE)
 
