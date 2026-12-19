@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING, Any
 
 import flet as ft
 from arcadeshell.flet.screen import GameScreen
+from magicallocks.embed import picked
 from magicallocks.phone.vaultbar import VaultButtons
-from magicallocks.vaultuse import picked
 from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
     from arcadeshell.spec import GameSpec
     from greenhouse.phone.screen import GreenhouseScreen
-    from magicallocks.arcanist import Arcanist
+    from magicallocks.embed import Arcanist
     from sketchkit.palette import Palette
 
     from numbergoup.games.prizes.collection import Collection

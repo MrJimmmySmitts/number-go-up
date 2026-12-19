@@ -16,11 +16,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 from arcadeshell.spec import GameSpec
-from magicallocks.arcanist import Arcanist, VaultKeeping
-from magicallocks.lessons import lesson_of
-from magicallocks.levels import make_lock
-from magicallocks.lock import Lock
-from magicallocks.spec import SPEC as LOCKS_SPEC
+from magicallocks.embed import SPEC as LOCKS_SPEC
+from magicallocks.embed import Arcanist, Lock, VaultKeeping, lesson_of, make_lock
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet

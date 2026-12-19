@@ -56,7 +56,8 @@ tasks:
       - task: venv
       - >-
         {{.VENV_PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit
-        -e {{.KITS}}/sealbox -e {{.KITS}}/savekit -e {{.KITS}}/recordkit -e {{.KITS}}/arcadeshell[qt]
+        -e {{.KITS}}/sealbox -e {{.KITS}}/savekit -e {{.KITS}}/recordkit -e {{.KITS}}/settingskit
+        -e {{.KITS}}/menukit[qt] -e {{.KITS}}/arcadeshell[qt]
 
   setup:forge:
     desc: Install The Forge editable from the-forge beside this repository, to change both

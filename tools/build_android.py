@@ -43,7 +43,7 @@ LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
 # phone screens come: the Greenhouse's is the app's.)
 LIBRARIES = (
     "arcadekit", "sketchkit", "sealbox", "savekit", "recordkit", "arcadeshell", "theforge", "greenhouse",
-    "magicallocks", "expeditions", "dungeondelve", "arcanesupplies",
+    "magicallocks", "expeditions", "dungeondelve", "arcanesupplies", "menukit", "settingskit",
 )  # fmt: skip
 LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt", "desktop")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
@@ -51,7 +51,10 @@ RELEASE = "--release"
 AAB = "--aab"
 KITS_FLAG = "--kits="
 # The libraries above that come from alloworld-kits (the rest are the games of their own).
-KITS = ("arcadekit", "sketchkit", "sealbox", "savekit", "recordkit", "arcadeshell")
+KITS = (
+    "arcadekit", "sketchkit", "sealbox", "savekit", "recordkit", "arcadeshell", "menukit",
+    "settingskit",
+)  # fmt: skip
 OWN_FLAGS = {RELEASE, AAB}
 SIGNING_SETTINGS = (
     "FLET_ANDROID_SIGNING_KEY_STORE",

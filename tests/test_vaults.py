@@ -124,6 +124,19 @@ class KeptVaultsTests(unittest.TestCase):
         self.assertEqual(again.traps, vault.traps)
         self.assertEqual(self.said, [])
 
+    def test_a_vault_kept_by_magical_locks_0_7_4_opens_where_it_was_left(self) -> None:
+        fixture = Path(__file__).resolve().parent / "fixtures" / "locks_vault_0.7.4.json"
+        self.access.forms["standard"] = fixture.read_text(encoding="utf-8")
+        vault = self.kept.vault(9, Mode.STANDARD, None)
+        self.assertEqual(self.said, [], "not damaged")
+        self.assertEqual(len(vault.dissipated), 46, "where it was left")
+        self.assertEqual(vault.zones[START].lives, 3, "a zone played keeps its lives")
+        elsewhere = next(zone for zone in vault.zones if zone != START)
+        self.assertEqual(vault.zones[elsewhere].lives, 5, "the rest: 0.9's five, in Standard")
+        self.assertEqual(len(vault.hoard.layout.charms), 3, "its own layout's charms")
+        new = KeptVaults(FakeAccess(), self.said.append).vault(1, Mode.STANDARD, None)
+        self.assertEqual(len(new.hoard.layout.charms), 4, "a new vault: the dowsing rod too")
+
     def test_each_mode_is_kept_by_its_name(self) -> None:
         self.played(Mode.HARDCORE)
         self.kept.flush()
