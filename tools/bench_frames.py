@@ -286,15 +286,16 @@ def mines_map_open(screen: GameScreen, frame: int) -> None:
 
 
 def mines_reset(screen: GameScreen, frame: int) -> None:
-    """Start, then every tenth frame set a trap off (the lock resets) and touch again.
+    """Start, then every tenth frame set a trap off (the lock resets) and touch twice.
 
-    The touch after a reset deals the traps again, so its frame holds a deal.
+    A trap shows the mistake (every trap in sight) until a touch carries on, and
+    the touch after that deals the traps again, so its frame holds a deal.
     """
     mines_start(screen, frame)
     game = screen.play.game
     if frame % 10 == 5 and isinstance(game, Lock) and game.armed and not game.over:
         game.dissipate(min(game.traps - game.seals))
-    elif frame % 10 == 6:
+    elif frame % 10 in {6, 7}:
         x, y = screen.play.fit().to_screen(15.5, 8.5)
         screen.play.hold(x, y)
 
@@ -476,7 +477,7 @@ CASES = [
         (360, 560),
         mines_reset,
         40,
-        2.0,
+        5.0,  # (each trap draws the lock three times: the mistake, carried on, dealt)
         ARCANIST,
     ),
     Case(
