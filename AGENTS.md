@@ -231,8 +231,11 @@ The rules:
    run it again, and Windows, macOS, the frame budgets and the CVE check run every
    Monday or by hand (Actions, Checks, Run workflow), so `task check` locally is the
    real gate. Run the full set by hand before a release.
-8. **Versions** stay below 1.0 (1.0.0 is the finished app): a feature release bumps
-   the minor version. To release, bump `pyproject.toml`, `mobile/pyproject.toml` and
+8. **Versions** have three parts, [Full Release].[Major Update].[Minor Update]
+   (`0.12.3`), and never a fourth. Full Release stays 0 until the app is finished:
+   1.0.0 is the final version. A feature release bumps the Major Update and resets the
+   Minor (`0.12.3` to `0.13.0`); fixes, tuning and small changes bump the Minor Update
+   (`0.12.3` to `0.12.4`). Each part goes up to 99. To release, bump `pyproject.toml`, `mobile/pyproject.toml` and
    `numbergoup/domain/about.py`, run `task release:check -- vX.Y.0`, commit, and merge it
    by a pull request; push the tag (on `main`) only when asked. The workflow makes a draft release to check and
    publish.
