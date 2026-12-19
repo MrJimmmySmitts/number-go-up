@@ -1,6 +1,6 @@
 """Notes: their colours, their bullets' levels, and cleaning up what's typed into one.
 
-A bullet can sit under the one above it, up to :data:`MAX_NOTE_LEVEL` levels deep. The
+A bullet can sit under the one above it (:mod:`~numbergoup.domain.outline`). Its
 level travels inside the bullet's stored text as that many leading tabs
 (:func:`stored_bullet`), so the notes table and the sync messages are unchanged: typed
 text never holds a tab (cleaning turns every run of whitespace into one space), and a
@@ -16,19 +16,12 @@ from enum import Enum
 
 from numbergoup.domain.constants import (
     MAX_BULLET_LENGTH,
+    MAX_BULLET_LEVEL,
     MAX_NOTE_BULLETS,
-    MAX_NOTE_LEVEL,
     MAX_TITLE_LENGTH,
 )
 from numbergoup.domain.errors import UserError
-
-BULLET_DOTS = ("•", "◦", "▪", "◦")
-"""The dot shown before a bullet at each level, top first."""
-
-
-def bullet_line(level: int, text: str, indent: str = "   ") -> str:
-    """Return a bullet as one line of text: ``indent`` for each level, its dot, its text."""
-    return f"{indent * level}{BULLET_DOTS[level % len(BULLET_DOTS)]}  {text}"
+from numbergoup.domain.outline import tidy_levels
 
 
 class NoteColour(str, Enum):
@@ -81,18 +74,6 @@ class Note:
         return outline if self.title else outline[1:]
 
 
-def tidy_levels(levels: Iterable[int]) -> tuple[int, ...]:
-    """Keep levels possible: the first at 0, none past :data:`MAX_NOTE_LEVEL`.
-
-    No bullet may be more than one level deeper than the bullet above it.
-    """
-    tidied: list[int] = []
-    for level in levels:
-        deepest = min(tidied[-1] + 1, MAX_NOTE_LEVEL) if tidied else 0
-        tidied.append(max(0, min(level, deepest)))
-    return tuple(tidied)
-
-
 def stored_bullet(level: int, text: str) -> str:
     """Return a bullet as it's stored: its text after one tab for each level."""
     return "\t" * level + text
@@ -101,7 +82,7 @@ def stored_bullet(level: int, text: str) -> str:
 def read_bullet(stored: str) -> tuple[int, str]:
     """Return the level and text of a stored bullet (any depth past the deepest is cut)."""
     text = stored.lstrip("\t")
-    return min(len(stored) - len(text), MAX_NOTE_LEVEL), text
+    return min(len(stored) - len(text), MAX_BULLET_LEVEL), text
 
 
 def clean_note(

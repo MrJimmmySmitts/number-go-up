@@ -15,12 +15,11 @@ from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import (
     NoteColour,
-    bullet_line,
     clean_note,
     read_bullet,
     stored_bullet,
-    tidy_levels,
 )
+from numbergoup.domain.outline import bullet_line, tidy_levels
 from numbergoup.domain.outline_text import as_markdown, read_outline
 from numbergoup.service.book import Book
 from numbergoup.storage.database import Database

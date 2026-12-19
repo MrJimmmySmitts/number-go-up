@@ -1,4 +1,9 @@
-"""The journal, which also scores itself as a task as bullets are added."""
+"""The journal, which also scores itself as a task as bullets are added.
+
+A bullet can sit under the one above it (:mod:`~numbergoup.domain.outline`). Only the
+top bullets count towards the day's tier; moving or deleting one from its menu takes the
+bullets under it too.
+"""
 
 from __future__ import annotations
 
@@ -6,9 +11,10 @@ from collections.abc import Iterable
 from dataclasses import replace
 from datetime import date, timedelta
 
-from numbergoup.domain.constants import MAX_BULLET_LENGTH
+from numbergoup.domain.constants import MAX_BULLET_LENGTH, MAX_BULLET_LEVEL
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.journal import JournalEntry, JournalState, journal_tier, next_journal_tier
+from numbergoup.domain.outline import branch_end, tidy_levels
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
 from numbergoup.domain.streaks import current_streak, run_ending, streak_bonus
@@ -34,8 +40,20 @@ class JournalService:
         """The journal's state and what it earned after the most recent change."""
 
     def entries_on(self, day: date) -> list[JournalEntry]:
-        """Return a day's bullets in order."""
-        return self._journal_store.journal_on(day)
+        """Return a day's bullets in order, each at a level it can have there."""
+        entries = self._journal_store.journal_on(day)
+        levels = tidy_levels(entry.level for entry in entries)
+        return [
+            entry if entry.level == level else replace(entry, level=level)
+            for entry, level in zip(entries, levels, strict=True)
+        ]
+
+    def branch(self, entry_id: int) -> list[JournalEntry]:
+        """Return a bullet and the bullets under it, in order."""
+        entry = self.entry(entry_id)
+        entries = self.entries_on(entry.day)
+        start = next(index for index, found in enumerate(entries) if found.id == entry_id)
+        return entries[start : branch_end([found.level for found in entries], start)]
 
     def days(self) -> set[date]:
         """Return every date that has bullets."""
@@ -61,8 +79,10 @@ class JournalService:
             raise UserError("That bullet no longer exists.")
         return entry
 
-    def add(self, day: date, text: str, after_id: int | None = None) -> JournalEntry:
-        """Add a bullet to ``day``, straight after ``after_id`` or else first."""
+    def add(
+        self, day: date, text: str, after_id: int | None = None, level: int = 0
+    ) -> JournalEntry:
+        """Add a bullet to ``day``, straight after ``after_id`` or else first, at ``level``."""
         clean = clean_text(text, "A bullet", MAX_BULLET_LENGTH)
         before = self._progress.snapshot(words=True)
         if after_id is None:
@@ -74,7 +94,7 @@ class JournalService:
             position = (
                 after.position + 1.0 if following is None else ((after.position + following) / 2)
             )
-        entry = self._journal_store.insert_journal(day, clean, position)
+        entry = self._journal_store.insert_journal(day, clean, position, _level(level))
         self._sync(day, notify=False)
         self._celebrate(before)
         self._hub.notify(TOPIC_JOURNAL_XP)
@@ -102,28 +122,48 @@ class JournalService:
             ),
         )
 
-    def update(self, entry_id: int, text: str) -> None:
-        """Change what a bullet says."""
-        self.entry(entry_id)
+    def update(self, entry_id: int, text: str, level: int | None = None) -> None:
+        """Change what a bullet says, and its level if ``level`` is given."""
+        entry = self.entry(entry_id)
+        new_level = entry.level if level is None else _level(level)
         self._journal_store.update_journal(
-            entry_id, clean_text(text, "A bullet", MAX_BULLET_LENGTH)
+            entry_id, clean_text(text, "A bullet", MAX_BULLET_LENGTH), new_level
         )
-        self._hub.notify(TOPIC_JOURNAL)
+        if new_level != entry.level and 0 in (new_level, entry.level):
+            self._sync(entry.day)  # a top bullet more or fewer: the tier may change
+        else:
+            self._hub.notify(TOPIC_JOURNAL)
 
     def delete(self, entry_id: int) -> None:
-        """Remove a bullet."""
+        """Remove a bullet (those under it stay, and move up under the one above)."""
         entry = self.entry(entry_id)
         self._journal_store.delete_journal(entry_id)
         self._sync(entry.day)
 
+    def delete_branch(self, entry_id: int) -> None:
+        """Remove a bullet and the bullets under it."""
+        branch = self.branch(entry_id)
+        with self._hub.database.transaction():
+            for entry in branch:
+                self._journal_store.delete_journal(entry.id)
+        self._sync(branch[0].day)
+
     def move(self, entry_id: int, day: date) -> None:
-        """File a bullet under another date, at the end of that day."""
-        entry = self.entry(entry_id)
-        if entry.day == day:
+        """File a bullet, and the bullets under it, at the end of another day.
+
+        It becomes a top bullet there, and those under it keep their places under it.
+        """
+        branch = self.branch(entry_id)
+        if branch[0].day == day:
             raise UserError("That bullet is already on that day.")
         last = self._journal_store.last_position(day)
-        self._journal_store.move_journal(entry_id, day, 1.0 if last is None else last + 1.0)
-        self._sync(entry.day, notify=False)
+        start = 0.0 if last is None else last
+        with self._hub.database.transaction():
+            for offset, entry in enumerate(branch, start=1):
+                self._journal_store.move_journal(
+                    entry.id, day, start + offset, entry.level - branch[0].level
+                )
+        self._sync(branch[0].day, notify=False)
         self._sync(day)
 
     def tiers(self) -> dict[date, Rarity]:
@@ -153,3 +193,8 @@ class JournalService:
         self.last_outcome = (state, outcome)
         if notify:
             self._hub.notify(TOPIC_JOURNAL_XP)
+
+
+def _level(level: int) -> int:
+    """Return ``level`` within the levels a bullet can have."""
+    return max(0, min(int(level), MAX_BULLET_LEVEL))

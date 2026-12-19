@@ -55,6 +55,14 @@ Typed text never holds a tab, a level past the deepest (three) is cut when read,
 device from before levels shows the words, keeping them (at the top level) if it saves the
 note.
 
+A journal bullet's level is a column of its own (`level`, schema 22), sent with the
+bullet's other fields. It's one of the fields added since devices began syncing
+(`ADDED_FIELDS`): a change from a device from before levels has none, and keeps the
+level already stored (a new bullet starts at the top). A level that isn't a whole number
+from 0 to 3 is refused with the rest of that change. Only the top bullets count towards a
+day's tier, so a device from before levels, counting every bullet, may score a day
+higher until a newer device re-scores it.
+
 XP, streaks, levels and records are all *computed* from logs. They never sync themselves,
 so both devices always agree once their logs match.
 

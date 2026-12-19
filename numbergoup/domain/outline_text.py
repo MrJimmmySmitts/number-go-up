@@ -1,4 +1,4 @@
-"""A note's bullets as plain text, for copying out of a note and pasting into one.
+"""Bullets as plain text, for copying out of a note or the journal and pasting in.
 
 Copied bullets become a Markdown list, two spaces for each level (``- milk`` then
 ``  - oat``), which other apps read as a list and people read as one. Pasted text is
@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from numbergoup.domain.notes import tidy_levels
+from numbergoup.domain.outline import tidy_levels
 
 TAB_COLUMNS = 4
 """How many spaces a tab counts as when reading pasted indents."""
@@ -29,7 +29,7 @@ def read_outline(text: str) -> list[tuple[int, str]]:
 
     A line indented further than the one above sits under it; one indented as far as
     an earlier line is at that line's level. Levels are tidied
-    (:func:`~numbergoup.domain.notes.tidy_levels`).
+    (:func:`~numbergoup.domain.outline.tidy_levels`).
     """
     widths: list[int] = []  # the indent of each level open now
     found: list[tuple[int, str]] = []

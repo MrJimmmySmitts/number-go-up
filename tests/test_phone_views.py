@@ -175,6 +175,13 @@ class TownSquareScreenTests(PhoneTestCase):
         self.today._add_journal()
         self.assertIn("•  Walked the dogs", texts(self.today.control))
         self.assertEqual(self.today.journal_field.value, "")
+        self.companion._with_book(  # a bullet under it, as written on the computer
+            lambda book: book.journal.add(
+                book.today(), "the long way", book.journal.entries_on(book.today())[0].id, 1
+            )
+        )
+        self.today.refresh()
+        self.assertIn("\u2002\u2002\u2002◦  the long way", texts(self.today.control))
         self.today.add_field.value = "Juggle three balls"
         self.today._quick_add()
         self.assertEqual(self.host.toasts, [], "it arrives lit on the board instead")

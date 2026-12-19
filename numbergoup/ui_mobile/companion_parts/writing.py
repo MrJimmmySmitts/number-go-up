@@ -64,12 +64,12 @@ class Writing(OpenProfile):
         self._change(lambda book: book.journal.update(entry_id, text))
 
     def move_bullet(self, entry_id: int, day: date) -> None:
-        """File a bullet under ``day`` instead."""
+        """File a bullet, and the bullets under it, under ``day`` instead."""
         self._change(lambda book: book.journal.move(entry_id, day))
 
     def delete_bullet(self, entry_id: int) -> None:
-        """Delete a bullet."""
-        self._change(lambda book: book.journal.delete(entry_id))
+        """Delete a bullet and the bullets under it."""
+        self._change(lambda book: book.journal.delete_branch(entry_id))
 
     def bullet_to_task(self, entry_id: int) -> Task:
         """Add a bullet to the task catalogue as a common daily task."""

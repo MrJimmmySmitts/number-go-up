@@ -25,7 +25,8 @@ from PySide6.QtWidgets import (
 
 from numbergoup.design import CORNER_M, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XS, TITLE_MEDIUM
 from numbergoup.domain.errors import UserError
-from numbergoup.domain.notes import Note, NoteColour, bullet_line
+from numbergoup.domain.notes import Note, NoteColour
+from numbergoup.domain.outline import bullet_line
 from numbergoup.domain.text import short_date
 from numbergoup.palette import note_colour
 from numbergoup.ui_qt.editors.outline_editor import OutlineEditor

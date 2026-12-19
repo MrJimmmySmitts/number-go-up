@@ -56,7 +56,8 @@ class Today:
     streak: int
     done_count: int
     xp_today: int
-    journal: list[str]
+    journal: list[tuple[int, str]]
+    """Today's journal bullets, each (level, text)."""
     journal_tier: Rarity | None
     duties: list[TodayTask]
     daily: list[TodayTask]
@@ -112,7 +113,7 @@ def today_of(book: Book) -> Today:
         streak=book.progress.records().current_streak,
         done_count=count,
         xp_today=xp,
-        journal=[entry.text for entry in book.journal.entries_on(today)],
+        journal=[(entry.level, entry.text) for entry in book.journal.entries_on(today)],
         journal_tier=journal.tier,
         duties=[item_of(d.state, False) for d in duties if not d.done],
         daily=[item_of(s, False) for s in daily if not s.done_today],

@@ -1,14 +1,14 @@
-"""A note's bullets as one editable outline (Qt).
+"""Bullets as one editable outline (Qt), for notes and the journal.
 
-The whole note is one text document, a paragraph for each bullet, so a selection runs
-across bullets as in any text box: dragging, Shift and the arrows, or Ctrl+A select
-what's highlighted, and that is exactly what Ctrl+C copies. Tab puts the bullets
+The whole note (or journal day) is one text document, a paragraph for each bullet, so a
+selection runs across bullets as in any text box: dragging, Shift and the arrows, or
+Ctrl+A select what's highlighted, and that is exactly what Ctrl+C copies. Tab puts the bullets
 selected (and those under them) one level under the bullet above; Shift+Tab, or
 Backspace at a bullet's start, brings them back out. Each paragraph keeps its level in
 its block format, and the dots are drawn in the margin by level.
 
 Copied bullets carry their levels: as a Markdown list for other apps, and exactly for
-pasting back into a note (:mod:`numbergoup.domain.outline_text`).
+pasting back into a note or the journal (:mod:`numbergoup.domain.outline_text`).
 """
 
 from __future__ import annotations
@@ -32,8 +32,8 @@ from PySide6.QtWidgets import QFrame, QMenu, QTextEdit, QWidget
 from sketchkit.palette import Palette
 
 from numbergoup.design import BODY_LARGE, SPACE_XL
-from numbergoup.domain.constants import MAX_BULLET_LENGTH, MAX_NOTE_BULLETS, MAX_NOTE_LEVEL
-from numbergoup.domain.notes import BULLET_DOTS, tidy_levels
+from numbergoup.domain.constants import MAX_BULLET_LENGTH, MAX_BULLET_LEVEL, MAX_NOTE_BULLETS
+from numbergoup.domain.outline import BULLET_DOTS, branch_end, tidy_levels
 from numbergoup.domain.outline_text import as_markdown, read_outline
 
 OUTLINE_MIME = "application/x-numbergoup-bullets"
@@ -63,7 +63,7 @@ def level_of(block: QTextBlock) -> int:
 
 
 class OutlineEditor(QTextEdit):
-    """A note's bullets, each a paragraph at a level, edited as one text."""
+    """Bullets, each a paragraph at a level, edited as one text."""
 
     def __init__(self, colours: Palette, parent: QWidget | None = None) -> None:
         """Create an empty outline in ``colours``."""
@@ -142,9 +142,7 @@ class OutlineEditor(QTextEdit):
         first, last = self._selected_blocks()
         levels = [level_of(block) for block in self._blocks()]
         start = first.blockNumber()
-        end = last.blockNumber() + 1
-        while end < len(levels) and levels[end] > levels[last.blockNumber()]:
-            end += 1  # the bullets under the last one move with it
+        end = branch_end(levels, last.blockNumber())  # the bullets under it move with it
         moved = levels[:start] + [level + step for level in levels[start:end]] + levels[end:]
         self._apply_levels(tidy_levels(moved))
 
@@ -203,7 +201,7 @@ class OutlineEditor(QTextEdit):
         base = level_of(cursor.block()) - pasted[0][0]
         for index, (level, text) in enumerate(pasted):
             if index:
-                cursor.insertBlock(level_format(min(max(level + base, 0), MAX_NOTE_LEVEL)))
+                cursor.insertBlock(level_format(min(max(level + base, 0), MAX_BULLET_LEVEL)))
             cursor.insertText(text)
         cursor.endEditBlock()
         self.setTextCursor(cursor)
@@ -211,7 +209,7 @@ class OutlineEditor(QTextEdit):
     # ----- the menu -----
 
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:  # noqa: N802 - Qt's name
-        """Offer cut, copy, paste, select all and deleting the bullet clicked."""
+        """Offer cut, copy, paste, select all, then what can be done to the bullet clicked."""
         block = self.cursorForPosition(event.pos()).block()
         menu = QMenu(self)
         selected = self.textCursor().hasSelection()
@@ -226,10 +224,14 @@ class OutlineEditor(QTextEdit):
             action.triggered.connect(lambda _checked=False, run=command: run())
             menu.addAction(action)
         menu.addSeparator()
+        self.bullet_actions(menu, block)
+        menu.exec(event.globalPos())
+
+    def bullet_actions(self, menu: QMenu, block: QTextBlock) -> None:
+        """Add to the right-click ``menu`` what can be done to the bullet in ``block``."""
         delete = QAction("Delete bullet", menu)
         delete.triggered.connect(lambda _checked=False: self.delete_bullet(block))
         menu.addAction(delete)
-        menu.exec(event.globalPos())
 
     # ----- drawing -----
 

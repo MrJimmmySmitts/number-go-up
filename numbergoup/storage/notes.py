@@ -11,7 +11,8 @@ import sqlite3
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from numbergoup.domain.notes import Note, NoteColour, read_bullet, stored_bullet, tidy_levels
+from numbergoup.domain.notes import Note, NoteColour, read_bullet, stored_bullet
+from numbergoup.domain.outline import tidy_levels
 
 if TYPE_CHECKING:
     from numbergoup.storage.database import Database

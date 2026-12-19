@@ -25,7 +25,7 @@ from numbergoup.design import (
 from numbergoup.domain.budget import Flow
 from numbergoup.domain.calendar import day_label
 from numbergoup.domain.money import format_amount
-from numbergoup.domain.notes import bullet_line
+from numbergoup.domain.outline import bullet_line
 from numbergoup.licensing import Feature
 from numbergoup.palette import note_colour
 from numbergoup.pocket.glance import Coffers, Glance

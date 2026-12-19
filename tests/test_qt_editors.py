@@ -1,4 +1,4 @@
-"""Tests for the Qt journal and notes panels and their bullet editor, run offscreen."""
+"""Tests for the Qt journal and notes panels, run offscreen."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ try:
     from PySide6.QtWidgets import QApplication, QMessageBox
     from qt_fakes import choosing, qt_app
 
-    from numbergoup.ui_qt.editors.bullet_editor import BulletRow
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -75,115 +74,20 @@ class QtEditorTests(unittest.TestCase):
     def saved(self, day: date | None = None) -> list[str]:
         return [e.text for e in self.book.journal.entries_on(day or self.today)]
 
-    def type_into(self, row: BulletRow, text: str) -> None:
-        row.focus()
-        QTest.keyClicks(row.text, text)
+    # ----- journal (its bullets are tests/test_qt_journal_outline.py) -----
 
-    # ----- journal -----
-
-    def test_typing_a_bullet_saves_it_after_a_pause(self) -> None:
-        self.journal.editor.add_at_end()
-        row = self.journal.editor.rows[-1]
-        self.type_into(row, "Walked the dogs")
-        self.assertEqual(self.saved(), [], "not saved while still typing")
-        self.settle(0.9)  # the save waits 0.7s after the last key
-        self.assertEqual(self.saved(), ["Walked the dogs"])
-        self.assertIn("1 bullet", self.journal._count.text())
-
-    def test_enter_splits_and_backspace_joins(self) -> None:
-        editor = self.journal.editor
-        editor.add_at_end()
-        first = editor.rows[-1]
-        self.type_into(first, "Coffeewalk")
-        cursor = first.text.textCursor()
-        cursor.setPosition(6)
-        first.text.setTextCursor(cursor)
-        QTest.keyClick(first.text, Qt.Key.Key_Return)
-        self.assertEqual(editor.values(), ["Coffee", "walk"])
-        self.assertEqual(self.saved(), ["Coffee", "walk"], "both halves saved straight away")
-        second = editor.rows[1]
-        self.assertTrue(second.text.hasFocus())
-        QTest.keyClick(second.text, Qt.Key.Key_Backspace)
-        self.assertEqual(editor.values(), ["Coffee walk"])
-        self.journal.flush()
-        self.assertEqual(self.saved(), ["Coffee walk"])
-
-    def test_arrows_move_between_bullets(self) -> None:
-        for text in ("one", "two"):
-            self.book.journal.add(
-                self.today,
-                text,
-                None if text == "one" else self.book.journal.entries_on(self.today)[0].id,
-            )
-        self.journal.show_entries()
-        top, bottom = self.journal.editor.rows
-        top.focus()
-        QTest.keyClick(top.text, Qt.Key.Key_Down)
-        self.assertTrue(bottom.text.hasFocus())
-        QTest.keyClick(bottom.text, Qt.Key.Key_Up)
-        self.assertTrue(top.text.hasFocus())
-
-    def test_leaving_an_empty_bullet_removes_it(self) -> None:
-        editor = self.journal.editor
-        editor.add_at_end()
-        self.assertEqual(len(editor.rows), 1)
-        self.journal.flush()
-        self.assertEqual(editor.rows, [])
-        self.assertEqual(self.saved(), [])
-
-    def test_days_and_bullet_menu_actions(self) -> None:
-        self.book.journal.add(self.today, "Buy birdseed")
-        self.journal.show_entries()
-        row = self.journal.editor.rows[0]
-        self.journal.copy_to_tasks(present(row.entry_id))
-        self.assertTrue(self.book.tasks.find("Buy birdseed"))
-        yesterday = self.today - timedelta(days=1)
-        self.journal.move_to(row, yesterday)
-        self.assertEqual(self.saved(), [])
-        self.assertEqual(self.saved(yesterday), ["Buy birdseed"])
-        self.journal.go(-1)
-        self.assertEqual(self.journal.day, yesterday)
-        self.assertEqual(self.journal.editor.values(), ["Buy birdseed"])
-        self.assertTrue(self.journal._today.isEnabled())
-        self.journal.delete(self.journal.editor.rows[0])
-        self.assertEqual(self.saved(yesterday), [])
-        self.journal.go_today()
-        self.assertEqual(self.journal.day, self.today)
-
-    def test_the_bullet_menu_and_the_calendar(self) -> None:
-        from numbergoup.ui_qt.editors import journal_panel
-
-        self.book.journal.add(self.today, "Buy birdseed")
-        self.book.journal.add(self.today, "Clean the feeder")
-        self.journal.show_entries()
-        first = self.journal.editor.rows[0]
-        with choosing(journal_panel, "Add to the task catalogue"):
-            self.journal.editor.row_menu(QPoint(0, 0), first)
-        self.assertTrue(self.book.tasks.find(first.value()))
+    def test_the_calendar_picks_the_day(self) -> None:
         yesterday = self.today - timedelta(days=1)
         ask = "numbergoup.ui_qt.widgets.date_picker.DatePicker.ask"
-        with choosing(journal_panel, "Move to another day"), mock.patch(ask, return_value=None):
-            self.journal.editor.row_menu(QPoint(0, 0), first)
-        self.assertEqual(len(self.saved()), 2, "no day picked: it stays")
-        with (
-            choosing(journal_panel, "Move to another day"),
-            mock.patch(ask, return_value=yesterday),
-        ):
-            self.journal.editor.row_menu(QPoint(0, 0), first)
-        self.assertEqual(len(self.saved(yesterday)), 1)
-        with choosing(journal_panel, "Delete bullet"):
-            self.journal.editor.row_menu(QPoint(0, 0), self.journal.editor.rows[0])
-        self.assertEqual(self.saved(), [])
-        self.journal.editor.add_at_end()
-        unsaved = self.journal.editor.rows[-1]
-        self.journal.move_to(unsaved, yesterday)  # never saved: nothing to move
-        self.assertEqual(len(self.saved(yesterday)), 1)
         with mock.patch(ask, return_value=None):
             self.journal._pick_day()
         self.assertEqual(self.journal.day, self.today)
         with mock.patch(ask, return_value=yesterday):
             self.journal._pick_day()
         self.assertEqual(self.journal.day, yesterday)
+        self.assertTrue(self.journal._today.isEnabled())
+        self.journal.go_today()
+        self.assertEqual(self.journal.day, self.today)
 
     def test_the_top_tier_says_so(self) -> None:
         for number in range(40):
@@ -198,14 +102,6 @@ class QtEditorTests(unittest.TestCase):
             self.book.journal.add(self.today, text)
         self.settle()
         self.assertIn("Journal reached", present(self.window._status).text())
-
-    def test_closing_saves_unsaved_journal_typing(self) -> None:
-        self.journal.editor.add_at_end()
-        self.type_into(self.journal.editor.rows[-1], "Last thought")
-        self.window.close()
-        book = Book(self.store.unlock(self.profile_id, "correct horse"))
-        self.assertEqual([e.text for e in book.journal.entries_on(self.today)], ["Last thought"])
-        book.close()
 
     # ----- notes -----
 

@@ -7,6 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 from numbergoup.domain.journal import JournalEntry
+from numbergoup.domain.outline import tidy_levels
 from numbergoup.domain.text import time_text
 
 if TYPE_CHECKING:
@@ -31,6 +32,7 @@ class JournalStore:
             text=row["text"],
             position=row["position"],
             updated=datetime.fromisoformat(row["updated_at"]),
+            level=int(row["level"]),
         )
 
     def journal_on(self, day: date) -> list[JournalEntry]:
@@ -49,11 +51,20 @@ class JournalStore:
         return None if row is None else self._journal_from_row(row)
 
     def journal_counts(self) -> dict[date, int]:
-        """Return how many bullets each day has."""
+        """Return how many top bullets each day has (those under another don't count).
+
+        Levels are counted as they're shown (:func:`~numbergoup.domain.outline.tidy_levels`),
+        so a day's first bullet is at the top whatever level is stored for it.
+        """
         rows = self._db.connection.execute(
-            "SELECT entry_date, count(*) FROM journal_entries GROUP BY entry_date"
+            "SELECT entry_date, level FROM journal_entries ORDER BY entry_date, position, id"
         )
-        return {date.fromisoformat(row[0]): int(row[1]) for row in rows}
+        levels: dict[str, list[int]] = {}
+        for day, level in rows:
+            levels.setdefault(day, []).append(int(level))
+        return {
+            date.fromisoformat(day): tidy_levels(found).count(0) for day, found in levels.items()
+        }
 
     def position_after(self, day: date, position: float) -> float | None:
         """Return the position of the bullet following ``position`` on ``day``."""
@@ -77,34 +88,37 @@ class JournalStore:
         ).fetchone()
         return row[0]
 
-    def insert_journal(self, day: date, text: str, position: float) -> JournalEntry:
+    def insert_journal(
+        self, day: date, text: str, position: float, level: int = 0
+    ) -> JournalEntry:
         """Store a new bullet."""
         stamp = time_text(self._now())
         with self._db.transaction() as connection:
             cursor = connection.execute(
-                "INSERT INTO journal_entries (entry_date, position, text, created_at, updated_at)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (day.isoformat(), position, text, stamp, stamp),
+                "INSERT INTO journal_entries"
+                " (entry_date, position, text, created_at, updated_at, level)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (day.isoformat(), position, text, stamp, stamp, level),
             )
         entry = self.journal_entry(int(cursor.lastrowid or 0))
         assert entry is not None
         return entry
 
-    def update_journal(self, entry_id: int, text: str) -> None:
-        """Change a bullet's text."""
+    def update_journal(self, entry_id: int, text: str, level: int) -> None:
+        """Change a bullet's text and level."""
         with self._db.transaction() as connection:
             connection.execute(
-                "UPDATE journal_entries SET text = ?, updated_at = ? WHERE id = ?",
-                (text, time_text(self._now()), entry_id),
+                "UPDATE journal_entries SET text = ?, level = ?, updated_at = ? WHERE id = ?",
+                (text, level, time_text(self._now()), entry_id),
             )
 
-    def move_journal(self, entry_id: int, day: date, position: float) -> None:
-        """File a bullet under another date."""
+    def move_journal(self, entry_id: int, day: date, position: float, level: int) -> None:
+        """File a bullet under another date, at ``level`` there."""
         with self._db.transaction() as connection:
             connection.execute(
-                "UPDATE journal_entries SET entry_date = ?, position = ?, updated_at = ?"
-                " WHERE id = ?",
-                (day.isoformat(), position, time_text(self._now()), entry_id),
+                "UPDATE journal_entries SET entry_date = ?, position = ?, level = ?,"
+                " updated_at = ? WHERE id = ?",
+                (day.isoformat(), position, level, time_text(self._now()), entry_id),
             )
 
     def delete_journal(self, entry_id: int) -> None:

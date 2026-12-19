@@ -5,14 +5,13 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from numbergoup.design import CORNER_M, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.domain.text import long_date, short_date
 from numbergoup.palette import rarity_colour, tint
-from numbergoup.ui_qt.editors.bullet_editor import BulletEditor, BulletRow
+from numbergoup.ui_qt.editors.journal_outline import JournalOutline
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.date_picker import DatePicker
@@ -23,68 +22,7 @@ from numbergoup.wording.item_cards import ItemCard
 if TYPE_CHECKING:
     from numbergoup.ui_qt.host import EditorHost
 
-SAVE_DELAY_MS = 700
-HINT = "Enter adds a bullet  ·  Click the date for the calendar  ·  Right-click for more"
-
-
-class JournalEditor(BulletEditor):
-    """The journal's bullets: each saved a moment after typing stops, as its own entry."""
-
-    def __init__(self, panel: JournalPanel) -> None:
-        """Edit the bullets of ``panel``'s day."""
-        super().__init__(panel.host.colours)
-        self._panel = panel
-
-    def edited(self, row: BulletRow) -> None:
-        """Save a moment after typing stops."""
-        row.save_timer.start(SAVE_DELAY_MS)  # restarts on each key; firing commits the row
-
-    def commit(self, row: BulletRow, *, finishing: bool = False) -> None:
-        """Write a row to the database, removing it if it was left empty."""
-        row.save_timer.stop()
-        if row not in self.rows:
-            return
-        panel = self._panel
-        host, book = panel.host, panel.host.book
-        text = " ".join(row.value().split())
-        if not text:
-            if finishing:
-                self.discard(row)
-                self.remove(row)
-                panel.update_count()
-            return
-        if row.entry_id is None:
-            entry = host.call(book.journal.add, panel.day, text, self._previous_saved_id(row))
-            if entry is not None:
-                row.entry_id = entry.id
-                row.saved_text = text
-                panel.update_count()
-        elif text != row.saved_text:
-            updated = host.call(book.journal.update, row.entry_id, text)
-            row.saved_text = row.saved_text if updated is None else text
-
-    def discard(self, row: BulletRow) -> None:
-        """Delete a removed bullet from the database."""
-        if row.entry_id is not None:
-            self._panel.host.call(self._panel.host.book.journal.delete, row.entry_id)
-            row.entry_id = None
-        self._panel.update_count()
-
-    def flush(self) -> None:
-        """Save every row now, dropping empty ones."""
-        for row in list(self.rows):
-            self.commit(row, finishing=True)
-
-    def row_menu(self, position: QPoint, row: BulletRow) -> None:
-        """Offer turning a bullet into a task, moving it, or deleting it."""
-        self.commit(row)
-        self._panel.row_menu(position, row)
-
-    def _previous_saved_id(self, row: BulletRow) -> int | None:
-        for earlier in reversed(self.rows[: self.rows.index(row)]):
-            if earlier.entry_id is not None:
-                return earlier.entry_id
-        return None
+HINT = "Enter adds a bullet  ·  Tab puts it under the one above  ·  Right-click for more"
 
 
 class JournalPanel(QFrame):
@@ -142,7 +80,7 @@ class JournalPanel(QFrame):
         row.addWidget(later)
         box.addWidget(nav)
 
-        self.editor = JournalEditor(self)
+        self.editor = JournalOutline(host, self)
         box.addWidget(self.editor, 1)
         self._hint = QLabel(HINT)
         self._hint.setObjectName("small")
@@ -168,11 +106,7 @@ class JournalPanel(QFrame):
 
     def show_entries(self) -> None:
         """Show the current day's bullets."""
-        entries = self.book.journal.entries_on(self.day)
-        self.editor.fill(
-            ((entry.id, entry.text) for entry in entries),
-            "Add a bullet…" if entries else "Start writing…",
-        )
+        self.editor.show_entries(self.book.journal.entries_on(self.day))
         self._date.setText(self._date_text())
         on_today = self.day == self.book.today()
         self._today.setEnabled(not on_today)
@@ -184,9 +118,12 @@ class JournalPanel(QFrame):
     def update_count(self) -> None:
         """Refresh the bullet count and the day's tier."""
         palette = self.host.colours
-        saved = sum(1 for row in self.editor.rows if row.entry_id is not None)
-        self._count.setText(f"{saved} bullet{'' if saved == 1 else 's'}")
         state = self.book.journal.state(self.day)
+        under = len(self.editor.saved) - state.bullets  # those under others don't count
+        self._count.setText(
+            f"{state.bullets} bullet{'' if state.bullets == 1 else 's'}"
+            + (f" + {under} under" if under > 0 else "")
+        )
         if state.tier is None:
             self.tier_pill.recolour(palette.muted, palette.track, "Write to log the journal")
         else:
@@ -233,7 +170,7 @@ class JournalPanel(QFrame):
 
     def show_day(self, day: date) -> None:
         """Save any edits, then switch to ``day``."""
-        self.editor.flush()
+        self.editor.save()
         self.day = day
         self.show_entries()
 
@@ -247,7 +184,7 @@ class JournalPanel(QFrame):
 
     def flush(self) -> None:
         """Save every bullet now."""
-        self.editor.flush()
+        self.editor.save()
 
     # ----- calendar -----
 
@@ -270,45 +207,27 @@ class JournalPanel(QFrame):
 
     # ----- the bullet menu -----
 
-    def row_menu(self, position: QPoint, row: BulletRow) -> None:
-        """Offer turning a bullet into a task, moving it, or deleting it."""
-        menu = QMenu(self)
-        if row.entry_id is not None:
-            entry_id = row.entry_id
-            self._action(menu, "Add to the task catalogue", lambda: self.copy_to_tasks(entry_id))
-            self._action(menu, "Move to another day…", lambda: self._move(row))
-            menu.addSeparator()
-        self._action(menu, "Delete bullet", lambda: self.delete(row))
-        menu.exec(position)
-
-    @staticmethod
-    def _action(menu: QMenu, label: str, command: object) -> None:
-        action = QAction(label, menu)
-        action.triggered.connect(lambda _checked=False: command())  # type: ignore[operator]
-        menu.addAction(action)
-
     def copy_to_tasks(self, entry_id: int) -> None:
         """Add a bullet to the catalogue as a task."""
         task = self.host.call(self.book.tasks.copy_from_journal, entry_id)
         if task is not None:
             self.host.say(f"Added “{task.title}” to {task.category.label} and Daily tasks.")
 
-    def _move(self, row: BulletRow) -> None:
-        day = self.ask_date(row, None, "MOVE TO")
+    def ask_move(self, entry_id: int) -> None:
+        """Ask which day to move a bullet (and those under it) to, and move them there."""
+        day = self.ask_date(self._date, None, "MOVE TO")
         if day is not None:
-            self.move_to(row, day)
+            self.move_to(entry_id, day)
 
-    def move_to(self, row: BulletRow, day: date) -> None:
-        """File a bullet under another day."""
-        if row.entry_id is None:
-            return
-        if self.host.call(self.book.journal.move, row.entry_id, day) is not None:
-            self.editor.remove(row)
-            self.update_count()
+    def move_to(self, entry_id: int, day: date) -> None:
+        """File a bullet, and the bullets under it, under another day."""
+        self.editor.save()
+        if self.host.call(self.book.journal.move, entry_id, day) is not None:
+            self.show_entries()
             self.host.say(f"Moved to {long_date(day)}.")
 
-    def delete(self, row: BulletRow) -> None:
-        """Delete a bullet."""
-        self.editor.discard(row)
-        self.editor.remove(row)
-        self.update_count()
+    def delete_branch(self, entry_id: int) -> None:
+        """Delete a bullet and the bullets under it."""
+        self.editor.save()
+        if self.host.call(self.book.journal.delete_branch, entry_id) is not None:
+            self.show_entries()

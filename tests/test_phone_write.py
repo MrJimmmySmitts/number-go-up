@@ -29,6 +29,7 @@ from sealbox.keys import ScryptCost
 from numbergoup.domain.constants import MAX_NOTE_BULLETS, MAX_TITLE_LENGTH
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import NoteColour
+from numbergoup.service.book import Book
 from numbergoup.ui_mobile.companion import Companion
 
 THURSDAY = date(2026, 12, 10)
@@ -144,6 +145,32 @@ class JournalScreenTests(_Opened):
         fire(menu.items[-1].on_click)
         self.assertEqual(self.companion.journal_day(THURSDAY).entries, ())
         self.assertNotEqual(first, 0)
+
+    def test_bullet_levels_from_the_computer_are_shown_kept_and_moved_together(self) -> None:
+        def write(book: Book) -> list[int]:  # as the computer would, synced here
+            ids: list[int] = []
+            for level, text in ((0, "Walk"), (1, "long way"), (2, "river"), (0, "Read")):
+                ids.append(book.journal.add(THURSDAY, text, ids[-1] if ids else None, level).id)
+            return ids
+
+        walk_id, long_way, _, _ = self.companion._with_book(write)
+        self.screen.refresh()
+        tiles = [n for n in walk(self.screen.control) if isinstance(n, ft.ListTile)]
+        dots = [tile.leading.value for tile in tiles]  # type: ignore[union-attr]
+        self.assertEqual(dots, ["•", "◦", "▪", "•"])
+        indents = [tile.content_padding.left for tile in tiles]  # type: ignore[union-attr]
+        self.assertTrue(indents[0] < indents[1] < indents[2], "each level further in")
+        self.assertEqual(indents[3], indents[0], "and back out")
+        self.assertIn("2 bullets", texts(self.screen.control), "only the top ones count")
+        check(self.screen.control)
+        self.companion.change_bullet(long_way, "the long way")
+        levels = [e.level for e in self.companion.journal_day(THURSDAY).entries]
+        self.assertEqual(levels, [0, 1, 2, 0], "changed here, it keeps its level")
+        self.companion.move_bullet(long_way, THURSDAY - timedelta(days=1))
+        moved = self.companion.journal_day(THURSDAY - timedelta(days=1)).entries
+        self.assertEqual([(e.level, e.text) for e in moved], [(0, "the long way"), (1, "river")])
+        self.companion.delete_bullet(walk_id)
+        self.assertEqual([e.text for e in self.companion.journal_day(THURSDAY).entries], ["Read"])
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")

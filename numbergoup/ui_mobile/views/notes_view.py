@@ -22,7 +22,8 @@ from numbergoup.design import (
     TITLE_SMALL,
 )
 from numbergoup.domain.errors import UserError
-from numbergoup.domain.notes import Note, NoteColour, bullet_line, tidy_levels
+from numbergoup.domain.notes import Note, NoteColour
+from numbergoup.domain.outline import bullet_line, tidy_levels
 from numbergoup.domain.text import short_date
 from numbergoup.palette import note_colour
 from numbergoup.ui_mobile.views.host import ScreenHost

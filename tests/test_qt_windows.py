@@ -461,8 +461,8 @@ class QtWindowTests(unittest.TestCase):
         mini.show_page("journal")
         journal = mini.stack.currentWidget()
         assert isinstance(journal, JournalPanel)
-        journal.editor.add_at_end()
-        QTest.keyClicks(journal.editor.rows[-1].text, "Slept well")
+        journal.editor.start_bullet_at_end()
+        QTest.keyClicks(journal.editor, "Slept well")
         mini.full.click()  # closing saves it at once, without waiting for the pause
         self.settle()
         texts = [entry.text for entry in self.book.journal.entries_on(self.book.today())]

@@ -151,7 +151,7 @@ class CompanionTests(unittest.TestCase):
         self.phone.add_journal("second")
         self.phone.quick_add("Water the plants")
         today = self.phone.today()
-        self.assertEqual(today.journal, ["first", "second"])
+        self.assertEqual(today.journal, [(0, "first"), (0, "second")])
         self.assertIn(DISHES, [item.title for item in today.done])
         self.assertIn("Water the plants", [item.title for item in today.daily])
         self.assertEqual(len(changes), 4, "each change is reported, so it can sync soon")
@@ -164,7 +164,7 @@ class CompanionTests(unittest.TestCase):
             ["first", "second", "written on the desktop"],
         )
         self.assertTrue(self.desktop.tasks.find(DISHES)[0].done_today)
-        self.assertIn("written on the desktop", self.phone.today().journal)
+        self.assertIn((0, "written on the desktop"), self.phone.today().journal)
 
         self.phone.undo(dishes.id)
         self.assertNotIn(DISHES, [item.title for item in self.phone.today().done])
@@ -284,7 +284,7 @@ class ScreenDataTests(unittest.TestCase):
         after = today_of(self.book)
         self.assertEqual([item.title for item in after.done], [DISHES])
         self.assertNotIn(DISHES, [item.title for item in after.daily])
-        self.assertEqual(after.journal, ["a bullet"])
+        self.assertEqual(after.journal, [(0, "a bullet")])
         self.assertEqual(after.done_count, 1)
         self.assertGreater(after.xp_today, 0)
 
