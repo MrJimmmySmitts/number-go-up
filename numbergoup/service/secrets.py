@@ -68,15 +68,17 @@ class SecretsService:
         return Outcome(xp, coin, 0, None, [], secrets=said)
 
     def _writing_met(self, writing: tuple[object, ...], secrets: list[Secret]) -> frozenset[str]:
-        """Return which of ``secrets`` (the writing's) are met: worked out once per writing."""
-        if self._writing is not None and self._writing[0] == writing:
-            return self._writing[1]
-        pieces = tuple(
-            Piece(day, text, tuple(words_in(text))) for day, text in self._tallies.writing()
-        )
-        found = met(Facts(pieces=pieces), secrets)
-        self._writing = (writing, found)
-        return found
+        """Return which of ``secrets`` (the writing's) are met: worked out once per writing.
+
+        What's kept for the writing may name a secret found since, which is no longer
+        among ``secrets``: only those asked about are returned, or it'd be found again.
+        """
+        if self._writing is None or self._writing[0] != writing:
+            pieces = tuple(
+                Piece(day, text, tuple(words_in(text))) for day, text in self._tallies.writing()
+            )
+            self._writing = (writing, met(Facts(pieces=pieces), secrets))
+        return self._writing[1] & {secret.key for secret in secrets}
 
     def _facts(self) -> Facts:
         """Return the facts the other secrets are checked against (all quick to read)."""
