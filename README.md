@@ -591,8 +591,8 @@ sounds/                       generated sound effects, shared
 ## Check
 The checks are tasks in `Taskfile.yml`, run with [Task](https://taskfile.dev) (`task --list`
 shows them all); `AGENTS.md` says how the work is done here: the code and testing
-standards, the workflow and the audit. The tools are pinned in `requirements/dev.txt`:
-`task setup` installs them, from the repository's root (with the libraries at their pinned
+standards, the workflow and the audit. The tools are pinned in `requirements/dev.txt`, and
+the builds' in `build-desktop.txt` and `build-android.txt`: `task setup` installs them all, from the repository's root (with the libraries at their pinned
 release; `task setup:kits` installs them editable from a copy of alloworld-kits beside
 this repository instead, to change a library and the app together). GitHub Actions
 (`.github/workflows/checks.yml`) runs one job on a pull request, on Linux: `task ci:lint`,
@@ -621,7 +621,7 @@ the CVE check (pip-audit) asks the vulnerability databases. Nothing needs signin
 git clone https://github.com/MrJimmmySmitts/number-go-up.git && cd number-go-up
 sh tools/install_linux_qt_libs.sh        # once: the system libraries Qt needs (apt-get, sudo)
 python3.12 -m venv .venv && . .venv/bin/activate
-task setup                               # the app, the tests and the audit's tools, pinned,
+task setup                               # the app, the tests, the audit and the builds, pinned,
                                          # and the commit hook (.githooks/: lint and types)
 task check                               # every gate CI runs, then every test
 task audit                               # every audit check, into .audit/report.md
@@ -813,7 +813,7 @@ appimagetool needed), then installs it for you, no `sudo`: the program in
 apps menu. Close Number Go Up first (it checks); your profiles in
 `~/.local/share/numbergoup` are never touched. `task linux -- --open` starts the app
 afterwards, and `-- --no-install` only builds. It needs `requirements/build-desktop.txt`
-installed, and the Qt libraries (see Running the checks on Linux).
+installed (`task setup` does it), and the Qt libraries (see Running the checks on Linux).
 
 ## Releases
 Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows, Linux and macOS
