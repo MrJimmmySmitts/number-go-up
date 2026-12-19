@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from numbergoup.domain.constants import DATABASE_NAME
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.rarity import Rarity
+from numbergoup.domain.rewards import secret_reward
 from numbergoup.domain.secrets import BY_KEY, SECRETS, Facts, Piece, met
 from numbergoup.domain.skills import Skill
 from numbergoup.domain.usage import CLICKS, KEYS, MINUTES
@@ -135,6 +136,24 @@ class DiscoveryTests(unittest.TestCase):
         self.book.journal.add(THURSDAY, "another")
         self.assertIsNone(self.book.secrets.discover(), "still once")
         self.assertEqual(self.book.secrets.found(), {BY_KEY["banana"]: THURSDAY})
+
+    def test_a_writing_secret_isn_t_announced_again_while_the_writing_stays_the_same(
+        self,
+    ) -> None:
+        # The minute's look and the clicks change the counts, not the writing: once found,
+        # the palindrome must stay quiet until (and after) the writing changes.
+        self.book.journal.add(THURSDAY, "we saw a racecar")
+        found = self.book.secrets.discover()
+        assert found is not None
+        self.assertEqual(found.secrets, ("Was It a Rat I Saw: You wrote a palindrome.",))
+        for minute in range(3):
+            self.book.usage.count(MINUTES)
+            self.assertIsNone(self.book.secrets.discover(), f"minute {minute}")
+        self.book.usage.count(CLICKS)
+        self.assertIsNone(self.book.secrets.discover(), "a click")
+        self.book.journal.add(THURSDAY, "and more")
+        self.assertIsNone(self.book.secrets.discover(), "new writing")
+        self.assertEqual(self.book.progress.rewards.paid(), [secret_reward("palindrome")])
 
     def test_finding_one_tells_records_at_once(self) -> None:
         topics: list[str] = []
@@ -330,6 +349,40 @@ class DesktopTests(unittest.TestCase):
         QTest.qWait(LOOK_AFTER_MS + 300)
         self.assertEqual(discover.call_count, 1)
         self.assertEqual(shown, [found])
+        window.close()
+
+    def test_a_palindrome_pops_up_once_however_often_it_s_looked_for(self) -> None:
+        try:
+            from PySide6.QtTest import QTest
+            from PySide6.QtWidgets import QWidget
+            from qt_fakes import qt_app
+
+            from numbergoup.ui_qt.main_window.counting import LOOK_AFTER_MS, UsageCounter
+        except ImportError:  # (no Qt here)
+            self.skipTest("PySide6 isn't installed")
+        qt_app()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        book = Book(
+            Database(Path(folder.name) / DATABASE_NAME),
+            clock=lambda: THURSDAY,
+            local_now=in_the_daytime,
+        )
+        self.addCleanup(book.close)
+        window = QWidget()
+        self.addCleanup(window.deleteLater)
+        shown: list[Outcome] = []
+        counter = UsageCounter(
+            window, book.usage, lambda *a: shown.append(a[2]), book.secrets.discover
+        )
+        window.show()
+        book.journal.add(THURSDAY, "we saw a racecar")
+        for _ in range(3):  # the change, then the minutes and clicks after it
+            counter.changed()
+            QTest.qWait(LOOK_AFTER_MS + 100)
+            book.usage.count(MINUTES)
+        self.assertEqual([outcome.secrets for outcome in shown],
+                         [("Was It a Rat I Saw: You wrote a palindrome.",)])  # fmt: skip
         window.close()
 
 
