@@ -80,11 +80,18 @@ class Writing(OpenProfile):
         return self._with_book(lambda book: book.notes.all())
 
     def save_note(
-        self, note_id: int | None, title: str, bullets: Iterable[str], colour: NoteColour
+        self,
+        note_id: int | None,
+        title: str,
+        bullets: Iterable[str],
+        colour: NoteColour,
+        levels: Iterable[int] = (),
     ) -> Note:
-        """Make a note (``note_id`` ``None``) or save one's changes."""
-        kept = tuple(bullets)
-        return self._change(lambda book: book.notes.save(note_id, title, kept, colour))
+        """Make a note (``note_id`` ``None``) or save one's changes, each bullet at its level."""
+        kept, kept_levels = tuple(bullets), tuple(levels)
+        return self._change(
+            lambda book: book.notes.save(note_id, title, kept, colour, kept_levels)
+        )
 
     def delete_note(self, note_id: int) -> None:
         """Delete a note."""

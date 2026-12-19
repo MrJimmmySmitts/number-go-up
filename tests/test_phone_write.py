@@ -197,6 +197,29 @@ class NotesScreenTests(_Opened):
         self.assertEqual(len(self.changes), before)
         self.assertEqual(len(self.companion.notes()), 1)
 
+    def test_bullet_levels_set_on_the_computer_are_shown_and_kept(self) -> None:
+        note = self.companion.save_note(
+            None, "Trip", ["Pack", "tent", "pegs"], NoteColour.GREEN, [0, 1, 2]
+        )
+        self.screen.refresh()
+        shown = texts(self.screen.control)
+        self.assertIn("\u2002\u2002\u2002◦  tent", shown, "the card indents by level")
+        self.screen.start(note)
+        prefixes = [field.prefix.value for field in self.screen.bullet_fields]  # type: ignore[union-attr]
+        self.assertEqual(prefixes, ["•  ", "\u2002\u2002\u2002◦  ", "\u2002" * 6 + "▪  "])
+        before = len(self.changes)
+        self.screen.back()
+        self.assertEqual(len(self.changes), before, "untouched, it isn't saved again")
+        self.screen.start(note)
+        self.screen.bullet_fields[1].value = "big tent"
+        self.screen.add_field.value = "Food"
+        self.assertTrue(self.screen.save())
+        self.assertEqual(
+            self.companion.notes()[0].outline(),
+            ((0, "Pack"), (1, "big tent"), (2, "pegs"), (0, "Food")),
+        )
+        check(self.screen.control)
+
     def test_a_refused_note_stays_open_and_says_why(self) -> None:
         self.screen.start(None)
         self.screen.title_field.value = "x" * (MAX_TITLE_LENGTH + 1)

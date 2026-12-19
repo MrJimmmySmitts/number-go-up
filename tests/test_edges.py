@@ -109,7 +109,7 @@ class NoteTests(unittest.TestCase):
         with self.assertRaisesRegex(UserError, "Write something"):
             clean_note("  ", ["", "  "])
         self.assertEqual(
-            clean_note("  A   list ", ["milk", "", " eggs "]), ("A list", ("milk", "eggs"))
+            clean_note("  A   list ", ["milk", "", " eggs "]), ("A list", ("milk", "eggs"), (0, 0))
         )
 
 

@@ -25,12 +25,14 @@ from numbergoup.design import (
 from numbergoup.domain.budget import Flow
 from numbergoup.domain.calendar import day_label
 from numbergoup.domain.money import format_amount
+from numbergoup.domain.notes import bullet_line
 from numbergoup.licensing import Feature
 from numbergoup.palette import note_colour
 from numbergoup.pocket.glance import Coffers, Glance
 from numbergoup.ui_mobile.views.budget_forms import MoneyForm
 from numbergoup.ui_mobile.views.calendar_month import ALL_DAY, NOTE_DOT
 from numbergoup.ui_mobile.views.host import ScreenHost
+from numbergoup.ui_mobile.views.notes_view import PHONE_INDENT
 from numbergoup.ui_mobile.views.places import CALENDAR, COFFERS, NOTES
 from numbergoup.ui_mobile.views.row_motion import Fresh
 
@@ -127,13 +129,16 @@ def _coming(host: ScreenHost, glance: Glance) -> ft.Control:
 def _note(host: ScreenHost, glance: Glance) -> ft.Control:
     note = glance.note
     assert note is not None  # (only made for a note)
-    rest = note.bullets if note.title else note.bullets[1:]
+    rest = note.body()
     lines: list[ft.Control] = [_heading(host, note.heading.upper())]
     lines += [
         ft.Text(
-            f"•  {bullet}", size=BODY_MEDIUM.size, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS
+            bullet_line(level, text, PHONE_INDENT),
+            size=BODY_MEDIUM.size,
+            max_lines=1,
+            overflow=ft.TextOverflow.ELLIPSIS,
         )
-        for bullet in rest[:NOTE_LINES]
+        for level, text in rest[:NOTE_LINES]
     ]
     if len(rest) > NOTE_LINES:
         lines.append(

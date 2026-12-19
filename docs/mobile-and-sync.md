@@ -49,6 +49,12 @@ shared settings and tombstones. A log is per (task, day): completing a task on t
 undoing it on the desktop resolves to whichever happened last. Merging is idempotent and
 order-independent, so a sync that's interrupted halfway can simply run again.
 
+A note's bullet levels (how far each is indented) travel inside its `body`, as leading
+tabs on each bullet, so the note row, the schema and the sync messages are as they were.
+Typed text never holds a tab, a level past the deepest (three) is cut when read, and a
+device from before levels shows the words, keeping them (at the top level) if it saves the
+note.
+
 XP, streaks, levels and records are all *computed* from logs. They never sync themselves,
 so both devices always agree once their logs match.
 
