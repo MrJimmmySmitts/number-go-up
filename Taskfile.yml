@@ -28,10 +28,12 @@ tasks:
   # ----- setting up -----
 
   setup:
-    desc: Install (in the game's own .venv, made if need be) what the app, the tests and the audit need (the libraries at their pinned tag), and the commit hook
+    desc: Install (in the game's own .venv, made if need be) what the app, the tests, the audit and the desktop and phone builds need (the libraries at their pinned tag), and the commit hook
     cmds:
       - task: venv
-      - "{{.VENV_PYTHON}} -m pip install -r requirements/dev.txt"
+      - >-
+        {{.VENV_PYTHON}} -m pip install -r requirements/dev.txt
+        -r requirements/build-desktop.txt -r requirements/build-android.txt
       - task: setup:hooks
 
   venv:
