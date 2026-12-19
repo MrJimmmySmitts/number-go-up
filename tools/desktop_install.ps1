@@ -51,7 +51,12 @@ if ($NoInstall) {
 
 Write-Host "Installing over the current copy..."
 $arguments = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-")
-$process = Start-Process -FilePath $Setup -ArgumentList $arguments -Wait -PassThru
+# Wait for setup.exe alone (it waits for its own installer process): Start-Process -Wait in
+# Windows PowerShell 5.1 waits for every process it started too, and can hang after the
+# install is done. Reading Handle first keeps ExitCode readable once it has exited.
+$process = Start-Process -FilePath $Setup -ArgumentList $arguments -PassThru
+$null = $process.Handle
+$process.WaitForExit()
 if ($process.ExitCode -ne 0) { throw "The installer stopped with exit code $($process.ExitCode)." }
 Write-Host "Installed Number Go Up $version. Your profiles in %APPDATA%\NumberGoUp are untouched."
 
