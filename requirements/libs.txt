@@ -19,7 +19,7 @@ menukit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.29.0#subdi
 # (github.com/MrJimmmySmitts/greenhouse); and Magical Locks
 # (github.com/MrJimmmySmitts/magical-locks), Minesweeper.
 theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.4
-greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.9
+greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.10
 magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.10.0
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
 expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.4

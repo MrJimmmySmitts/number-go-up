@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from greenhouse.words import note
+from greenhouse.embed import note
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_L, SPACE_M, SPACE_XL

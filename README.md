@@ -707,7 +707,7 @@ feature of the app is meant to become a product of its own in the same way (the 
 | Arcane Supplies (`arcanesupplies`) | [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies): the Storefront as a magic shop kept for a week (three factions' standings, evenings to restock, a smuggler and the guard's heat), and the classic single day, with shopkeeper levels that open shelves and wares, its own save and builds for Windows, Linux and Android | `shelf/store`: in the Storefront's cabinet (its key and records; its old games are Classic's), wide on the desktop and upright on the phone, with the character's level as the shopkeeper's |
 
 The app takes each game through its `embed` module (`theforge.embed`,
-`magicallocks.embed`, `expeditions.embed`, `dungeondelve.embed`,
+`greenhouse.embed`, `magicallocks.embed`, `expeditions.embed`, `dungeondelve.embed`,
 `arcanesupplies.embed`): the game without its own title menu, save, keeper or apps,
 each checked by the game's own `tests/test_embed.py`. What is drawn by a toolkit stays
 where it is (Magical Locks' `desktop.vaultbar` and `phone.vaultbar`, the Greenhouse's

@@ -8,7 +8,7 @@ Greenhouse, what's growing), and has Play. The words come from
 from __future__ import annotations
 
 import flet as ft
-from greenhouse.words import note as greenhouse_note
+from greenhouse.embed import note as greenhouse_note
 
 from numbergoup.design import BODY_LARGE, CORNER_M, SPACE_M, SPACE_S, SPACE_XS, TITLE_LARGE
 from numbergoup.games.cabinets import Cabinet

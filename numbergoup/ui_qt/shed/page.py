@@ -12,8 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from greenhouse.desktop.panel import GreenhousePanel
-from greenhouse.greenhouse import Act, Greenhouse
-from greenhouse.words import CONTROLS
+from greenhouse.embed import CONTROLS, Act, Greenhouse
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget

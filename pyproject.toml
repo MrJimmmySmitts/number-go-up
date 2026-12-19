@@ -21,7 +21,7 @@ dependencies = [
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.4",
-    "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.9",
+    "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.10",
     "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.10.0",
     # Expeditions (Snake), by release tag.
     "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.4",
