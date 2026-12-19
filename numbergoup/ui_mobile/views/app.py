@@ -77,7 +77,7 @@ class PhoneApp(Screens, Syncing, SoundButton):
 
     def _announce(self, outcome: Outcome) -> None:
         """Announce a milestone or a secret found; the tab behind it shows it at once."""
-        announce(self, outcome, _said(outcome))
+        announce(self, outcome)  # its lines say it all
         if outcome.secrets and self._screens and self._game is None:  # (a game plays on)
             self._redraw()
 
@@ -109,11 +109,6 @@ class PhoneApp(Screens, Syncing, SoundButton):
         self.in_background(self._companion.forget_remembered(), lambda _done: None)
         message = "Locked. Remember me is off on this phone." if remembered else ""
         self.show_login(message, profile.id if profile else "")
-
-
-def _said(outcome: Outcome) -> str:
-    """Return what a milestone or a secret found says (in a pop-up, never inline)."""
-    return " ".join((*outcome.secrets, *(milestone.text for milestone in outcome.milestones)))
 
 
 _shared: list[Companion] = []  # one per process: see main()
