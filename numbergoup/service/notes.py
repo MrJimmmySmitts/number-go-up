@@ -23,16 +23,24 @@ class NoteService:
         return self._note_store.notes()
 
     def save(
-        self, note_id: int | None, title: str, bullets: Iterable[str], colour: NoteColour
+        self,
+        note_id: int | None,
+        title: str,
+        bullets: Iterable[str],
+        colour: NoteColour,
+        levels: Iterable[int] = (),
     ) -> Note:
-        """Create a note (``note_id`` is ``None``) or update an existing one."""
-        clean_title, kept = clean_note(title, bullets)
+        """Create a note (``note_id`` is ``None``) or update an existing one.
+
+        Each bullet is at the level at its place in ``levels`` (0 past its end).
+        """
+        clean_title, kept, kept_levels = clean_note(title, bullets, levels)
         if note_id is None:
-            note = self._note_store.insert_note(clean_title, kept, colour)
+            note = self._note_store.insert_note(clean_title, kept, kept_levels, colour)
         else:
             if self._note_store.note(note_id) is None:
                 raise UserError("That note no longer exists.")
-            self._note_store.update_note(note_id, clean_title, kept, colour)
+            self._note_store.update_note(note_id, clean_title, kept, kept_levels, colour)
             updated = self._note_store.note(note_id)
             assert updated is not None
             note = updated

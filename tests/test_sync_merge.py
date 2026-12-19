@@ -356,6 +356,59 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(self.desktop.book.setting(CHARACTER_NAME, None), "Allo")
         self.assertEqual(self.desktop.content()["notes"], {})
 
+    def test_a_notes_bullet_levels_sync(self) -> None:
+        """Levels travel inside the bullets, so a device from before them still syncs it."""
+        note = self.desktop.book.notes.save(
+            None, "Trip", ["Pack", "tent", "pegs"], NoteColour.GREEN, [0, 1, 2]
+        )
+        self.sync(self.desktop, self.phone)
+        on_phone = self.phone.book.notes.all()[0]
+        self.assertEqual(on_phone.outline(), ((0, "Pack"), (1, "tent"), (2, "pegs")))
+        # A device from before levels saves the note again: its bullets come with no tabs.
+        uid = self.desktop.database.connection.execute(
+            "SELECT uid FROM notes WHERE id = ?", (note.id,)
+        ).fetchone()[0]
+        (change,) = [c for c in self.desktop.changes() if c.uid == uid]
+        older = Change("note", uid, self.phone.database.clock.next(), {
+            **change.data, "body": '["Pack", "tent", "pegs", "rope"]'
+        })  # fmt: skip
+        self.phone.book.merge([older])
+        self.sync(self.desktop, self.phone)
+        self.assert_same(self.desktop, self.phone)
+        outline = self.desktop.book.notes.all()[0].outline()
+        self.assertEqual(outline, ((0, "Pack"), (0, "tent"), (0, "pegs"), (0, "rope")))
+
+    def test_journal_bullet_levels_sync_and_an_older_device_keeps_them(self) -> None:
+        top = self.desktop.book.journal.add(TODAY, "Walked the dogs")
+        under = self.desktop.book.journal.add(TODAY, "the long way", top.id, 1)
+        self.sync(self.desktop, self.phone)
+        shown = [(e.level, e.text) for e in self.phone.book.journal.entries_on(TODAY)]
+        self.assertEqual(shown, [(0, "Walked the dogs"), (1, "the long way")])
+        self.assertEqual(self.phone.book.journal.state(TODAY).bullets, 1, "one top bullet")
+        # A device from before levels changes the bullet: its change has no level.
+        uid = self.desktop.database.connection.execute(
+            "SELECT uid FROM journal_entries WHERE id = ?", (under.id,)
+        ).fetchone()[0]
+        (change,) = [c for c in self.desktop.changes() if c.uid == uid]
+        self.assertEqual(change.data["level"], 1, "the level travels")
+        older = {key: value for key, value in change.data.items() if key != "level"}
+        stamp = self.phone.database.clock.next()
+        self.phone.book.merge([Change("journal", uid, stamp, {**older, "text": "the long way!"})])
+        self.sync(self.desktop, self.phone)
+        self.assert_same(self.desktop, self.phone)
+        entry = self.desktop.book.journal.entry(under.id)
+        self.assertEqual((entry.level, entry.text), (1, "the long way!"), "its level kept")
+
+    def test_a_journal_level_out_of_range_is_refused(self) -> None:
+        entry = self.desktop.book.journal.add(TODAY, "Walked the dogs")
+        (change,) = [c for c in self.desktop.changes() if c.kind == "journal"]
+        for hostile in (4, -1, "1; DROP TABLE tasks", 1.5, None):
+            with self.subTest(level=hostile):
+                stamp = self.desktop.database.clock.next()
+                bad = Change("journal", change.uid, stamp, {**change.data, "level": hostile})
+                self.assertEqual(self.phone.book.merge([bad]).rejected, 1)
+        self.assertEqual(self.desktop.book.journal.entry(entry.id).level, 0)
+
     def test_sql_in_a_change_stays_text(self) -> None:
         """A change's text never becomes SQL: names come from the code, values are parameters."""
         hostile = "x'); DROP TABLE tasks; --"

@@ -23,6 +23,7 @@ from numbergoup.design import (
 )
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.notes import Note, NoteColour
+from numbergoup.domain.outline import bullet_line, tidy_levels
 from numbergoup.domain.text import short_date
 from numbergoup.palette import note_colour
 from numbergoup.ui_mobile.views.host import ScreenHost
@@ -34,6 +35,8 @@ ALL_NOTES = "All notes"
 ADD_BULLET = "Add a bullet…"
 SHOWN_BULLETS = 4
 """How many of a note's bullets its card shows."""
+PHONE_INDENT = "\u2002\u2002\u2002"
+"""How far in each level of a bullet starts (three en spaces)."""
 CARD_SHARE = 6
 """A card's share of a row's 12 columns: two to a row."""
 
@@ -54,6 +57,8 @@ class NotesScreen:
             label="Title", dense=True, capitalization=ft.TextCapitalization.SENTENCES
         )
         self.bullet_fields: list[ft.TextField] = []
+        self.bullet_levels: list[int] = []
+        """The level of each of ``bullet_fields`` (set on the computer; kept when saved)."""
         self.add_field = ft.TextField(
             hint_text=ADD_BULLET, dense=True, prefix_icon=ft.Icons.ADD,
             capitalization=ft.TextCapitalization.SENTENCES, on_submit=self._add_bullet,
@@ -87,16 +92,16 @@ class NotesScreen:
                 overflow=ft.TextOverflow.ELLIPSIS,
             )
         ]
-        rest = note.bullets if note.title else note.bullets[1:]  # (untitled: its first heads it)
+        rest = note.body()
         shown = rest[:SHOWN_BULLETS]
         lines += [
             ft.Text(
-                f"•  {bullet}",
+                bullet_line(level, text, PHONE_INDENT),
                 size=BODY_MEDIUM.size,
                 max_lines=1,
                 overflow=ft.TextOverflow.ELLIPSIS,
             )
-            for bullet in shown
+            for level, text in shown
         ]
         hidden = len(rest) - len(shown)
         if hidden > 0:
@@ -123,14 +128,17 @@ class NotesScreen:
         self.writing = True
         self.colour = note.colour if note else self.colour
         self.title_field.value = note.title if note else ""
-        self.bullet_fields = [self._bullet_field(text) for text in (note.bullets if note else ())]
+        outline = note.outline() if note else ()
+        self.bullet_fields = [self._bullet_field(level, text) for level, text in outline]
+        self.bullet_levels = [level for level, _ in outline]
         self.add_field.value = ""
         self.refresh()
 
-    def _bullet_field(self, text: str) -> ft.TextField:
+    def _bullet_field(self, level: int, text: str) -> ft.TextField:
         return ft.TextField(
             value=text, dense=True, multiline=True,
-            capitalization=ft.TextCapitalization.SENTENCES, prefix=ft.Text("•  "),
+            capitalization=ft.TextCapitalization.SENTENCES,
+            prefix=ft.Text(bullet_line(level, "", PHONE_INDENT)),
         )  # fmt: skip
 
     def _note(self) -> list[ft.Control]:
@@ -173,35 +181,43 @@ class NotesScreen:
     def _add_bullet(self, _event: object = None) -> None:
         text = (self.add_field.value or "").strip()
         if text:
-            self.bullet_fields.append(self._bullet_field(text))
+            self.bullet_fields.append(self._bullet_field(0, text))
+            self.bullet_levels.append(0)
             self.add_field.value = ""
         self.refresh()
 
-    def _typed(self) -> tuple[str, list[str]]:
+    def _typed(self) -> tuple[str, list[str], list[int]]:
+        """Return the title, the bullets and their levels as typed (the one being added last)."""
         bullets = [field.value or "" for field in self.bullet_fields]
         pending = (self.add_field.value or "").strip()
-        return self.title_field.value or "", [*bullets, *([pending] if pending else [])]
+        title = self.title_field.value or ""
+        if pending:
+            return title, [*bullets, pending], [*self.bullet_levels, 0]
+        return title, bullets, list(self.bullet_levels)
 
     def _changed(self) -> bool:
         """Whether anything typed differs from the note as it's saved (or a new one is blank)."""
-        title, bullets = self._typed()
-        kept = [" ".join(b.split()) for b in bullets if b.strip()]
+        title, bullets, levels = self._typed()
+        typed = zip(levels, bullets, strict=True)
+        kept = [(level, " ".join(text.split())) for level, text in typed if text.strip()]
         if self.open is None:
             return bool(title.strip() or kept)
+        texts = tuple(text for _, text in kept)
         return (
             " ".join(title.split()) != self.open.title
-            or tuple(kept) != self.open.bullets
+            or texts != self.open.bullets
+            or tidy_levels(level for level, _ in kept) != self.open.levels
             or self.colour is not self.open.colour
         )
 
     def save(self) -> bool:
         """Save the note open, and stay on it; return whether it saved."""
-        title, bullets = self._typed()
+        title, bullets, levels = self._typed()
         saved: list[Note] = []
         note_id = self.open.id if self.open else None
         if not self.host.attempt(
             lambda: saved.append(
-                self.host.companion.save_note(note_id, title, bullets, self.colour)
+                self.host.companion.save_note(note_id, title, bullets, self.colour, levels)
             )
         ):
             return False
@@ -211,10 +227,10 @@ class NotesScreen:
     def back(self) -> None:
         """Go back to the cards, keeping what was typed (quietly, as the desktop does)."""
         if self._changed():
-            title, bullets = self._typed()
+            title, bullets, levels = self._typed()
             note_id = self.open.id if self.open else None
             try:
-                self.host.companion.save_note(note_id, title, bullets, self.colour)
+                self.host.companion.save_note(note_id, title, bullets, self.colour, levels)
             except UserError as error:
                 self.host.toast(str(error), error=True)
                 return

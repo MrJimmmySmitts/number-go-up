@@ -23,7 +23,12 @@ from numbergoup.domain.schedule import WEEKDAY_NAMES
 from numbergoup.domain.skills import DEFAULT_SKILL, skills_to_text, suggest_skills
 from numbergoup.domain.text import now_text
 from numbergoup.storage.retag import admin_to_intelligence, retag_catalogue
-from numbergoup.storage.schema import DATED_COLUMNS, SCHEMA, SCHEMA_VERSION
+from numbergoup.storage.schema import (
+    DATED_COLUMNS,
+    JOURNAL_LEVEL_COLUMN,
+    SCHEMA,
+    SCHEMA_VERSION,
+)
 from numbergoup.storage.script import run_script
 from numbergoup.storage.stamps import add_columns, assign_ids, install
 
@@ -57,28 +62,7 @@ def prepare(connection: sqlite3.Connection) -> HybridClock:
 
 def _bring_up_to_date(connection: sqlite3.Connection, version: int) -> HybridClock:
     """Create what's missing and upgrade from schema ``version`` (inside a transaction)."""
-    if version == 1:
-        connection.execute("ALTER TABLE tasks RENAME TO tasks_v1")
-    if version == 3:
-        connection.execute("ALTER TABLE tasks ADD COLUMN category TEXT NOT NULL DEFAULT 'other'")
-        connection.execute("ALTER TABLE tasks ADD COLUMN starred INTEGER NOT NULL DEFAULT 0")
-    if 3 <= version <= 5:
-        connection.execute(
-            "ALTER TABLE tasks ADD COLUMN weekdays INTEGER NOT NULL DEFAULT 0"
-            " CHECK (weekdays BETWEEN 0 AND 127)"
-        )
-    if 3 <= version < 18:
-        have = {row[1] for row in connection.execute("PRAGMA table_info(tasks)")}
-        for column in DATED_COLUMNS:
-            if column.split()[0] not in have:  # names and types are the constants above
-                connection.execute(f"ALTER TABLE tasks ADD COLUMN {column}")
-    if 14 <= version < 16:
-        _add_checkpoints(connection)
-    if 14 <= version < 17:
-        connection.execute(
-            "ALTER TABLE quest_steps ADD COLUMN critical INTEGER NOT NULL DEFAULT 0"
-            " CHECK (critical IN (0, 1))"
-        )
+    _add_old_columns(connection, version)
     run_script(connection, SCHEMA)
     add_columns(connection)
     clock = install(connection)
@@ -110,6 +94,35 @@ def _bring_up_to_date(connection: sqlite3.Connection, version: int) -> HybridClo
         if 14 <= version < 16:
             _mark_checkpoints(connection)
     return clock
+
+
+def _add_old_columns(connection: sqlite3.Connection, version: int) -> None:
+    """Before the schema runs: rename and add the columns earlier versions didn't have."""
+    if version == 1:
+        connection.execute("ALTER TABLE tasks RENAME TO tasks_v1")
+    if version == 3:
+        connection.execute("ALTER TABLE tasks ADD COLUMN category TEXT NOT NULL DEFAULT 'other'")
+        connection.execute("ALTER TABLE tasks ADD COLUMN starred INTEGER NOT NULL DEFAULT 0")
+    if 3 <= version <= 5:
+        connection.execute(
+            "ALTER TABLE tasks ADD COLUMN weekdays INTEGER NOT NULL DEFAULT 0"
+            " CHECK (weekdays BETWEEN 0 AND 127)"
+        )
+    if 3 <= version < 18:
+        have = {row[1] for row in connection.execute("PRAGMA table_info(tasks)")}
+        for column in DATED_COLUMNS:
+            if column.split()[0] not in have:  # names and types are the constants above
+                connection.execute(f"ALTER TABLE tasks ADD COLUMN {column}")
+    if 14 <= version < 16:
+        _add_checkpoints(connection)
+    if 14 <= version < 17:
+        connection.execute(
+            "ALTER TABLE quest_steps ADD COLUMN critical INTEGER NOT NULL DEFAULT 0"
+            " CHECK (critical IN (0, 1))"
+        )
+    journal = {row[1] for row in connection.execute("PRAGMA table_info(journal_entries)")}
+    if journal and "level" not in journal:  # (a new database gets it from the schema)
+        connection.execute(f"ALTER TABLE journal_entries ADD COLUMN {JOURNAL_LEVEL_COLUMN}")
 
 
 def _add_checkpoints(connection: sqlite3.Connection) -> None:

@@ -4,10 +4,11 @@ How a database reaches it, from a new file or from any earlier version, is
 :mod:`~numbergoup.storage.upgrade`.
 """
 
-SCHEMA_VERSION = 21  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
+SCHEMA_VERSION = 22  # 7: sync; 8: stats; 9: ledger; 10: events; 11: budget; 12: notes;
 #                     13: goals; 14: quests; 15: D&D stats; 16: checkpoints, notes, stages;
 #                     17: critical steps; 18: monthly and yearly tasks; 19: usage counts;
-#                     20: secrets found; 21: Vaults of the Ancients in play
+#                     20: secrets found; 21: Vaults of the Ancients in play;
+#                     22: journal bullet levels
 
 
 DATED_COLUMNS = (
@@ -20,6 +21,12 @@ DATED_COLUMNS = (
 )
 """The tasks' monthly and yearly schedule (schema 18), as in ``CREATE TABLE`` and added."""
 
+JOURNAL_LEVEL_COLUMN = (
+    "level INTEGER NOT NULL DEFAULT 0"  # how far under the bullet above (schema 22)
+    " CHECK (typeof(level) = 'integer' AND level BETWEEN 0 AND 3)"
+)
+"""A journal bullet's level, as in ``CREATE TABLE`` and added."""
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS journal_entries (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,7 +34,8 @@ CREATE TABLE IF NOT EXISTS journal_entries (
     position    REAL    NOT NULL,              -- order of bullets within the day
     text        TEXT    NOT NULL CHECK (length(trim(text)) > 0),
     created_at  TEXT    NOT NULL,
-    updated_at  TEXT    NOT NULL
+    updated_at  TEXT    NOT NULL,
+    {JOURNAL_LEVEL}
 );
 CREATE INDEX IF NOT EXISTS journal_by_date ON journal_entries (entry_date, position);
 
@@ -224,4 +232,6 @@ CREATE TABLE IF NOT EXISTS vaults (            -- Vaults of the Ancients in play
                         CHECK (typeof(form) = 'text' AND length(form) <= 2097152),
     updated_at  TEXT    NOT NULL
 );
-""".replace("{DATED}", ",\n".join(f"    {column}" for column in DATED_COLUMNS))
+""".replace("{DATED}", ",\n".join(f"    {column}" for column in DATED_COLUMNS)).replace(
+    "{JOURNAL_LEVEL}", JOURNAL_LEVEL_COLUMN
+)

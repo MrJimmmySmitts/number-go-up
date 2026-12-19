@@ -64,12 +64,12 @@ class Writing(OpenProfile):
         self._change(lambda book: book.journal.update(entry_id, text))
 
     def move_bullet(self, entry_id: int, day: date) -> None:
-        """File a bullet under ``day`` instead."""
+        """File a bullet, and the bullets under it, under ``day`` instead."""
         self._change(lambda book: book.journal.move(entry_id, day))
 
     def delete_bullet(self, entry_id: int) -> None:
-        """Delete a bullet."""
-        self._change(lambda book: book.journal.delete(entry_id))
+        """Delete a bullet and the bullets under it."""
+        self._change(lambda book: book.journal.delete_branch(entry_id))
 
     def bullet_to_task(self, entry_id: int) -> Task:
         """Add a bullet to the task catalogue as a common daily task."""
@@ -80,11 +80,18 @@ class Writing(OpenProfile):
         return self._with_book(lambda book: book.notes.all())
 
     def save_note(
-        self, note_id: int | None, title: str, bullets: Iterable[str], colour: NoteColour
+        self,
+        note_id: int | None,
+        title: str,
+        bullets: Iterable[str],
+        colour: NoteColour,
+        levels: Iterable[int] = (),
     ) -> Note:
-        """Make a note (``note_id`` ``None``) or save one's changes."""
-        kept = tuple(bullets)
-        return self._change(lambda book: book.notes.save(note_id, title, kept, colour))
+        """Make a note (``note_id`` ``None``) or save one's changes, each bullet at its level."""
+        kept, kept_levels = tuple(bullets), tuple(levels)
+        return self._change(
+            lambda book: book.notes.save(note_id, title, kept, colour, kept_levels)
+        )
 
     def delete_note(self, note_id: int) -> None:
         """Delete a note."""

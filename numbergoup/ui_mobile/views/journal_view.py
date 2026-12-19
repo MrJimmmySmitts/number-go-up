@@ -2,8 +2,10 @@
 
 As the desktop's journal panel: the day at the top with the way back and on (and back to
 today), the day's tier and what the next one needs, then its bullets. A tap on a bullet
-changes it; its menu moves it to another day, makes it a task or deletes it. The box at
-the foot adds a bullet to the day shown, celebrated as on the Town Square.
+changes it; its menu moves it to another day, makes it a task or deletes it (moving or
+deleting takes the bullets under it too). Bullets sit at the levels written on the
+desktop, and keep them when changed here. The box at the foot adds a top bullet to the
+day shown, celebrated as on the Town Square.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from numbergoup.design import (
     SPACE_XS,
 )
 from numbergoup.domain.journal import JournalEntry, JournalState
+from numbergoup.domain.outline import BULLET_DOTS
 from numbergoup.domain.progress import Outcome
 from numbergoup.domain.tasks import Task
 from numbergoup.domain.text import long_date
@@ -181,11 +184,11 @@ class JournalScreen:
         return self.fresh.row(
             entry.id,
             ft.ListTile(
-                leading=ft.Text("•", size=BODY_MEDIUM.size),
+                leading=ft.Text(BULLET_DOTS[entry.level], size=BODY_MEDIUM.size),
                 title=ft.Text(entry.text, size=BODY_MEDIUM.size),
                 trailing=menu,
                 dense=True,
-                content_padding=ft.Padding.only(left=SPACE_XS),
+                content_padding=ft.Padding.only(left=SPACE_XS + SPACE_L * entry.level),
                 on_click=lambda _e: self._change(entry),
             ),
         )
