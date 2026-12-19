@@ -214,8 +214,8 @@ class QtEditorTests(unittest.TestCase):
         self.assertEqual(notes.saved_cards(), [])
         QTest.keyClicks(notes._title, "Shopping")
         self.assertTrue(notes.dirty)
-        notes.editor.add_at_end()
-        self.type_into(notes.editor.rows[-1], "Oat milk")
+        notes.editor.start_bullet_at_end()
+        QTest.keyClicks(notes.editor, "Oat milk")
         notes.save()
         self.assertFalse(notes.dirty)
         self.assertEqual([n.title for n in self.book.notes.all()], ["Shopping"])
@@ -257,21 +257,15 @@ class QtEditorTests(unittest.TestCase):
         self.assertEqual(len(self.book.notes.all()), 2, "kept when the answer is no")
 
     def test_bullets_in_a_note(self) -> None:
-        from numbergoup.ui_qt.editors import notes_panel
-
         notes = self.notes
         QTest.keyClicks(notes._title, "Packing")
-        notes.editor.add_at_end()
-        self.type_into(notes.editor.rows[-1], "Tent")
-        notes.editor.add_at_end()
-        empty = notes.editor.rows[-1]
-        notes.editor.commit(empty, finishing=True)
-        self.assertEqual(notes.editor.values(), ["Tent"], "an empty bullet is dropped")
+        notes.editor.start_bullet_at_end()
+        QTest.keyClicks(notes.editor, "Tent")
+        QTest.keyClick(notes.editor, Qt.Key.Key_Return)
+        notes.editor.start_bullet_at_end()
+        self.assertEqual(notes.editor.outline(), [(0, "Tent"), (0, "")], "the empty one is reused")
         notes.save()
-        with choosing(notes_panel, "Delete bullet"):
-            notes.editor.row_menu(QPoint(0, 0), notes.editor.rows[0])
-        self.assertEqual(notes.editor.values(), [])
-        self.assertTrue(notes.dirty)
+        self.assertEqual(self.book.notes.all()[0].bullets, ("Tent",), "an empty bullet is dropped")
 
     def test_an_empty_note_isnt_saved_and_a_bad_colour_is_forgotten(self) -> None:
         from numbergoup.ui_qt.editors.notes_panel import NotesPanel

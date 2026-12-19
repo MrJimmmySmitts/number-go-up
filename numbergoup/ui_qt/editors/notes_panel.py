@@ -7,7 +7,7 @@ import functools
 import sqlite3
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QContextMenuEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QBoxLayout,
@@ -25,10 +25,10 @@ from PySide6.QtWidgets import (
 
 from numbergoup.design import CORNER_M, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XS, TITLE_MEDIUM
 from numbergoup.domain.errors import UserError
-from numbergoup.domain.notes import Note, NoteColour
+from numbergoup.domain.notes import Note, NoteColour, bullet_line
 from numbergoup.domain.text import short_date
 from numbergoup.palette import note_colour
-from numbergoup.ui_qt.editors.bullet_editor import BulletEditor, BulletRow
+from numbergoup.ui_qt.editors.outline_editor import OutlineEditor
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.ui_qt.widgets.banner import with_banner
 from numbergoup.ui_qt.widgets.icons import dot_icon
@@ -37,52 +37,6 @@ if TYPE_CHECKING:
     from numbergoup.ui_qt.host import EditorHost
 
 COLOUR_SETTING = "notes.colour"
-
-
-class NoteEditor(BulletEditor):
-    """A note's bullets: the note is saved as a whole, so edits just mark it unsaved."""
-
-    def __init__(self, panel: NotesPanel) -> None:
-        """Edit the bullets of ``panel``'s note."""
-        super().__init__(panel.host.colours)
-        self._panel = panel
-
-    def edited(self, row: BulletRow) -> None:
-        """Typing makes the note unsaved."""
-        if row.value() != row.saved_text:
-            self._panel.mark_dirty()
-
-    def commit(self, row: BulletRow, *, finishing: bool = False) -> None:
-        """Leaving an empty bullet removes it; changed text marks the note unsaved."""
-        if row not in self.rows:
-            return
-        if (
-            finishing
-            and not row.value().strip()
-            and (len(self.rows) > 1 or self._panel.title_text().strip())
-        ):
-            self.remove(row)
-            return
-        if row.value() != row.saved_text:
-            row.saved_text = row.value()
-            self._panel.mark_dirty()
-
-    def discard(self, row: BulletRow) -> None:
-        """Removing a bullet makes the note unsaved."""
-        del row  # the note is saved as a whole, so which bullet doesn't matter
-        self._panel.mark_dirty()
-
-    def row_menu(self, position: QPoint, row: BulletRow) -> None:
-        """Offer deleting the bullet."""
-        menu = QMenu(self)
-        action = QAction("Delete bullet", menu)
-        action.triggered.connect(lambda _checked=False: self._remove_bullet(row))
-        menu.addAction(action)
-        menu.exec(position)
-
-    def _remove_bullet(self, row: BulletRow) -> None:
-        self.remove(row)
-        self._panel.mark_dirty()
 
 
 class SavedNoteCard(QFrame):
@@ -110,9 +64,9 @@ class SavedNoteCard(QFrame):
         heading.setWordWrap(True)
         heading.setObjectName("cardTitle")
         box.addWidget(heading)
-        preview = [text for text in note.bullets if text != note.heading][:2]
+        preview = note.body()[:2]
         if preview:
-            body = QLabel("\n".join(f"• {text}" for text in preview))
+            body = QLabel("\n".join(bullet_line(level, text) for level, text in preview))
             body.setWordWrap(True)
             body.setObjectName("small")
             box.addWidget(body)
@@ -203,8 +157,10 @@ class NotesPanel(QFrame):
         )
         self._title.textEdited.connect(lambda _text: self.mark_dirty())
         paper.addWidget(self._title)
-        self.editor = NoteEditor(self)
-        self._title.returnPressed.connect(self.editor.add_at_end)
+        self.editor = OutlineEditor(host.colours)
+        self.editor.setPlaceholderText("Jot it down…  (Tab puts a bullet under the one above)")
+        self.editor.textChanged.connect(self.mark_dirty)
+        self._title.returnPressed.connect(self.editor.start_bullet_at_end)
         paper.addWidget(self.editor, 1)
         body.addWidget(self._paper, 3)
 
@@ -267,10 +223,7 @@ class NotesPanel(QFrame):
         if note is not None:
             self._colour = note.colour
         self._title.setText("" if note is None else note.title)
-        bullets = () if note is None else note.bullets
-        self.editor.fill(
-            ((None, text) for text in bullets), "Add a bullet…" if bullets else "Jot it down…"
-        )
+        self.editor.set_outline(() if note is None else note.outline())
         self._dirty = False
         self._paint()
         self.refresh_list()
@@ -288,12 +241,9 @@ class NotesPanel(QFrame):
 
     def save(self) -> None:
         """Save the note on the paper."""
+        levels, bullets = self._typed()
         note = self.host.call(
-            self.book.notes.save,
-            self._note_id,
-            self._title.text(),
-            self.editor.values(),
-            self._colour,
+            self.book.notes.save, self._note_id, self._title.text(), bullets, self._colour, levels
         )
         if note is not None:
             self._note_id = note.id
@@ -305,14 +255,20 @@ class NotesPanel(QFrame):
         """Quietly save unsaved changes (before switching notes or closing)."""
         if not self._dirty:
             return
-        if not self._title.text().strip() and not any(t.strip() for t in self.editor.values()):
+        levels, bullets = self._typed()
+        if not self._title.text().strip() and not any(text.strip() for text in bullets):
             return
         with contextlib.suppress(UserError, sqlite3.Error):
             note = self.book.notes.save(
-                self._note_id, self._title.text(), self.editor.values(), self._colour
+                self._note_id, self._title.text(), bullets, self._colour, levels
             )
             self._note_id = note.id
             self._dirty = False
+
+    def _typed(self) -> tuple[list[int], list[str]]:
+        """Return the levels and texts of the bullets as typed."""
+        outline = self.editor.outline()
+        return [level for level, _ in outline], [text for _, text in outline]
 
     def open_note(self, note: Note) -> None:
         """Show a saved note (saving the current one first)."""
