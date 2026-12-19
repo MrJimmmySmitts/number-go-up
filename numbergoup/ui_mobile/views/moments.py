@@ -45,12 +45,15 @@ BRIEF_SECONDS = 4
 def announce(
     host: ScreenHost,
     outcome: Outcome,
-    said: str,
+    said: str = "",
     *,
     rising: tuple[str, ...] = (),
     at: tuple[float, float] | None = None,
 ) -> Moment:
     """Play ``outcome``'s sound and show it, with ``said`` (one line) for an inline moment.
+
+    A pop-up or a dialog shows ``said`` after the moment's own lines, unless it's empty: a
+    milestone or a secret found has nothing to add to them.
 
     Given ``rising`` (a task's gain, :func:`~numbergoup.pocket.words.gain_lines`), an
     inline moment floats it up from ``at`` instead of saying ``said`` in a pop-up
@@ -77,7 +80,9 @@ def _lines(moment: Moment, said: str, colour: str) -> list[ft.Control]:
     lines = [
         coin_line(line, size, weight=ft.FontWeight.W_600, color=colour) for line in moment.lines
     ]
-    return [heading, *lines, coin_line(said, size, color=colour)]
+    if said:
+        lines.append(coin_line(said, size, color=colour))
+    return [heading, *lines]
 
 
 def _pop_up(host: ScreenHost, moment: Moment, said: str) -> ft.SnackBar:
@@ -102,6 +107,7 @@ def _dialog(host: ScreenHost, moment: Moment, said: str) -> ft.AlertDialog:
             [
                 coin_line(line, BODY_MEDIUM.size, color=colours.text)
                 for line in (*moment.lines, said)
+                if line
             ],
             spacing=SPACE_S,
             tight=True,

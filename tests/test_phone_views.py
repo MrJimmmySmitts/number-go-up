@@ -298,6 +298,23 @@ class PhoneAppTests(PhoneTestCase):
         self.app.start()
         self.assertIsNone(self.companion.profile, "the password is asked again")
 
+    def test_a_secret_found_says_each_line_once(self) -> None:
+        from numbergoup.domain.milestones import Milestone, Size
+        from numbergoup.domain.progress import Outcome
+        from numbergoup.ui_mobile.views import app
+
+        self.page.session.dispatch_event = mock.AsyncMock()  # a tap passes on through it
+        phone = app.PhoneApp(self.page, self.companion)  # counting this page's taps
+        self.companion.unlock(self.make_profile(), PASSWORD)
+        phone.show_main()
+        streak = Milestone("Ten days in a row", Size.SMALL, streak=True)
+        found = Outcome(0, 0, 0, None, [], milestones=(streak,), secrets=("Echo: Twice.",))
+        with mock.patch.object(self.companion, "take_found", return_value=[found]):
+            asyncio.run(self.page.session.dispatch_event(1, "click", None))
+        dialog = self.page.show_dialog.call_args.args[0]
+        self.assertEqual(dialog.title.value, "SECRET FOUND  ·  STREAK")
+        self.assertEqual(texts(dialog.content), ["Echo: Twice.", "Ten days in a row"])
+
     def test_a_bad_remembered_key_falls_back_to_the_login(self) -> None:
         keys = MemoryKeys()
         profile_id = self.make_profile()
