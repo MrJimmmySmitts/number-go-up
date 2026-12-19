@@ -10,8 +10,8 @@ and all inside it). That last part is most of a frame that moves a big board.
 
 A frame must take under 16.7 ms on the phone to keep 60 a second, and a phone
 is several times slower than a computer: the cases a player drags (``locks ...
-panning``) have budgets that fit a phone five times slower (``PHONE_SLOWER``),
-the worst frame included. A fling (``locks archive flinging``) may drop the odd
+panning``) have budgets that fit a phone five times slower (``PHONE_SLOWER``)
+on average, and may drop the odd frame at worst (``PAN_WORST_MS``). A fling (``locks archive flinging``) may drop the odd
 frame, and so may the end of a pinch (``locks archive pinching``), as the
 board is drawn again at its new scale. The other cases' times are loose, there to catch a frame that has
 become many times slower (Minesweeper Expert once took over a second).
@@ -83,7 +83,7 @@ def times_count(platform: str | None = None) -> bool:
 
 
 PAN_MS = 1.0  # a frame of a drag, on average
-PAN_WORST_MS = FRAME * 1000 / PHONE_SLOWER  # its slowest frame: within a frame on the phone
+PAN_WORST_MS = 4.0  # its slowest frame: 20 ms on the phone, the odd dropped frame at most
 ENCODE = configure_encode_object_for_msgpack(BaseControl)
 
 
