@@ -214,8 +214,14 @@ The rules:
    passes. Say so plainly when something fails or was skipped. Run an audit only where
    the change is in its area (`audit:design` for how a screen looks, `audit:perf` for
    the phone's drawing), not by habit.
-5. **Docs.** Update README (layout table, features) and `docs/` with the change.
-6. **Commit.** One sensible commit per piece of work: a short summary line, then what
+5. **Hand it over to try.** Once `task check` passes, say what the user can try, how,
+   and what to look at (the screen, the steps, what should now be different), using
+   README's "Trying a change yourself". Something they can see or use (a screen, a
+   feature, a fix, the phone) waits for their word before the commit; tooling, docs and
+   other changes with nothing to see go straight on. Never point them at a game
+   repository's preview window: they try the app as they'd use it.
+6. **Docs.** Update README (layout table, features) and `docs/` with the change.
+7. **Commit.** One sensible commit per piece of work: a short summary line, then what
    changed and why. Write the message to a file and use `git commit -F <file>`: on
    Windows, never pass it through a PowerShell here-string or a pipe. Asking for a
    commit includes pushing it. `main` is protected (a ruleset): work goes on a branch
@@ -225,7 +231,7 @@ The rules:
    run it again, and Windows, macOS, the frame budgets and the CVE check run every
    Monday or by hand (Actions, Checks, Run workflow), so `task check` locally is the
    real gate. Run the full set by hand before a release.
-7. **Versions** stay below 1.0 (1.0.0 is the finished app): a feature release bumps
+8. **Versions** stay below 1.0 (1.0.0 is the finished app): a feature release bumps
    the minor version. To release, bump `pyproject.toml`, `mobile/pyproject.toml` and
    `numbergoup/domain/about.py`, run `task release:check -- vX.Y.0`, commit, and merge it
    by a pull request; push the tag (on `main`) only when asked. The workflow makes a draft release to check and

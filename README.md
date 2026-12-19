@@ -723,15 +723,30 @@ editable from beside this repository, to change both.
   exactly what it uses (add one if needed); only `ui_qt/main` may import `ui_qt.app`.
 - New top-level module? Add it to `LAYERS` in `tests/test_architecture.py`.
 
-## Trying it out
-The UI is Qt (PySide6); it replaced the original Tkinter UI. The architecture tests keep Qt
-inside `ui_qt/`, so the rest of the package stays toolkit-free. To try the app on a
-throwaway data folder:
+## Trying a change yourself
+The tests prove the rules; trying a change proves it feels right. Each way below is safe to
+run while a change is still on its branch, from the repository's root:
 
-```
-python tools/qt_preview.py            # a temporary data folder; your profiles aren't touched
-python tools/qt_preview.py --seed     # with old data to import and some XP
-```
+| To try | Run | What it touches |
+| --- | --- | --- |
+| A desktop change, quickly | `task preview` (`-- --seed` for some history to import and XP) | A throwaway data folder: your profiles aren't touched |
+| How the windows look | `task shots`, then open `shots/` | Nothing: screenshots in two themes |
+| The real app, with your own profile | `task desktop -- -Open` (Windows), `task linux -- --open` | Installs the build over your copy; your profile is opened by it |
+| The phone | `task phone` (an admin PowerShell, the phone plugged in) | Installs over the app on the phone |
+| An unreleased library on the phone | `task phone KITS=../../AlloWorldKits/alloworld-kits` | The same, with that copy's kits |
+
+When:
+
+- **Before the commit**, for anything you can see or use: a screen, a feature, a fix, the
+  phone. Whoever made the change (you or a coding agent) says what to look at, once
+  `task check` passes; the commit waits for your word. Tooling and docs go straight on.
+- **`task preview` first** when a change touches the schema, sync or encryption: opening
+  your own profile with a new build upgrades it, and an older build can't then open it.
+- **After a merge**, to use it day to day: `git switch main`, `git pull`, then
+  `task desktop` (and `task phone`).
+
+The UI is Qt (PySide6); it replaced the original Tkinter UI. The architecture tests keep Qt
+inside `ui_qt/`, so the rest of the package stays toolkit-free.
 
 ## Android app
 An Android app works on its own or syncs with the desktop over Wi-Fi. Installing, linking and
