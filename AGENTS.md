@@ -26,6 +26,8 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
     `GameSpec`; the app supplies a `GameHost` (`ui_qt/arcade/keeper`, `ui_mobile/views/game_view`).
   - `recordkit`: a game's records, a top 10 for each of its boards.
   - `savekit`: a game's save file, read within a size, a damaged one put aside.
+  - `defensekit`: a tower defence game's parts (roads, hordes in layers, waves, aims,
+    upgrade paths, placing); The Princess' Tower's, which the app pins but doesn't import.
 - The games that are products of their own, each in its own repository, pinned here by
   tag: [the-forge](https://github.com/MrJimmmySmitts/the-forge) (`theforge`,
   Brick Breaker: `numbergoup/shelf/bricks` gives it the character's level, what's worn
@@ -40,11 +42,15 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
   Snake: `numbergoup/shelf/snake` gives it the character's level, what's worn and the
   prize boxes), [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve)
   (`dungeondelve`, once Pinball: `numbergoup/shelf/pinball` gives it the character's
-  level) and [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies)
+  level), [arcane-supplies](https://github.com/MrJimmmySmitts/arcane-supplies)
   (`arcanesupplies`, once the Storefront: `numbergoup/shelf/store` gives it the
-  character's level, wide on the desktop and upright on the phone).
+  character's level, wide on the desktop and upright on the phone) and
+  [the-princess-tower](https://github.com/MrJimmmySmitts/the-princess-tower)
+  (`princesstower`, new: `numbergoup/shelf/tower` gives it the character's level as the
+  princess's, wide on the desktop and upright on the phone).
   `task setup:forge`, `task setup:greenhouse`, `task setup:locks`,
-  `task setup:expeditions`, `task setup:delve` and `task setup:supplies` install them
+  `task setup:expeditions`, `task setup:delve`, `task setup:supplies` and
+  `task setup:tower` install them
   editable from beside this repository, to change both.
 - `tests/`: the app's tests; `tests/integration/`: phone and computer together. The
   libraries' tests are in alloworld-kits.

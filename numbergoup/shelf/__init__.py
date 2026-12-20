@@ -3,8 +3,8 @@
 Each arcade game is one :class:`~arcadeshell.spec.GameSpec`, with its own
 module here, which both screens read (arcadeshell's Qt and Flet back ends): the
 rules and drawing come from a game of its own that it imports (Expeditions, Magical
-Locks, The Forge, Dungeon Delve, Arcane Supplies), and the app brings its cabinet and
-the character. A game with a page of its own (the Greenhouse) is in
+Locks, The Forge, Dungeon Delve, Arcane Supplies, The Princess' Tower), and the app
+brings its cabinet and the character. A game with a page of its own (the Greenhouse) is in
 :data:`OWN_PAGES`. A spec's ``key`` is its cabinet's.
 """
 
@@ -22,6 +22,8 @@ from numbergoup.shelf.pinball import SPEC as PINBALL
 from numbergoup.shelf.snake import SPEC as SNAKE
 from numbergoup.shelf.store import PHONE as STORE_UPRIGHT
 from numbergoup.shelf.store import SPEC as STORE
+from numbergoup.shelf.tower import PHONE as TOWER_UPRIGHT
+from numbergoup.shelf.tower import SPEC as TOWER
 
 SHELF: dict[Cabinet, GameSpec[Any]] = {
     Cabinet.SNAKE: SNAKE,
@@ -29,10 +31,15 @@ SHELF: dict[Cabinet, GameSpec[Any]] = {
     Cabinet.BRICKS: BRICKS,
     Cabinet.PINBALL: PINBALL,
     Cabinet.STORE: STORE,
+    Cabinet.TOWER: TOWER,
 }
 """The built arcade games, as the desktop plays them."""
-PHONE_SHELF: dict[Cabinet, GameSpec[Any]] = {**SHELF, Cabinet.STORE: STORE_UPRIGHT}
-"""The same games as the phone plays them (the shop stands upright)."""
+PHONE_SHELF: dict[Cabinet, GameSpec[Any]] = {
+    **SHELF,
+    Cabinet.STORE: STORE_UPRIGHT,
+    Cabinet.TOWER: TOWER_UPRIGHT,
+}
+"""The same games as the phone plays them (the shop and the tower stand upright)."""
 OWN_PAGES = frozenset({Cabinet.SHED})
 """The built games that have a page (or phone screen) of their own rather than a spec."""
 COMING = "Coming soon"

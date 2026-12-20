@@ -70,6 +70,11 @@ from numbergoup.games.arcade.player import Player  # noqa: E402
 from numbergoup.games.cabinets import Cabinet  # noqa: E402
 from numbergoup.shelf import PHONE_SHELF  # noqa: E402
 from numbergoup.ui_mobile.views.game_view import game_screen  # noqa: E402
+from princesstower.dragon import Dragon  # noqa: E402
+from princesstower.dragons import KINDS  # noqa: E402
+from princesstower.siege import Siege  # noqa: E402
+from arcadekit.core import steps  # noqa: E402
+from arcadekit.vector import Vec  # noqa: E402
 
 FRAMES = 60
 FRAME = 1 / 60
@@ -189,6 +194,24 @@ def evening(screen: GameScreen, frame: int) -> None:
     if frame == 0 and isinstance(game, Week):
         game.start()
         game.day.seconds = DAY
+
+
+PRINCESS = Player(level=5)
+"""Every dragon hatched: the most the tower draws."""
+ROOST = ((4.5, 10.5), (4.5, 14.5), (8.5, 10.5), (8.5, 14.5), (4.5, 5.5))
+"""Where the dragons sit, upright (on the grass by the Moat's road)."""
+
+
+def siege(screen: GameScreen, frame: int) -> None:
+    """Place one of each dragon and send wave 12, then let its knights fill the road."""
+    game = screen.play.game
+    if frame == 0 and isinstance(game, Siege):
+        for number, (kind, (x, y)) in enumerate(zip(KINDS, ROOST, strict=True), 1):
+            game.battle.add(Dragon(kind, Vec(x, y), number))
+        game.wave = 11
+        game.send()
+        for _ in range(steps(10.0)):
+            game.step()
 
 
 ANCIENTS_MIDDLE = 4 * 64 + 31.5  # a stone in the vault's middle zone (zones of 64, nine a side)
@@ -497,6 +520,10 @@ CASES = [
     Case("shop day", PHONE_SHELF[Cabinet.STORE], "", (360, 640), open_shop, 25, 0.5, KEEPER),
     Case("shop evening", PHONE_SHELF[Cabinet.STORE], "", (360, 640), evening, 25, 0.1, KEEPER),
     Case("shop classic", PHONE_SHELF[Cabinet.STORE], "classic", (360, 640), open_shop, 25, 0.5),
+    Case("tower idle", PHONE_SHELF[Cabinet.TOWER], "", (360, 640), idle, 25, 0.1),
+    # Every knight on the road moves every frame (a helmet and its visor, two new shapes):
+    # wave 12's twenty-five or so send about 10 KB, the most of any game, but in time.
+    Case("tower siege", PHONE_SHELF[Cabinet.TOWER], "", (360, 640), siege, 25, 12.0, PRINCESS),
 ]
 
 

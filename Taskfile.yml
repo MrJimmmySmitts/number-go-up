@@ -57,7 +57,7 @@ tasks:
       - >-
         {{.VENV_PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit
         -e {{.KITS}}/sealbox -e {{.KITS}}/savekit -e {{.KITS}}/recordkit -e {{.KITS}}/settingskit
-        -e {{.KITS}}/menukit[qt] -e {{.KITS}}/arcadeshell[qt]
+        -e {{.KITS}}/menukit[qt] -e {{.KITS}}/arcadeshell[qt] -e {{.KITS}}/defensekit
 
   setup:forge:
     desc: Install The Forge editable from the-forge beside this repository, to change both
@@ -106,6 +106,14 @@ tasks:
     cmds:
       - task: venv
       - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.SUPPLIES}}"
+
+  setup:tower:
+    desc: Install The Princess' Tower editable from the-princess-tower beside this repository, to change both
+    vars:
+      TOWER: '{{.TOWER | default "../../PrincessTower/the-princess-tower"}}'
+    cmds:
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.TOWER}}"
 
   # ----- the everyday loop -----
 

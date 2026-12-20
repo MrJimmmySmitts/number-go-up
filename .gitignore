@@ -29,6 +29,8 @@ mobile/src/dungeondelve/
 mobile/src/arcanesupplies/
 mobile/src/menukit/
 mobile/src/settingskit/
+mobile/src/princesstower/
+mobile/src/defensekit/
 # Android signing keys, the licence signing key and key lists: never commit
 *.jks
 *.pem
