@@ -142,6 +142,7 @@ Each game is now a repository of its own, and its design is there: what it is no
 | Pinball | [Dungeon Delve](https://github.com/MrJimmmySmitts/dungeon-delve) | [design](https://github.com/MrJimmmySmitts/dungeon-delve/blob/main/docs/design.md), [origins](https://github.com/MrJimmmySmitts/dungeon-delve/blob/main/docs/origins.md) |
 | Garden Shed | [Greenhouse](https://github.com/MrJimmmySmitts/greenhouse) | [design](https://github.com/MrJimmmySmitts/greenhouse/blob/main/docs/design.md), [origins](https://github.com/MrJimmmySmitts/greenhouse/blob/main/docs/origins.md) |
 | Storefront | [Arcane Supplies](https://github.com/MrJimmmySmitts/arcane-supplies) | [design](https://github.com/MrJimmmySmitts/arcane-supplies/blob/main/docs/design.md), [origins](https://github.com/MrJimmmySmitts/arcane-supplies/blob/main/docs/origins.md) |
+| (new) | [The Princess' Tower](https://github.com/MrJimmmySmitts/the-princess-tower) | [design](https://github.com/MrJimmmySmitts/the-princess-tower/blob/main/docs/design.md) |
 
 ## 6. How it's built
 

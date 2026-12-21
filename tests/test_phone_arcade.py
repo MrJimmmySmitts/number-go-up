@@ -150,6 +150,7 @@ class PlayTests(unittest.TestCase):
 class ShelfTests(unittest.TestCase):
     def test_every_game_is_on_the_phone(self) -> None:
         from numbergoup.shelf import STORE_UPRIGHT as STORE
+        from numbergoup.shelf import TOWER_UPRIGHT as TOWER
         from numbergoup.shelf import built
 
         self.assertIs(phone_spec_for(Cabinet.SNAKE), SNAKE)
@@ -157,7 +158,8 @@ class ShelfTests(unittest.TestCase):
         self.assertIs(phone_spec_for(Cabinet.BRICKS), BRICKS)
         self.assertIs(phone_spec_for(Cabinet.PINBALL), PINBALL)
         self.assertIs(phone_spec_for(Cabinet.STORE), STORE)
-        self.assertEqual(len(PHONE_SHELF), 5)
+        self.assertIs(phone_spec_for(Cabinet.TOWER), TOWER)
+        self.assertEqual(len(PHONE_SHELF), 6)
         self.assertIsNone(phone_spec_for(Cabinet.SHED), "the Shed has a screen of its own")
         self.assertTrue(all(built(cabinet) for cabinet in Cabinet))
 
@@ -922,7 +924,7 @@ class SideQuestsGamesTests(PhoneTestCase):
         self.assertIn("Not played yet", shown)
         plays = [node for node in _all(screen.control) if isinstance(node, ft.FilledButton)]
         plays = [button for button in plays if button.content == "Play"]
-        self.assertEqual([button.disabled for button in plays], [False] * 6)
+        self.assertEqual([button.disabled for button in plays], [False] * len(Cabinet))
         fire(plays[0].on_click)
         self.assertEqual(host.shown[-1], ("game", "snake"))
 

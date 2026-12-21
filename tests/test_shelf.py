@@ -43,14 +43,16 @@ class ShelfTests(unittest.TestCase):
                 self.assertTrue(spec.controls, "the desktop says how to play")
                 self.assertTrue(spec.touch_help, "and so does the phone's help")
 
-    def test_the_phone_plays_the_same_games_with_the_shop_upright(self) -> None:
+    def test_the_phone_plays_the_same_games_with_the_shop_and_the_tower_upright(self) -> None:
         for cabinet in Cabinet.SNAKE, Cabinet.MINES, Cabinet.BRICKS, Cabinet.PINBALL:
             self.assertIs(PHONE_SHELF[cabinet], SHELF[cabinet])
-        wide = SHELF[Cabinet.STORE].make(1, "", Player())
-        upright = PHONE_SHELF[Cabinet.STORE].make(1, "", Player())
-        self.assertLess(wide.height, wide.width)
-        self.assertGreater(upright.height, upright.width)
-        self.assertNotEqual(PHONE_SHELF[Cabinet.STORE].banner_at, SHELF[Cabinet.STORE].banner_at)
+        for cabinet in Cabinet.STORE, Cabinet.TOWER:
+            with self.subTest(cabinet.key):
+                wide = SHELF[cabinet].make(1, "", Player())
+                upright = PHONE_SHELF[cabinet].make(1, "", Player())
+                self.assertLess(wide.height, wide.width)
+                self.assertGreater(upright.height, upright.width)
+                self.assertNotEqual(PHONE_SHELF[cabinet].banner_at, SHELF[cabinet].banner_at)
 
     def test_every_key_is_one_the_keyboard_has(self) -> None:
         named = {"Left", "Right", "Up", "Down", "Return", "Enter", "Slash"}
