@@ -423,7 +423,7 @@ real tasks do.
   (Expeditions, Magical Locks, The Forge, Dungeon Delve, the Greenhouse and Arcane
   Supplies). Your character level makes the games that grow (Expeditions and the forge) stronger, and helps in Dungeon Delve.
   **Expeditions** (once Snake) is ready: lead a party of adventurers in single file out
-  into the wilderness. **Explore**, its main mode, is a roguelike with no borders: the
+  into the wilderness. **Explore**, its main mode, is a roguelite with no borders: the
   world goes on in every way and gets harder each ring further out from the camp where a
   run starts. The party is your health, so running into something costs the adventurer at
   the back (turn away, or keep going to bash it), wolves, crows and goblin thieves take
