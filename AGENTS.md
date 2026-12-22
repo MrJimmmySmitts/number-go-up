@@ -128,6 +128,8 @@ The UI follows Material Design 3's rules in the app's own colours and fonts:
 - **Readable.** Text meets WCAG AA in every theme and is never under 11 px; `faint` is
   for outlines and disabled things, never text to read. `tests/test_design.py` checks
   every text colour on every surface it is written on.
+- **Pressable things look it.** An action is a real control, with its fill or outline;
+  words alone only for a reason of their own (a dialog's Cancel, a link to a page).
 - **Adaptive.** A layout is chosen by the width it has (`design.window_size`); grids
   fill their rows evenly and content sizes to itself instead of stretching.
 - **Motion can be turned down.** Durations come from the motion tokens, and every
