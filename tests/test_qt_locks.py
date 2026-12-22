@@ -119,9 +119,21 @@ class LocksPageTests(unittest.TestCase):
         sizes.setCurrentIndex(sizes.findData(key))
         sizes.activated.emit(sizes.currentIndex())
 
+    def pick_mode(self, key: str) -> None:
+        """Pick a mode, ``classic`` or ``vault``, from the first list."""
+        modes = present(self.page.bar.pickers.group_list)
+        modes.setCurrentIndex(modes.findData(key))
+        modes.activated.emit(modes.currentIndex())
+
+    def pick_difficulty(self, key: str) -> None:
+        """Pick a difficulty (``""`` is Hardcore's key) from its list."""
+        levels = present(self.page.bar.pickers.mode_list)
+        levels.setCurrentIndex(levels.findData(key))
+        levels.activated.emit(levels.currentIndex())
+
     def hardcore(self) -> None:
         """Play Hardcore: one trap, and it's over (as before there were modes)."""
-        self.page.bar.mode_buttons[""].click()
+        self.pick_difficulty("")
 
     def test_a_new_player_starts_at_the_tutorial(self) -> None:
         self.assertIsInstance(self.game(), GuidedLock)
@@ -138,10 +150,13 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(self.page.bar.best.text(), "–")
         sizes = present(self.page.bar.variant_list)
         self.assertEqual([sizes.itemData(i) for i in range(sizes.count())],
-                         ["tutorial", *(size.key for size in Size)])  # fmt: skip
+                         ["tutorial", *(size.key for size in Size if size is not Size.ANCIENTS)],
+                         "the vault is a mode of its own")  # fmt: skip
         self.assertEqual(sizes.currentData(), "beginner")
-        self.assertEqual(list(self.page.bar.mode_buttons), ["standard", "zen", ""])
-        self.assertTrue(self.page.bar.mode_buttons["standard"].isChecked())
+        levels = present(self.page.bar.pickers.mode_list)
+        self.assertEqual([levels.itemData(i) for i in range(levels.count())],
+                         ["standard", "zen", ""])  # fmt: skip
+        self.assertEqual(levels.currentText(), "Standard")
         self.assertEqual(self.page.bar.status.text(), "5/5", "the lives left")
         self.assertEqual(self.view.note(), "", "no banner over the field")
         self.assertIn("click to seal a trap", self.page.controls.text())
@@ -223,8 +238,8 @@ class LocksPageTests(unittest.TestCase):
         self.pick_size("expert")
         self.assertEqual((self.game().size, self.game().closed), (Size.DOOR, None),
                          "won before in another mode: open")  # fmt: skip
-        self.assertEqual(self.page.bar.score.text(), "99")
-        self.page.bar.mode_buttons["zen"].click()
+        self.assertEqual(self.page.bar.score.text(), "85")
+        self.pick_difficulty("zen")
         self.assertEqual((self.game().size, self.view.variant), (Size.DOOR, "expert.zen"))
         self.assertEqual(self.page.bar.status.text(), "∞")
         self.page.bar.again.click()
@@ -237,10 +252,11 @@ class LocksPageTests(unittest.TestCase):
     def test_the_vault_is_kept_on_this_computer_with_its_charms_and_abandon(self) -> None:
         from unittest import mock
 
+        from magicallocks.finds import CHARMS
         from magicallocks.vault import START, ZONE, Vault
         from PySide6.QtWidgets import QMessageBox
 
-        self.pick_size("ancients")
+        self.pick_mode("vault")
         vault = self.view.game
         assert isinstance(vault, Vault)
         self.assertFalse(self.page.vault.charms.isHidden(), "Charms, while a vault is played")
@@ -257,17 +273,18 @@ class LocksPageTests(unittest.TestCase):
         assert isinstance(again, Vault)
         self.assertIsNot(again, vault)
         self.assertEqual(again.dissipated, opened, "where it was left")
-        with mock.patch.object(QMessageBox, "exec"):
-            charms = self.page.vault.show_charms()
-        assert charms is not None
-        action = QMessageBox.ButtonRole.ActionRole
-        uses = [b for b in charms.buttons() if charms.buttonRole(b) == action]
-        self.assertEqual(len(uses), 5, "four charms, the dowsing rod too, and Relics")
+        again.hoard.charms[CHARMS[1]] = 1
+        self.page.show_play()
+        self.assertFalse(self.page.tools.isHidden(), "the charms, under the lock")
+        self.assertEqual(list(self.page.tools.buttons), [kind.value for kind in CHARMS])
+        self.page.tools.buttons["scry"].click()
+        self.assertTrue(again.hoard.scrying, "one press holds up a scrying stone")
         yes = QMessageBox.StandardButton.Yes
         with mock.patch.object(QMessageBox, "question", return_value=yes):
             self.assertTrue(self.page.vault.abandon_vault())
         self.assertIsNone(self.book.vaults.form("standard"), "abandoned: let go")
-        self.pick_size("beginner")
+        self.pick_mode("classic")
+        self.assertTrue(self.page.tools.isHidden(), "nor their buttons")
         self.assertTrue(self.page.vault.charms.isHidden(), "not a vault: no Charms")
 
     def test_a_pause_hides_the_field(self) -> None:
