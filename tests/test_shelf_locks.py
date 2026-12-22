@@ -71,7 +71,7 @@ class LocksOnTheShelfTests(unittest.TestCase):
         play = Play(SPEC, 7, "hourglass.standard")
         run = play.game
         assert isinstance(run, Run)
-        self.assertEqual(len(play.tools()), 4, "a button for each charm")
+        self.assertEqual(len(play.tools()), 3, "a button for each charm")
         for left, top in ((100, 100), (110, 100)):  # the middle sector, and the one beside it
             run.point(left + 5.5, top + 5.5)
             for x in range(left, left + 10):

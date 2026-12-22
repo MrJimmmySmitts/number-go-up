@@ -287,6 +287,33 @@ class LocksPageTests(unittest.TestCase):
         self.assertTrue(self.page.tools.isHidden(), "nor their buttons")
         self.assertTrue(self.page.vault.charms.isHidden(), "not a vault: no Charms")
 
+    def test_a_run_pays_shards_as_its_left_and_they_fill_a_crystal(self) -> None:
+        from magicallocks.hourglass import MIDDLE, Run
+
+        self.pick_mode("hourglass")
+        run = self.game()
+        assert isinstance(run, Run)
+        button = self.page.unlocks.button
+        self.assertEqual((button.isHidden(), button.text()), (False, "Shards · 0"))
+        left, top, _side, _side = run.sectors.box(MIDDLE)
+        run.point(left + 5.5, top + 5.5)
+        for cell in run.sectors.cells(MIDDLE):
+            if cell not in run.traps:
+                run.dissipate(cell)
+        self.window.close_game()  # (left in the middle: it still pays)
+        self.assertEqual(self.book.glass.glass().shards, 1)
+        self.book.glass.earn(4)
+        self.window.open_game(Cabinet.MINES)
+        dialog = self.page.unlocks.make()
+        dialog.fill.click()
+        self.page.unlocks.closed(dialog)
+        self.assertEqual(self.book.glass.glass().times("longer"), 1)
+        again = self.game()
+        assert isinstance(again, Run)
+        self.assertEqual(again.seconds_left, 70)
+        self.pick_mode("classic")
+        self.assertTrue(button.isHidden())
+
     def test_a_pause_hides_the_field(self) -> None:
         self.click((4, 4))
         playing = self.view.grab().toImage()

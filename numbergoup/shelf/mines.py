@@ -17,16 +17,18 @@ from dataclasses import replace
 
 from arcadeshell.spec import GameSpec
 from magicallocks.embed import SPEC as LOCKS_SPEC
-from magicallocks.embed import Arcanist, Lock, VaultKeeping, make_lock
+from magicallocks.embed import Arcanist, GlassKeeper, Lock, VaultKeeping, make_lock
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf.named import named
 
 
-def arcanist_of(player: Player, vaults: VaultKeeping | None = None) -> Arcanist:
-    """Return the arcanist: the locks the player has won, by size and mode, and their vaults."""
-    return Arcanist(dict(player.wins), vaults)
+def arcanist_of(
+    player: Player, vaults: VaultKeeping | None = None, glass: GlassKeeper | None = None
+) -> Arcanist:
+    """Return the arcanist: the locks the player has won, their vaults and their unlocks."""
+    return Arcanist(dict(player.wins), vaults, glass)
 
 
 def make(seed: int, variant: str, player: Player | Arcanist | None = None) -> Lock:

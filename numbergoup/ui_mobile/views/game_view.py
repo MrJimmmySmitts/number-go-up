@@ -13,7 +13,8 @@ Magical Locks' player is an arcanist, who brings their Vaults of the Ancients
 (:class:`~numbergoup.shelf.vaults.KeptVaults`, kept on this phone), and while
 the vault is picked its own Charms and Abandon vault show beside the name
 (:mod:`magicallocks.phone.vaultbar`). A vault waiting to be kept is written as
-the game stops (:func:`stop_game`).
+the game stops (:func:`stop_game`), and a run of The Hourglass pays its shards, which its
+jewellery box takes (:mod:`magicallocks.phone.glassbar`).
 """
 
 from __future__ import annotations
@@ -23,13 +24,16 @@ from typing import TYPE_CHECKING, Any
 
 import flet as ft
 from arcadeshell.flet.screen import GameScreen
-from magicallocks.embed import picked
+from arcadeshell.spec import join_variant
+from magicallocks.embed import Glass, GlassKeeper, picked
+from magicallocks.phone.glassbar import GlassButton
 from magicallocks.phone.vaultbar import VaultButtons
 from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.prizes.catalogue import has_prizes
+from numbergoup.motion import moves
 from numbergoup.shelf import cabinet_of, practice_text
 from numbergoup.shelf.mines import arcanist_of
 from numbergoup.shelf.vaults import KeptVaults
@@ -59,11 +63,12 @@ def game_screen(host: ScreenHost, spec: GameSpec[Any], seed: int | None = None) 
 
 
 def stop_game(screen: GameScreen | GreenhouseScreen) -> None:
-    """Stop ``screen``'s game (it's left, or the app goes to the background), keeping a vault."""
+    """Stop ``screen``'s game (it's left, or the app's in the background), keeping what waits."""
     screen.stop()
     host = getattr(screen, "host", None)  # (the Greenhouse's screen has no keeper)
     if isinstance(host, PhoneKeeper):
         host.vaults.flush()
+        host.glass.settle()
 
 
 class PhoneKeeper:
@@ -75,7 +80,9 @@ class PhoneKeeper:
         self.prizes_button: ft.TextButton | None = None  # once a game with prizes asks
         self.screen: GameScreen | None = None  # (once it's built)
         self.vaults = KeptVaults(PhoneVaults(host), host.toast)
+        self.glass = GlassKeeper(PhoneGlass(host))
         self.vault: VaultButtons | None = None  # once Magical Locks asks
+        self.unlocks: GlassButton | None = None  # and for The Hourglass
         self._wins: dict[str, int] = {}  # Magical Locks' locks won, as last read
 
     @property
@@ -105,11 +112,13 @@ class PhoneKeeper:
         if cabinet is not Cabinet.MINES:
             return player
         self._wins = dict(player.wins)
-        return arcanist_of(player, self.vaults)
+        return arcanist_of(player, self.vaults, self.glass)
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the variant last picked for the game (``""``: its first)."""
-        keys = [key for key, _name in spec.variants]
+        modes = [mode for mode, _name in spec.modes] or [""]
+        picks = [join_variant(key, mode) for key, _name in spec.variants for mode in modes]
+        keys = [spec.first_variant(), *picks] if picks else []
         cabinet = cabinet_of(spec)
         found = self._found(lambda: self.host.companion.variant(cabinet, keys)) if keys else []
         return str(found[0]) if found else ""
@@ -120,6 +129,8 @@ class PhoneKeeper:
         self.host.attempt(lambda: self.host.companion.set_variant(cabinet, variant))
         if self.vault is not None:
             self.vault.show(shown=picked(variant, self._wins))
+        if self.unlocks is not None:
+            self.unlocks.show(variant)
 
     def records(self, spec: GameSpec[Any], variant: str) -> Board:
         """Return the game's top 10 at ``variant``, from every synced game (none: unreadable)."""
@@ -132,6 +143,9 @@ class PhoneKeeper:
         """Note a finished game; return what to say about it (a new record, say)."""
         practice = practice_text(spec, variant, game)
         if practice is not None:
+            self.glass.settle()  # (a run pays its shards)
+            if self.unlocks is not None:
+                self.unlocks.refresh()
             return practice
         cabinet, finish = cabinet_of(spec), self.host.companion.finish_game
         found = self._found(
@@ -153,24 +167,28 @@ class PhoneKeeper:
         self.host.toast(message)
 
     def extras(self, spec: GameSpec[Any]) -> list[ft.Control]:
-        """Return a Prizes button for a game with prizes; Magical Locks' vault buttons."""
+        """Return a Prizes button for a game with prizes; Magical Locks' own buttons."""
         cabinet = cabinet_of(spec)
         if cabinet is Cabinet.MINES:
-            return self._vault_buttons(spec)
+            return self._locks_buttons(spec)
         if not has_prizes(cabinet):
             return []
         self.prizes_button = ft.TextButton("Prizes", on_click=lambda _e: self.show_prizes(cabinet))
         self.show_boxes(cabinet)
         return [self.prizes_button]
 
-    def _vault_buttons(self, spec: GameSpec[Any]) -> list[ft.Control]:
-        """Return Charms and Abandon vault, shown while the vault is picked."""
+    def _locks_buttons(self, spec: GameSpec[Any]) -> list[ft.Control]:
+        """Return Charms and Abandon vault, for the vault, and Unlocks, for The Hourglass."""
         self.vault = VaultButtons(
             self.page, self._game, self.vaults, self.relics, self.say, self._again
         )
         self.player(spec)  # (the locks won, which open the vault)
         self.vault.show(shown=picked(self.variant(spec), self._wins))
-        return list(self.vault.controls)
+        self.unlocks = GlassButton(
+            self.page, lambda: self.screen, self.glass, lambda: moves(self.host.motion)
+        )
+        self.unlocks.show(self.variant(spec))
+        return [*self.vault.controls, self.unlocks.button]
 
     def relics(self) -> list[str]:
         """Return the relics found in Magical Locks' vaults, on every device (none: unreadable)."""
@@ -199,6 +217,33 @@ class PhoneKeeper:
         button.content = button_text(found[0], cabinet)
         with contextlib.suppress(RuntimeError):  # not on the page yet
             button.update()
+
+
+class PhoneGlass:
+    """The phone's shards and crystals, as Magical Locks' ``GlassKeeper`` reaches them.
+
+    A problem is shown (by ``host``) and comes to nothing: nothing earned or bought.
+    """
+
+    def __init__(self, host: ScreenHost) -> None:
+        """Reach them through ``host``'s companion."""
+        self.host = host
+
+    def glass(self) -> Glass:
+        """Return the shards and crystals (none: unreadable)."""
+        found: list[Glass] = []
+        self.host.attempt(lambda: found.append(self.host.companion.glass()))
+        return found[0] if found else Glass()
+
+    def earn(self, shards: int) -> bool:
+        """Note ``shards`` earned; return whether they were."""
+        return self.host.attempt(lambda: self.host.companion.earn_shards(shards))
+
+    def fill(self, key: str, shards: int) -> bool:
+        """Pour ``shards`` into the unlock ``key``'s crystals; return whether any went in."""
+        found: list[bool] = []
+        self.host.attempt(lambda: found.append(self.host.companion.fill_crystal(key, shards)))
+        return bool(found and found[0])
 
 
 class PhoneVaults:

@@ -589,6 +589,48 @@ class VaultScreenTests(PhoneTestCase):
         keeper(screen).remember_variant(MINES, "trinket.standard")
         self.assertFalse(bar.charms.visible, "not the vault: no Charms")
 
+    def test_a_run_pays_shards_which_fill_a_crystal_and_sync(self) -> None:
+        from magicallocks.hourglass import MIDDLE, Run
+
+        from numbergoup.ui_mobile.views.game_view import game_screen, stop_game
+
+        self.companion.set_variant(Cabinet.MINES, "hourglass.standard")
+        self.companion.earn_shards(4)
+        screen = game_screen(self.host, MINES, seed=1)
+        run = screen.play.game
+        assert isinstance(run, Run)
+        button = keeper(screen).unlocks
+        assert button is not None
+        self.assertEqual((button.button.visible, button.button.content), (True, "Shards · 4"))
+        left, top, _side, _side = run.sectors.box(MIDDLE)
+        run.point(left + 5.5, top + 5.5)
+        for cell in run.sectors.cells(MIDDLE):
+            if cell not in run.traps:
+                run.dissipate(cell)
+        changes = self.changes
+        stop_game(screen)  # (left in the middle: it still pays)
+        self.assertEqual(self.changes, changes + 1, "and asks for a sync")
+        self.assertEqual(self.companion.glass().shards, 5)
+        view = button.open()
+        assert view is not None
+        view.pour(5)
+        button.closed()
+        self.assertEqual(self.companion.glass().times("longer"), 1)
+        again = game_screen(self.host, MINES, seed=2).play.game
+        assert isinstance(again, Run)
+        self.assertEqual(again.seconds_left, 70)
+        keeper(screen).remember_variant(MINES, "trinket.standard")
+        self.assertFalse(button.button.visible)
+
+    def test_the_size_and_mode_last_picked_are_where_it_opens(self) -> None:
+        from numbergoup.ui_mobile.views.game_view import game_screen
+
+        for variant in ("trinket.zen", "hourglass.standard", "ancients"):
+            keeper(game_screen(self.host, MINES, seed=1)).remember_variant(MINES, variant)
+            self.assertEqual(game_screen(self.host, MINES, seed=1).play.variant, variant)
+        self.companion.set_variant(Cabinet.MINES, "nonsense.zen")
+        self.assertEqual(game_screen(self.host, MINES).play.variant, "tutorial.standard")
+
     def test_abandoning_lets_the_kept_vault_go(self) -> None:
         from magicallocks.vault import START, ZONE, Vault
 
@@ -829,7 +871,7 @@ class LocksScreenTests(PhoneTestCase):
 
     def test_a_size_is_picked_and_remembered(self) -> None:
         screen = self.screen()
-        self.assertEqual(screen.play.variant, "tutorial", "new players: the tutorial")
+        self.assertEqual(screen.play.variant, "tutorial.standard", "new players: the tutorial")
         self.assertIsNotNone(screen.variants)
         screen.pick("intermediate")
         game = screen.play.game

@@ -17,6 +17,7 @@ profiles and the lock, which the others build on),
 :class:`~numbergoup.ui_mobile.companion_parts.writing.Writing` (the Journal and Notes),
 :class:`~numbergoup.ui_mobile.companion_parts.games.Games`,
 :class:`~numbergoup.ui_mobile.companion_parts.vaults.Vaults` (Magical Locks' vaults),
+:class:`~numbergoup.ui_mobile.companion_parts.glass.Shards` (The Hourglass's unlocks),
 :class:`~numbergoup.ui_mobile.companion_parts.diary.Diary` (the Calendar),
 :class:`~numbergoup.ui_mobile.companion_parts.purse.Purse` (the Coffers),
 :class:`~numbergoup.ui_mobile.companion_parts.quest_log.QuestLog` (the Quest Board) and
@@ -39,6 +40,7 @@ from numbergoup.sync.discovery import BROADCAST, DISCOVERY_PORT
 from numbergoup.ui_mobile.companion_parts.diary import Diary
 from numbergoup.ui_mobile.companion_parts.everyday import Everyday
 from numbergoup.ui_mobile.companion_parts.games import Games
+from numbergoup.ui_mobile.companion_parts.glass import Shards
 from numbergoup.ui_mobile.companion_parts.licensing import Licensing
 from numbergoup.ui_mobile.companion_parts.linking import Linking
 from numbergoup.ui_mobile.companion_parts.look import Look
@@ -49,7 +51,7 @@ from numbergoup.ui_mobile.companion_parts.writing import Writing
 
 
 class Companion(
-    Linking, Everyday, Writing, Games, Vaults, Diary, Purse, QuestLog, Licensing, Look
+    Linking, Everyday, Writing, Games, Vaults, Shards, Diary, Purse, QuestLog, Licensing, Look
 ):
     """The phone's profiles, the open one, and pairing and syncing it."""
 
