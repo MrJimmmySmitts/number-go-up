@@ -7,7 +7,8 @@ open profile by a :class:`~numbergoup.ui_qt.arcade.keeper.BookKeeper`. A game
 with prizes gets a Prizes button, showing how many boxes wait, and while a Vault
 of the Ancients is played, Magical Locks' own Charms and Abandon vault show
 (:mod:`magicallocks.desktop.vaultbar`), or in The Hourglass its Unlocks
-(:mod:`magicallocks.desktop.glassbar`). Its first game comes after the tour of its modes
+(:mod:`magicallocks.desktop.glassbar`). Its stones and figures have tooltips
+(:mod:`numbergoup.ui_qt.arcade.locks_tips`). Its first game comes after the tour of its modes
 (:mod:`numbergoup.ui_qt.arcade.locks_tour`).
 """
 
@@ -20,11 +21,13 @@ from magicallocks.desktop.glassbar import GlassButton
 from magicallocks.desktop.vaultbar import VaultButtons
 from PySide6.QtWidgets import QPushButton, QWidget
 
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.prizes.catalogue import has_prizes
 from numbergoup.motion import moves
 from numbergoup.shelf import cabinet_of
 from numbergoup.ui_qt import motion
 from numbergoup.ui_qt.arcade.keeper import BookKeeper
+from numbergoup.ui_qt.arcade.locks_tips import LocksTips
 from numbergoup.ui_qt.arcade.locks_tour import LocksTour
 from numbergoup.ui_qt.arcade.prizes import PrizesDialog
 from numbergoup.ui_qt.style import set_kind
@@ -51,12 +54,14 @@ class ArcadePage(GamePage):
         self.keeper = keeper
         self.vault = VaultButtons(self, keeper.vaults, keeper.relics, host.say)
         self.locks_tour = LocksTour(self, host)
+        self.locks_tips = LocksTips(self)
         self.unlocks = GlassButton(self, keeper.glass, lambda: moves(motion.level()))
 
     def play(self, spec: GameSpec[Any], seed: int | None = None) -> None:
         """Put a new game of ``spec`` on the page (from ``seed``, or a random one)."""
         super().play(spec, seed)
         self.prizes.setVisible(has_prizes(cabinet_of(spec)))
+        self.locks_tips.show(on=cabinet_of(spec) is Cabinet.MINES)
         self._show_boxes()
         self.locks_tour.offer()
 

@@ -41,8 +41,12 @@ class LocksOnTheShelfTests(unittest.TestCase):
         self.assertIs(PHONE_SHELF[Cabinet.MINES], SPEC)
         self.assertEqual((SPEC.key, SPEC.name), ("mines", "Magical Locks"))
         self.assertTrue(SPEC.timed, "its record is still the fastest win")
-        self.assertEqual(SPEC.variants[1:-1], SIZES, "the tutorial, then the sizes")
-        self.assertEqual(SPEC.variants[-1][0], "hourglass")
+        keys = [key for key, _name in SPEC.variants]
+        lessons = ["tutorial", "vault-tutorial", "hourglass-tutorial"]
+        self.assertEqual(keys[:3], lessons, "a tutorial for each mode")
+        self.assertEqual(SPEC.variants[3:-1], SIZES, "then the sizes")
+        self.assertEqual(keys[-1], "hourglass")
+        self.assertTrue(SPEC.lists_groups, "its modes are picked by the play here")
         self.assertEqual(SPEC.draw, LOCKS_SPEC.draw)
         self.assertEqual(SPEC.touch_help, LOCKS_SPEC.touch_help)
 
@@ -51,11 +55,14 @@ class LocksOnTheShelfTests(unittest.TestCase):
         self.assertIsInstance(make(1, "tutorial.standard"), GuidedLock)
 
     def test_a_lesson_is_practice_and_noted_nowhere(self) -> None:
+        for key in ("tutorial", "vault-tutorial", "hourglass-tutorial"):
+            with self.subTest(key):
+                lesson = make(1, f"{key}.standard")
+                self.assertEqual(practice_text(SPEC, key, lesson), "")
+                lesson.won = True
+                said = practice_text(SPEC, f"{key}.standard", lesson)
+                self.assertTrue(said, "what the lesson says when it's done")
         lesson = make(1, "tutorial.standard")
-        self.assertEqual(practice_text(SPEC, "tutorial", lesson), "")
-        lesson.won = True
-        said = practice_text(SPEC, "tutorial.standard", lesson)
-        self.assertTrue(said, "what the lesson says when it's done")
         lock = make(1, "trinket.standard")
         self.assertIsNone(practice_text(SPEC, "trinket.standard", lock), "a lock is noted")
         self.assertIsNone(practice_text(BRICKS, "tutorial", lesson), "only the locks' lessons")
