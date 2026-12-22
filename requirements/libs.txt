@@ -22,7 +22,7 @@ defensekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.45.0#subdir
 # (github.com/MrJimmmySmitts/magical-locks), Minesweeper.
 theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.5
 greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.10
-magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.14.0
+magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.14.1
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
 expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.5
 # Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball.
