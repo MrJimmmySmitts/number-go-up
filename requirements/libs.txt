@@ -5,24 +5,24 @@
 # library and the app together, `task setup:kits` installs them editable instead.
 # sealbox, which only the app uses, is from the release that added Remember me's key store
 # (sealbox.device).
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.46.1#subdirectory=arcadekit
-sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.46.1#subdirectory=sketchkit
-sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.46.1#subdirectory=sealbox
-arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.46.1#subdirectory=arcadeshell
-recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.46.1#subdirectory=recordkit
-savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.46.1#subdirectory=savekit
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=arcadekit
+sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=sketchkit
+sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=sealbox
+arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=arcadeshell
+recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=recordkit
+savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=savekit
 # arcadeshell's menus and their settings (it asks for them; the app imports neither).
-settingskit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.46.1#subdirectory=settingskit
-menukit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.46.1#subdirectory=menukit
+settingskit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=settingskit
+menukit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=menukit
 # The parts of a tower defence game (The Princess' Tower asks for them; the app imports none).
-defensekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.46.1#subdirectory=defensekit
+defensekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=defensekit
 # The games of their own, pinned by release tag:
 # The Forge (github.com/MrJimmmySmitts/the-forge), Brick Breaker; the Greenhouse
 # (github.com/MrJimmmySmitts/greenhouse); and Magical Locks
 # (github.com/MrJimmmySmitts/magical-locks), Minesweeper.
 theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.5
 greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.10
-magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.14.5
+magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.15.1
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
 expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.5
 # Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball.

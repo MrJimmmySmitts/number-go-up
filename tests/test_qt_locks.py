@@ -14,9 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     from arcadeshell.qt.view import HOLD_MS
-    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtCore import QEvent, QPoint, Qt
+    from PySide6.QtGui import QHelpEvent
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QToolTip
     from qt_fakes import qt_app
 except ImportError:  # the Qt UI is optional
     QApplication = None  # type: ignore[assignment,misc]
@@ -25,6 +26,8 @@ from arcadekit.core import Phase
 from checks import present
 from magicallocks.guided import GuidedLock
 from magicallocks.lock import Closed, Lock, Size
+from magicallocks.tips import LIVES_TIP, TRAPS_TIP, UNOPENED
+from magicallocks.vaultlesson import PracticeVault
 from sealbox.keys import ScryptCost
 
 from numbergoup.games.cabinets import Cabinet
@@ -162,7 +165,7 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(self.page.bar.status.text(), "5/5", "the lives left")
         self.assertEqual(self.view.note(), "", "no banner over the field")
         self.assertIn("click to seal a trap", self.page.controls.text())
-        self.assertIn("hold the click to dissipate", self.page.controls.text())
+        self.assertIn("hold the click to open", self.page.controls.text())
 
     def test_the_first_click_opens_then_a_click_seals_as_on_the_phone(self) -> None:
         self.click((4, 4), right=True)  # the first click opens, whichever button
@@ -323,6 +326,36 @@ class LocksPageTests(unittest.TestCase):
         self.assertNotEqual(self.view.grab().toImage(), playing, "the numbers are hidden")
         self.view.set_paused(False)
         self.assertEqual(self.view.grab().toImage(), playing)
+
+    def tip_at(self, cell: tuple[int, int]) -> str:
+        """Rest the pointer on ``cell``; return the tooltip shown."""
+        at = self.at(cell)
+        event = QHelpEvent(QEvent.Type.ToolTip, at, self.view.mapToGlobal(at))
+        self.app.sendEvent(self.view, event)
+        return QToolTip.text() if QToolTip.isVisible() else ""
+
+    def test_each_mode_has_its_tutorial_first(self) -> None:
+        self.pick_size("tutorial")
+        self.assertIsInstance(self.game(), GuidedLock)
+        self.pick_mode("vault")
+        self.pick_size("vault-tutorial")
+        self.assertIsInstance(self.game(), PracticeVault)
+
+    def test_a_tutorials_stones_have_tooltips(self) -> None:
+        self.pick_size("tutorial")
+        self.click((4, 4))
+        shut = next(c for c in sorted(self.game().cells()) if c not in self.game().dissipated)
+        self.assertEqual(self.tip_at(shut), UNOPENED)
+
+    def test_the_figures_tooltips_are_only_magical_locks(self) -> None:
+        bar = self.page.bar
+        self.assertEqual((bar.score.toolTip(), bar.status.toolTip()), (TRAPS_TIP, LIVES_TIP))
+        self.window.open_game(Cabinet.SNAKE)
+        for figure in (bar.score, bar.score_caption, bar.status, bar.status_caption):
+            self.assertEqual(figure.toolTip(), "")
+        self.assertEqual(self.tip_at((1, 1)), "", "nor has its play any")
+        self.window.open_game(Cabinet.MINES)
+        self.assertEqual(bar.score_caption.toolTip(), TRAPS_TIP)
 
     def test_the_map_is_a_screen_of_its_own(self) -> None:
         self.pick_size("archive")

@@ -244,6 +244,9 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
     practice (`practice_text`), noted nowhere, until its numbers settle. The shards its
     sectors earn, and those poured into the crystals of its jewellery box, are ledger entries
     under `locks` (`shards`, `fill`: `service/glass.py`), so they sync, and add up.
+    Since 0.15.0 (arcadeshell 0.9.7) each mode has a tutorial, a practice lock that
+    explains each move and can't be lost; the app keeps the list of modes by the play,
+    where the game alone has a menu of them.
     (0.10.0 also gave the game its own title menu, which the app leaves out: it takes
     the game through `magicallocks.embed`.)
     And every phone game's loop keeps to 60 frames a second: a late wake-up is made up.
