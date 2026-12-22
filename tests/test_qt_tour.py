@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
-    from PySide6.QtCore import QPoint, QRect, QSize, Qt
+    from PySide6.QtCore import QRect, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QWidget
     from qt_fakes import qt_app
@@ -32,41 +32,9 @@ from numbergoup.service.book import Book
 from numbergoup.service.routine import mark_survey_due
 
 if TYPE_CHECKING:
-    from numbergoup.ui_qt.tour.tour import SpotlightTour
+    from arcadeshell.qt.tour.tour import SpotlightTour
 
 CHEAP = ScryptCost(n=2**10)
-
-
-@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
-class CardPlaceTests(unittest.TestCase):
-    AREA = QRect(0, 0, 1000, 800)
-    CARD = QSize(300, 150)
-
-    def place(self, hole: QRect) -> QPoint:
-        from numbergoup.ui_qt.tour.spotlight import card_place
-
-        return card_place(hole, self.CARD, self.AREA, 16)
-
-    def test_below_a_part_with_room_under_it(self) -> None:
-        point = self.place(QRect(400, 100, 200, 50))
-        self.assertGreater(point.y(), 150)
-        self.assertEqual(point.x(), 500 - 150)  # centred on the part
-
-    def test_above_a_part_at_the_foot_of_the_window(self) -> None:
-        point = self.place(QRect(400, 700, 200, 50))
-        self.assertLessEqual(point.y() + self.CARD.height(), 700)
-
-    def test_beside_a_tall_part(self) -> None:
-        point = self.place(QRect(50, 50, 300, 700))
-        self.assertGreaterEqual(point.x(), 350)
-
-    def test_inside_a_part_too_big_to_go_beside(self) -> None:
-        point = self.place(QRect(20, 20, 960, 760))
-        self.assertTrue(self.AREA.contains(QRect(point, self.CARD)))
-
-    def test_never_off_the_window(self) -> None:
-        point = self.place(QRect(950, 10, 40, 30))  # the top right corner
-        self.assertLessEqual(point.x() + self.CARD.width(), self.AREA.right())
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")

@@ -88,6 +88,26 @@ class ThemeScreenTests(unittest.TestCase):
         self.companion.create("Allo", PASSWORD)
         self.host = FakeHost(self.companion)
 
+    def test_five_taps_on_the_heading_show_the_button_that_replays_the_locks_tour(self) -> None:
+        from numbergoup.ui_mobile.views.theme_view import REPLAY, TAPS, theme_screen
+
+        screen = theme_screen(self.host)
+        replay = find(screen, ft.OutlinedButton, content=REPLAY)
+        heading = next(
+            control
+            for control in _all(screen)
+            if isinstance(control, ft.Container)
+            and isinstance(control.content, ft.Text)
+            and control.content.value == "Theme"
+        )
+        for _tap in range(TAPS - 1):
+            fire(heading.on_click)
+        self.assertFalse(replay.visible, "nothing says it's there")
+        fire(heading.on_click)
+        self.assertTrue(replay.visible)
+        fire(replay.on_click)
+        self.assertEqual(self.host.shown[-1], ("game", "mines", "tour"))
+
     def test_tapping_a_swatch_or_a_level_keeps_it_and_redraws(self) -> None:
         from numbergoup.ui_mobile.views.theme_view import theme_screen
 

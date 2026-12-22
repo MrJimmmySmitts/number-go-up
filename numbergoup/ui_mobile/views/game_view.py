@@ -14,7 +14,8 @@ Magical Locks' player is an arcanist, who brings their Vaults of the Ancients
 the vault is picked its own Charms and Abandon vault show beside the name
 (:mod:`magicallocks.phone.vaultbar`). A vault waiting to be kept is written as
 the game stops (:func:`stop_game`), and a run of The Hourglass pays its shards, which its
-jewellery box takes (:mod:`magicallocks.phone.glassbar`).
+jewellery box takes (:mod:`magicallocks.phone.glassbar`). Its first game comes after the tour
+of its modes (:func:`take_locks_tour`).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 import flet as ft
 from arcadeshell.flet.screen import GameScreen
 from arcadeshell.flet.title_button import title_button
+from arcadeshell.flet.tour import PhoneTour
 from arcadeshell.spec import join_variant
 from magicallocks.embed import Glass, GlassKeeper, picked
 from magicallocks.phone.glassbar import GlassButton
@@ -34,7 +36,7 @@ from recordkit.board import Board
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.prizes.catalogue import has_prizes
-from numbergoup.motion import moves
+from numbergoup.motion import MEDIUM_MS, duration, moves
 from numbergoup.shelf import cabinet_of, practice_text
 from numbergoup.shelf.mines import arcanist_of
 from numbergoup.shelf.vaults import KeptVaults
@@ -47,6 +49,7 @@ if TYPE_CHECKING:
 
     from arcadekit.core import ArcadeGame
     from arcadeshell.spec import GameSpec
+    from arcadeshell.tour import GameTour
     from greenhouse.phone.screen import GreenhouseScreen
     from magicallocks.embed import Arcanist
     from sketchkit.palette import Palette
@@ -70,6 +73,20 @@ def stop_game(screen: GameScreen | GreenhouseScreen) -> None:
     if isinstance(host, PhoneKeeper):
         host.vaults.flush()
         host.glass.settle()
+
+
+def take_locks_tour(host: ScreenHost, screen: GameScreen, *, asked: bool) -> PhoneTour | None:
+    """Tour Magical Locks' modes on ``screen``, just started, if it's due or ``asked`` for."""
+    if cabinet_of(screen.spec) is not Cabinet.MINES:
+        return None
+    found: list[GameTour | None] = []
+    host.attempt(lambda: found.append(host.companion.locks_tour(asked=asked)))
+    if not found or found[0] is None:
+        return None
+    ms = duration(MEDIUM_MS, host.motion)
+    tour = PhoneTour(screen, found[0], fade_ms=ms)
+    tour.start()
+    return tour
 
 
 class PhoneKeeper:

@@ -1,7 +1,8 @@
 """The title bar's Settings button.
 
 Sound, its pack, animations, tooltips, counting what's done in the app, the theme, a
-phone, the spotlight tour, the full version, About, and Lock profile.
+phone, the spotlight tour, the full version, About, and Lock profile. Pressing T while it's
+open shows Magical Locks' tour of its modes too, to test it again.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from numbergoup.design import SPACE_L, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, clamp_volume
+from numbergoup.ui_qt.square.hidden_action import HiddenAction
 from numbergoup.ui_qt.square.motion_menu import MotionMenu
 from numbergoup.ui_qt.square.music_controls import MusicControls
 from numbergoup.ui_qt.square.pack_menu import PackMenu
@@ -95,6 +97,9 @@ class SettingsButton(QPushButton):
         self.tour_action = menu.addAction("🧭  Take the tour")
         self.tour_action.setToolTip("A stop at each panel and button, saying what it's for")
         self.tour_action.triggered.connect(lambda _checked=False: host.start_tour())
+        self.locks_tour = HiddenAction(
+            menu, Qt.Key.Key_T, "🔐  Replay modes tour", host.replay_locks_tour
+        )
         menu.addSeparator()
         self.licence_action = menu.addAction("★  Full version…")
         self.licence_action.triggered.connect(lambda _checked=False: host.open_licence())

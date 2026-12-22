@@ -449,6 +449,30 @@ class GameScreenTests(PhoneTestCase):
             screen.new_game()
             self.assertIsInstance(screen.play.game, Expedition, "still the open world")
 
+    def test_the_first_magical_lock_comes_after_the_tour_of_its_modes(self) -> None:
+        from arcadeshell.flet.screen import GameScreen
+
+        from numbergoup.shelf import spec_for
+        from numbergoup.ui_mobile.views.game_view import game_screen, take_locks_tour
+
+        self.assertIsNone(take_locks_tour(self.host, self.screen, asked=True), "Snake has none")
+        spec = spec_for(Cabinet.MINES)
+        assert spec is not None
+        screen = game_screen(self.host, spec, seed=1)
+        assert isinstance(screen, GameScreen)
+        self.host.page.overlay = []
+        tour = take_locks_tour(self.host, screen, asked=False)
+        assert tour is not None
+        self.assertEqual(tour.step.value, "1 of 5")
+        self.assertEqual(self.host.page.overlay, [tour.cover])
+        check(tour.cover)
+        tour.close()
+        self.assertEqual(self.host.page.overlay, [])
+        self.assertIsNone(take_locks_tour(self.host, screen, asked=False), "only once")
+        again = take_locks_tour(self.host, screen, asked=True)
+        assert again is not None
+        again.close()
+
     def test_a_box_for_each_prize_the_game_earns(self) -> None:
         from dataclasses import replace
 

@@ -8,6 +8,7 @@ this phone.
 
 from __future__ import annotations
 
+from arcadeshell.tour import GameTour
 from greenhouse.embed import Act, Greenhouse
 
 from numbergoup.games.arcade.player import Player
@@ -16,6 +17,7 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.prizes.catalogue import Cosmetic, Slot
 from numbergoup.games.prizes.collection import Collection
 from numbergoup.service.arcade import Finished, variant_setting
+from numbergoup.service.locks_tour import locks_tour
 from numbergoup.service.prizes import Opened
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
 from numbergoup.ui_mobile.quests import SideQuests, quests_of
@@ -56,6 +58,10 @@ class Games(OpenProfile):
     def set_variant(self, cabinet: Cabinet, variant: str) -> None:
         """Remember ``variant`` as the one picked for ``cabinet`` (on this phone)."""
         self._with_book(lambda book: book.set_setting(variant_setting(cabinet), variant))
+
+    def locks_tour(self, *, asked: bool) -> GameTour | None:
+        """Return Magical Locks' tour of its modes, if it's due here (or ``asked`` for)."""
+        return self._with_book(lambda book: locks_tour(book, asked=asked))
 
     def finish_game(
         self, cabinet: Cabinet, score: int, variant: str, seconds: float, *, won: bool

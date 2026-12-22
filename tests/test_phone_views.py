@@ -36,6 +36,7 @@ from sealbox.keys import ScryptCost
 
 from numbergoup.domain.errors import UserError
 from numbergoup.domain.rarity import Rarity
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.pocket.today import TodayTask
 from numbergoup.profiles import Profile
 from numbergoup.sync.session import SyncResult
@@ -314,6 +315,20 @@ class PhoneAppTests(PhoneTestCase):
         dialog = self.page.show_dialog.call_args.args[0]
         self.assertEqual(dialog.title.value, "SECRET FOUND  ·  STREAK")
         self.assertEqual(texts(dialog.content), ["Echo: Twice.", "Ten days in a row"])
+
+    def test_leaving_magical_locks_takes_its_tours_cover_off_every_screen(self) -> None:
+        self.page.overlay = []
+        self.companion.unlock(self.make_profile(), PASSWORD)
+        self.app.show_main()
+        self.app.show_game(Cabinet.MINES)
+        self.assertEqual(len(self.page.overlay), 1, "a first play is toured")
+        self.app.show_main()
+        self.assertEqual(self.page.overlay, [])
+        self.app.show_game(Cabinet.MINES)
+        self.assertEqual(self.page.overlay, [], "only once")
+        self.app.show_game(Cabinet.MINES, tour=True)
+        self.assertEqual(len(self.page.overlay), 1, "asked for")
+        self.app.show_main()
 
     def test_a_bad_remembered_key_falls_back_to_the_login(self) -> None:
         keys = MemoryKeys()

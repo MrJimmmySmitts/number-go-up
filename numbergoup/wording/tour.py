@@ -3,13 +3,15 @@
 The tour runs once on a new profile, when its routine survey ends (finished or
 skipped), and again whenever it's asked for from Settings, Take the tour. It stops
 at each panel the layout places and at the title bar's coin and buttons, in the
-order here; a panel that's been taken away is passed over.
+order here; a panel that's been taken away is passed over. A stop's
+key is what it lights: a bar stop's name, or a panel's key.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+
+from arcadeshell.tour import Stop
 
 from numbergoup.square.layout import PanelKind
 
@@ -20,15 +22,6 @@ SETTINGS = "settings"
 MINI = "mini"
 BAR_STOPS = frozenset({COIN, RECORDS, UNLOCK, SETTINGS, MINI})
 """The stops on the title bar, always made (the rest are panels, by their keys)."""
-
-
-@dataclass(frozen=True)
-class Stop:
-    """One stop: what it lights (a bar stop's name, or a panel's key), its title and words."""
-
-    key: str
-    title: str
-    text: str
 
 
 STOPS: tuple[Stop, ...] = (
@@ -114,8 +107,3 @@ def stops_for(placed: Iterable[str]) -> tuple[Stop, ...]:
     """Return the stops to make: the bar's, and the panels ``placed`` (by their keys)."""
     keys = set(placed) | BAR_STOPS
     return tuple(stop for stop in STOPS if stop.key in keys)
-
-
-def step_text(index: int, count: int) -> str:
-    """Return where the tour is: "3 of 13" for the stop at ``index`` (from 0) of ``count``."""
-    return f"{index + 1} of {count}"
