@@ -13,9 +13,9 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
+from arcadeshell.qt.drop_down import DropDown
 from PySide6.QtWidgets import (
     QCheckBox,
-    QComboBox,
     QDialog,
     QHBoxLayout,
     QLabel,
@@ -105,7 +105,7 @@ class StepDialog(_Window):
         )
         self.state = state
         self.step = step
-        self.stage_field = QComboBox()
+        self.stage_field = DropDown()
         self.stage_field.setEditable(True)
         self.stage_field.addItems([stage.name for stage in state.stages if stage.name])
         self.stage_field.setCurrentIndex(self.stage_field.count() - 1)

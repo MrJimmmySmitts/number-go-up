@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from arcadeshell.qt.drop_down import DropDown
 from PySide6.QtWidgets import (
-    QComboBox,
     QDialog,
     QHBoxLayout,
     QLabel,
@@ -52,7 +52,7 @@ class MoneyDialog(QDialog):
 
         row = QHBoxLayout()
         row.setSpacing(SPACE_S)
-        self.category = QComboBox()
+        self.category = DropDown()
         self.category.setToolTip("The category it counts against: one planned, or type a new one")
         self.category.setEditable(True)
         self.category.setMinimumWidth(200)

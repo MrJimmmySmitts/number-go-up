@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from arcadeshell.qt.drop_down import DropDown
 from PySide6.QtCore import QPoint
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
-    QComboBox,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -58,7 +58,7 @@ class PlanView(QWidget):
         self.name = QLineEdit()
         self.name.setPlaceholderText("Add a category…")
         self.name.setMaxLength(MAX_NAME_LENGTH)
-        self.flow = QComboBox()
+        self.flow = DropDown()
         for flow in (Flow.SPENDING, Flow.INCOME):
             self.flow.addItem(flow.label, flow)
         self.amount = QLineEdit()
