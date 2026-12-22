@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 import flet as ft
 from arcadeshell.flet.screen import GameScreen
+from arcadeshell.flet.title_button import title_button
 from arcadeshell.spec import join_variant
 from magicallocks.embed import Glass, GlassKeeper, picked
 from magicallocks.phone.glassbar import GlassButton
@@ -77,7 +78,7 @@ class PhoneKeeper:
     def __init__(self, host: ScreenHost) -> None:
         """Keep the games' records in ``host``'s open profile."""
         self.host = host
-        self.prizes_button: ft.TextButton | None = None  # once a game with prizes asks
+        self.prizes_button: ft.OutlinedButton | None = None  # once a game with prizes asks
         self.screen: GameScreen | None = None  # (once it's built)
         self.vaults = KeptVaults(PhoneVaults(host), host.toast)
         self.glass = GlassKeeper(PhoneGlass(host))
@@ -173,7 +174,7 @@ class PhoneKeeper:
             return self._locks_buttons(spec)
         if not has_prizes(cabinet):
             return []
-        self.prizes_button = ft.TextButton("Prizes", on_click=lambda _e: self.show_prizes(cabinet))
+        self.prizes_button = title_button("Prizes", lambda: self.show_prizes(cabinet))
         self.show_boxes(cabinet)
         return [self.prizes_button]
 

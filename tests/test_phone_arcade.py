@@ -458,6 +458,7 @@ class GameScreenTests(PhoneTestCase):
         button = keeper(screen).prizes_button
         assert button is not None
         self.assertEqual(button.content, "Prizes")
+        self.assertIs(type(button), type(screen.pause_button), "a real button")
         screen.play.game.score = 2
         screen.frame(1 / 60)
         screen.frame(1 / 60)
