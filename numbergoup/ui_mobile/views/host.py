@@ -96,7 +96,7 @@ class ScreenHost(Protocol):
     def show_main(self, tab: int = 0) -> None:
         """Go to the open profile's screens, on tab ``tab`` (from 0, the Town Square)."""
 
-    def show_game(self, cabinet: Cabinet) -> None:
+    def show_game(self, cabinet: Cabinet, *, tour: bool = False) -> None:
         """Open ``cabinet``'s game, full screen (Side Quests' Play)."""
 
     def show_coin(self) -> None:

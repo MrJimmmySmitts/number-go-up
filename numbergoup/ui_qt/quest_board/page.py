@@ -16,10 +16,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from arcadeshell.qt.drop_down import DropDown
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction, QKeyEvent
 from PySide6.QtWidgets import (
-    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -133,7 +133,7 @@ class QuestPage(QWidget):
         self.bar.setTextVisible(False)
         self.bar.setRange(0, BAR_STEPS)
         box.addWidget(self.bar)
-        self.track_picker = QComboBox()
+        self.track_picker = DropDown()
         self.track_picker.setToolTip(
             card(
                 host.colours,

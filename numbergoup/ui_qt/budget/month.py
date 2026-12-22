@@ -10,7 +10,8 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
+from arcadeshell.qt.drop_down import DropDown
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from numbergoup.design import SPACE_S
 from numbergoup.domain.budget import MAX_NOTE_LENGTH, Category, MonthBudget
@@ -46,7 +47,7 @@ class MonthView(QWidget):
 
         adding = QHBoxLayout()
         adding.setSpacing(SPACE_S)
-        self.category = QComboBox()
+        self.category = DropDown()
         self.amount = QLineEdit()
         self.amount.setPlaceholderText("Amount")
         self.amount.setMaxLength(20)

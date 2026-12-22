@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from numbergoup.square.layout import PanelKind
-from numbergoup.wording.tour import BAR_STOPS, STOPS, step_text, stops_for
+from numbergoup.wording.tour import BAR_STOPS, STOPS, stops_for
 
 
 class StopsTests(unittest.TestCase):
@@ -33,10 +33,6 @@ class StopsTests(unittest.TestCase):
 
     def test_an_unknown_key_makes_no_stop(self) -> None:
         self.assertEqual(stops_for(["nowhere"]), stops_for([]))
-
-    def test_step_text_counts_from_one(self) -> None:
-        self.assertEqual(step_text(0, 13), "1 of 13")
-        self.assertEqual(step_text(12, 13), "13 of 13")
 
     def test_every_stop_says_something(self) -> None:
         for stop in STOPS:

@@ -26,6 +26,7 @@ from numbergoup.ui_mobile.views.pictures import coin_line
 
 if TYPE_CHECKING:
     from arcadeshell.flet.screen import GameScreen
+    from arcadeshell.flet.tour import PhoneTour
     from greenhouse.phone.screen import GreenhouseScreen
 
     from numbergoup.ui_mobile.autosync import AutoSync
@@ -57,6 +58,7 @@ class AppCore:
     _counter: PhoneCounter  # taps, screens and minutes, counted
     _counting_item: ft.PopupMenuItem | None  # More's counting switch, once the bars are up
     _game: GameScreen | GreenhouseScreen | None  # the game on screen, if one is
+    _locks_tour: PhoneTour | None = None  # the last tour taken of Magical Locks' modes
     _palette: Palette  # this phone's theme, read when a profile's screens are shown
     _motion: Motion  # how much this phone animates
 

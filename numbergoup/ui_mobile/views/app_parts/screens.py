@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import flet as ft
+from arcadeshell.flet.screen import GameScreen
 
 from numbergoup.design import BODY_LARGE, SPACE_XS
 from numbergoup.domain.constants import APP_NAME
@@ -28,7 +29,7 @@ from numbergoup.ui_mobile.views.app_parts.core import AppCore
 from numbergoup.ui_mobile.views.budget_view import BudgetScreen
 from numbergoup.ui_mobile.views.calendar_view import CalendarScreen
 from numbergoup.ui_mobile.views.create_view import create_screen
-from numbergoup.ui_mobile.views.game_view import game_screen, stop_game
+from numbergoup.ui_mobile.views.game_view import game_screen, stop_game, take_locks_tour
 from numbergoup.ui_mobile.views.give_view import give_screen
 from numbergoup.ui_mobile.views.host import Tab
 from numbergoup.ui_mobile.views.journal_view import JournalScreen
@@ -125,6 +126,9 @@ class Screens(AppCore):
         if self._game is not None:  # (leaving a game stops its clock)
             stop_game(self._game)
             self._game = None
+            if self._locks_tour is not None:  # (its cover is over every screen)
+                self._locks_tour.close()
+                self._locks_tour = None
         shown = self._body.content
         if isinstance(shown, ft.Container) and shown.content is control:
             self._page.update()  # the same screen: it stays, and keeps its place
@@ -272,8 +276,11 @@ class Screens(AppCore):
             self.toast("Counting what you do in the app." if on else COUNTING_OFF)
             self._redraw()
 
-    def show_game(self, cabinet: Cabinet) -> None:
-        """Open ``cabinet``'s game full screen; the back arrow returns to Side Quests."""
+    def show_game(self, cabinet: Cabinet, *, tour: bool = False) -> None:
+        """Open ``cabinet``'s game full screen; the back arrow returns to Side Quests.
+
+        ``tour``: Magical Locks' tour of its modes comes first, seen before or not.
+        """
         if not built(cabinet):
             return
         self._page.navigation_bar = None
@@ -291,6 +298,8 @@ class Screens(AppCore):
         self._show(ft.Container(screen.control, padding=12, expand=True))
         self._game = screen
         screen.start()
+        if isinstance(screen, GameScreen):
+            self._locks_tour = take_locks_tour(self, screen, asked=tour)
 
     def _tab(self, index: int) -> None:
         if not 0 <= index < len(self._screens):

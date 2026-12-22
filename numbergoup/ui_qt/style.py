@@ -25,6 +25,7 @@ from numbergoup.design import (
     TITLE_SMALL,
     roles,
 )
+from numbergoup.ui_qt.field_style import fields_stylesheet
 
 SANS = '"DM Sans", "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif'
 SERIF = '"DM Serif Display", Georgia, "DejaVu Serif", serif'
@@ -61,12 +62,7 @@ def stylesheet(palette: Palette) -> str:
         background: {p.primary_soft}; border-radius: 12px; color: {p.text};
         font-family: {MONO}; font-size: {BODY_LARGE.size}px; font-weight: 600;
     }}
-    QLineEdit {{
-        background: {p.field}; border: 1px solid {p.border}; border-radius: {CORNER_M}px;
-        padding: 8px 12px; color: {p.text};
-        selection-background-color: {p.primary}; selection-color: {p.on_primary};
-    }}
-    QLineEdit:focus {{ border: 1px solid {p.primary}; }}
+    {fields_stylesheet(p)}
     QPushButton {{
         border-radius: {CORNER_M}px; padding: 8px 16px; font-weight: 600;
         border: 1px solid transparent;

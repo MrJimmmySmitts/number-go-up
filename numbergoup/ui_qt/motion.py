@@ -12,7 +12,7 @@ import ctypes
 import subprocess
 import sys
 
-from numbergoup.motion import MOTION_SETTING, Motion, motion_named
+from numbergoup.motion import MEDIUM_MS, MOTION_SETTING, Motion, duration, motion_named, moves
 from numbergoup.service.book import Book
 
 _SPI_GETCLIENTAREAANIMATION = 0x1042  # Windows' "Animation effects" switch
@@ -31,6 +31,11 @@ def level() -> Motion:
 def set_level(motion: Motion) -> None:
     """Make every animation from now on run at ``motion``."""
     _current[0] = motion
+
+
+def glide_ms() -> int:
+    """Return how long a move from one place to another takes now (0: it jumps there)."""
+    return duration(MEDIUM_MS, level()) if moves(level()) else 0
 
 
 def system_default(platform: str = sys.platform) -> Motion:

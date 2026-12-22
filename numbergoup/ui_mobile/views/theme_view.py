@@ -3,7 +3,8 @@
 As on the desktop, a theme is a dark background lit by a highlight; each choice is a
 swatch drawn in its own colours and applies at once. Animations are Full, Reduced or
 Off, said in words beside each choice. Last, how many tasks the Bounty Board's list shows
-before Show all. All of them stay on this phone.
+before Show all. All of them stay on this phone. Tapping the heading a few times shows a
+button that replays Magical Locks' tour of its modes, for testing it.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from numbergoup.design import (
     SPACE_S,
     SPACE_XL,
 )
+from numbergoup.games.cabinets import Cabinet
 from numbergoup.motion import Motion
 from numbergoup.palette import Background, Highlight, choices_of, theme
 from numbergoup.pocket.square import LIMITS, limit_label
@@ -28,6 +30,9 @@ from numbergoup.pocket.square import LIMITS, limit_label
 if TYPE_CHECKING:
     from numbergoup.ui_mobile.views.host import ScreenHost
 
+REPLAY = "Replay modes tour"
+TAPS = 5
+"""How many taps on the heading show the button that replays Magical Locks' tour."""
 SWATCH_WIDTH = 96
 SWATCH_HEIGHT = 72
 LIMIT_HINT = "Tasks the Bounty Board shows before Show all"
@@ -121,8 +126,23 @@ def theme_screen(host: ScreenHost) -> ft.Control:
         value=level.value,
         on_change=animate,
     )
+    replay = ft.OutlinedButton(
+        REPLAY, visible=False, on_click=lambda _e: host.show_game(Cabinet.MINES, tour=True)
+    )
+    taps = [0]
+
+    def tapped() -> None:
+        taps[0] += 1
+        if taps[0] >= TAPS and not replay.visible:
+            replay.visible = True
+            host.page.update()
+
     controls: list[ft.Control] = [
-        ft.Text("Theme", size=HEADLINE.size, font_family="serif"),
+        ft.Container(
+            ft.Text("Theme", size=HEADLINE.size, font_family="serif"),
+            on_click=lambda _e: tapped(),
+        ),
+        replay,
         ft.Text("Background", size=BODY_MEDIUM.size, color=host.colours.muted),
         ft.Row(backgrounds, wrap=True, spacing=SPACE_L, run_spacing=SPACE_L),
         ft.Text("Highlight", size=BODY_MEDIUM.size, color=host.colours.muted),

@@ -14,6 +14,7 @@ CHALLENGE_REROLL = "challenges.reroll"  # today's reroll count, so both devices 
 SUGGESTION_REROLL = "suggestions.reroll"  # the same, for the suggestions once the dailies are done
 ROUTINE_SURVEY = "routine.survey"  # "due" on a new profile until the survey is finished or skipped
 TOUR_SHOWN = "tour.shown"  # the spotlight tour has run after the survey (stays on this device)
+LOCKS_TOUR_SHOWN = "tour.locks"  # Magical Locks' tour of its modes has run (stays on this device)
 LICENCE_KEY = "licence.key"  # the full version's key, so one key unlocks every linked device
 MAIN_QUEST = "quest.main"  # the uid of the quest whose next step shows on the daily board
 COUNTING = "usage.counting"  # whether what's done in the app is counted (off on one, off on all)

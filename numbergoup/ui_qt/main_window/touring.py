@@ -2,9 +2,12 @@
 
 :class:`Touring` is the part of the main window that starts the tour: once on its
 own, when a new profile's routine survey ends (finished or skipped), and whenever
-Settings, Take the tour asks. It gathers the stops (each panel the layout places,
+Settings, Take the tour asks. The tour itself is arcadeshell's
+(:class:`~arcadeshell.qt.tour.tour.SpotlightTour`). It gathers
+the stops (each panel the layout places,
 and the title bar's coin and buttons) and scrolls a panel into view for its stop.
-Whether the tour has run is kept on this computer only.
+Whether the tour has run is kept on this computer only. Magical Locks' own tour, of its modes,
+is its page's (:mod:`numbergoup.ui_qt.arcade.locks_tour`); it's asked for again here.
 """
 
 from __future__ import annotations
@@ -12,14 +15,17 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, TypeVar
 
-from PySide6.QtCore import QTimer
+from arcadeshell.qt.tour.tour import SpotlightTour, shown_part
+from PySide6.QtCore import QRect, QTimer
 from PySide6.QtWidgets import QWidget
 from shiboken6 import isValid
 
 from numbergoup.design import SPACE_L
 from numbergoup.domain.settings import TOUR_SHOWN
+from numbergoup.games.cabinets import Cabinet
+from numbergoup.ui_qt.motion import glide_ms
 from numbergoup.ui_qt.square.grid import SquareView
-from numbergoup.ui_qt.tour.tour import SpotlightTour
+from numbergoup.ui_qt.style import stylesheet
 from numbergoup.wording import tour as wording
 
 if TYPE_CHECKING:
@@ -69,6 +75,9 @@ class Touring:
         def close_page(self) -> None:
             """Go back to the panels (:mod:`~numbergoup.ui_qt.main_window.navigation`)."""
 
+        def open_game(self, cabinet: Cabinet) -> None:
+            """Show ``cabinet``'s game (:mod:`~numbergoup.ui_qt.main_window.navigation`)."""
+
         def set_unlocked(self, on: bool) -> None:
             """Turn Unlock Mode on or off (:mod:`~numbergoup.ui_qt.main_window.unlocking`)."""
 
@@ -93,10 +102,26 @@ class Touring:
         stops = self.tour_stops()
         if not stops:
             return
+        parts = {stop.key: part for stop, part in stops}
+
+        def reveal(stop: wording.Stop) -> QRect | None:
+            part = parts[stop.key]
+            if isValid(part):
+                self._reveal(part)
+            return shown_part(part, self)
+
         self._tour = SpotlightTour(
-            self, self.colours, stops, reveal=self._reveal, ended=self._tour_ended
-        )
+            self, self.colours, [stop for stop, _part in stops], part=reveal,
+            ended=self._tour_ended, style=stylesheet(self.colours), glide_ms=glide_ms,
+        )  # fmt: skip
         self._tour.start()
+
+    def replay_locks_tour(self) -> None:
+        """Open Magical Locks on the tour of its modes, whether or not it's been seen."""
+        if self.touring or self.pages is None:
+            return
+        self.pages.game.locks_tour.asked = True
+        self.open_game(Cabinet.MINES)
 
     def tour_stops(self) -> list[tuple[wording.Stop, QWidget]]:
         """Return the tour's stops, each with the widget it lights."""

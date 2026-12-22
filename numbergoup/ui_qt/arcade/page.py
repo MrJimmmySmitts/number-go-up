@@ -7,7 +7,8 @@ open profile by a :class:`~numbergoup.ui_qt.arcade.keeper.BookKeeper`. A game
 with prizes gets a Prizes button, showing how many boxes wait, and while a Vault
 of the Ancients is played, Magical Locks' own Charms and Abandon vault show
 (:mod:`magicallocks.desktop.vaultbar`), or in The Hourglass its Unlocks
-(:mod:`magicallocks.desktop.glassbar`).
+(:mod:`magicallocks.desktop.glassbar`). Its first game comes after the tour of its modes
+(:mod:`numbergoup.ui_qt.arcade.locks_tour`).
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from numbergoup.motion import moves
 from numbergoup.shelf import cabinet_of
 from numbergoup.ui_qt import motion
 from numbergoup.ui_qt.arcade.keeper import BookKeeper
+from numbergoup.ui_qt.arcade.locks_tour import LocksTour
 from numbergoup.ui_qt.arcade.prizes import PrizesDialog
 from numbergoup.ui_qt.style import set_kind
 from numbergoup.wording.prizes import button_text
@@ -48,6 +50,7 @@ class ArcadePage(GamePage):
         self.extras.addWidget(self.prizes)
         self.keeper = keeper
         self.vault = VaultButtons(self, keeper.vaults, keeper.relics, host.say)
+        self.locks_tour = LocksTour(self, host)
         self.unlocks = GlassButton(self, keeper.glass, lambda: moves(motion.level()))
 
     def play(self, spec: GameSpec[Any], seed: int | None = None) -> None:
@@ -55,6 +58,7 @@ class ArcadePage(GamePage):
         super().play(spec, seed)
         self.prizes.setVisible(has_prizes(cabinet_of(spec)))
         self._show_boxes()
+        self.locks_tour.offer()
 
     def closing(self) -> None:
         """Stop the game, and keep a vault still waiting and a run's shards: the page is going."""

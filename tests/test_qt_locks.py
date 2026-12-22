@@ -136,6 +136,8 @@ class LocksPageTests(unittest.TestCase):
         self.pick_difficulty("")
 
     def test_a_new_player_starts_at_the_tutorial(self) -> None:
+        present(self.page.locks_tour.tour).card.skip.click()  # (the tour of the modes comes first)
+        self.app.processEvents()
         self.assertIsInstance(self.game(), GuidedLock)
         self.assertEqual(self.view.variant, "tutorial.standard")
 

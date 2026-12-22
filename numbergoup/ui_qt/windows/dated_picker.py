@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import calendar
 
+from arcadeshell.qt.drop_down import DropDown
 from PySide6.QtWidgets import (
-    QComboBox,
     QDialog,
     QHBoxLayout,
     QLabel,
@@ -63,7 +63,7 @@ class DatedPicker(QDialog):
         self.day.setRange(1, LONGEST_MONTH)
         self.day.setValue(month_day)
         row.addWidget(self.day)
-        self.month = QComboBox()
+        self.month = DropDown()
         self.month.setToolTip("The month it's due")
         self.month.addItems(list(calendar.month_name)[1:])
         self.month.setCurrentIndex(max(month, 1) - 1)

@@ -211,6 +211,9 @@ class TourStart(Protocol):
     def start_tour(self) -> None:
         """Show the Town Square's panels and tour them."""
 
+    def replay_locks_tour(self) -> None:
+        """Open Magical Locks on the tour of its modes (Settings' hidden action)."""
+
 
 class FreshStartHost(HasBook, Coloured, Feedback, SurveyVisits, Protocol):
     """What starting fresh uses: clearing the tasks, then opening the routine survey."""
