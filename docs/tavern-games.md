@@ -237,6 +237,9 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
     the screen for a second and a half, a vault's zones have five lives in Standard,
     middle zones have runes, and there is a fourth charm, the dowsing rod; since 0.10.0
     the scrying stone finds one trap, and a trap a charm finds stays sealed for good.
+    Since 0.13.0 (arcadeshell 0.9.3) Classic and The Vault are picked first and the
+    difficulty from a list, all three in one row; every sector of a vault pays a charm,
+    used from a row of buttons under the lock; and a paused game carries on at a tap.
     (0.10.0 also gave the game its own title menu, which the app leaves out: it takes
     the game through `magicallocks.embed`.)
     And every phone game's loop keeps to 60 frames a second: a late wake-up is made up.

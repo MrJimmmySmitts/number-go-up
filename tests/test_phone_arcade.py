@@ -580,10 +580,12 @@ class VaultScreenTests(PhoneTestCase):
         again = game_screen(self.host, MINES, seed=2).play.game
         assert isinstance(again, Vault)
         self.assertEqual(again.dissipated, vault.dissipated, "where it was left")
-        charms = bar.show_charms()
-        assert charms is not None and isinstance(charms.content, ft.Column)
-        uses = [c for c in charms.content.controls if isinstance(c, ft.TextButton)]
-        self.assertEqual(len(uses), 4, "four charms, the dowsing rod too (Magical Locks 0.9)")
+        self.assertIsNotNone(bar.show_charms())
+        self.assertEqual([tool.key for tool in screen.play.tools()],
+                         ["ward", "scry", "dowse"],
+                         "a button each (and no hearts in Hardcore)")  # fmt: skip
+        screen.redraw()
+        self.assertTrue(screen.tools.control.visible)
         keeper(screen).remember_variant(MINES, "trinket.standard")
         self.assertFalse(bar.charms.visible, "not the vault: no Charms")
 

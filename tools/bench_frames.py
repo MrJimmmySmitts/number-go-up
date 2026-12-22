@@ -500,7 +500,8 @@ CASES = [
         (360, 560),
         mines_reset,
         40,
-        5.0,  # (each trap draws the lock three times: the mistake, carried on, dealt)
+        6.0,  # (each trap draws the lock three times: the mistake, carried on, dealt; from
+        # 4.1 to 5.5 by how the traps happen to fall, tried with 260, 275, 300 and 320)
         ARCANIST,
     ),
     Case(

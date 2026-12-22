@@ -185,7 +185,7 @@ class ArcadeTests(unittest.TestCase):
         self.assertTrue(self.view.paused)
         self.assertFalse(self.game().held(Control.LEFT), "keys are let go")
         self.assertIn("Paused", self.view.note())
-        self.assertEqual(self.page.bar.pause.text(), "Carry on")
+        self.assertEqual(self.page.bar.pause.text(), "Resume")
         ticks = self.game().ticks
         self.run_for(1.0)
         self.assertEqual(self.game().ticks, ticks, "time stands still")

@@ -442,20 +442,23 @@ real tasks do.
   [expeditions](https://github.com/MrJimmmySmitts/expeditions).
   **Magical Locks** (once Minesweeper) is ready too, played as on the phone: the first
   click dissipates a rune stone, then a click seals a trap and a held click dissipates;
-  click a number to clear round it, and double-click a finished lock for another; pick the trinket,
+  click a number to clear round it, and double-click a finished lock for another. Pick a
+  mode, Classic or The Vault, and in Classic a size: the trinket,
   padlock, coffer, chest, strongbox, door, vault, reliquary, sanctum, citadel, labyrinth or
   archive (the big ones solved a sector at a time; drag and turn the wheel to move and
   zoom, past the lock's edge until it's in the middle, with a gold rim where it ends; a lock
   that fits doesn't zoom; Map, or M, shows the whole lock to jump to a place; a size not
-  open yet has a lock by its name and says what opens it), and a mode: Standard (five lives: a trap resets what isn't solved
+  open yet has a lock by its name and says what opens it); and a difficulty: Standard (five lives: a trap resets what isn't solved
   and the traps there are dealt again), Zen (no end of lives) or Hardcore (one trap and
-  it stays shut); beat your best time in each. The first click always opens a quiet
+  it stays shut); beat your best time in each. Paused, a click on the lock (or a tap)
+  carries on. The first click always opens a quiet
   patch, and no lock needs a guess. Twelve sizes, from the trinket up: win ten of the
   smallest, in any mode, and the next opens, fewer as they grow, down to one of each of
   the biggest (a size you've won before stays open). Open from
-  the start, beside them, is the **Vault of the Ancients**: a map of 81 walled zones, each with
-  lives of its own, guardians, rune sectors and timed ones, and charms, keys and relics
-  hidden in it, played over many sessions. Each device keeps its own vault in the profile
+  the start, a mode of its own, is **The Vault**, the Vault of the Ancients: a map of 81 walled zones, each with
+  lives of its own, guardians, rune sectors and timed ones, and keys and relics
+  hidden in it, played over many sessions. Every sector solved gives a charm (a special one
+  three), used in one touch from the buttons under the lock (or the keys 1 to 4). Each device keeps its own vault in the profile
   (the relics found sync), and **Charms** and **Abandon vault** show beside its name. New to it?
   The **Tutorial**, first in its list, shows each move under a spotlight. **The Forge** (once Brick Breaker) too: move the paddle
   with the arrow keys or the mouse, serve with Enter, ↑ or a click, and clear two walls
