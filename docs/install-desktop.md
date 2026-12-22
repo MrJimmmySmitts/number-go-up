@@ -1,11 +1,11 @@
 # Installing and building the desktop app
 
-Number Go Up is free for Windows, macOS and Linux. Each release on
+Number Go Up is free for Windows and Linux. Each release on
 [GitHub Releases](https://github.com/MrJimmmySmitts/number-go-up/releases) has the
 downloads. They don't need Python.
 
-The installers aren't signed yet, so Windows warns about an unknown publisher and macOS
-says it can't check the app the first time. That's expected; the steps below get past it.
+The installers aren't signed yet, so Windows warns about an unknown publisher the first
+time. That's expected; the steps below get past it.
 
 ## Installing
 
@@ -21,25 +21,6 @@ Apps) leaves your profiles alone: they're in `%APPDATA%\NumberGoUp`.
 
 Rather not install? `NumberGoUp-<version>-windows-x64.zip` holds the same program: unzip it
 anywhere and run `NumberGoUp.exe`.
-
-### macOS
-
-For Macs with Apple silicon (M1 and later), on macOS 12 or newer. The Mac app is new: it's
-built and smoke-tested on GitHub's Macs, and not yet tried widely on real ones.
-
-1. Download `NumberGoUp-<version>-macos-arm64.dmg` and open it.
-2. Drag **Number Go Up** onto **Applications**.
-3. Open it from Applications. The app isn't signed with an Apple Developer ID yet, so the
-   first time macOS says it can't check it. Close that, open **System Settings**,
-   **Privacy & Security**, scroll down to the message about Number Go Up and choose
-   **Open Anyway**, then confirm. After that it opens normally.
-4. On macOS 15 and later, the first sync asks whether Number Go Up may find devices on
-   your local network: allow it, or the phone can't sync.
-
-Updating: drag the newer version onto Applications and replace the old one. Profiles are
-in `~/Library/Application Support/NumberGoUp`, which neither updating nor deleting the
-app touches. Remember me keeps its key in your login Keychain; after an update, macOS may
-ask once whether the new copy may use it (choose **Always Allow**).
 
 ### Linux
 
@@ -96,10 +77,10 @@ python tools/build_desktop.py
      [appimagetool](https://github.com/AppImage/appimagetool/releases) on PATH (or the
      `APPIMAGETOOL` environment variable naming it), plus the `.tar.gz`. Build on an older
      distribution (such as the oldest Ubuntu LTS still supported) so it runs on newer ones.
-   - **macOS:** `Number Go Up.app` (the spec's `BUNDLE` step, with
+   - **macOS** (on a Mac of your own: the releases have no Mac download): `Number Go Up.app` (the spec's `BUNDLE` step, with
      `packaging/icons/numbergoup.icns`), then `NumberGoUp-<version>-macos-<arch>.dmg`
      with `hdiutil`, which every Mac has: the app beside a link to Applications. It's
-     built for the Mac's own CPU type (GitHub's are Apple silicon). PyInstaller signs it
+     built for the Mac's own CPU type. PyInstaller signs it
      ad hoc, which Apple silicon needs; a Developer ID signature and notarising come later.
 
 `--bundle-only` stops after the smoke test, without the installer tools.

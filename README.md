@@ -12,7 +12,7 @@ nothing: see the [privacy policy](docs/privacy.md). Plans for the Play Store and
 installers are in [docs/distribution.md](docs/distribution.md).
 
 ## Install
-Windows, macOS and Linux downloads (no Python needed), and how to build them:
+Windows and Linux downloads (no Python needed), and how to build them:
 [docs/install-desktop.md](docs/install-desktop.md). The Android app:
 [docs/install-android.md](docs/install-android.md): a signed APK on each GitHub Release.
 The iPhone app is a proof build for now, unsigned, built on GitHub's Macs by hand:
@@ -850,7 +850,7 @@ afterwards, and `-- --no-install` only builds. It needs `requirements/build-desk
 installed (`task setup` does it), and the Qt libraries (see Running the checks on Linux).
 
 ## Releases
-Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows, Linux and macOS
+Pushing a version tag (`v0.3.0`) makes GitHub Actions build the Windows and Linux
 downloads and the signed Android APK, and put them in a
 draft GitHub Release (`.github/workflows/release.yml`). The steps are in
 [docs/distribution.md](docs/distribution.md), section 4.

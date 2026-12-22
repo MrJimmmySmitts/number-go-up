@@ -1,6 +1,6 @@
 [project]
 name = "number-go-up"
-version = "0.13.0"
+version = "0.13.1"
 description = "RPG-style life task tracker, journal and note taker"
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
@@ -24,7 +24,7 @@ dependencies = [
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.5",
     "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.10",
-    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.14.0",
+    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.14.1",
     # Expeditions (Snake), by release tag.
     "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.5",
     # Dungeon Delve (Pinball), by release tag.

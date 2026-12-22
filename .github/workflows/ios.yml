@@ -1,7 +1,6 @@
-# The iPhone proof build, run by hand (Actions, iPhone proof build, Run workflow), and on a
-# pull request that changes the iPhone build itself: does the phone app build for iOS, and
-# does it start? Nothing is signed (no Apple Developer Program yet), so nothing here is a
-# release.
+# The iPhone proof build, run only by hand (Actions, iPhone proof build, Run workflow): does
+# the phone app build for iOS, and does it start? Nothing is signed (no Apple Developer
+# Program yet), so nothing here is a release, and no release or pull request runs it.
 #
 # - simulator: builds the app for Xcode's iPhone simulator, starts it there, and keeps a
 #   screenshot after a minute and the app's log, as the run's artifacts.
@@ -11,11 +10,6 @@ name: iPhone proof build
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - tools/build_ios.py
-      - .github/workflows/ios.yml
-      - mobile/pyproject.toml
 
 permissions:
   contents: read
