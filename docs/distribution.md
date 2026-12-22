@@ -14,7 +14,8 @@ Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install
 | Question | Decision |
 | --- | --- |
 | Phone without a computer | **Works on its own.** The phone can create a profile; linking a computer is optional. |
-| Desktop systems | Windows, Linux and macOS. **macOS added 2026-12-17** (it was left out on 2026-12-04): GitHub's Macs build and smoke-test it, since there's no Mac here to build on. A disk image for Apple silicon, **not signed with a Developer ID yet** (that needs the Apple Developer Program): macOS asks to allow it once. The iPhone app comes after the Mac. |
+| Desktop systems | Windows and Linux. **macOS left out of the releases 2026-12-22** (it was added on 2026-12-17): there's no Mac here to try it on, and GitHub's Macs are often too busy to build it. `tools/build_desktop.py` still makes the disk image on a Mac, and the tests still run there every Monday. |
+| iPhone | **Not released.** The proof build runs only by hand (docs/install-ios.md). |
 | Where to download | GitHub Releases. **Unsigned at first**: Windows SmartScreen warns about an unknown publisher until signing is added (section 6). |
 | Android | **A signed APK on GitHub Releases** for now. The Play Store (D5) is on hold for later: its listing, graphics and checklist are ready. |
 | Price | Free. (If it goes on Play later: a free Play listing can't become paid; a paid edition would be a new listing.) |
@@ -176,8 +177,9 @@ The step-by-step checklist, with the answer to each Play Console form:
 - **Updates:** the desktop app checks GitHub Releases for a newer version and offers the
   download (opt-in, since the app otherwise never goes online).
 - The Microsoft Store and Flathub, if wanted.
-- **Signing and notarising the macOS app** (a Developer ID, from the Apple Developer
-  Program), so macOS opens it without asking; and an Intel Mac build, if wanted.
+- **The macOS app back in the releases**, signed and notarised (a Developer ID, from the
+  Apple Developer Program), so macOS opens it without asking; and an Intel Mac build, if
+  wanted.
 - The iPhone app (Flet's iOS build, from the same phone code). A proof build first
   (2026-12-17): unsigned, built on GitHub's Macs by hand (`.github/workflows/ios.yml`),
   tried on the simulator and, through AltStore, on the user's own iPhone

@@ -9,8 +9,8 @@
 # (docs/install-android.md, "Building on GitHub"). Without them the Android job says so
 # and the release has only the desktop downloads.
 #
-# The macOS disk image is built on its own job, which never holds the release up: if it
-# fails, the release is made without it. It isn't signed with a Developer ID yet.
+# Windows, Linux and Android only: macOS and the iPhone are left out of the releases
+# (docs/distribution.md, section 1).
 name: Release
 
 on:
@@ -87,26 +87,6 @@ jobs:
             dist/*.tar.gz
           if-no-files-found: error
 
-  macos:
-    name: Desktop (macOS, Apple silicon)
-    needs: check
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements/*.txt
-      - run: python -m pip install -r requirements/build-desktop.txt
-      - run: python tools/build_desktop.py
-      - uses: actions/upload-artifact@v7
-        with:
-          name: desktop-macos
-          path: dist/*.dmg
-          if-no-files-found: error
-
   android:
     name: Android
     needs: check
@@ -169,11 +149,8 @@ jobs:
 
   release:
     name: Draft the release
-    # Waits for the macOS job too, but needs only Windows, Linux and Android to succeed.
-    if: >-
-      always() && startsWith(github.ref, 'refs/tags/v')
-      && needs.desktop.result == 'success' && needs.android.result == 'success'
-    needs: [desktop, android, macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

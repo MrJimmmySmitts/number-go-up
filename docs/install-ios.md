@@ -9,8 +9,7 @@ no iPhone download on the releases.
 
 An iPhone app can only be built on a Mac with Xcode. GitHub's Macs build it: in the
 repository's **Actions**, choose **iPhone proof build**, then **Run workflow**
-(`.github/workflows/ios.yml`; it also runs on a pull request that changes the iPhone
-build). It makes two things, kept as the run's artifacts:
+(`.github/workflows/ios.yml`; nothing else starts it). It makes two things, kept as the run's artifacts:
 
 - **ios-simulator**: the app built for Xcode's iPhone simulator, started there, with a
   screenshot after a minute (`ios-simulator.png`) and the app's log

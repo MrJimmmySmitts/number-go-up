@@ -108,8 +108,7 @@ class ConfigTests(unittest.TestCase):
         assert yaml is not None
         flow = yaml.safe_load(text)
         on = flow.pop(True, flow.get("on"))  # YAML reads a bare `on` as true
-        self.assertEqual(set(on), {"workflow_dispatch", "pull_request"}, "never a push or tag")
-        self.assertIn("tools/build_ios.py", on["pull_request"]["paths"], "only the iOS build's")
+        self.assertEqual(set(on), {"workflow_dispatch"}, "never a push, tag or pull request")
         self.assertEqual(flow["permissions"], {"contents": "read"})
         self.assertNotIn("secrets.", text, "nothing is signed")
         jobs = flow["jobs"]
