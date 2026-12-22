@@ -443,7 +443,7 @@ real tasks do.
   **Magical Locks** (once Minesweeper) is ready too, played as on the phone: the first
   click dissipates a rune stone, then a click seals a trap and a held click dissipates;
   click a number to clear round it, and double-click a finished lock for another. Pick a
-  mode, Classic or The Vault, and in Classic a size: the trinket,
+  mode, Classic, The Vault or The Hourglass, and in Classic a size: the trinket,
   padlock, coffer, chest, strongbox, door, vault, reliquary, sanctum, citadel, labyrinth or
   archive (the big ones solved a sector at a time; drag and turn the wheel to move and
   zoom, past the lock's edge until it's in the middle, with a gold rim where it ends; a lock
@@ -458,7 +458,9 @@ real tasks do.
   the start, a mode of its own, is **The Vault**, the Vault of the Ancients: a map of 81 walled zones, each with
   lives of its own, guardians, rune sectors and timed ones, and keys and relics
   hidden in it, played over many sessions. Every sector solved gives a charm (a special one
-  three), used in one touch from the buttons under the lock (or the keys 1 to 4). Each device keeps its own vault in the profile
+  three), used in one touch from the buttons under the lock (or the keys 1 to 4).
+  **The Hourglass**, the third mode, is a run against the clock, outward from the middle with
+  three lives, a charm from each sector and an upgrade to pick at each level; it's being tuned, so its runs aren't noted yet. Each device keeps its own vault in the profile
   (the relics found sync), and **Charms** and **Abandon vault** show beside its name. New to it?
   The **Tutorial**, first in its list, shows each move under a spotlight. **The Forge** (once Brick Breaker) too: move the paddle
   with the arrow keys or the mouse, serve with Enter, ↑ or a click, and clear two walls

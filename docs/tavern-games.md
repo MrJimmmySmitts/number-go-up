@@ -240,6 +240,8 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
     Since 0.13.0 (arcadeshell 0.9.3) Classic and The Vault are picked first and the
     difficulty from a list, all three in one row; every sector of a vault pays a charm,
     used from a row of buttons under the lock; and a paused game carries on at a tap.
+    0.14.0 (arcadeshell 0.9.4) adds The Hourglass, a run against the clock; its runs are
+    practice (`practice_text`), noted nowhere, until its numbers settle.
     (0.10.0 also gave the game its own title menu, which the app leaves out: it takes
     the game through `magicallocks.embed`.)
     And every phone game's loop keeps to 60 frames a second: a late wake-up is made up.

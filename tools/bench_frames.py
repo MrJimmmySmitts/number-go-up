@@ -61,6 +61,7 @@ from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa:
 from arcanesupplies.week.day import DAY  # noqa: E402
 from arcanesupplies.week.game import Week  # noqa: E402
 from expeditions.wild.expedition import Expedition  # noqa: E402
+from magicallocks.hourglass import Run, steps_out  # noqa: E402
 from magicallocks.lock import Lock, Size  # noqa: E402
 from numbergoup.palette import DEFAULT_THEME  # noqa: E402
 from arcadeshell.flet.screen import MARGIN, GameScreen  # noqa: E402
@@ -239,6 +240,30 @@ def vault_pan(screen: GameScreen, frame: int) -> None:
     vault_start(screen, frame)
     if frame:
         screen.play.pan(4, 2)
+
+
+def run_far(screen: GameScreen, frame: int) -> None:
+    """Clear two dozen sectors of an hourglass run, then drag it a little every frame."""
+    game = screen.play.game
+    if frame == 0 and isinstance(game, Run):
+        while len(game.solved) < 24:
+            sector = min(game.uncovered - game.solved, key=lambda s: (steps_out(s), s))
+            left, top, _width, _height = game.sectors.box(sector)
+            game.point(left + 5.5, top + 5.5)
+            for cell in game.sectors.cells(sector):
+                if cell not in game.traps:
+                    game.dissipate(cell)
+            while game.offered:  # (the run stands still until each is picked)
+                game.take(game.offered[0].key)
+    if frame:
+        screen.play.pan(4, 2)
+
+
+def run_far_map(screen: GameScreen, frame: int) -> None:
+    """The same run, its map left open (drawn by sector)."""
+    if frame == 0:
+        run_far(screen, frame)
+        screen.toggle_map()
 
 
 def vault_map_open(screen: GameScreen, frame: int) -> None:
@@ -482,6 +507,27 @@ CASES = [
         2.0,
         ARCANIST,
         PAN_WORST_MS,
+    ),
+    Case(
+        "locks hourglass panning",
+        PHONE_SHELF[Cabinet.MINES],
+        "hourglass.standard",
+        (360, 560),
+        run_far,
+        PAN_MS,
+        2.0,
+        ARCANIST,
+        PAN_WORST_MS,
+    ),
+    Case(
+        "locks hourglass map open",
+        PHONE_SHELF[Cabinet.MINES],
+        "hourglass.standard",
+        (360, 560),
+        run_far_map,
+        40,
+        1.0,
+        ARCANIST,
     ),
     Case(
         "locks ancients map open",

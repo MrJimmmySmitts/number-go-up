@@ -130,7 +130,7 @@ class PhoneKeeper:
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished game; return what to say about it (a new record, say)."""
-        practice = practice_text(spec, variant, won=game.won)
+        practice = practice_text(spec, variant, game)
         if practice is not None:
             return practice
         cabinet, finish = cabinet_of(spec), self.host.companion.finish_game
