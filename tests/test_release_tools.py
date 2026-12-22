@@ -253,14 +253,14 @@ class WorkflowTests(unittest.TestCase):
                 self.assertGreaterEqual(int(version), oldest[action])
 
     def test_secrets_only_reach_the_android_job(self) -> None:
-        for name in ("checks.yml", "release.yml"):
+        for name in ("checks.yml", "release.yml", "android-downloads.yml"):
             text = (WORKFLOWS / name).read_text(encoding="utf-8")
             flow = self.load(name)
             for job_name, job in flow["jobs"].items():
                 if job_name != "android":
                     with self.subTest(name, job=job_name):
                         self.assertNotIn("secrets.", yaml.safe_dump(job))
-            if name == "checks.yml":
+            if name != "release.yml":
                 self.assertNotIn("secrets.", text)
 
 

@@ -117,6 +117,10 @@ How to install and build: [install-desktop.md](install-desktop.md).
     `.tar.gz`, built on Ubuntu 22.04 so it runs on newer systems too).
   - Android: a signed APK for 64-bit phones, checked for the 16 KB page rule. (The Play
     Store's App Bundle, `build_android.py --aab`, waits for D5.)
+  - Maven sometimes refuses the Android build's downloads ("429 Too Many Requests"), so
+    `.github/workflows/android-downloads.yml` keeps them on `main` for the releases to
+    reuse, looking in twice a week, and `tools/retry_downloads.py` waits and builds again
+    when a download fails all the same.
 - **Trying the builds without a release:** Actions, **Release**, **Run workflow**. The
   files are kept as that run's artifacts.
 - **Signing secrets:** the Android signing key and its passwords go into the repository's

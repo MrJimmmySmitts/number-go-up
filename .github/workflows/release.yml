@@ -121,6 +121,15 @@ jobs:
           distribution: temurin
           java-version: "17"
       - if: steps.key.outputs.present == 'true'
+        name: Reuse the downloads kept on main (android-downloads.yml)
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: android-downloads-${{ hashFiles('requirements/build-android.txt') }}
+          restore-keys: android-downloads-
+      - if: steps.key.outputs.present == 'true'
         name: Unpack the upload key
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
@@ -134,7 +143,7 @@ jobs:
         run: |
           version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           mkdir -p dist
-          python tools/build_android.py --release arm64-v8a
+          python tools/retry_downloads.py python tools/build_android.py --release arm64-v8a
           cp mobile/build/apk/*.apk "dist/NumberGoUp-$version-android.apk"
           python tools/check_android_build.py "dist/NumberGoUp-$version-android.apk"
       - if: always() && steps.key.outputs.present == 'true'
