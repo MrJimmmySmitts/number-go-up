@@ -17,7 +17,9 @@ from pathlib import Path
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from arcadeshell.play import Play
 from magicallocks.guided import GuidedLock
+from magicallocks.hourglass import Run
 from magicallocks.lock import SIZES, Closed, Lock, Size
 from magicallocks.modes import Mode
 from magicallocks.spec import SPEC as LOCKS_SPEC
@@ -39,7 +41,8 @@ class LocksOnTheShelfTests(unittest.TestCase):
         self.assertIs(PHONE_SHELF[Cabinet.MINES], SPEC)
         self.assertEqual((SPEC.key, SPEC.name), ("mines", "Magical Locks"))
         self.assertTrue(SPEC.timed, "its record is still the fastest win")
-        self.assertEqual(SPEC.variants[1:], SIZES, "the tutorial, then the sizes")
+        self.assertEqual(SPEC.variants[1:-1], SIZES, "the tutorial, then the sizes")
+        self.assertEqual(SPEC.variants[-1][0], "hourglass")
         self.assertEqual(SPEC.draw, LOCKS_SPEC.draw)
         self.assertEqual(SPEC.touch_help, LOCKS_SPEC.touch_help)
 
@@ -48,11 +51,40 @@ class LocksOnTheShelfTests(unittest.TestCase):
         self.assertIsInstance(make(1, "tutorial.standard"), GuidedLock)
 
     def test_a_lesson_is_practice_and_noted_nowhere(self) -> None:
-        said = practice_text(SPEC, "tutorial.standard", won=True)
+        lesson = make(1, "tutorial.standard")
+        self.assertEqual(practice_text(SPEC, "tutorial", lesson), "")
+        lesson.won = True
+        said = practice_text(SPEC, "tutorial.standard", lesson)
         self.assertTrue(said, "what the lesson says when it's done")
-        self.assertEqual(practice_text(SPEC, "tutorial", won=False), "")
-        self.assertIsNone(practice_text(SPEC, "trinket.standard", won=True), "a lock is noted")
-        self.assertIsNone(practice_text(BRICKS, "tutorial", won=True), "only the locks' lessons")
+        lock = make(1, "trinket.standard")
+        self.assertIsNone(practice_text(SPEC, "trinket.standard", lock), "a lock is noted")
+        self.assertIsNone(practice_text(BRICKS, "tutorial", lesson), "only the locks' lessons")
+
+    def test_a_run_of_the_hourglass_is_noted_nowhere_yet(self) -> None:
+        run = make(1, "hourglass.standard")
+        self.assertIsNone(run.closed, "open to anyone")
+        run.end()
+        said = practice_text(SPEC, "hourglass.standard", run)
+        self.assertEqual(said, "Out of sand · 0 sectors · level 1.")
+
+    def test_a_run_offers_its_upgrades_and_charms_through_the_app(self) -> None:
+        play = Play(SPEC, 7, "hourglass.standard")
+        run = play.game
+        assert isinstance(run, Run)
+        self.assertEqual(len(play.tools()), 3, "a button for each charm")
+        for left, top in ((100, 100), (110, 100)):  # the middle sector, and the one beside it
+            run.point(left + 5.5, top + 5.5)
+            for x in range(left, left + 10):
+                for y in range(top, top + 10):
+                    if (x, y) not in run.traps:
+                        run.dissipate((x, y))
+        offer = play.offer()
+        assert offer is not None
+        self.assertEqual(len(offer.choices), 3)
+        play.tick(1 / 60)
+        play.tick(1.0)
+        self.assertTrue(play.choose(offer.choices[0].key))
+        self.assertIsNone(play.offer())
 
     def test_wins_of_the_size_before_open_the_next(self) -> None:
         self.assertIsNone(make(1, "trinket").closed, "the trinket is open to anyone")

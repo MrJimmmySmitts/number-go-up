@@ -12,12 +12,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from arcadekit.core import ArcadeGame
 from arcadeshell.spec import GameSpec
+from magicallocks.embed import practice_text as locks_practice
 
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.shelf.bricks import SPEC as BRICKS
 from numbergoup.shelf.mines import SPEC as MINES
-from numbergoup.shelf.mines import lesson_text
 from numbergoup.shelf.pinball import SPEC as PINBALL
 from numbergoup.shelf.snake import SPEC as SNAKE
 from numbergoup.shelf.store import PHONE as STORE_UPRIGHT
@@ -60,12 +61,13 @@ def built(cabinet: Cabinet) -> bool:
     return cabinet in SHELF or cabinet in OWN_PAGES
 
 
-def practice_text(spec: GameSpec[Any], variant: str, *, won: bool) -> str | None:
-    """Return what to say when a game of ``variant`` that's only practice ends, noting nothing.
+def practice_text(spec: GameSpec[Any], variant: str, game: ArcadeGame) -> str | None:
+    """Return what to say when ``game``, if it's only practice, ends: it's noted nowhere.
 
-    ``None``: it isn't practice (Magical Locks' lessons are), so the game is noted.
+    ``None``: it isn't practice (Magical Locks' lessons are, and for now
+    its runs of The Hourglass), so the game is noted.
     """
-    return lesson_text(variant, won=won) if spec.key == MINES.key else None
+    return locks_practice(variant, game) if spec.key == MINES.key else None
 
 
 def cabinet_of(spec: GameSpec[Any]) -> Cabinet:

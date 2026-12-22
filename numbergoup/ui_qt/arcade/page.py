@@ -6,7 +6,8 @@ arcadeshell's :class:`~arcadeshell.qt.page.GamePage`; what lasts is kept in the
 open profile by a :class:`~numbergoup.ui_qt.arcade.keeper.BookKeeper`. A game
 with prizes gets a Prizes button, showing how many boxes wait, and while a Vault
 of the Ancients is played, Magical Locks' own Charms and Abandon vault show
-(:mod:`magicallocks.desktop.vaultbar`).
+(:mod:`magicallocks.desktop.vaultbar`), or in The Hourglass its Unlocks
+(:mod:`magicallocks.desktop.glassbar`).
 """
 
 from __future__ import annotations
@@ -14,11 +15,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from arcadeshell.qt.page import GamePage
+from magicallocks.desktop.glassbar import GlassButton
 from magicallocks.desktop.vaultbar import VaultButtons
 from PySide6.QtWidgets import QPushButton, QWidget
 
 from numbergoup.games.prizes.catalogue import has_prizes
+from numbergoup.motion import moves
 from numbergoup.shelf import cabinet_of
+from numbergoup.ui_qt import motion
 from numbergoup.ui_qt.arcade.keeper import BookKeeper
 from numbergoup.ui_qt.arcade.prizes import PrizesDialog
 from numbergoup.ui_qt.style import set_kind
@@ -44,6 +48,7 @@ class ArcadePage(GamePage):
         self.extras.addWidget(self.prizes)
         self.keeper = keeper
         self.vault = VaultButtons(self, keeper.vaults, keeper.relics, host.say)
+        self.unlocks = GlassButton(self, keeper.glass, lambda: moves(motion.level()))
 
     def play(self, spec: GameSpec[Any], seed: int | None = None) -> None:
         """Put a new game of ``spec`` on the page (from ``seed``, or a random one)."""
@@ -52,9 +57,10 @@ class ArcadePage(GamePage):
         self._show_boxes()
 
     def closing(self) -> None:
-        """Stop the game, and write a vault still waiting to be kept: the page is going."""
+        """Stop the game, and keep a vault still waiting and a run's shards: the page is going."""
         super().closing()
         self.keeper.vaults.flush()
+        self.keeper.glass.settle()
 
     def show_prizes(self) -> PrizesDialog | None:
         """Open the game's Prizes window, and wait for it to close; return it."""

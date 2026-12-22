@@ -14,6 +14,7 @@ from numbergoup.service.calendar import CalendarService
 from numbergoup.service.challenges import ChallengeService
 from numbergoup.service.charts import ChartService
 from numbergoup.service.coin import CoinService
+from numbergoup.service.glass import GlassService
 from numbergoup.service.goals import GoalService
 from numbergoup.service.hub import (
     TOPIC_ARCADE,
@@ -59,8 +60,9 @@ class Book:
     routine survey), :attr:`challenges`, :attr:`notes`, :attr:`progress`, :attr:`coin`,
     :attr:`arcade` (the games' scores), :attr:`prizes` (the games' cosmetic boxes),
     :attr:`shed` (the Greenhouse), :attr:`vaults` (Magical Locks' vaults in play, and their
-    relics), :attr:`quest_board`, :attr:`usage` (what's done in the
-    app), :attr:`secrets` and :attr:`licence` (what the full version unlocks). What they share
+    relics), :attr:`glass` (The Hourglass's shards and crystals), :attr:`quest_board`,
+    :attr:`usage` (what's done in the app), :attr:`secrets` and :attr:`licence`
+    (what the full version unlocks). What they share
     (today's date, change notifications and preferences) is here too.
     """
 
@@ -98,6 +100,7 @@ class Book:
         self.arcade = ArcadeService(self._hub, now)
         self.shed = ShedService(self._hub, self.arcade.level, now)
         self.vaults = VaultService(self._hub, now)
+        self.glass = GlassService(self._hub, now)
         self.prizes = PrizeService(self._hub, now)
         self.quest_board = QuestBoardService(self._hub, self.progress, self.prizes)
 

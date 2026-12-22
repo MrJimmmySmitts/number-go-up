@@ -9,7 +9,8 @@ and what's worn in it. A spec's game is its cabinet's (``spec.key``).
 
 Magical Locks' player is an arcanist, who brings their Vaults of the Ancients
 (:class:`~numbergoup.shelf.vaults.KeptVaults`, kept in the profile on this
-computer), and the relics found in them (from every device).
+computer), and the relics found in them (from every device), and what they've unlocked in
+The Hourglass (:class:`~numbergoup.service.glass.GlassService`).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING, Any
 
+from magicallocks.embed import Glass, GlassKeeper
 from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
@@ -45,6 +47,7 @@ class BookKeeper:
         self.host = host
         self._boxes = boxes
         self.vaults = KeptVaults(BookVaults(host), host.say)
+        self.glass = GlassKeeper(BookGlass(host))
 
     @property
     def colours(self) -> Palette:
@@ -63,7 +66,7 @@ class BookKeeper:
         scores = self.host.call(book.arcade.scores)
         wins = scores.wins_by_variant(cabinet) if scores is not None else {}
         player = Player(level, worn, wins)
-        return arcanist_of(player, self.vaults) if cabinet is Cabinet.MINES else player
+        return arcanist_of(player, self.vaults, self.glass) if cabinet is Cabinet.MINES else player
 
     def relics(self) -> Collection[str]:
         """Return the relics found in Magical Locks' vaults, on every device (none: unreadable)."""
@@ -86,8 +89,9 @@ class BookKeeper:
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished game; return what to say about it (a new record, say)."""
-        practice = practice_text(spec, variant, won=game.won)
+        practice = practice_text(spec, variant, game)
         if practice is not None:
+            self.glass.settle()  # (a run pays its shards)
             return practice
         arcade, cabinet = self.host.book.arcade, cabinet_of(spec)
         done = self.host.call(
@@ -107,6 +111,29 @@ class BookKeeper:
     def say(self, message: str) -> None:
         """Show ``message`` in the status bar."""
         self.host.say(message)
+
+
+class BookGlass:
+    """The profile's shards and crystals, as Magical Locks' ``GlassKeeper`` reaches them here.
+
+    A problem is shown (by ``host``) and comes to nothing: nothing earned or bought.
+    """
+
+    def __init__(self, host: ArcadeHost) -> None:
+        """Reach them in ``host``'s book."""
+        self.host = host
+
+    def glass(self) -> Glass:
+        """Return the shards and crystals (none: unreadable)."""
+        return self.host.call(self.host.book.glass.glass) or Glass()
+
+    def earn(self, shards: int) -> bool:
+        """Note ``shards`` earned; return whether they were."""
+        return self.host.call(self.host.book.glass.earn, shards) is not None
+
+    def fill(self, key: str, shards: int) -> bool:
+        """Pour ``shards`` into the unlock ``key``'s crystals; return whether any went in."""
+        return bool(self.host.call(self.host.book.glass.fill, key, shards))
 
 
 class BookVaults:
