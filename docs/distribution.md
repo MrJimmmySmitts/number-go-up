@@ -14,7 +14,7 @@ Plan, decided 2026-12-04. Number Go Up becomes a free product anyone can install
 | Question | Decision |
 | --- | --- |
 | Phone without a computer | **Works on its own.** The phone can create a profile; linking a computer is optional. |
-| Desktop systems | Windows and Linux. **macOS left out of the releases 2026-12-22** (it was added on 2026-12-17): there's no Mac here to try it on, and GitHub's Macs are often too busy to build it. `tools/build_desktop.py` still makes the disk image on a Mac, and the tests still run there every Monday. |
+| Desktop systems | Windows and Linux. **macOS left out of the releases 2026-12-22** (it was added on 2026-12-17): there's no Mac here to try it on, and GitHub's Macs are often too busy to build it. `tools/build_desktop.py` still makes the disk image on a Mac, and since 2026-12-23 a **test build** for Mac testers is made by hand, apart from the releases (docs/install-mac.md). The tests still run there every Monday. |
 | iPhone | **Not released.** The proof build runs only by hand (docs/install-ios.md). |
 | Where to download | GitHub Releases. **Unsigned at first**: Windows SmartScreen warns about an unknown publisher until signing is added (section 6). |
 | Android | **A signed APK on GitHub Releases** for now. The Play Store (D5) is on hold for later: its listing, graphics and checklist are ready. |
@@ -123,6 +123,8 @@ How to install and build: [install-desktop.md](install-desktop.md).
     when a download fails all the same.
 - **Trying the builds without a release:** Actions, **Release**, **Run workflow**. The
   files are kept as that run's artifacts.
+- **The Mac test build** (`.github/workflows/mac.yml`): Actions, **Mac build**, **Run
+  workflow** (docs/install-mac.md).
 - **Signing secrets:** the Android signing key and its passwords go into the repository's
   Actions secrets, never into the repo (docs/install-android.md, "Building on GitHub").
   Without them the release has only the desktop downloads.
