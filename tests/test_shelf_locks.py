@@ -1,9 +1,8 @@
 """Tests for Minesweeper's cabinet on the shelf: Magical Locks, with the app's records.
 
 The locks' own rules, sizes and drawing are tested in magical-locks; these test
-what the app brings to it: the locks won (from every device's records), counted
-by size and mode, opening the next size and keeping a size won before open, and
-the cabinet's key.
+what the app brings to it: the cabinet's key, every size open, what's only
+practice, and the controls picked in the app's settings.
 """
 
 from __future__ import annotations
@@ -11,7 +10,6 @@ from __future__ import annotations
 import os
 import sys
 import unittest
-from datetime import UTC, datetime
 from pathlib import Path
 
 os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
@@ -20,19 +18,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from arcadeshell.play import Play
 from magicallocks.guided import GuidedLock
 from magicallocks.hourglass import Run
-from magicallocks.lock import SIZES, Closed, Lock, Size
+from magicallocks.lock import SIZES, Size
 from magicallocks.modes import Mode
 from magicallocks.spec import SPEC as LOCKS_SPEC
 
-from numbergoup.games.arcade.player import Player
-from numbergoup.games.arcade.scores import GAME, PLAYED, build, played_data
 from numbergoup.games.cabinets import Cabinet
-from numbergoup.games.ledger import Entry
 from numbergoup.shelf import PHONE_SHELF, SHELF, practice_text
 from numbergoup.shelf.bricks import SPEC as BRICKS
-from numbergoup.shelf.mines import SPEC, arcanist_of, make
-
-AT = datetime(2026, 12, 8, 9, 0, tzinfo=UTC)
+from numbergoup.shelf.locks_controls import LocksControls, controls_named, played_with
+from numbergoup.shelf.mines import SPEC, VAULT, make, opens_next
 
 
 class LocksOnTheShelfTests(unittest.TestCase):
@@ -69,7 +63,6 @@ class LocksOnTheShelfTests(unittest.TestCase):
 
     def test_a_run_of_the_hourglass_is_noted_nowhere_yet(self) -> None:
         run = make(1, "hourglass.standard")
-        self.assertIsNone(run.closed, "open to anyone")
         run.end()
         said = practice_text(SPEC, "hourglass.standard", run)
         self.assertEqual(said, "Out of sand · 0 sectors · level 1.")
@@ -93,40 +86,44 @@ class LocksOnTheShelfTests(unittest.TestCase):
         self.assertTrue(play.choose(offer.choices[0].key))
         self.assertIsNone(play.offer())
 
-    def test_wins_of_the_size_before_open_the_next(self) -> None:
-        self.assertIsNone(make(1, "trinket").closed, "the trinket is open to anyone")
-        self.assertEqual(make(1, "beginner").closed, Closed(Size.TRINKET, 10))
-        player = Player(wins={"trinket.standard": 6, "trinket.zen": 4})
-        self.assertEqual(arcanist_of(player).clears, {"trinket.standard": 6, "trinket.zen": 4})
-        self.assertIsNone(make(1, "beginner.standard", player).closed)
-        self.assertIsNotNone(make(1, "coffer", player).closed)
+    def test_after_a_lesson_it_opens_at_the_last_pick_or_the_vault(self) -> None:
+        self.assertEqual(VAULT, "ancients.standard")
+        self.assertEqual(SPEC.variant_or_first(VAULT), VAULT, "one of its own")
+        self.assertEqual(opens_next("expert.zen", ""), "expert.zen", "a size is come back to")
+        self.assertEqual(opens_next("tutorial.standard", ""), VAULT)
+        self.assertEqual(opens_next("vault-tutorial.zen", "tutorial.standard"), VAULT)
+        self.assertEqual(opens_next("tutorial.standard", "expert.zen"), "expert.zen")
 
-    def test_a_size_won_in_any_mode_stays_open_in_every_mode(self) -> None:
-        player = Player(wins={"vault.zen": 1})
-        for variant in ("vault", "vault.standard", "vault.zen"):
-            self.assertIsNone(make(1, variant, player).closed, variant)
-        door = make(1, "expert", Player(wins={"expert": 1}))
-        self.assertIsInstance(door, Lock)
-        self.assertEqual((door.size, door.closed), (Size.DOOR, None))
-        self.assertIsNotNone(make(1, "reliquary.zen", player).closed)
+    def test_every_size_is_open_from_the_start(self) -> None:
+        for size in Size:
+            if size is not Size.ANCIENTS:
+                with self.subTest(size.key):
+                    self.assertIs(make(1, size.key).size, size)
 
     def test_the_games_before_modes_are_hardcores(self) -> None:
         self.assertIs(make(1, "expert").mode, Mode.HARDCORE, "an old record's variant")
         self.assertIs(make(1, "expert.standard").mode, Mode.STANDARD)
 
-    def test_the_wins_come_from_the_records(self) -> None:
-        def played(order: int, variant: str, *, won: bool) -> Entry:
-            data = played_data(Cabinet.MINES, 10, variant, 30.0, won=won)
-            return Entry(GAME, PLAYED, AT, data, uid=str(order))
+    def test_the_controls_are_standard_until_hold_to_open_is_picked(self) -> None:
+        self.assertIs(controls_named(""), LocksControls.STANDARD)
+        for hostile in ({"hold": 1}, ["hold"], 7, "hold'; DROP TABLE settings", None):
+            self.assertIs(controls_named(hostile), LocksControls.STANDARD)
+        self.assertIs(controls_named("hold"), LocksControls.HOLD)
+        self.assertFalse(played_with(SPEC, LocksControls.STANDARD).tap_flags, "a click opens")
+        hold = played_with(SPEC, LocksControls.HOLD)
+        self.assertTrue(hold.tap_flags, "a click seals")
+        self.assertEqual((hold.key, hold.make), (SPEC.key, make), "still the app's")
+        self.assertIs(played_with(BRICKS, LocksControls.HOLD), BRICKS, "no other game's")
 
-        scores = build([
-            played(1, "expert", won=True),
-            played(2, "intermediate", won=False),
-            played(3, "beginner", won=True),
-            played(4, "beginner", won=True),
-        ])  # fmt: skip
-        self.assertEqual(scores.wins_by_variant(Cabinet.MINES), {"expert": 1, "beginner": 2})
-        self.assertEqual(scores.wins_by_variant(Cabinet.SNAKE), {})
+    def test_each_choice_says_what_it_does_on_each_device(self) -> None:
+        both = (False, True)
+        said = {(way, touch): way.hint(touch=touch) for way in LocksControls for touch in both}
+        self.assertEqual(said, {
+            (LocksControls.STANDARD, False): "Click to open a stone, right-click to seal a trap",
+            (LocksControls.STANDARD, True): "Tap to open a stone, press and hold to seal a trap",
+            (LocksControls.HOLD, False): "Press and hold to open a stone, click to seal a trap",
+            (LocksControls.HOLD, True): "Press and hold to open a stone, tap to seal a trap",
+        })  # fmt: skip
 
 
 if __name__ == "__main__":

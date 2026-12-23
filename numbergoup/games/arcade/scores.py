@@ -10,7 +10,6 @@ so two synced devices agree on them.
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -110,10 +109,6 @@ class Scores:
         """Return the top 10 games on ``cabinet`` at ``variant``, ranked by ``ranking``."""
         games = self.of(cabinet, variant)
         return Board.of((Record(p.score, p.seconds, won=p.won, at=p.at) for p in games), ranking)
-
-    def wins_by_variant(self, cabinet: Cabinet) -> dict[str, int]:
-        """Return how many games on ``cabinet`` were won at each variant (one never won: none)."""
-        return dict(Counter(p.variant for p in self.of(cabinet) if p.won))
 
     def wins(self, cabinet: Cabinet) -> int:
         """Return how many games on ``cabinet`` were won."""

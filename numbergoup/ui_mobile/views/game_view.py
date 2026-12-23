@@ -12,10 +12,11 @@ a Prizes button beside its name, showing how many boxes wait.
 Magical Locks' player is an arcanist, who brings their Vaults of the Ancients
 (:class:`~numbergoup.shelf.vaults.KeptVaults`, kept on this phone), and while
 the vault is picked its own Charms and Abandon vault show beside the name
-(:mod:`magicallocks.phone.vaultbar`). A vault waiting to be kept is written as
-the game stops (:func:`stop_game`), and a run of The Hourglass pays its shards, which its
-jewellery box takes (:mod:`magicallocks.phone.glassbar`). Its first game comes after the tour
-of its modes (:func:`take_locks_tour`).
+(:mod:`magicallocks.phone.vaultbar`), with its Compendium in every mode.
+A vault waiting to be kept is written as the game stops (:func:`stop_game`), and a run of
+The Hourglass pays its shards, which its jewellery box takes
+(:mod:`magicallocks.phone.glassbar`). Its first game comes after the tour of its modes
+(:func:`take_locks_tour`).
 """
 
 from __future__ import annotations
@@ -28,7 +29,8 @@ from arcadeshell.flet.screen import GameScreen
 from arcadeshell.flet.title_button import title_button
 from arcadeshell.flet.tour import PhoneTour
 from arcadeshell.spec import join_variant
-from magicallocks.embed import Glass, GlassKeeper, picked
+from magicallocks.embed import Arcanist, Glass, GlassKeeper, picked
+from magicallocks.phone.compendium import CompendiumButton
 from magicallocks.phone.glassbar import GlassButton
 from magicallocks.phone.vaultbar import VaultButtons
 from recordkit.board import Board
@@ -38,7 +40,8 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.prizes.catalogue import has_prizes
 from numbergoup.motion import MEDIUM_MS, duration, moves
 from numbergoup.shelf import cabinet_of, practice_text
-from numbergoup.shelf.mines import arcanist_of
+from numbergoup.shelf.locks_controls import LocksControls, played_with
+from numbergoup.shelf.mines import opens_next
 from numbergoup.shelf.vaults import KeptVaults
 from numbergoup.ui_mobile.views.prizes_view import PrizesPopup
 from numbergoup.wording.arcade import finished_text
@@ -51,7 +54,6 @@ if TYPE_CHECKING:
     from arcadeshell.spec import GameSpec
     from arcadeshell.tour import GameTour
     from greenhouse.phone.screen import GreenhouseScreen
-    from magicallocks.embed import Arcanist
     from sketchkit.palette import Palette
 
     from numbergoup.games.prizes.collection import Collection
@@ -61,7 +63,7 @@ if TYPE_CHECKING:
 def game_screen(host: ScreenHost, spec: GameSpec[Any], seed: int | None = None) -> GameScreen:
     """Return a screen with a new game of ``spec`` (from ``seed``, or a random one)."""
     keeper = PhoneKeeper(host)
-    screen = GameScreen(keeper, spec, seed)
+    screen = GameScreen(keeper, played_with(spec, keeper.controls), seed)
     keeper.screen = screen
     return screen
 
@@ -101,7 +103,7 @@ class PhoneKeeper:
         self.glass = GlassKeeper(PhoneGlass(host))
         self.vault: VaultButtons | None = None  # once Magical Locks asks
         self.unlocks: GlassButton | None = None  # and for The Hourglass
-        self._wins: dict[str, int] = {}  # Magical Locks' locks won, as last read
+        self.compendium: CompendiumButton | None = None  # and for its words
 
     @property
     def page(self) -> ft.Page:
@@ -122,15 +124,19 @@ class PhoneKeeper:
     def player(self, spec: GameSpec[Any]) -> Player | Arcanist:
         """Return the game's stat's level and what's worn in it now (plain, if unreadable).
 
-        Magical Locks' is an arcanist: the locks won, and where their vaults are kept.
+        Magical Locks' is an arcanist: where their vaults are kept, and their controls.
         """
         cabinet = cabinet_of(spec)
+        if cabinet is Cabinet.MINES:
+            return Arcanist(self.vaults, self.glass, self.controls.used(touch=True))
         found = self._found(lambda: self.host.companion.player(cabinet))
-        player = found[0] if found else Player()
-        if cabinet is not Cabinet.MINES:
-            return player
-        self._wins = dict(player.wins)
-        return arcanist_of(player, self.vaults, self.glass)
+        return found[0] if found else Player()
+
+    @property
+    def controls(self) -> LocksControls:
+        """The controls Magical Locks is played with on this phone (Standard, if unreadable)."""
+        found = self._found(self.host.companion.locks_controls)
+        return found[0] if found else LocksControls.STANDARD
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the variant last picked for the game (``""``: its first)."""
@@ -142,11 +148,13 @@ class PhoneKeeper:
         return str(found[0]) if found else ""
 
     def remember_variant(self, spec: GameSpec[Any], variant: str) -> None:
-        """Remember ``variant`` for the game (on this phone)."""
+        """Remember ``variant`` for the game, on this phone (as ``opens_next`` has it)."""
         cabinet = cabinet_of(spec)
-        self.host.attempt(lambda: self.host.companion.set_variant(cabinet, variant))
+        locks = cabinet is Cabinet.MINES
+        kept = opens_next(variant, self.variant(spec)) if locks else variant
+        self.host.attempt(lambda: self.host.companion.set_variant(cabinet, kept))
         if self.vault is not None:
-            self.vault.show(shown=picked(variant, self._wins))
+            self.vault.show(shown=picked(variant))
         if self.unlocks is not None:
             self.unlocks.show(variant)
 
@@ -161,6 +169,8 @@ class PhoneKeeper:
         """Note a finished game; return what to say about it (a new record, say)."""
         practice = practice_text(spec, variant, game)
         if practice is not None:
+            if game.won:
+                self.remember_variant(spec, variant)  # (a lesson learnt: on to The Vault)
             self.glass.settle()  # (a run pays its shards)
             if self.unlocks is not None:
                 self.unlocks.refresh()
@@ -196,17 +206,17 @@ class PhoneKeeper:
         return [self.prizes_button]
 
     def _locks_buttons(self, spec: GameSpec[Any]) -> list[ft.Control]:
-        """Return Charms and Abandon vault, for the vault, and Unlocks, for The Hourglass."""
+        """Return the vault's buttons, The Hourglass's Unlocks, and Compendium for any mode."""
         self.vault = VaultButtons(
             self.page, self._game, self.vaults, self.relics, self.say, self._again
         )
-        self.player(spec)  # (the locks won, which open the vault)
-        self.vault.show(shown=picked(self.variant(spec), self._wins))
+        self.vault.show(shown=picked(self.variant(spec)))
         self.unlocks = GlassButton(
             self.page, lambda: self.screen, self.glass, lambda: moves(self.host.motion)
         )
         self.unlocks.show(self.variant(spec))
-        return [*self.vault.controls, self.unlocks.button]
+        self.compendium = CompendiumButton(self.page, lambda: self.screen)
+        return [*self.vault.controls, self.unlocks.button, self.compendium.button]
 
     def relics(self) -> list[str]:
         """Return the relics found in Magical Locks' vaults, on every device (none: unreadable)."""

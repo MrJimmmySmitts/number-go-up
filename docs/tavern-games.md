@@ -247,6 +247,11 @@ plays the same on both, and scores, best scores and the Garden Shed sync as they
     Since 0.15.0 (arcadeshell 0.9.7) each mode has a tutorial, a practice lock that
     explains each move and can't be lost; the app keeps the list of modes by the play,
     where the game alone has a menu of them.
+    Since 0.16.0 (arcadeshell 0.9.8) the controls are Minesweeper's own: a click opens and a
+    right-click seals, or on the phone a tap and a press and hold. The app keeps Hold to
+    open, the way before, as a setting of each device (`shelf/locks_controls.py`). Every
+    size is open from the start, The Vault is what it opens at once a lesson's done
+    (`opens_next`), and a Compendium beside the title says what the words mean.
     (0.10.0 also gave the game its own title menu, which the app leaves out: it takes
     the game through `magicallocks.embed`.)
     And every phone game's loop keeps to 60 frames a second: a late wake-up is made up.

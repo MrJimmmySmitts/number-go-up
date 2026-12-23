@@ -33,7 +33,8 @@ from dungeondelve.delve.game import Delve
 from dungeondelve.table import Table
 from expeditions.classic import Snake
 from expeditions.wild.expedition import Expedition
-from magicallocks.lock import Closed, Lock, Size
+from magicallocks.embed import Controls
+from magicallocks.lock import Lock, Size
 from sealbox.keys import ScryptCost
 from sketchkit.camera import TAPPABLE
 from sketchkit.fit import Fit
@@ -45,6 +46,8 @@ from numbergoup.games.arcade.variants import CLASSIC
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.palette import DEFAULT_THEME, THEMES
 from numbergoup.shelf import BRICKS, MINES, PHONE_SHELF, PINBALL, SNAKE, phone_spec_for
+from numbergoup.shelf.locks_controls import LocksControls, played_with
+from numbergoup.shelf.mines import VAULT
 from numbergoup.ui_mobile.companion import Companion
 
 TODAY = date(2026, 12, 5)
@@ -211,12 +214,10 @@ class BricksPlayTests(unittest.TestCase):
         self.assertEqual(snake.game.inputs, [], "Snake has no strip")
 
 
-OPENED = Player(wins={size.key: 1 for size in Size})  # every size won once, so open
-
-
 class LocksPlayTests(unittest.TestCase):
     def play(self, size: Size) -> Play:
-        play = touch_play(MINES, seed=3, variant=size.key, player=OPENED)
+        hold = played_with(MINES, LocksControls.HOLD)
+        play = touch_play(hold, seed=3, variant=size.key)
         play.width, play.height = 360.0, 600.0
         return play
 
@@ -898,19 +899,47 @@ class LocksScreenTests(PhoneTestCase):
         screen = self.screen()
         self.assertEqual(screen.play.variant, "tutorial.standard", "new players: the tutorial")
         self.assertIsNotNone(screen.variants)
-        screen.pick("intermediate")
-        game = screen.play.game
-        assert isinstance(game, Lock)
-        self.assertEqual(game.closed, Closed(Size.COFFER, 8), "a new character's chest is shut")
-        self.companion.finish_game(Cabinet.MINES, 381, "expert", 300.0, won=True)
         screen.pick("expert")
         game = screen.play.game
         assert isinstance(game, Lock)
-        self.assertIsNone(game.closed, "a size won before stays open")
+        self.assertIs(game.size, Size.DOOR, "open to a new character")
         self.assertEqual(screen.play.variant, "expert")
         self.assertIsNotNone(screen.play.camera)
         self.assertEqual(screen.play.width, 360.0)
         self.assertEqual(self.screen().play.variant, "expert", "a new screen starts there")
+
+    def test_a_tap_opens_until_hold_to_open_is_picked(self) -> None:
+        self.companion.set_variant(Cabinet.MINES, "beginner.standard")
+        for choice, opens in ((LocksControls.STANDARD, True), (LocksControls.HOLD, False)):
+            self.companion.set_locks_controls(choice)
+            play = self.screen().play
+            game = play.game
+            game.point(4.5, 4.5, alt=False)  # (the first touch opens, either way)
+            cell = next(c for c in game.cells() if c not in game.dissipated | game.traps)
+            at = play.fit().to_screen(cell[0] + 0.5, cell[1] + 0.5)
+            play.tap(*at)
+            self.assertEqual(cell in game.dissipated, opens, choice)
+            self.assertEqual(cell in game.seals, not opens, choice)
+
+    def test_the_tutorial_teaches_the_controls_picked(self) -> None:
+        taught = set()
+        for choice in LocksControls:
+            self.companion.set_locks_controls(choice)
+            taught.add(self.screen().play.game.controls)
+        self.assertEqual(taught, {Controls.TAP, Controls.HOLD_TAP})
+
+    def test_the_compendium_opens_in_every_mode(self) -> None:
+        from numbergoup.ui_mobile.views.game_view import PhoneKeeper
+
+        for variant in ("trinket.standard", "ancients.standard", "hourglass.standard"):
+            self.companion.set_variant(Cabinet.MINES, variant)
+            keeper = self.screen().host
+            assert isinstance(keeper, PhoneKeeper)
+            assert keeper.compendium is not None
+            self.assertTrue(keeper.compendium.button.visible, variant)
+            opened = keeper.compendium.open()
+            assert opened is not None
+            check(opened)
 
     def test_a_finished_lesson_is_noted_nowhere(self) -> None:
         from numbergoup.ui_mobile.views.game_view import PhoneKeeper
@@ -921,7 +950,8 @@ class LocksScreenTests(PhoneTestCase):
         game = screen.play.game
         with mock.patch.object(game, "won", True):
             said = keeper.finished(MINES, game, "tutorial.standard")
-        self.assertIn("ready", said)
+        self.assertIn("The Vault is next", said)
+        self.assertEqual(self.screen().play.variant, VAULT, "and it is")
         self.assertEqual(self.companion.scores().plays(Cabinet.MINES), 0, "practice only")
 
     def test_the_map_pinching_and_the_best_time(self) -> None:

@@ -22,7 +22,7 @@ import time
 from collections.abc import Callable, Collection, Hashable
 from typing import Any, Protocol
 
-from magicallocks.embed import Closed, Mode, Vault, from_form, to_form
+from magicallocks.embed import Mode, Vault, from_form, to_form
 from savekit.check import DamagedError
 
 KEEP_EVERY = 30.0
@@ -83,10 +83,8 @@ class KeptVaults:
         self._lasting: dict[Mode, Hashable] = {}
         self._noted: set[str] = set()  # the relics noted (or found noted)
 
-    def vault(self, seed: int, mode: Mode, closed: Closed | None) -> Vault:
+    def vault(self, seed: int, mode: Mode) -> Vault:
         """Return the vault kept in ``mode`` (new, from ``seed``, if none), kept as it changes."""
-        if closed is not None:
-            return Vault(seed, closed, mode)
         self.flush()  # (one before it, still waiting)
         written: dict[str, Any] = {}
         self._written[mode] = written
@@ -95,13 +93,13 @@ class KeptVaults:
             self._keep(mode, vault)
 
         text = self._access.form(mode_name(mode))
-        vault = Vault(seed, None, mode, keep)
+        vault = Vault(seed, mode, keep)
         if text is not None:
             try:
                 if len(text) > MOST_CHARACTERS:
                     raise DamagedError("too big")
                 data = json.loads(text)
-                vault = from_form(data, mode, None, keep)
+                vault = from_form(data, mode, keep)
                 written.update(data.get("zones", {}))
             except ValueError as error:  # (DamagedError is one)
                 self._tell(f"The kept vault was damaged ({error}), so a new one begins.")

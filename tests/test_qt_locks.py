@@ -24,8 +24,9 @@ except ImportError:  # the Qt UI is optional
 
 from arcadekit.core import Phase
 from checks import present
+from magicallocks.embed import Controls
 from magicallocks.guided import GuidedLock
-from magicallocks.lock import Closed, Lock, Size
+from magicallocks.lock import Lock, Size
 from magicallocks.tips import LIVES_TIP, TRAPS_TIP, UNOPENED
 from magicallocks.vaultlesson import PracticeVault
 from sealbox.keys import ScryptCost
@@ -34,6 +35,8 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.profiles import ProfileStore
 from numbergoup.service.arcade import variant_setting
 from numbergoup.service.book import Book
+from numbergoup.shelf.locks_controls import LocksControls
+from numbergoup.shelf.mines import VAULT
 from numbergoup.storage.database import Database
 
 CHEAP = ScryptCost(n=2**10)
@@ -67,7 +70,7 @@ class LocksPageTests(unittest.TestCase):
         self.view = self.page.view
 
     def returning(self, database: Database) -> None:
-        """Be back after ten trinkets won (the padlock open), with the padlock last picked."""
+        """Be back after ten trinkets won, with the padlock last picked."""
         with database.transaction():
             for _ in range(10):
                 self.book.arcade.finish(Cabinet.MINES, 0, "trinket.standard", 60.0, won=True)
@@ -95,6 +98,10 @@ class LocksPageTests(unittest.TestCase):
         self.ready()
         button = Qt.MouseButton.RightButton if right else Qt.MouseButton.LeftButton
         QTest.mouseClick(self.view, button, pos=self.at(cell))
+
+    def choose(self, choice: LocksControls) -> None:
+        """Pick Magical Locks' controls in the Settings menu."""
+        present(self.window.title_bar).settings.controls.actions[choice].trigger()
 
     def hold(self, cell: tuple[int, int]) -> None:
         """Hold the click on a trap at ``cell`` until it goes off, as a held finger does.
@@ -143,6 +150,16 @@ class LocksPageTests(unittest.TestCase):
         self.app.processEvents()
         self.assertIsInstance(self.game(), GuidedLock)
         self.assertEqual(self.view.variant, "tutorial.standard")
+        self.window.close_game()
+        self.window.open_game(Cabinet.MINES)
+        self.assertEqual(self.view.variant, "tutorial.standard", "left halfway: there again")
+        for cell in self.game().cells():
+            if cell not in self.game().traps:
+                self.game().dissipate(cell)
+        self.view.tick(0.01)
+        self.window.close_game()
+        self.window.open_game(Cabinet.MINES)
+        self.assertEqual(self.view.variant, VAULT, "learnt: on to The Vault")
 
     def test_it_opens_at_the_padlock_picked_last_with_the_traps_counter(self) -> None:
         self.assertEqual(
@@ -164,10 +181,60 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(levels.currentText(), "Standard")
         self.assertEqual(self.page.bar.status.text(), "5/5", "the lives left")
         self.assertEqual(self.view.note(), "", "no banner over the field")
-        self.assertIn("click to seal a trap", self.page.controls.text())
-        self.assertIn("hold the click to open", self.page.controls.text())
+        self.assertIn("right-click to seal", self.page.controls.text())
 
-    def test_the_first_click_opens_then_a_click_seals_as_on_the_phone(self) -> None:
+    def test_a_click_opens_and_a_right_click_seals(self) -> None:
+        self.click((4, 4))
+        shut = [c for c in self.game().cells() if c not in self.game().dissipated]
+        traps = self.game().traps
+        safe, trap = next(c for c in shut if c not in traps), next(c for c in shut if c in traps)
+        self.click(trap, right=True)
+        self.assertEqual(self.game().seals, {trap})
+        self.click(safe)
+        self.assertIn(safe, self.game().dissipated)
+
+    def test_the_controls_picked_change_a_lock_already_open(self) -> None:
+        self.click((4, 4))
+        game = self.game()
+        self.choose(LocksControls.HOLD)
+        self.assertIs(self.game(), game, "the lock carries on")
+        self.assertIn("click to seal", self.page.controls.text())
+        self.assertNotIn("right-click", self.page.controls.text())
+        shut = next(c for c in game.cells() if c not in game.dissipated)
+        self.click(shut)
+        self.assertEqual(game.seals, {shut})
+        self.window.close_game()
+        self.window.open_game(Cabinet.MINES)
+        self.assertTrue(present(self.view.spec).tap_flags, "kept")
+
+    def test_a_tutorial_starts_again_to_teach_the_controls_picked(self) -> None:
+        self.pick_size("tutorial")
+        self.choose(LocksControls.HOLD)
+        lesson = self.game()
+        assert isinstance(lesson, GuidedLock)
+        self.assertIs(lesson.controls, Controls.HOLD_CLICK)
+
+    def test_picking_controls_leaves_another_game_alone(self) -> None:
+        self.window.open_game(Cabinet.SNAKE)
+        game, said = self.view.game, self.page.controls.text()
+        self.choose(LocksControls.HOLD)
+        self.assertIs(self.view.game, game)
+        self.assertEqual(self.page.controls.text(), said)
+
+    def test_the_compendium_is_only_magical_locks(self) -> None:
+        button = self.page.compendium.button
+        for mode in ("vault", "hourglass", "classic"):
+            self.pick_mode(mode)
+            self.assertFalse(button.isHidden(), mode)
+        self.click((4, 4))
+        dialog = self.page.compendium.make()
+        self.addCleanup(dialog.deleteLater)
+        self.assertTrue(self.view.paused, "reading it stops the clock")
+        self.window.open_game(Cabinet.SNAKE)
+        self.assertTrue(button.isHidden())
+
+    def test_holding_to_open_the_first_click_opens_then_a_click_seals(self) -> None:
+        self.choose(LocksControls.HOLD)
         self.click((4, 4), right=True)  # the first click opens, whichever button
         self.assertEqual(self.game().seals, set())
         self.assertIs(self.game().phase, Phase.PLAYING)
@@ -186,7 +253,7 @@ class LocksPageTests(unittest.TestCase):
 
     def test_in_standard_a_trap_costs_a_life_and_resets_the_lock(self) -> None:
         self.click((4, 4))
-        self.hold(min(self.game().traps))
+        self.click(min(self.game().traps))
         self.view.tick(0.02)
         self.assertFalse(self.game().over)
         self.assertEqual(self.page.bar.status.text(), "4/5")
@@ -194,6 +261,7 @@ class LocksPageTests(unittest.TestCase):
         self.assertEqual(self.book.arcade.scores().plays(Cabinet.MINES), 10, "still playing")
 
     def test_in_hardcore_a_trap_ends_it_and_shows_the_lock(self) -> None:
+        self.choose(LocksControls.HOLD)
         self.hardcore()
         self.assertEqual(self.view.variant, "beginner")
         self.click((4, 4))
@@ -233,16 +301,9 @@ class LocksPageTests(unittest.TestCase):
         self.assertTrue(records.isVisible(), "a win pops up the records")
         self.assertEqual(records.heading.text(), "Won! New record!")
 
-    def test_a_size_not_yet_open_is_closed_and_one_won_before_stays_open(self) -> None:
-        self.pick_size("intermediate")
-        chest = self.game()
-        self.assertEqual((chest.size, chest.closed), (Size.CHEST, Closed(Size.COFFER, 8)))
-        self.click((4, 4))
-        self.assertFalse(self.game().armed, "a closed lock takes no touches")
-        self.book.arcade.finish(Cabinet.MINES, 381, "expert", 300.0, won=True)  # (Hardcore)
+    def test_every_size_is_open_and_the_one_picked_is_remembered(self) -> None:
         self.pick_size("expert")
-        self.assertEqual((self.game().size, self.game().closed), (Size.DOOR, None),
-                         "won before in another mode: open")  # fmt: skip
+        self.assertIs(self.game().size, Size.DOOR, "never won, and open")
         self.assertEqual(self.page.bar.score.text(), "85")
         self.pick_difficulty("zen")
         self.assertEqual((self.game().size, self.view.variant), (Size.DOOR, "expert.zen"))
@@ -345,7 +406,7 @@ class LocksPageTests(unittest.TestCase):
         self.pick_size("tutorial")
         self.click((4, 4))
         shut = next(c for c in sorted(self.game().cells()) if c not in self.game().dissipated)
-        self.assertEqual(self.tip_at(shut), UNOPENED)
+        self.assertEqual(self.tip_at(shut), Controls.CLICK.put(UNOPENED))
 
     def test_the_figures_tooltips_are_only_magical_locks(self) -> None:
         bar = self.page.bar
@@ -371,7 +432,7 @@ class LocksPageTests(unittest.TestCase):
     def test_the_card_counts_wins(self) -> None:
         self.hardcore()
         self.click((4, 4))
-        self.hold(min(self.game().traps))
+        self.click(min(self.game().traps))
         self.view.tick(0.02)
         self.window.close_game()
         cards = present(self.window.panels).side_quests.cards

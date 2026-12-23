@@ -206,6 +206,8 @@ Dungeon Delve and Arcane Supplies get a design of their own, agreed before they'
        sizes. Twelve sizes (a trinket first), each opened by winning the one before a few
        times (3 to 15), in any mode; the app gives the game its wins by variant from the
        synced records. A guided tutorial comes first in the list.
+     - 2026-12-23 (Magical Locks 0.16.0): every size is open from the start, so the app no
+       longer gives it the wins. The Vault is the main mode.
      - Built: [magical-locks](https://github.com/MrJimmmySmitts/magical-locks) (0.1.0),
        pinned by its release tag (v0.1.0). The app's own Minesweeper rules and drawing
        are gone; `shelf/mines` makes its locks.

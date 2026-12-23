@@ -34,6 +34,7 @@ from numbergoup.palette import (
 )
 from numbergoup.pocket.today import TodayTask
 from numbergoup.service.book import Book
+from numbergoup.shelf.locks_controls import LocksControls
 from numbergoup.ui_mobile.companion import Companion
 
 TODAY = date(2026, 12, 3)
@@ -121,6 +122,18 @@ class ThemeScreenTests(unittest.TestCase):
         group = find(screen, ft.RadioGroup)
         fire(group.on_change, SimpleNamespace(control=SimpleNamespace(value="off")))
         self.assertIs(self.companion.motion(), Motion.OFF)
+
+    def test_magical_locks_controls_are_picked_here_and_kept(self) -> None:
+        from numbergoup.ui_mobile.views.theme_view import theme_screen
+
+        group = next(
+            control
+            for control in _all(theme_screen(self.host))
+            if isinstance(control, ft.RadioGroup) and control.value == "standard"
+        )
+        fire(group.on_change, SimpleNamespace(control=SimpleNamespace(value="hold")))
+        self.assertIs(self.companion.locks_controls(), LocksControls.HOLD)
+        self.assertEqual(self.host.shown[-1], ("theme",))
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")

@@ -73,6 +73,11 @@ class PageNavigation:
         pages.game.play(spec)
         pages.game.opened()
 
+    def locks_controls_changed(self) -> None:
+        """Play Magical Locks, if it's open, with the controls just picked."""
+        if self.game_open and self.pages is not None:
+            self.pages.game.controls_changed()
+
     def close_game(self) -> None:
         """Go back from a game to the Town Square's panels."""
         if self.game_open:

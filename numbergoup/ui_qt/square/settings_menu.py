@@ -1,8 +1,8 @@
 """The title bar's Settings button.
 
-Sound, its pack, animations, tooltips, counting what's done in the app, the theme, a
-phone, the spotlight tour, the full version, About, and Lock profile. Pressing T while it's
-open shows Magical Locks' tour of its modes too, to test it again.
+Sound, its pack, animations, tooltips, Magical Locks' controls, counting what's done
+in the app, the theme, a phone, the spotlight tour, the full version, About, and Lock
+profile. Pressing T while it's open shows Magical Locks' tour of its modes too, to test it again.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from numbergoup.design import SPACE_L, SPACE_S, SPACE_XL, SPACE_XS
 from numbergoup.domain.about import about_lines, title_text
 from numbergoup.domain.constants import APP_NAME
 from numbergoup.sound import MAX_VOLUME, VOLUME_STEP, clamp_volume
+from numbergoup.ui_qt.square.controls_menu import ControlsMenu
 from numbergoup.ui_qt.square.hidden_action import HiddenAction
 from numbergoup.ui_qt.square.motion_menu import MotionMenu
 from numbergoup.ui_qt.square.music_controls import MusicControls
@@ -79,6 +80,7 @@ class SettingsButton(QPushButton):
         self.motion = MotionMenu(host, menu)
         self.pack = PackMenu(host, menu)
         self.tips = TipsMenu(host, menu)
+        self.controls = ControlsMenu(host, menu)
         self.counting_action = QAction(COUNTING_ON, menu)
         self.counting_action.setCheckable(True)
         self.counting_action.setChecked(host.book.usage.counting)
