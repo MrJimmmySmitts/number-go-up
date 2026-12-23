@@ -243,6 +243,19 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("--draft", self.commands(release))
         self.assertEqual(flow["permissions"], {"contents": "read"}, "only the release writes")
 
+    def test_the_mac_build_is_apart_from_the_releases(self) -> None:
+        flow = self.load("mac.yml")
+        self.assertEqual(set(flow["on"]), {"workflow_dispatch", "pull_request"}, "never a tag")
+        self.assertIn("tools/build_desktop.py", flow["on"]["pull_request"]["paths"])
+        self.assertEqual(flow["permissions"], {"contents": "read"})
+        job = flow["jobs"]["macos"]
+        self.assertTrue(job["runs-on"].startswith("macos"))
+        commands = self.commands(job)
+        self.assertIn("tools/build_desktop.py", commands)
+        self.assertIn('open "$app"', commands, "opened as a tester would")
+        kept = [step["with"]["path"] for step in job["steps"] if "upload" in step.get("uses", "")]
+        self.assertIn("dist/*.dmg", kept)
+
     def test_the_artifact_actions_run_on_node_24(self) -> None:
         # Older versions run on Node 20, which GitHub is retiring; download v8 also fails a
         # run whose files don't match their checksums, instead of only warning.
@@ -253,7 +266,7 @@ class WorkflowTests(unittest.TestCase):
                 self.assertGreaterEqual(int(version), oldest[action])
 
     def test_secrets_only_reach_the_android_job(self) -> None:
-        for name in ("checks.yml", "release.yml", "android-downloads.yml"):
+        for name in ("checks.yml", "release.yml", "android-downloads.yml", "mac.yml"):
             text = (WORKFLOWS / name).read_text(encoding="utf-8")
             flow = self.load(name)
             for job_name, job in flow["jobs"].items():

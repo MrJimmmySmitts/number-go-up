@@ -1,0 +1,72 @@
+# The Mac test build, run by hand (Actions, Mac build, Run workflow): the disk image for a
+# tester with an Apple silicon Mac (docs/install-mac.md). It's apart from the releases
+# (release.yml), so GitHub's Macs being busy never holds one up. A pull request that changes
+# how the Mac app is built runs it too.
+#
+# There's no Mac here to try it on, so it also opens the app from the disk image, as a
+# tester would, and keeps a screenshot. Nothing is signed with a Developer ID (no Apple
+# Developer Program yet), so macOS asks to allow the app the first time.
+name: Mac build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/mac.yml
+      - packaging/numbergoup.spec
+      - tools/build_desktop.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NUMBERGOUP_SILENT: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  macos:
+    name: Mac (Apple silicon)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/*.txt
+      - run: python -m pip install -r requirements/build-desktop.txt
+      - run: python tools/build_desktop.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+      - name: Open it from the disk image
+        run: |
+          mkdir -p shots "$RUNNER_TEMP/dmg"
+          hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg"
+          app="$RUNNER_TEMP/Number Go Up.app"
+          cp -R "$RUNNER_TEMP/dmg/Number Go Up.app" "$app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          codesign --verify --deep --strict "$app"
+          lipo -archs "$app/Contents/MacOS/NumberGoUp"
+          open "$app"
+          sleep 30
+          screencapture -x shots/mac.png || echo "::warning::No screenshot."
+          if pgrep -x NumberGoUp; then
+            echo "Still running after 30 seconds."
+          else
+            echo "::error::The app stopped within 30 seconds."
+            exit 1
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-screenshot
+          path: shots/*
+          if-no-files-found: warn
