@@ -289,6 +289,9 @@ class SettingsHost(HasBook, Coloured, Feedback, Sounded, FullVersion, TourStart,
     def open_link(self) -> None:
         """Show the "Link a phone" window."""
 
+    def locks_controls_changed(self) -> None:
+        """Play Magical Locks, if it's open, with the controls just picked."""
+
     def lock_profile(self) -> None:
         """Close the profile and show the login, forgetting Remember me on this computer."""
 

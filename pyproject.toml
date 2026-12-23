@@ -1,6 +1,6 @@
 [project]
 name = "number-go-up"
-version = "0.13.3"
+version = "0.14.0"
 description = "RPG-style life task tracker, journal and note taker"
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
@@ -9,22 +9,22 @@ dependencies = [
     "PySide6-Essentials>=6.8", "qrcode>=7.4",  # cryptography comes with sealbox
     "keyring>=25.7; sys_platform == 'linux' or sys_platform == 'darwin'",  # Remember me's key store (sealbox)
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=sketchkit",
-    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=sealbox",
-    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=arcadeshell",
-    "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=recordkit",
-    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=savekit",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=sketchkit",
+    "sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=sealbox",
+    "arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=arcadeshell",
+    "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=recordkit",
+    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=savekit",
     # arcadeshell's menus and their settings (it asks for them; the app imports neither).
-    "settingskit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=settingskit",
-    "menukit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=menukit",
+    "settingskit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=settingskit",
+    "menukit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=menukit",
     # The parts of a tower defence game (The Princess' Tower asks for them).
-    "defensekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.47.0#subdirectory=defensekit",
+    "defensekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=defensekit",
     # The games of their own (as requirements/libs.txt): The Forge (Brick Breaker), the
     # Greenhouse and Magical Locks (Minesweeper), by release tag.
     "theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.5",
     "greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.10",
-    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.15.1",
+    "magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.16.0",
     # Expeditions (Snake), by release tag.
     "expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.5",
     # Dungeon Delve (Pinball), by release tag.

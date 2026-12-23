@@ -2,8 +2,8 @@
 
 :class:`Games` is the part of the companion the Side Quests, game and Greenhouse
 screens (and the coin in the top bar) use. A finished game and the Greenhouse's work are
-changes, so they sync like everything else; the variant last picked for a game stays on
-this phone.
+changes, so they sync like everything else; the variant last picked for a game, and Magical
+Locks' controls, stay on this phone.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from numbergoup.games.prizes.collection import Collection
 from numbergoup.service.arcade import Finished, variant_setting
 from numbergoup.service.locks_tour import locks_tour
 from numbergoup.service.prizes import Opened
+from numbergoup.shelf.locks_controls import CONTROLS_SETTING, LocksControls, controls_named
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
 from numbergoup.ui_mobile.quests import SideQuests, quests_of
 
@@ -39,12 +40,11 @@ class Games(OpenProfile):
         return self._with_book(lambda book: book.arcade.scores())
 
     def player(self, cabinet: Cabinet) -> Player:
-        """Return what the player brings to ``cabinet``'s game: the level, what's worn and won."""
+        """Return what the player brings to ``cabinet``'s game: the level and what's worn."""
         return self._with_book(
             lambda book: Player(
                 book.arcade.level(),
                 book.prizes.collection().worn_in(cabinet),
-                book.arcade.scores().wins_by_variant(cabinet),
             )
         )
 
@@ -58,6 +58,14 @@ class Games(OpenProfile):
     def set_variant(self, cabinet: Cabinet, variant: str) -> None:
         """Remember ``variant`` as the one picked for ``cabinet`` (on this phone)."""
         self._with_book(lambda book: book.set_setting(variant_setting(cabinet), variant))
+
+    def locks_controls(self) -> LocksControls:
+        """Return the controls Magical Locks is played with on this phone."""
+        return self._with_book(lambda book: controls_named(book.setting(CONTROLS_SETTING, "")))
+
+    def set_locks_controls(self, choice: LocksControls) -> None:
+        """Keep ``choice`` as the controls Magical Locks is played with on this phone."""
+        self._with_book(lambda book: book.set_setting(CONTROLS_SETTING, choice.value))
 
     def locks_tour(self, *, asked: bool) -> GameTour | None:
         """Return Magical Locks' tour of its modes, if it's due here (or ``asked`` for)."""

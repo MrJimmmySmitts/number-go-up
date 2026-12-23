@@ -18,14 +18,15 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING, Any
 
-from magicallocks.embed import Glass, GlassKeeper
+from magicallocks.embed import Arcanist, Glass, GlassKeeper
 from recordkit.board import Board
 
 from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.service.arcade import variant_setting
 from numbergoup.shelf import cabinet_of, practice_text
-from numbergoup.shelf.mines import arcanist_of
+from numbergoup.shelf.locks_controls import CONTROLS_SETTING, LocksControls, controls_named
+from numbergoup.shelf.mines import opens_next
 from numbergoup.shelf.vaults import KeptVaults
 from numbergoup.wording.arcade import finished_text
 from numbergoup.wording.prizes import box_text
@@ -33,7 +34,6 @@ from numbergoup.wording.prizes import box_text
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
     from arcadeshell.spec import GameSpec
-    from magicallocks.embed import Arcanist
     from sketchkit.palette import Palette
 
     from numbergoup.ui_qt.host import ArcadeHost
@@ -55,18 +55,22 @@ class BookKeeper:
         return self.host.colours
 
     def player(self, spec: GameSpec[Any]) -> Player | Arcanist:
-        """Return the character's level, what's worn and what's won in the game (if readable).
+        """Return the character's level, what's worn in the game (if readable).
 
-        Magical Locks' is an arcanist: the locks won, and where their vaults are kept.
+        Magical Locks' is an arcanist: where their vaults are kept, and their controls.
         """
         book, cabinet = self.host.book, cabinet_of(spec)
+        if cabinet is Cabinet.MINES:
+            return Arcanist(self.vaults, self.glass, self.controls.used(touch=False))
         level = self.host.call(book.arcade.level) or 1
         collection = self.host.call(book.prizes.collection)
         worn = collection.worn_in(cabinet) if collection is not None else {}
-        scores = self.host.call(book.arcade.scores)
-        wins = scores.wins_by_variant(cabinet) if scores is not None else {}
-        player = Player(level, worn, wins)
-        return arcanist_of(player, self.vaults, self.glass) if cabinet is Cabinet.MINES else player
+        return Player(level, worn)
+
+    @property
+    def controls(self) -> LocksControls:
+        """The controls Magical Locks is played with on this computer."""
+        return controls_named(self.host.book.setting(CONTROLS_SETTING, ""))
 
     def relics(self) -> Collection[str]:
         """Return the relics found in Magical Locks' vaults, on every device (none: unreadable)."""
@@ -77,7 +81,9 @@ class BookKeeper:
         return str(self.host.book.setting(variant_setting(cabinet_of(spec)), ""))
 
     def remember_variant(self, spec: GameSpec[Any], variant: str) -> None:
-        """Remember ``variant`` for the game."""
+        """Remember ``variant`` for the game (:func:`~numbergoup.shelf.mines.opens_next`)."""
+        if cabinet_of(spec) is Cabinet.MINES:
+            variant = opens_next(variant, self.variant(spec))
         self.host.call(self.host.book.set_setting, variant_setting(cabinet_of(spec)), variant)
 
     def records(self, spec: GameSpec[Any], variant: str) -> Board:
@@ -91,6 +97,8 @@ class BookKeeper:
         """Note a finished game; return what to say about it (a new record, say)."""
         practice = practice_text(spec, variant, game)
         if practice is not None:
+            if game.won:
+                self.remember_variant(spec, variant)  # (a lesson learnt: on to The Vault)
             self.glass.settle()  # (a run pays its shards)
             return practice
         arcade, cabinet = self.host.book.arcade, cabinet_of(spec)

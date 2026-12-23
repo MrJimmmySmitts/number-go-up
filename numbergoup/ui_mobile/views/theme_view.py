@@ -1,10 +1,11 @@
-"""The phone's Theme screen: a background, a highlight, how much it animates, the board's list.
+"""The phone's Theme screen: its colours, its Animations, the board's list and a game's controls.
 
 As on the desktop, a theme is a dark background lit by a highlight; each choice is a
 swatch drawn in its own colours and applies at once. Animations are Full, Reduced or
-Off, said in words beside each choice. Last, how many tasks the Bounty Board's list shows
-before Show all. All of them stay on this phone. Tapping the heading a few times shows a
-button that replays Magical Locks' tour of its modes, for testing it.
+Off, said in words beside each choice. Then, how many tasks the Bounty Board's list shows
+before Show all, and which controls Magical Locks is played with. All
+of them stay on this phone. Tapping the heading a few times shows a button that replays
+Magical Locks' tour of its modes, for testing it.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.motion import Motion
 from numbergoup.palette import Background, Highlight, choices_of, theme
 from numbergoup.pocket.square import LIMITS, limit_label
+from numbergoup.shelf.locks_controls import LocksControls
 
 if TYPE_CHECKING:
     from numbergoup.ui_mobile.views.host import ScreenHost
@@ -35,6 +37,7 @@ TAPS = 5
 """How many taps on the heading show the button that replays Magical Locks' tour."""
 SWATCH_WIDTH = 96
 SWATCH_HEIGHT = 72
+CONTROLS_HINT = "Magical Locks controls"
 LIMIT_HINT = "Tasks the Bounty Board shows before Show all"
 HINTS = {
     Motion.FULL: "Every animation",
@@ -115,6 +118,23 @@ def theme_screen(host: ScreenHost) -> ft.Control:
         value=str(companion.board_limit()),
         on_change=cap,
     )
+
+    def play_with(event: ft.Event[ft.RadioGroup]) -> None:
+        chosen = LocksControls(event.control.value)
+        if host.attempt(lambda: companion.set_locks_controls(chosen)):
+            host.show_theme()
+
+    controls_choice = ft.RadioGroup(
+        content=ft.Column(
+            [
+                ft.Radio(value=way.value, label=f"{way.label}: {way.hint(touch=True)}")
+                for way in LocksControls
+            ],
+            spacing=SPACE_S,
+        ),
+        value=companion.locks_controls().value,
+        on_change=play_with,
+    )
     motions = ft.RadioGroup(
         content=ft.Column(
             [
@@ -151,6 +171,8 @@ def theme_screen(host: ScreenHost) -> ft.Control:
         motions,
         ft.Text(LIMIT_HINT, size=BODY_MEDIUM.size, color=host.colours.muted),
         limits,
+        ft.Text(CONTROLS_HINT, size=BODY_MEDIUM.size, color=host.colours.muted),
+        controls_choice,
         ft.TextButton("Back", icon=ft.Icons.ARROW_BACK, on_click=lambda _e: host.show_main()),
     ]
     return ft.Container(

@@ -36,8 +36,8 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
   `shed` entries through it, with the character's level as the gardener's; its panel
   and phone screen are the app's pages) and
   [magical-locks](https://github.com/MrJimmmySmitts/magical-locks) (`magicallocks`, once
-  Minesweeper: `numbergoup/shelf/mines` gives it the character's level as the
-  arcanist's and the sizes won before),
+  Minesweeper: `numbergoup/shelf/mines` gives it the profile's vaults and
+  unlocks, and `shelf/locks_controls` the controls picked in Settings),
   [expeditions](https://github.com/MrJimmmySmitts/expeditions) (`expeditions`, once
   Snake: `numbergoup/shelf/snake` gives it the character's level, what's worn and the
   prize boxes), [dungeon-delve](https://github.com/MrJimmmySmitts/dungeon-delve)

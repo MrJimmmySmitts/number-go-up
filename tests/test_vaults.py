@@ -111,7 +111,7 @@ class KeptVaultsTests(unittest.TestCase):
         self.kept = KeptVaults(self.access, self.said.append, clock=lambda: self.time)
 
     def played(self, mode: Mode = Mode.STANDARD) -> Vault:
-        vault = self.kept.vault(1, mode, None)
+        vault = self.kept.vault(1, mode)
         vault.point(*MIDDLE, alt=False)
         vault.kept()
         return vault
@@ -119,7 +119,7 @@ class KeptVaultsTests(unittest.TestCase):
     def test_a_vault_played_and_left_is_there_when_it_is_picked_again(self) -> None:
         vault = self.played()
         self.kept.flush()
-        again = KeptVaults(self.access, self.said.append).vault(2, Mode.STANDARD, None)
+        again = KeptVaults(self.access, self.said.append).vault(2, Mode.STANDARD)
         self.assertEqual(again.dissipated, vault.dissipated)
         self.assertEqual(again.traps, vault.traps)
         self.assertEqual(self.said, [])
@@ -127,14 +127,14 @@ class KeptVaultsTests(unittest.TestCase):
     def test_a_vault_kept_by_magical_locks_0_7_4_opens_where_it_was_left(self) -> None:
         fixture = Path(__file__).resolve().parent / "fixtures" / "locks_vault_0.7.4.json"
         self.access.forms["standard"] = fixture.read_text(encoding="utf-8")
-        vault = self.kept.vault(9, Mode.STANDARD, None)
+        vault = self.kept.vault(9, Mode.STANDARD)
         self.assertEqual(self.said, [], "not damaged")
         self.assertEqual(len(vault.dissipated), 46, "where it was left")
         self.assertEqual(vault.zones[START].lives, 3, "a zone played keeps its lives")
         elsewhere = next(zone for zone in vault.zones if zone != START)
         self.assertEqual(vault.zones[elsewhere].lives, 5, "the rest: 0.9's five, in Standard")
         self.assertEqual(len(vault.hoard.layout.charms), 3, "its own layout's charms")
-        new = KeptVaults(FakeAccess(), self.said.append).vault(1, Mode.STANDARD, None)
+        new = KeptVaults(FakeAccess(), self.said.append).vault(1, Mode.STANDARD)
         self.assertEqual(len(new.hoard.layout.charms), 4, "a new vault: the dowsing rod too")
 
     def test_each_mode_is_kept_by_its_name(self) -> None:
@@ -163,7 +163,7 @@ class KeptVaultsTests(unittest.TestCase):
         self.assertEqual(self.access.writes, 1)
 
     def test_a_relic_found_is_noted_once(self) -> None:
-        vault = self.kept.vault(1, Mode.STANDARD, None)
+        vault = self.kept.vault(1, Mode.STANDARD)
         relic = next(s for s, f in vault.hoard.layout.finds.items() if f.relic)
         vault.hoard.find(relic)
         vault.kept()
@@ -177,7 +177,7 @@ class KeptVaultsTests(unittest.TestCase):
         self.kept.forget(Mode.STANDARD)
         self.kept.flush()
         self.assertEqual(self.access.forms, {})
-        self.assertEqual(self.kept.vault(2, Mode.STANDARD, None).dissipated, set())
+        self.assertEqual(self.kept.vault(2, Mode.STANDARD).dissipated, set())
         del vault
 
     def test_a_kept_vault_that_isnt_one_is_let_go_and_a_new_one_begins(self) -> None:
@@ -192,19 +192,11 @@ class KeptVaultsTests(unittest.TestCase):
             with self.subTest(why):
                 self.said.clear()
                 self.access.forms["standard"] = text
-                vault = self.kept.vault(1, Mode.STANDARD, None)
+                vault = self.kept.vault(1, Mode.STANDARD)
                 self.assertEqual(vault.dissipated, set())
                 self.assertEqual(len(self.said), 1)
                 self.assertIn("damaged", self.said[0])
                 self.assertNotIn("standard", self.access.forms, "let go")
-
-    def test_a_vault_not_yet_open_is_neither_read_nor_kept(self) -> None:
-        from magicallocks.lock import Closed, Size
-
-        self.access.forms["standard"] = "{"
-        vault = self.kept.vault(1, Mode.STANDARD, Closed(Size.ARCHIVE, 1))
-        self.assertIsNotNone(vault.closed)
-        self.assertEqual(self.said, [])
 
 
 if __name__ == "__main__":

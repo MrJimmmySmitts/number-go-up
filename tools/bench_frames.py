@@ -217,9 +217,6 @@ def siege(screen: GameScreen, frame: int) -> None:
 
 ANCIENTS_MIDDLE = 4 * 64 + 31.5  # a stone in the vault's middle zone (zones of 64, nine a side)
 
-ARCANIST = Player(wins={size.key: 1 for size in Size})
-"""Every lock open: each size won once (a new character can open only the trinket)."""
-
 
 def mines_start(screen: GameScreen, frame: int) -> None:
     """Tap a stone in the middle (the first tap dissipates), which starts the lock."""
@@ -274,19 +271,19 @@ def vault_map_open(screen: GameScreen, frame: int) -> None:
 
 
 def mines_seal(screen: GameScreen, frame: int) -> None:
-    """Start, then tap a stone every tenth frame (a tap seals it), as a player does."""
+    """Start, then hold a stone every tenth frame (a hold seals it), as a player does."""
     mines_start(screen, frame)
     if frame and frame % 10 == 0:
         x, y = screen.play.fit().to_screen(2.5 + frame % 25, 1.5 + (frame // 25) % 14)
-        screen.play.tap(x, y)
+        screen.play.hold(x, y)
 
 
-def mines_hold(screen: GameScreen, frame: int) -> None:
-    """Start, then hold a stone every tenth frame (a hold dissipates it)."""
+def mines_open(screen: GameScreen, frame: int) -> None:
+    """Start, then tap a stone every tenth frame (a tap opens it)."""
     mines_start(screen, frame)
     if frame and frame % 10 == 0:
         x, y = screen.play.fit().to_screen(1.5 + frame % 28, 1.5 + (frame // 28) % 14)
-        screen.play.hold(x, y)
+        screen.play.tap(x, y)
 
 
 def mines_pan(screen: GameScreen, frame: int) -> None:
@@ -345,7 +342,7 @@ def mines_reset(screen: GameScreen, frame: int) -> None:
         game.dissipate(min(game.traps - game.seals))
     elif frame % 10 in {6, 7}:
         x, y = screen.play.fit().to_screen(15.5, 8.5)
-        screen.play.hold(x, y)
+        screen.play.tap(x, y)
 
 
 CASES = [
@@ -368,7 +365,6 @@ CASES = [
         mines_start,
         30,
         0.1,
-        ARCANIST,
     ),
     Case(
         "locks door panning",
@@ -378,7 +374,7 @@ CASES = [
         mines_pan,
         PAN_MS,
         2.0,
-        ARCANIST,
+        None,
         PAN_WORST_MS,
     ),
     Case(
@@ -389,7 +385,7 @@ CASES = [
         mines_pan,
         PAN_MS,
         2.0,
-        ARCANIST,
+        None,
         PAN_WORST_MS,
     ),
     Case(
@@ -400,7 +396,6 @@ CASES = [
         mines_start,
         0.5,
         0.1,
-        ARCANIST,
     ),
     Case(
         "locks sanctum sealing",
@@ -410,18 +405,17 @@ CASES = [
         mines_seal,
         2,
         0.5,
-        ARCANIST,
     ),
     Case(
-        "locks sanctum holding",
+        "locks sanctum opening",
         PHONE_SHELF[Cabinet.MINES],
         "sanctum",
         (360, 560),
-        mines_hold,
+        mines_open,
         2,
         1.0,
-        ARCANIST,
-        40,  # (a hold that opens many stones redraws most of the board)
+        None,
+        40,  # (a tap that opens many stones redraws most of the board)
     ),
     Case(
         "locks sanctum panning",
@@ -431,7 +425,7 @@ CASES = [
         mines_pan,
         PAN_MS,
         2.0,
-        ARCANIST,
+        None,
         PAN_WORST_MS,
     ),
     Case(
@@ -442,7 +436,7 @@ CASES = [
         mines_pan,
         PAN_MS,
         2.0,
-        ARCANIST,
+        None,
         PAN_WORST_MS,
     ),
     Case(
@@ -453,7 +447,7 @@ CASES = [
         mines_fling,
         3,
         8.0,
-        ARCANIST,
+        None,
         6,
     ),
     Case(
@@ -464,7 +458,7 @@ CASES = [
         mines_pinch,
         3,
         12.0,
-        ARCANIST,
+        None,
         16,
     ),
     Case(
@@ -475,7 +469,6 @@ CASES = [
         mines_far_out,
         40,
         2.0,
-        ARCANIST,
     ),
     Case(
         "locks archive mapping",
@@ -485,7 +478,6 @@ CASES = [
         mines_mapping,
         40,
         4.0,
-        ARCANIST,
     ),
     Case(
         "locks archive map open",
@@ -495,7 +487,6 @@ CASES = [
         mines_map_open,
         40,
         1.0,
-        ARCANIST,
     ),
     Case(
         "locks ancients panning",
@@ -505,7 +496,7 @@ CASES = [
         vault_pan,
         PAN_MS,
         2.0,
-        ARCANIST,
+        None,
         PAN_WORST_MS,
     ),
     Case(
@@ -516,7 +507,7 @@ CASES = [
         run_far,
         PAN_MS,
         2.0,
-        ARCANIST,
+        None,
         PAN_WORST_MS,
     ),
     Case(
@@ -527,7 +518,6 @@ CASES = [
         run_far_map,
         40,
         1.0,
-        ARCANIST,
     ),
     Case(
         "locks ancients map open",
@@ -537,7 +527,6 @@ CASES = [
         vault_map_open,
         40,
         1.0,
-        ARCANIST,
     ),
     Case(
         "locks sanctum resets",
@@ -548,7 +537,6 @@ CASES = [
         40,
         6.0,  # (each trap draws the lock three times: the mistake, carried on, dealt; from
         # 4.1 to 5.5 by how the traps happen to fall, tried with 260, 275, 300 and 320)
-        ARCANIST,
     ),
     Case(
         "locks padlock idle",
