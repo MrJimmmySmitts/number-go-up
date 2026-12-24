@@ -9,6 +9,8 @@ import sys
 import tomllib
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_data_files
+
 ROOT = Path(SPECPATH).parent  # noqa: F821 - PyInstaller defines SPECPATH
 ICONS = ROOT / "packaging" / "icons"
 EXE_NAME = "NumberGoUp"
@@ -33,7 +35,10 @@ EXCLUDES = [
 analysis = Analysis(  # noqa: F821
     [str(ROOT / "NumberGoUp.pyw")],
     pathex=[str(ROOT)],  # the libraries (alloworld-kits) are installed packages
-    datas=[(str(ROOT / "numbergoup" / "data"), "numbergoup/data")],
+    datas=[
+        (str(ROOT / "numbergoup" / "data"), "numbergoup/data"),
+        *collect_data_files("fortuneteller"),  # the deals that can be won
+    ],
     hiddenimports=["numbergoup.smoke"],
     excludes=EXCLUDES,
     noarchive=False,

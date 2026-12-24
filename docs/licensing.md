@@ -2,7 +2,7 @@
 
 Number Go Up is free for its core: tasks, the journal, notes, the character and
 syncing. A licence key, bought once, unlocks the full version: the **Quest Board**,
-the **Coffers**, the **Calendar** and the seven games of **Side Quests**
+the **Coffers**, the **Calendar** and the eight games of **Side Quests**
 (`Feature` in `numbergoup/licensing.py`).
 
 ## How it works

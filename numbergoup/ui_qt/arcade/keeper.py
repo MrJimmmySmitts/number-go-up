@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING, Any
 
+from fortuneteller.embed import Teller
 from magicallocks.embed import Arcanist, Glass, GlassKeeper
 from recordkit.board import Board
 
@@ -25,6 +26,7 @@ from numbergoup.games.arcade.player import Player
 from numbergoup.games.cabinets import Cabinet
 from numbergoup.service.arcade import variant_setting
 from numbergoup.shelf import cabinet_of, practice_text
+from numbergoup.shelf.fortune import BACK_SETTING, teller_of
 from numbergoup.shelf.locks_controls import CONTROLS_SETTING, LocksControls, controls_named
 from numbergoup.shelf.mines import opens_next
 from numbergoup.shelf.vaults import KeptVaults
@@ -54,18 +56,26 @@ class BookKeeper:
         """The app's colours."""
         return self.host.colours
 
-    def player(self, spec: GameSpec[Any]) -> Player | Arcanist:
+    def player(self, spec: GameSpec[Any]) -> Player | Arcanist | Teller:
         """Return the character's level, what's worn in the game (if readable).
 
         Magical Locks' is an arcanist: where their vaults are kept, and their controls.
+        The Fortune Teller's is a teller: the card back they picked, kept on this computer.
         """
         book, cabinet = self.host.book, cabinet_of(spec)
         if cabinet is Cabinet.MINES:
             return Arcanist(self.vaults, self.glass, self.controls.used(touch=False))
         level = self.host.call(book.arcade.level) or 1
+        if cabinet is Cabinet.FORTUNE:
+            back = book.setting(BACK_SETTING, "")
+            return teller_of(level, back, self._keep_back)
         collection = self.host.call(book.prizes.collection)
         worn = collection.worn_in(cabinet) if collection is not None else {}
         return Player(level, worn)
+
+    def _keep_back(self, key: str) -> None:
+        """Keep the card back ``key`` as The Fortune Teller's on this computer."""
+        self.host.call(self.host.book.set_setting, BACK_SETTING, key)
 
     @property
     def controls(self) -> LocksControls:

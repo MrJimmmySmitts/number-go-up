@@ -43,10 +43,10 @@ class ShelfTests(unittest.TestCase):
                 self.assertTrue(spec.controls, "the desktop says how to play")
                 self.assertTrue(spec.touch_help, "and so does the phone's help")
 
-    def test_the_phone_plays_the_same_games_with_the_shop_and_the_tower_upright(self) -> None:
+    def test_the_phone_plays_the_same_games_with_three_upright(self) -> None:
         for cabinet in Cabinet.SNAKE, Cabinet.MINES, Cabinet.BRICKS, Cabinet.PINBALL:
             self.assertIs(PHONE_SHELF[cabinet], SHELF[cabinet])
-        for cabinet in Cabinet.STORE, Cabinet.TOWER:
+        for cabinet in Cabinet.STORE, Cabinet.TOWER, Cabinet.FORTUNE:
             with self.subTest(cabinet.key):
                 wide = SHELF[cabinet].make(1, "", Player())
                 upright = PHONE_SHELF[cabinet].make(1, "", Player())
@@ -55,7 +55,7 @@ class ShelfTests(unittest.TestCase):
                 self.assertNotEqual(PHONE_SHELF[cabinet].banner_at, SHELF[cabinet].banner_at)
 
     def test_every_key_is_one_the_keyboard_has(self) -> None:
-        named = {"Left", "Right", "Up", "Down", "Return", "Enter", "Slash"}
+        named = {"Left", "Right", "Up", "Down", "Return", "Enter", "Slash", "Backspace"}
         for spec in SHELF.values():
             for key in spec.keys:
                 self.assertTrue(key in named or (len(key) == 1 and key.isupper()), key)

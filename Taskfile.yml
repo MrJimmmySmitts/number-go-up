@@ -58,6 +58,7 @@ tasks:
         {{.VENV_PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit
         -e {{.KITS}}/sealbox -e {{.KITS}}/savekit -e {{.KITS}}/recordkit -e {{.KITS}}/settingskit
         -e {{.KITS}}/menukit[qt] -e {{.KITS}}/arcadeshell[qt] -e {{.KITS}}/defensekit
+        -e {{.KITS}}/cardkit
 
   setup:forge:
     desc: Install The Forge editable from the-forge beside this repository, to change both
@@ -114,6 +115,14 @@ tasks:
     cmds:
       - task: venv
       - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.TOWER}}"
+
+  setup:fortune:
+    desc: Install The Fortune Teller editable from the-fortune-teller beside this repository, to change both
+    vars:
+      FORTUNE: '{{.FORTUNE | default "../../FortuneTeller/the-fortune-teller"}}'
+    cmds:
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install --no-deps -e {{.FORTUNE}}"
 
   # ----- the everyday loop -----
 

@@ -1,13 +1,13 @@
-"""The Town Square's seven games, its Side Quests (no toolkit).
+"""The Town Square's eight games, its Side Quests (no toolkit).
 
 They were built one at a time, simplest first: Snake (now Expeditions),
 Minesweeper (now Magical Locks), Brick Breaker (now The Forge), Pinball (now
-Dungeon Delve), the Greenhouse, the Storefront (now Arcane Supplies), then The
-Princess' Tower.
+Dungeon Delve), the Greenhouse, the Storefront (now Arcane Supplies), The Princess'
+Tower, then The Fortune Teller.
 Each game's rules live in its own module of :mod:`numbergoup.games`, most built
 on the shared arcade core (:mod:`numbergoup.games.arcade`), or in a game of its
 own that the app imports (The Forge, the Greenhouse, Magical Locks, Expeditions,
-Dungeon Delve, Arcane Supplies, The Princess' Tower). See
+Dungeon Delve, Arcane Supplies, The Princess' Tower, The Fortune Teller). See
 ``docs/tavern-games.md``.
 """
 
@@ -58,6 +58,12 @@ class Cabinet(Enum):
         "tower",
         "The Princess' Tower",
         "Hold the tower against the knights come to rescue a princess who'd rather they didn't.",
+    )
+    FORTUNE = (
+        "fortune",
+        "The Fortune Teller",
+        "Play solitaire at a fortune teller's table, where every deal can be won.",
+        True,
     )
 
     def __init__(self, key: str, label: str, blurb: str, timed: bool = False) -> None:

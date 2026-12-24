@@ -33,6 +33,8 @@ from dungeondelve.delve.game import Delve
 from dungeondelve.table import Table
 from expeditions.classic import Snake
 from expeditions.wild.expedition import Expedition
+from fortuneteller.embed import Reading
+from fortuneteller.places import Kind, Place
 from magicallocks.embed import Controls
 from magicallocks.lock import Lock, Size
 from sealbox.keys import ScryptCost
@@ -152,6 +154,7 @@ class PlayTests(unittest.TestCase):
 
 class ShelfTests(unittest.TestCase):
     def test_every_game_is_on_the_phone(self) -> None:
+        from numbergoup.shelf import FORTUNE_UPRIGHT as FORTUNE
         from numbergoup.shelf import STORE_UPRIGHT as STORE
         from numbergoup.shelf import TOWER_UPRIGHT as TOWER
         from numbergoup.shelf import built
@@ -162,7 +165,8 @@ class ShelfTests(unittest.TestCase):
         self.assertIs(phone_spec_for(Cabinet.PINBALL), PINBALL)
         self.assertIs(phone_spec_for(Cabinet.STORE), STORE)
         self.assertIs(phone_spec_for(Cabinet.TOWER), TOWER)
-        self.assertEqual(len(PHONE_SHELF), 6)
+        self.assertIs(phone_spec_for(Cabinet.FORTUNE), FORTUNE)
+        self.assertEqual(len(PHONE_SHELF), 7)
         self.assertIsNone(phone_spec_for(Cabinet.SHED), "the Shed has a screen of its own")
         self.assertTrue(all(built(cabinet) for cabinet in Cabinet))
 
@@ -880,6 +884,62 @@ class StoreScreenTests(PhoneTestCase):
         screen.frame(1 / 60)
         self.assertTrue(any("Made" in toast or "best" in toast for toast in host.toasts))
         self.assertEqual(self.companion.scores().plays(Cabinet.STORE), 1)
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class FortuneScreenTests(PhoneTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.host = FakeHost(self.companion)
+
+    def screen(self, variant: str = "") -> tuple[Any, Reading]:
+        """Return a game's screen and the reading on it, on a phone upright."""
+        from numbergoup.shelf import FORTUNE_UPRIGHT as FORTUNE
+        from numbergoup.ui_mobile.views.game_view import game_screen
+
+        if variant:
+            self.companion.set_variant(Cabinet.FORTUNE, variant)
+        screen = game_screen(self.host, FORTUNE, seed=3)
+        screen.play.width, screen.play.height = 360.0, 640.0
+        game = screen.play.game
+        assert isinstance(game, Reading)
+        self.assertTrue(game.layout.upright)
+        return screen, game
+
+    def test_a_card_is_dragged_to_a_cell(self) -> None:
+        screen, game = self.screen("freecell")
+        fit, layout = screen.play.fit(), game.layout
+        column, cell = Place(Kind.COLUMN, 0), Place(Kind.CELL, 2)
+        card = game.table[column].cards[-1]
+        start = layout.box(layout.corners(game.table, column)[-1]).middle
+        self.assertTrue(screen.play.grab(*fit.to_screen(*start)))
+        end = fit.to_screen(*layout.box(layout.spots[cell]).middle)
+        screen.play.drag(*end)
+        screen.frame(1 / 60)
+        check(screen.control)
+        screen.play.drop(*end)
+        self.assertEqual(game.table[cell].cards, (card,))
+
+    def test_the_card_back_picked_is_kept_on_this_phone(self) -> None:
+        self.assertEqual(self.companion.card_back(), "")
+        _screen, game = self.screen()
+        self.assertEqual(game.teller.level, 1, "the character's level")
+        game.teller.keep("moon")
+        self.assertEqual(self.companion.card_back(), "moon")
+        _screen, again = self.screen()
+        self.assertEqual(again.teller.back, "moon")
+        self.assertEqual(again.teller.picked.key, "stars", "not open at level 1")
+
+    def test_a_win_is_noted_with_its_time(self) -> None:
+        screen, game = self.screen("klondike3")
+        game.start()
+        game.won = True
+        game.end()
+        screen.frame(1 / 60)
+        scores = self.companion.scores()
+        self.assertEqual(scores.plays(Cabinet.FORTUNE), 1)
+        self.assertEqual(len(self.host.toasts), 1)
+        self.assertNotIn("Better luck", self.host.toasts[0])
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")

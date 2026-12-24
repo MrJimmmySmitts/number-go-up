@@ -44,7 +44,7 @@ LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "ui_qt")
 LIBRARIES = (
     "arcadekit", "sketchkit", "sealbox", "savekit", "recordkit", "arcadeshell", "theforge", "greenhouse",
     "magicallocks", "expeditions", "dungeondelve", "arcanesupplies", "princesstower", "menukit",
-    "settingskit", "defensekit",
+    "settingskit", "defensekit", "fortuneteller", "cardkit",
 )  # fmt: skip
 LIBRARY_LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt", "desktop")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
@@ -54,7 +54,7 @@ KITS_FLAG = "--kits="
 # The libraries above that come from alloworld-kits (the rest are the games of their own).
 KITS = (
     "arcadekit", "sketchkit", "sealbox", "savekit", "recordkit", "arcadeshell", "menukit",
-    "settingskit", "defensekit",
+    "settingskit", "defensekit", "cardkit",
 )  # fmt: skip
 OWN_FLAGS = {RELEASE, AAB}
 SIGNING_SETTINGS = (
