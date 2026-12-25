@@ -5,24 +5,29 @@
 # library and the app together, `task setup:kits` installs them editable instead.
 # sealbox, which only the app uses, is from the release that added Remember me's key store
 # (sealbox.device).
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=arcadekit
-sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=sketchkit
-sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=sealbox
-arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=arcadeshell
-recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=recordkit
-savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=savekit
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=arcadekit
+sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=sketchkit
+sealbox @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=sealbox
+arcadeshell[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=arcadeshell
+recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=recordkit
+savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=savekit
 # arcadeshell's menus and their settings (it asks for them; the app imports neither).
-settingskit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=settingskit
-menukit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=menukit
+settingskit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=settingskit
+menukit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=menukit
+# A HUD's and a menu's pieces (menukit, Magical Locks and The Princess' Tower ask for them; the
+# app imports none).
+hudkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=hudkit
 # The parts of a tower defence game (The Princess' Tower asks for them; the app imports none).
-defensekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.48.0#subdirectory=defensekit
+defensekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=defensekit
+# Cards, decks and piles (The Fortune Teller asks for them; the app imports none).
+cardkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.61.0#subdirectory=cardkit
 # The games of their own, pinned by release tag:
 # The Forge (github.com/MrJimmmySmitts/the-forge), Brick Breaker; the Greenhouse
 # (github.com/MrJimmmySmitts/greenhouse); and Magical Locks
 # (github.com/MrJimmmySmitts/magical-locks), Minesweeper.
 theforge @ git+https://github.com/MrJimmmySmitts/the-forge@v0.3.5
 greenhouse @ git+https://github.com/MrJimmmySmitts/greenhouse@v0.2.10
-magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.16.0
+magicallocks @ git+https://github.com/MrJimmmySmitts/magical-locks@v0.16.1
 # Expeditions (github.com/MrJimmmySmitts/expeditions), Snake.
 expeditions @ git+https://github.com/MrJimmmySmitts/expeditions@v0.3.5
 # Dungeon Delve (github.com/MrJimmmySmitts/dungeon-delve), Pinball.
@@ -30,4 +35,6 @@ dungeondelve @ git+https://github.com/MrJimmmySmitts/dungeon-delve@v0.3.5
 # Arcane Supplies (github.com/MrJimmmySmitts/arcane-supplies), the Storefront.
 arcanesupplies @ git+https://github.com/MrJimmmySmitts/arcane-supplies@v0.3.5
 # The Princess' Tower (github.com/MrJimmmySmitts/the-princess-tower).
-princesstower @ git+https://github.com/MrJimmmySmitts/the-princess-tower@v0.1.0
+princesstower @ git+https://github.com/MrJimmmySmitts/the-princess-tower@v0.1.1
+# The Fortune Teller (github.com/MrJimmmySmitts/the-fortune-teller), solitaire.
+fortuneteller @ git+https://github.com/MrJimmmySmitts/the-fortune-teller@v0.1.0

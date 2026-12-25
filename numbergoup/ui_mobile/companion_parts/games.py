@@ -2,8 +2,8 @@
 
 :class:`Games` is the part of the companion the Side Quests, game and Greenhouse
 screens (and the coin in the top bar) use. A finished game and the Greenhouse's work are
-changes, so they sync like everything else; the variant last picked for a game, and Magical
-Locks' controls, stay on this phone.
+changes, so they sync like everything else; the variant last picked for a game, Magical
+Locks' controls and The Fortune Teller's card back stay on this phone.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from numbergoup.games.prizes.collection import Collection
 from numbergoup.service.arcade import Finished, variant_setting
 from numbergoup.service.locks_tour import locks_tour
 from numbergoup.service.prizes import Opened
+from numbergoup.shelf.fortune import BACK_SETTING
 from numbergoup.shelf.locks_controls import CONTROLS_SETTING, LocksControls, controls_named
 from numbergoup.ui_mobile.companion_parts.open_profile import OpenProfile
 from numbergoup.ui_mobile.quests import SideQuests, quests_of
@@ -66,6 +67,14 @@ class Games(OpenProfile):
     def set_locks_controls(self, choice: LocksControls) -> None:
         """Keep ``choice`` as the controls Magical Locks is played with on this phone."""
         self._with_book(lambda book: book.set_setting(CONTROLS_SETTING, choice.value))
+
+    def card_back(self) -> str:
+        """Return the card back picked for The Fortune Teller on this phone (``""``: none yet)."""
+        return self._with_book(lambda book: str(book.setting(BACK_SETTING, "")))
+
+    def set_card_back(self, key: str) -> None:
+        """Keep the card back ``key`` as The Fortune Teller's on this phone."""
+        self._with_book(lambda book: book.set_setting(BACK_SETTING, key))
 
     def locks_tour(self, *, asked: bool) -> GameTour | None:
         """Return Magical Locks' tour of its modes, if it's due here (or ``asked`` for)."""

@@ -36,7 +36,7 @@ class Feature(Enum):
     QUEST_BOARD = ("Quest Board", "quests of steps, from your own guides")
     COFFERS = ("Coffers", "savings goals, income and spending")
     CALENDAR = ("Calendar", "events and day notes")
-    GAMES = ("Side Quests", "the seven games")
+    GAMES = ("Side Quests", "the eight games")
 
     def __init__(self, label: str, adds: str) -> None:
         """Unpack the member's value into named attributes."""

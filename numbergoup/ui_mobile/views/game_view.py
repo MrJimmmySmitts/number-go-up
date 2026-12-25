@@ -29,6 +29,7 @@ from arcadeshell.flet.screen import GameScreen
 from arcadeshell.flet.title_button import title_button
 from arcadeshell.flet.tour import PhoneTour
 from arcadeshell.spec import join_variant
+from fortuneteller.embed import Teller
 from magicallocks.embed import Arcanist, Glass, GlassKeeper, picked
 from magicallocks.phone.compendium import CompendiumButton
 from magicallocks.phone.glassbar import GlassButton
@@ -40,6 +41,7 @@ from numbergoup.games.cabinets import Cabinet
 from numbergoup.games.prizes.catalogue import has_prizes
 from numbergoup.motion import MEDIUM_MS, duration, moves
 from numbergoup.shelf import cabinet_of, practice_text
+from numbergoup.shelf.fortune import teller_of
 from numbergoup.shelf.locks_controls import LocksControls, played_with
 from numbergoup.shelf.mines import opens_next
 from numbergoup.shelf.vaults import KeptVaults
@@ -121,16 +123,25 @@ class PhoneKeeper:
         self.host.attempt(lambda: found.append(work()))
         return found
 
-    def player(self, spec: GameSpec[Any]) -> Player | Arcanist:
+    def player(self, spec: GameSpec[Any]) -> Player | Arcanist | Teller:
         """Return the game's stat's level and what's worn in it now (plain, if unreadable).
 
         Magical Locks' is an arcanist: where their vaults are kept, and their controls.
+        The Fortune Teller's is a teller: the card back they picked, kept on this phone.
         """
         cabinet = cabinet_of(spec)
         if cabinet is Cabinet.MINES:
             return Arcanist(self.vaults, self.glass, self.controls.used(touch=True))
         found = self._found(lambda: self.host.companion.player(cabinet))
-        return found[0] if found else Player()
+        player = found[0] if found else Player()
+        if cabinet is not Cabinet.FORTUNE:
+            return player
+        back = self._found(self.host.companion.card_back) or [""]
+        return teller_of(player.level, back[0], self._keep_back)
+
+    def _keep_back(self, key: str) -> None:
+        """Keep the card back ``key`` as The Fortune Teller's on this phone."""
+        self.host.attempt(lambda: self.host.companion.set_card_back(key))
 
     @property
     def controls(self) -> LocksControls:

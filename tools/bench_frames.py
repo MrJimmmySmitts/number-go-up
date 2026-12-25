@@ -61,6 +61,8 @@ from flet.messaging.protocol import configure_encode_object_for_msgpack  # noqa:
 from arcanesupplies.week.day import DAY  # noqa: E402
 from arcanesupplies.week.game import Week  # noqa: E402
 from expeditions.wild.expedition import Expedition  # noqa: E402
+from fortuneteller.embed import Reading  # noqa: E402
+from fortuneteller.places import Kind, Move, Place  # noqa: E402
 from magicallocks.hourglass import Run, steps_out  # noqa: E402
 from magicallocks.lock import Lock, Size  # noqa: E402
 from numbergoup.palette import DEFAULT_THEME  # noqa: E402
@@ -213,6 +215,28 @@ def siege(screen: GameScreen, frame: int) -> None:
         game.send()
         for _ in range(steps(10.0)):
             game.step()
+
+
+def card_drag(screen: GameScreen, frame: int) -> None:
+    """Pick up a column's last card and carry it about, as a finger does."""
+    game = screen.play.game
+    if not isinstance(game, Reading):
+        return
+    if frame == 0:
+        column = Place(Kind.COLUMN, 3)
+        middle = game.layout.box(game.layout.corners(game.table, column)[-1]).middle
+        screen.play.grab(*screen.play.fit().to_screen(*middle))
+    screen.play.drag(120 + 2 * frame, 300 + frame)
+
+
+def card_undo(screen: GameScreen, frame: int) -> None:
+    """Send a card to a cell and take it back, over and over, so cards always glide."""
+    game = screen.play.game
+    if isinstance(game, Reading) and frame % 10 == 0:
+        if game.moved % 2:
+            game.undo()
+        else:
+            game.make(Move(Place(Kind.COLUMN, frame // 20), 1, Place(Kind.CELL, 0)))
 
 
 ANCIENTS_MIDDLE = 4 * 64 + 31.5  # a stone in the vault's middle zone (zones of 64, nine a side)
@@ -559,6 +583,14 @@ CASES = [
     # Every knight on the road moves every frame (a helmet and its visor, two new shapes):
     # wave 12's twenty-five or so send about 10 KB, the most of any game, but in time.
     Case("tower siege", PHONE_SHELF[Cabinet.TOWER], "", (360, 640), siege, 25, 12.0, PRINCESS),
+    Case("cards idle", PHONE_SHELF[Cabinet.FORTUNE], "freecell", (360, 640), idle, 25, 0.1),
+    # The card carried is new shapes every frame (its face, rank and marks), about 2 KB.
+    Case(
+        "cards dragged", PHONE_SHELF[Cabinet.FORTUNE], "freecell", (360, 640), card_drag, 25, 3.0
+    ),
+    Case(
+        "cards gliding", PHONE_SHELF[Cabinet.FORTUNE], "freecell", (360, 640), card_undo, 25, 2.0
+    ),
 ]
 
 

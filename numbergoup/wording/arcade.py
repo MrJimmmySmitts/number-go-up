@@ -17,6 +17,7 @@ GAME_ICONS = {
     Cabinet.SHED: "🪴",
     Cabinet.STORE: "🔮",
     Cabinet.TOWER: "🏰",
+    Cabinet.FORTUNE: "🃏",
 }
 """Each game's icon as a character, where a picture can't go (a game's own title bar)."""
 GAME_PICTURES = {Cabinet.MINES: MAGICAL_LOCK}

@@ -31,6 +31,9 @@ mobile/src/menukit/
 mobile/src/settingskit/
 mobile/src/princesstower/
 mobile/src/defensekit/
+mobile/src/hudkit/
+mobile/src/fortuneteller/
+mobile/src/cardkit/
 # Android signing keys, the licence signing key and key lists: never commit
 *.jks
 *.pem

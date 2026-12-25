@@ -137,7 +137,7 @@ class StoredNameTests(unittest.TestCase):
         # Finished games, records and prize boxes are kept under the game's key.
         self.assertEqual(
             [cabinet.key for cabinet in Cabinet],
-            ["snake", "mines", "bricks", "pinball", "shed", "store", "tower"],
+            ["snake", "mines", "bricks", "pinball", "shed", "store", "tower", "fortune"],
         )
 
     def test_secrets_keep_their_keys(self) -> None:

@@ -22,6 +22,7 @@ PACKAGES = {"cryptography": "cryptography", "PySide6": "PySide6-Essentials"}
 LIBRARY_NAMES = (
     "arcadekit", "sketchkit", "sealbox", "arcadeshell", "theforge", "greenhouse", "magicallocks",
     "expeditions", "dungeondelve", "arcanesupplies", "princesstower",
+    "fortuneteller",
 )  # fmt: skip
 LIBRARIES = {name: name for name in LIBRARY_NAMES}
 REQUIREMENTS = "requirements/app.txt"
