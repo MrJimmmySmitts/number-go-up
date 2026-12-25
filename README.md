@@ -714,7 +714,7 @@ app (its own tests check). They moved there from `libs/` on 2026-12-08, with the
 | `arcadeshell` | A game's screens round an `arcadekit` game: `spec` (`GameSpec`: one game for the desktop and the phone, keys by name), `play` (`Play`: the clock, pausing, notes, mouse, keys and touches, no toolkit), `records`, `host` (`GameHost`: what an app supplies); back ends `qt` (`GameView`, `ScoreBar`, `GamePage`) and `flet` (`GameScreen`, its board and help) | arcadekit, sketchkit; PySide6 or Flet, for a back end |
 
 The app pins one release of them by its git tag (`requirements/libs.txt` and
-`pyproject.toml`: `v0.4.0`); a new release of the kits means moving the tag in both. The
+`pyproject.toml`: `v0.61.0`); a new release of the kits means moving the tag in both. The
 Android build copies them, from wherever they're installed, beside the app's code. Each
 feature of the app is meant to become a product of its own in the same way (the plan is in
 [docs/town-square.md](docs/town-square.md), phase 5).

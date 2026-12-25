@@ -26,6 +26,8 @@ offline-only: no accounts, servers or tracking (the privacy policy relies on tha
     `GameSpec`; the app supplies a `GameHost` (`ui_qt/arcade/keeper`, `ui_mobile/views/game_view`).
   - `recordkit`: a game's records, a top 10 for each of its boards.
   - `savekit`: a game's save file, read within a size, a damaged one put aside.
+  - `hudkit`: a HUD's and a page's pieces (panels, buttons, words); menukit is built on it,
+    which the app pins but doesn't import.
   - `defensekit`: a tower defence game's parts (roads, hordes in layers, waves, aims,
     upgrade paths, placing); The Princess' Tower's, which the app pins but doesn't import.
   - `cardkit`: a pack of cards (cards, numbered deals, piles, runs, fans); The Fortune
