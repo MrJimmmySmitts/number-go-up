@@ -131,6 +131,23 @@ class QtBoardTests(unittest.TestCase):
             QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         self.settle()
 
+    def hold_half_way(self, card: TaskCard, at: QPoint, move_to: QPoint | None = None) -> None:
+        """Press the card, and wait until its ring shows half its hold time.
+
+        The hold's clock is stopped there until the test ends. On the real one, a busy machine
+        can miss the charging altogether: no tick yet, or the first one after the ring is full.
+        """
+        clock = mock.Mock(monotonic=mock.Mock(return_value=0.0))
+        self.enterContext(mock.patch.object(hold_module, "time", clock))
+        QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=at)
+        if move_to is not None:
+            QTest.mouseMove(card, move_to)
+        clock.monotonic.return_value = card.task.rarity.hold_ms / 1000 / 2
+        for _ in range(40):  # until the hold's timer has ticked, even on a busy machine
+            self.settle()
+            if card.orb.progress > 0:
+                break
+
     def titles(self) -> list[str]:
         return [card.task.title for card in self.tasks.cards()]
 
@@ -157,9 +174,8 @@ class QtBoardTests(unittest.TestCase):
 
     def test_letting_go_too_soon_does_nothing(self) -> None:
         card = self.tasks.cards()[0]
-        QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
-        self.settle()
-        self.assertGreater(card.orb.progress, 0)
+        self.hold_half_way(card, QPoint(20, 20))
+        self.assertAlmostEqual(card.orb.progress, 0.5)
         QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(20, 20))
         self.settle()
         self.assertFalse(self.book.tasks.find(card.task.title)[0].done_today)
@@ -168,13 +184,8 @@ class QtBoardTests(unittest.TestCase):
 
     def test_moving_while_holding_still_completes(self) -> None:
         card = self.tasks.cards()[0]
-        QTest.mousePress(card, Qt.MouseButton.LeftButton, pos=QPoint(100, 20))
-        QTest.mouseMove(card, QPoint(40, 20))
-        for _ in range(40):  # until the hold's timer has ticked, even on a busy machine
-            self.settle()
-            if card.orb.progress > 0:
-                break
-        self.assertGreater(card.orb.progress, 0, "no dragging to cancel the hold")
+        self.hold_half_way(card, QPoint(100, 20), move_to=QPoint(40, 20))
+        self.assertAlmostEqual(card.orb.progress, 0.5, msg="no dragging to cancel the hold")
         QTest.mouseRelease(card, Qt.MouseButton.LeftButton, pos=QPoint(40, 20))
         self.settle()
         self.assertIn("Keep holding", self.status())
